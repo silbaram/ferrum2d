@@ -193,7 +193,14 @@ impl UnifiedPhysicsRuntime {
         for (index, p) in motion.prepared.iter().enumerate() {
             let key = UnifiedTerrainSource::SpatialSurface { id: p.id };
             if let Some(binding) = self.terrain.registered.get_mut(&key) {
-                let end = self.physics.body_state(binding.body)?.pose;
+                // The tick has committed; a failed read is a diagnostic, not a rejection.
+                let end = match self.physics.body_state(binding.body) {
+                    Ok(state) => state.pose,
+                    Err(error) => {
+                        self.last_error.record_after_step(error.into());
+                        continue;
+                    }
+                };
                 binding.wanted.desc.body.pose = end;
                 // This f32 stop belongs only to render interpolation. Future
                 // platform targets use the precise phase published above.
