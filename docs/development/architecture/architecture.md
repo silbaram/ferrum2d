@@ -174,7 +174,7 @@ SDK는 mode와 backend를 구분한다. Arcade mode 표시·기본 중력0·CCD 
 명시 `physicsBackend: "legacy"`는 실제 실행·import·사용자 물리 설정 전에 cold guard로 초기 native 정책만 제거하며 World entity/component는 보존한다.
 `none`을 사용할 때도 legacy를 명시한다. Native 요청의 실패를 legacy로 바꾸지 않는다.
 Native 활성 world는 arcade/rigid의 native 재적용을 허용하고 `none` downgrade는 기존 그룹을 지우기 전에 거절한다.
-동일 config 동기화와 살아 있는 body가 있는 world의 전역 설정 제한은 그대로 적용한다. 남은 query·지원면 탐색·밀집 수용은 별도 개발/검증 범위다.
+동일 config 동기화와 살아 있는 body가 있는 world의 전역 설정 제한은 그대로 적용한다.
 내장 Shooter·Breakout·Platformer는 planar native를 사용하며 spatial built-in 설정은 거절한다.
 `configurePhysicsRuntime`의 planar Physics Spec setup은 Data Scene과 Shooter를 지원한다.
 생성 옵션 `"unified"`는 기존 명시 선택의 고정 시간 기본 계약을 유지하고 `fixedTimestep: false`로 같은 native backend의 가변 시간을 선택한다.
@@ -256,7 +256,7 @@ Title 시작·GameOver 재시작 tick은 pre에서 상태만 바꾸고 native �
 같은 활성 Shooter의 authoring/reset은 native world를 유지하며 다른 built-in/Data Scene 전환은 현재 world를 폐기한다. Unified 생성 정책이 있으면 기본 world로 교체한다.
 Legacy Shooter snapshot은 native solver를 저장하지 못하므로 capture/restore를 mutation 전에 거절하고 동일 Engine 메모리
 checkpoint를 사용한다. 수동 auto=false에서도 update는 현재 pose에서 의도·timer·post를 실행하고 직접 승인 물리 구간은 이동만
-수행하므로 자동 실행을 권장한다. Raw 기본값의 전역 전환은 후속 범위이며 physics 생략 씬은 생성 정책을 따른다. 이 실행 경계는 native variable 구간에도 적용한다.
+수행하므로 자동 실행을 권장한다. Physics 생략 씬은 생성 정책을 따른다. 이 실행 경계는 native variable 구간에도 적용한다.
 
 Breakout은 scene이 소유한 paddle·ball entity를 별도로 관리한다. 이들은 정지·collider 제거 뒤에도 native kinematic으로
 연결하고 일반 automatic planar controller에서 제외한다. 명시적 rigid component가 있으면 enabled kinematic만 허용하며
@@ -322,9 +322,9 @@ source가 없는 body, 비볼록 source와 직접 생성한 native body는 기�
 복구하고 그 틱의 예약 force/impulse는 적용하지 않는다. 이 복구는 자동 이동 배치 범위이며 전체 시뮬레이션 트랜잭션은 아니다.
 통합 world 안에서 legacy 공간 combat navigation을 실행하지 않는다. 미지원 조합은 설정 시 거절하며, 활성 legacy navigation이
 있으면 먼저 해제한 뒤 native world/navigation을 설정해야 한다. 이 변경은 일반 XY 목적지 grid를 제한하지 않는다.
-자동 sweep은 현재 위치에서의 병진 검색이며 상대 운동·회전 CCD·동적 밀기나 지지 결합을 완료하지 않는다.
+자동 sweep은 현재 위치에서의 병진 검색이며 상대 운동·회전 CCD·동적 밀기나 지지 결합은 하지 않는다.
 
-기존 단일 AABB component actor의 XY 목적지 이동도 native geometry query로 연결했다. 씬 step에서 한 번 body/지형 변경을 준비하고 각 waypoint는 같은 native collider의 pose·SharedShape로 검색한다. 상호 mask·sensor/enable·native pair span을 적용하며 첫 충돌에서 멈춘다. Native position과 World projection을 함께 갱신하고 누적 회전각·예약 입력·fixed clock을 검색으로 초기화하지 않는다. 통합 Data Scene은 이후 기존 AABB 타일 보정을 실행하지 않는다. Grid 계획과 route/animation 상태는 기존 Rust 소유자를 유지하며 ephemeral query context는 snapshot 필드를 추가하지 않는다. 일반 actor/HD-2D 기본 이전·동적 결합·회전 CCD 완료를 뜻하지 않는다. 조회는 변경된 collider bounds를 갱신하되
+기존 단일 AABB component actor의 XY 목적지 이동도 native geometry query로 연결했다. 씬 step에서 한 번 body/지형 변경을 준비하고 각 waypoint는 같은 native collider의 pose·SharedShape로 검색한다. 상호 mask·sensor/enable·native pair span을 적용하며 첫 충돌에서 멈춘다. Native position과 World projection을 함께 갱신하고 누적 회전각·예약 입력·fixed clock을 검색으로 초기화하지 않는다. 통합 Data Scene은 이후 기존 AABB 타일 보정을 실행하지 않는다. Grid 계획과 route/animation 상태는 기존 Rust 소유자를 유지하며 ephemeral query context는 snapshot 필드를 추가하지 않는다. 일반 actor·HD-2D 기본 경로의 이전, 동적 결합, 회전 CCD를 뜻하지 않는다. 조회는 변경된 collider bounds를 갱신하되
 물리 step에 필요한 변경 기록을 소비하지 않는다. 접촉/센서 전이는 물리 step에서 생성하고,
 명시적인 삭제는 기존 세대 핸들을 포함한 종료 이벤트를 즉시 큐에 넣는다.
 Rust native world는 `capture_snapshot`/`from_snapshot`/`restore_snapshot`으로 같은 빌드의 opaque checkpoint를
@@ -333,9 +333,9 @@ Serde/Postcard로 보존한다. 직접 `Deserialize`를 구현하지 않고 priv
 유효한 world가 생성한 checkpoint만 복원하며 임의 bytes는 받지 않는다. Engine·Data Scene 진행 저장은 native 게임 파일(`createNativeGameFileSession`)이 이 checkpoint를 담아 처리한다.
 32-byte envelope의 형식 8·소스 schema fingerprint·길이·CRC를 검사하고 candidate 전체 검증 후 교체한다.
 인코딩은 최대 64 MiB이며 더 작은 제한을 지정할 수 있다. 이 제한은 전체 world/복원 메모리 상한이 아니다.
-일시 workspace는 재구성하고 CCD diagnostic limit를 복원하며, 발판 정지 기록과 projectile의 구간별 motion은
+일시 workspace는 재구성하고 CCD diagnostic limit를 복원하며, 지정 경로의 정지 기록과 투사체 보간 조회 기록은
 즉시 관측되는 상태이므로 보존한다. 네이티브 세대 핸들은 저장 시점으로 되돌아간다. Engine의 entity epoch,
-AI·투사체·보간·pending hit 등을 포함한 전체 저장과 버전 간 마이그레이션은 별도 구현이 필요하다.
+AI·투사체·보간·pending hit은 아래 Engine checkpoint가 저장하며 버전 간 이전은 하지 않는다.
 같은 Engine의 메모리 롤백은 `EngineRuntimeCheckpoint`로 확장했다. token은 전체 실행 상태를 인코딩한
 byte와 owner/revision metadata를 보유한다. Engine은 단일 필드 목록과 exhaustive match, World는 private
 remote schema의 전체 initializer로 새 필드의 저장 여부를 검토한다. native 솔버는 기존 opaque checkpoint로
@@ -680,9 +680,9 @@ O(raw island slots + scan id-space)이며 전체 frame 시간/할당량 상한�
 대조에서 제외해 정상 지연 이력을 보존한다. Dirty 목록을 전체 검사의 면제 조건으로 쓰지 않는다.
 완전한 connected-component 재구성과 pending flag의 생성 이력, 다른 backend 정수의 산술·세대 소진·공유
 geometry topology 검증은 별도 미완이며 외부 byte importer는 공개하지 않는다.
-Native 형식 5는 impulse joint의 대기 중 island event와 modified 목록/flag를 실제 저장한다. 첫 step 뒤 관절을
+Native checkpoint는 impulse joint의 대기 중 island event와 modified 목록/flag를 실제 저장한다. 첫 step 뒤 관절을
 생성한 직후에도 원본의 연결 순서와 이후 continuation을 유지하며 bootstrapped를 false로 강제하지 않는다.
-형식 2·3·4는 거절한다. Engine outer 형식 2와 Web memory-checkpoint capability 1은 그대로다.
+현재 형식 8이 아닌 native checkpoint는 거절한다. Engine outer 형식 2와 Web memory-checkpoint capability 1은 그대로다.
 실제 backend IntegrationParameters는 config와 공통 생성 계약으로 대조한다. 정상 native tuning의
 CCD substep 1..32(continuous off는0), warm-start 계수0..1, 두 friction model은 보존한다.
 그 밖의 반복 수·softness·중첩 미사용 soft 설정도 검사하므로 정상 config 뒤에 다른 solver 설정을 숨겨 복원하지 못한다.
@@ -757,7 +757,7 @@ sparse leaf mapping은 join 후 O(node count) pass에서 갱신한다. 기존 bu
 비용, 남은 build 재귀와 전체 작업/메모리 예산은 별도 수용 대상이다.
 검색·경로 캐시는 collider generation과 형상 변경 번호로 geometry를
 검사하며 프로세스 내부 SharedShape 주소에 의존하지 않는다. 같은 값으로 교체하거나 원래 형상으로
-되돌려도 변경 번호가 증가해 이전 검색을 되살리지 않는다. 변경 번호는 native checkpoint 형식 2부터 포함하며,
+되돌려도 변경 번호가 증가해 이전 검색을 되살리지 않는다. 변경 번호는 native checkpoint에 포함하며,
 u64 초과는 변경 전에 거절한다. sparse 기록은 fixture/body 삭제 시 제거한다. private query snapshot도
 직렬화할 수 있으며 외부 파일은 public bounded same-build Native 게임 파일 세션으로 읽는다. clock/input latch, entity arena·ownership, 지형 phase,
 AI intent/frontier/cache, projectile/pending hit, camera/particles/tweens와 출력 buffer까지 포함한다.
@@ -793,10 +793,12 @@ GPU는 `terrainRenderRevision`으로 표시 mesh 변경을 추적한다. Native 
 71-word 진단은 header와 repr(C) native step/frame counters를 담으며 별도의 allocation-free refresh가 frame sampling에 사용된다.
 FrameState의 소유 진단은 Runtime overlay/profiler/trace로 전달한다. native frame extrema는 native sample 수와 함께 기록한다.
 Raw Engine과 Web의 backend 생략 생성은 Native PlanarXy·자동·가변 시간 정책을 사용한다.
-명시적 `physicsBackend: "legacy"`만 legacy 경로를 선택하며, 저장 복원은 파일에 저장된 정책을 유지한다.
+명시적 `physicsBackend: "legacy"`는 legacy 경로를 선택하며, 저장 복원은 파일에 저장된 정책을 유지한다.
+`physics`를 생략한 HD-2D heightSpan/AABB actor 문서도 legacy 경로를 쓰며 자동 변환하지 않는다
+([통합 캐릭터 이동](../../engine/data-scene-spatial.md#통합-3d-물리의-캐릭터-이동)).
 전체 제품 통합과 밀집 성능의 최종 수용은 별도 검증 대상이다.
 캐릭터 입력·중력·점프와 이동 발판 운반은 Rust의 물리 스텝에서 처리하고,
-접지 상태는 backend step 뒤의 실제 위치를 기준으로 확인한다. 아직 기존 엔진의 HD-2D 이동 경로를 대체하지 않는다.
+접지 상태는 backend step 뒤의 실제 위치를 기준으로 확인한다.
 관절은 backend의 마지막 impulse만 읽어 순간 파손을 놓치지 않도록 각 solver substep의 하중을 확인한다.
 이 경로에서는 position-kinematic 목표를 substep별 보간하고, 세대 핸들과 bounded 삭제/파손 이벤트를 유지한다.
 거리 관절의 압축 구속과 spring의 겹친 anchor 복구는 실제 anchor 방향을 따르는 radial constraint로 처리한다.
@@ -808,9 +810,9 @@ Gear/Pulley와 탄성 Rope는 같은 Rapier body/substep에 전용 row를 적용
 native 하중은 quaternion gradient와 mass-orthogonalized Jacobian을 반영해 힘과 anchor couple로 변환한다.
 기존 8종 관절의 normalized stiffness/damping과 frequency 없는 Spring을 60 Hz 기준의
 질량 정규화 탄성 계수로 변환한다. 두 계수가 0이면 해당 구속을 해제하고, stiffness 0·damping 양수는 순수 감쇠다.
-기존 solver의 iteration별 궤적과 같다는 보장은 없으며, 변환식은 통합 물리 계획에 명시한다.
+기존 solver의 iteration별 궤적과 같다는 보장은 없다. 변환식은 [관절](physics-engine.md#관절)을 따른다.
 힌지·슬라이더·용접의 선형/회전 탄성은 해당 locked axis를 native motor row로 바꾸며, free axis의 motor/limit은 유지한다.
-탄성 frame이 있는 world는 off-center 구속의 정착을 위해 각 substep에서 PGS/relax를 각각 4회 수행한다.
+탄성 frame이 있는 world는 off-center 구속의 정착을 위해 각 substep의 PGS/relax 반복을 각각 최소 4회로 올린다.
 회전 motor의 목표 속도·위치는 limit 안으로 제한해 경계에서 계속 가속하는 현상을 막는다. 밀집 비용 검증은 남아 있다.
 기존 2D API와 새 world가 동시에 같은 바디를 시뮬레이션하지 않도록 연결 단계에서 소유권을 명시한다.
 새 entity binding은 기존 속도 적분에서 제외한다. planar adapter는 기존 질량·관성을 zero-density fixture와 명시적
@@ -827,7 +829,7 @@ native contact의 접선 속도로 전달한다. 평면 height/floor는 contact�
 지정 경로의 매듭 시간에 스텝을 나눈다. 투사체는 틱 시작·끝 대상 자세를 보간해 명중을 계산한다.
 중력 변경의 native wake를 과거 World sleep projection으로 덮어쓰지 않는다. 기존 자동 실행 off는
 native step도 멈추며, 수동 step은 같은 world·고정 tick을 사용한다. one-shot 설정은 자동 설정과
-Engine accumulator를 바꾸지 않는다. spatial legacy component의 전체 이전은 남아 있다.
+Engine accumulator를 바꾸지 않는다.
 통합 planar world의 기존 ray/segment/point·영역·nearest·shape cast 조회는 native geometry와 세대별 body→entity 매핑을 사용한다.
 조회 전 authored body/fixture 변경을 반영하되 힘·충격량과 fixed accumulator는 소비하지 않는다.
 category-only·sensor 포함·height span 필터와 기존 bulk hit layout을 유지한다. spatial ray는 명시적 XYZ Rust API를 사용하며,
@@ -933,13 +935,13 @@ query·pause·자동 물리 OFF·거절된 틱은 phase를 진행시키지 않�
 자리가 뒤바뀌는 것을 막는다. 캐릭터가 동적 물체를 밀 때의 반작용은 외부 속도에 기록하고,
 들어오는 동적 물체에 대한 피격 밀림은 게임이 충돌 이벤트를 받은 뒤 적용한다.
 위의 terrain 표시 보간·chunk quota·시야 flag·typed impact와 Native 지지면 길찾기를 사용한다.
-HD actor의 Y-up capsule 이동은 native controller를 사용하며, 전체 solver 궤적·회전 CCD 수용은 아래 미완 범위를 따른다.
+HD actor의 Y-up capsule 이동은 Rapier KCC를 사용한다([캐릭터](physics-engine.md#캐릭터)).
 Rapier의 선형 속도 상한은 dynamic/soft-frame에 유지하고 지정된 kinematic 선형 운동에는 적용하지 않는다.
 이렇게 velocity 명령의 감속 및 position 목표와 보고 속도의 불일치를 방지한다. 각속도 상한은 그대로다.
-속도 키네마틱의 캡슐 밀기·지정 경로·운반 예측은 solver와 같은 각속도 상한·COM·damping·pass별 writeback
-연산을 사용한다. 저수준 authored motion 조회는 원래 입력 속도를 유지하며 예상된4rad 이동 때문에 실제45도만
-회전하는 bar가 닿지 않은 capsule을 밀던 오류를 방지한다. Joint 유무에 따른 실제 pass schedule도 공유한다.
-충돌 이벤트로 구간 dt가 다시 줄어드는 경우의 prefix 재평가와 전체 piecewise/angular narrowphase 수용은 별도 미완이다.
+속도 키네마틱의 캡슐 밀기·지정 경로·운반 예측은 vendor `RigidBody::predict_kinematic_motion`으로 solver와 같은
+각속도 상한·COM·damping·pass별 writeback 연산과 joint 유무에 따른 실제 pass schedule을 사용한다.
+밀기 판정에 상한 전 입력 속도를 쓰면 실제보다 더 회전한 막대가 닿지 않은 캡슐을 밀 수 있기 때문이다.
+저수준 authored motion 조회는 원래 입력 속도를 그대로 유지한다.
 접촉/manifold 즉시 조회도 native geometry를 사용한다. 새 Rust XYZ API는 collider/subshape와 양쪽 surface witness를 제공한다.
 기존 planar API는 첫 표면 접촉점과 접선 양 끝의 최대 두 점으로 36/56-byte buffer를 유지한다.
 이 조회는 고정 바디끼리와 선택한 sensor도 포함하며 마지막 tick의 solver impulse/lifecycle 상태와 구분한다.
@@ -999,14 +1001,16 @@ Pipeline cast 상한은 stair/snap 없을 때44, 모두 포함하면206이며 �
 Positive-gap 스윕에서 GJK upper bound가 origin 근처에서 불안정해지면 유효한 이전 simplex witness를 유지하고,
 실제 양의 분리·접근이 확인된 support plane을 기존 halfspace clipping에 한 번만 통과시킨다.
 원래100회 반복·max TOI 검사를 유지하며 단일 GJK ray cast의 support pair 상한은101이다.
-이는 전체 authoritative piecewise trajectory 소비나 회전 장애물/angular CCD의 완료가 아니다.
+이는 KCC 안의 국소 수치 보정이며 매 틱 운동 증명이 아니다. 허용 오차 정책은
+[허용 오차와 CCD](physics-engine.md#허용-오차와-ccd)를 따른다.
 
 공간 query capability v1은 최대 256개의 혼합 요청을 12-u32 metadata/13-f32 값 행과 convex shape stream으로 받는다.
 ray·point/convex overlap·sweep·nearest는 기존 native query와 scratch를 사용하며 prepare_query는 batch당 한 번 호출한다.
 19-word hit는 entity/native body/collider와 원래 tile/surface 식별자를 보존하고, 3-word summary는 offset/count/truncation을 제공한다.
 조회는 tick이나 대기 입력/target을 소비하지 않는다. 실패 시 public output 전체를 비우며 TS는 네 입력 alias를
 allocation 전에 복사하고 현재 memory에서 출력 view와 summary 범위를 검사한다.
-전체 Physics Spec·Studio/snapshot 이전은 미완료이며 native debug geometry/지표의 현재 범위는 아래를 따른다.
+Physics Spec은 planar world만 작성하며 공간 world는 Scene Authoring의 root `physics`로 작성한다
+([지원 수준과 한계](physics-engine.md#지원-수준과-한계)). Native debug geometry/지표의 범위는 아래를 따른다.
 
 Native debug는 PhysicsWorld3d::debug_draw가 renderer와 query 상태를 건드리지 않고 실제7종 shape·13종 관절·cached contact·저장 CCD
 witness를 기존6개 bit로 순회한다. Body pose×fixture local pose를 사용해 query refresh 전 teleport도 읽는다. Broadphase는 실제 shape
