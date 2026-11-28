@@ -98,6 +98,8 @@ pnpm smoke:aseprite-project
 다른 로컬 문서를 열려면 절대 경로를 환경변수로 넘긴다.
 설치판은 예제 없는 제품 빌드(`apps/studio/dist`)를 담는다. 프로젝트나 파일을 지정하지 않으면 저장되지 않은 새 2D 장면으로 시작하고,
 저장하려면 프로젝트 폴더를 연다. 릴리스 준비와 `pnpm smoke:studio-desktop-package`는 설치 파일의 frontend에 예제가 없는지 확인한다.
+경로 없이 문서를 여는 기본값(정원 예제)은 개발 빌드에만 있다. 릴리스 빌드는 이 경로를 실행 파일에 넣지 않으며,
+경로 없이 요청하면 "프로젝트 폴더나 장면 파일을 여세요" 오류를 돌려준다.
 
 ```bash
 FERRUM_PLACEMENT_SCENE_DOCUMENT=/absolute/path/to/scene-authoring.json pnpm dev:studio-desktop

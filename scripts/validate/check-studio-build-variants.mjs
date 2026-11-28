@@ -6,7 +6,15 @@ import { listExampleFiles } from "../../apps/studio/server/exampleContent.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 export const studioExamplesRoot = path.join(repositoryRoot, "apps/studio/examples");
-const exampleScenes = ["placement.garden.scene-authoring.json", "placement.village.scene-authoring.json"];
+/** Scene files and asset folders at the top of apps/studio/examples, read from the folder itself. */
+async function exampleLayout() {
+  const files = await listExampleFiles(studioExamplesRoot);
+  return {
+    files,
+    scenes: files.filter(file => !file.includes("/") && file.endsWith(".scene-authoring.json")).sort(),
+    folders: [...new Set(files.filter(file => file.startsWith("assets/")).map(file => file.split("/").slice(0, 2).join("/")))].sort(),
+  };
+}
 
 function catalog(dir) {
   return JSON.parse(readFileSync(path.join(dir, "placement-scenes.json"), "utf8"));
@@ -18,9 +26,10 @@ function catalog(dir) {
  */
 export async function assertStudioFrontendWithoutExamples(dir) {
   if (!existsSync(path.join(dir, "index.html"))) throw new Error(`Missing Studio build ${path.join(dir, "index.html")}`);
-  const shipped = (await listExampleFiles(studioExamplesRoot)).filter(file => existsSync(path.join(dir, file)));
+  const { files, folders } = await exampleLayout();
+  const shipped = files.filter(file => existsSync(path.join(dir, file)));
   if (shipped.length) throw new Error(`Studio product build contains example files: ${shipped.slice(0, 8).join(", ")}`);
-  for (const folder of ["assets/lantern-garden", "assets/rpg-village"])
+  for (const folder of folders)
     if (existsSync(path.join(dir, folder))) throw new Error(`Studio product build contains example folder ${folder}`);
   const scenes = catalog(dir).scenes;
   if (!Array.isArray(scenes) || scenes.length !== 0)
@@ -30,7 +39,8 @@ export async function assertStudioFrontendWithoutExamples(dir) {
 /** The web demo build ships every example file unchanged and lists exactly the two example scenes. */
 export async function assertStudioDemoWithExamples(dir) {
   if (!existsSync(path.join(dir, "index.html"))) throw new Error(`Missing Studio demo build ${path.join(dir, "index.html")}`);
-  for (const file of await listExampleFiles(studioExamplesRoot)) {
+  const { files, scenes: exampleScenes } = await exampleLayout();
+  for (const file of files) {
     const built = path.join(dir, file);
     if (!existsSync(built)) throw new Error(`Studio demo build is missing example file ${file}`);
     if (!readFileSync(built).equals(readFileSync(path.join(studioExamplesRoot, file))))
@@ -50,8 +60,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   try {
     await assertStudioFrontendWithoutExamples(path.resolve(product));
     await assertStudioDemoWithExamples(path.resolve(demo));
-    const files = (await listExampleFiles(studioExamplesRoot)).length;
-    console.log(JSON.stringify({ product: "no examples", demo: `${files} example files`, scenes: exampleScenes }));
+    const { files, scenes } = await exampleLayout();
+    console.log(JSON.stringify({ product: "no examples", demo: `${files.length} example files`, scenes }));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);

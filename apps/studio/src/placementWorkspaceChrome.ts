@@ -1,10 +1,11 @@
 import { createPlacementControlMenu } from "./placementControlMenu";
 import { setUiAttribute, setUiText } from "./placementLocale";
 import type { createPlacementViewportToolbar } from "./placementViewportToolbar";
+import { PLACEMENT_EXAMPLES, type PlacementExampleId } from "./placementStartupScene";
 
 /** Arrange existing controls; their owners retain document, camera and playback state. */
 export function installPlacementWorkspaceChrome(root: HTMLElement, viewport: ReturnType<typeof createPlacementViewportToolbar>,
-  openExample?: (name: "garden" | "village") => void,
+  openExample?: (name: PlacementExampleId) => void,
   showScenes?: () => void,
   showUpdates?: () => void) {
   const header = root.querySelector<HTMLElement>(".demo-toolbar"),
@@ -31,7 +32,7 @@ export function installPlacementWorkspaceChrome(root: HTMLElement, viewport: Ret
   if (openExample) {
     const examples = createPlacementControlMenu("examples", "Examples", "file");
     examples.element.classList.add("placement-file-examples");
-    for (const [name, label] of [["garden", "2D Lantern Garden"], ["village", "HD-2D Village"]] as const) {
+    for (const { id: name, label } of PLACEMENT_EXAMPLES) {
       const button = document.createElement("button"); button.type = "button";
       button.dataset.placementExample = name;
       setUiAttribute(button, "aria-label", label);

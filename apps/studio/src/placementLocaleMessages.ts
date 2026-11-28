@@ -134,6 +134,7 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "{0} pending operations · {1} blocked references": "미저장 작업 {0}개 · 차단 참조 {1}개",
   "Scene changes are saved separately from generated asset files. Review references and asset readiness before saving.": "씬 변경과 생성된 에셋 파일은 별도로 저장됩니다. 저장 전 참조와 에셋 준비 상태를 확인하세요.",
   "File saving is unavailable in this host. Copy Patch or Handoff, or use Export to keep your work.": "현재 환경에서는 파일로 저장할 수 없습니다. 패치·핸드오프 복사나 내보내기로 작업을 보관하세요.",
+  "This new scene has no file yet. Use Export to keep it. Opening a project folder replaces it with the project's scene.": "이 새 장면에는 아직 파일이 없습니다. 내보내기로 보관하세요. 프로젝트 폴더를 열면 프로젝트의 장면으로 바뀝니다.",
   "Restore the source frame or apply an explicit replacement. Existing scene references were preserved.": "원본 프레임을 복원하거나 대체 프레임을 명시적으로 적용하세요. 기존 씬 참조는 보존되었습니다.",
   "Check source JSON, image and import options. Existing scene references were preserved.": "원본 JSON·이미지·가져오기 옵션을 확인하세요. 기존 씬 참조는 보존되었습니다.",
   "Enter a valid value ({0}–{1})": "{0}~{1} 범위의 유효한 값을 입력하세요",

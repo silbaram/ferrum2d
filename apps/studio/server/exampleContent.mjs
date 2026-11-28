@@ -5,11 +5,17 @@ import path from "node:path";
 const EXAMPLE_MODES = new Set(["demo", "test"]);
 
 /**
- * Example scenes ship with the dev server, the web demo (`--mode demo`) and regression builds
- * (`--mode test`). Installed desktop Studio uses the default production build and has none.
+ * What a Studio build ships. Example scenes ship with the dev server, the web demo
+ * (`--mode demo`) and regression builds (`--mode test`); installed desktop Studio uses the
+ * default production build and has none. Only regression builds replace the default scenes
+ * with minimal fixtures. Studio reads this through Vite defines (`src/placementStartupScene.ts`).
  */
-export function studioExamplesEnabled({ command, mode }) {
-  return command === "serve" || EXAMPLE_MODES.has(mode);
+export function studioBuildProfile({ command, mode }) {
+  return { examples: command === "serve" || EXAMPLE_MODES.has(mode), regressionFixtures: mode === "test" };
+}
+
+export function studioExamplesEnabled(options) {
+  return studioBuildProfile(options).examples;
 }
 
 const TYPES = {

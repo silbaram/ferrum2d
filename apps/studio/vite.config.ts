@@ -1,7 +1,7 @@
 import { savePlacementDocument } from "./server/sceneDocumentStore.mjs";
 import { placementNormalGeneratorPlugin } from "./server/normalGenerator.mjs";
 import { placementSceneCatalogPlugin } from "./server/sceneCatalog.mjs";
-import { placementExampleContentPlugin, studioExamplesEnabled } from "./server/exampleContent.mjs";
+import { placementExampleContentPlugin, studioBuildProfile } from "./server/exampleContent.mjs";
 import { writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -19,11 +19,12 @@ const MAX_SAVE_BYTES = 2 * 1024 * 1024;
 const viewerSourceVersion = JSON.parse(await readFile(new URL("../../packages/ferrum-web/package.json", import.meta.url), "utf8")).version;
 
 export default defineConfig(({ command, mode }) => {
-  const examples = studioExamplesEnabled({ command, mode });
+  const { examples, regressionFixtures } = studioBuildProfile({ command, mode });
   return {
     define: {
       __FERRUM_VIEWER_SOURCE_VERSION__: JSON.stringify(viewerSourceVersion),
       __FERRUM_STUDIO_EXAMPLES__: JSON.stringify(examples),
+      __FERRUM_STUDIO_REGRESSION_FIXTURES__: JSON.stringify(regressionFixtures),
     },
     plugins: [
       placementAgentHandoffPlugin(),
