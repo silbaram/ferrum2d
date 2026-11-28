@@ -18,6 +18,7 @@
 | --- | --- | --- |
 | [예제 사이트 다시 만들기](example-site-rebuild-plan.md) | 사용자 승인·예제 3개와 새 API 이관 완료(다음 작업) | 편집기형 예제 사이트에 예제를 하나씩 추가한다. |
 | [통합 3D 물리](unified-3d-physics-plan.md) | 사용자 승인·구현 완료, 범주별 최종 수용 검증 남음 | 최신 빌드 통합 검증, 밀집 장면 비용, 결합·회전 수용, 실게임·실기기 검증. 구조와 규칙은 [통합 물리 백엔드](../development/architecture/physics-engine.md#통합-물리-백엔드)에 있다. 후속 후보(비율 관절 BVH 조회 등)는 [물리·탐색 후속 후보](feature-candidates.md#물리탐색-후속-후보)에서 관리한다. |
+| [물리 틱 구조 정리](physics-step-structure-plan.md) | 설계 후보 / 사용자 승인 대기 | 틱 실행 순서 분리, 조회 필터 통합, `kcc_plan` 나누기, 군중 비용 줄이기(R1~R4). 묶음 정지·평면 자동 이동 거절 등 결정 5개 |
 | [게임 개발 편의성](game-development-convenience-review.md) | 설계 후보·미착수 / 제품 결정 대기 | 외부 맵·실행 진단·reload의 실제 필요와 저장 경계 확정 |
 | [공용 VFX 리소스와 실행 기능](vfx-resource-system-plan.md) | 엔진 연동 미착수 | VX-00 최소 출력·실게임 검증 후 공용 리소스화. 외부 VFX 제작 도구와 Ferrum2D Studio를 구분 |
 | [HD-2D 후속 기능·검증](feature-candidates.md) | 설계 후보 / 환경 검증·제품 결정 대기 | 대상 씬·GPU·브라우저·성능/외형 수용 조건 확보 후 검증 또는 확장 선택. 복원한 Engine의 Data Scene 도구 재연결, 실행 중 native world 재적용 결정 포함. [예제에서 찾은 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보) 8개. [검사·배포 후속](feature-candidates.md#검사배포-후속-후보): 확장 브라우저 검사 5단계, 소비자 smoke 실측, Aseprite 이어하기 조사, 설치판 새 장면 저장, CI Rust 1.100 전환, 템플릿 픽스처의 SDK 식별자, 실제 GPU 재측정 |
