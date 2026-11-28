@@ -137,7 +137,12 @@ impl PhysicsWorld3d {
 
     fn kcc_ground(&self, plan: &MovePlan, distance: f32) -> Option<ColliderRef> {
         let up = plan.controller.up;
-        let min_up = plan.controller.max_slope_climb_angle.cos();
+        let walkable = |normal_up: f32| {
+            crate::physics3d::character_geometry::walkable_slope(
+                normal_up,
+                plan.controller.max_slope_climb_angle,
+            )
+        };
         let options = ShapeCastOptions {
             max_time_of_impact: distance,
             target_distance: 0.,
@@ -153,7 +158,7 @@ impl PhysicsWorld3d {
             KccQuery::Terrain,
             |queries| {
                 let (first, hit) = queries.cast_shape(&plan.shape_pose, -up, shape, options)?;
-                if hit.normal1.dot(up) >= min_up {
+                if walkable(hit.normal1.dot(up)) {
                     return Some(first);
                 }
                 // A wall can win the down cast at time zero. Filter by slope before
@@ -172,7 +177,7 @@ impl PhysicsWorld3d {
                     )
                     .ok()
                     .flatten()
-                    .filter(|hit| (pose.rotation * hit.normal1).dot(up) >= min_up)
+                    .filter(|hit| walkable((pose.rotation * hit.normal1).dot(up)))
                     .map(|hit| hit.time_of_impact)
                 };
                 queries

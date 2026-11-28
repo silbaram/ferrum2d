@@ -2,7 +2,9 @@
 //! are restored after all path subdivisions; ordinary poses never teleport.
 use super::types::{valid_pose, valid_vector, validate_plane};
 use super::world::{native_id, native_pose};
-use super::{BodyId, KinematicPath, PhysicsError, PhysicsWorld3d, Pose};
+use super::{
+    BodyId, KinematicPath, PhysicsError, PhysicsWorld3d, Pose, MAX_PATH_KNOTS, MAX_TICK_PATHS,
+};
 use rapier3d::prelude as rp;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -56,7 +58,7 @@ impl PhysicsWorld3d {
         let count = if body.body_type() == rp::RigidBodyType::KinematicVelocityBased {
             ((body.angvel().length() * self.config.step_seconds / std::f32::consts::FRAC_PI_2)
                 .ceil() as usize)
-                .clamp(1, 4)
+                .clamp(1, MAX_PATH_KNOTS)
         } else {
             1
         };
@@ -111,7 +113,7 @@ impl PhysicsWorld3d {
             }
             additional += usize::from(!self.characters.contains_key(&request.body));
         }
-        if paths.len() + additional > 16 {
+        if paths.len() + additional > MAX_TICK_PATHS {
             return Err(PhysicsError::CapacityExceeded);
         }
         self.prepare_rapier_ratio_tick()?;
@@ -132,7 +134,7 @@ impl PhysicsWorld3d {
                     ((body.angvel().length() * self.config.step_seconds
                         / std::f32::consts::FRAC_PI_2)
                         .ceil() as usize)
-                        .clamp(1, 4)
+                        .clamp(1, MAX_PATH_KNOTS)
                 } else {
                     1
                 };

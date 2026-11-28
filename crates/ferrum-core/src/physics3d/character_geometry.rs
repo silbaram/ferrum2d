@@ -1,6 +1,17 @@
 //! Exact capsule-axis contacts avoid noisy support-map normals between controllers.
 use rapier3d::parry::query::{details::closest_points_segment_segment_with_locations, Contact};
 use rapier3d::prelude as rp;
+
+/// Cosine tolerance of the walkable-slope test, so a surface authored exactly
+/// at the slope limit stays walkable despite rounding in its normal.
+const WALKABLE_SLOPE_TOLERANCE: f32 = 1.0e-5;
+
+/// The one walkable-ground test shared by every ground query. `normal_up` is
+/// the surface normal's component along the controller's up direction.
+pub(super) fn walkable_slope(normal_up: f32, max_slope_angle: f32) -> bool {
+    normal_up >= max_slope_angle.cos() - WALKABLE_SLOPE_TOLERANCE
+}
+
 pub(super) fn contact(
     first: &rp::Collider,
     first_pose: &rp::Pose,

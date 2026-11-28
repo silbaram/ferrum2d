@@ -349,7 +349,7 @@ pub(super) fn move_with_clearance(
             // Limit this numerical recovery to almost-flat support. Real ramp,
             // step-face and ledge responses keep KCC's original slope policy.
             if normal.dot(up) >= 1. - 1.0e-6
-                && normal.dot(up) >= config.max_slope_angle.cos()
+                && super::character_geometry::walkable_slope(normal.dot(up), config.max_slope_angle)
                 && tangent.length_squared() > epsilon * epsilon
             {
                 let prefix = last.translation_applied;
@@ -727,7 +727,9 @@ fn certified_flat_support_handle(
                 let mut normal = rp::Vector::ZERO;
                 normal[axis] = sign;
                 let alignment = (target_pose.rotation * normal).dot(up);
-                if alignment < 1. - 1e-6 || alignment < config.max_slope_angle.cos() - 1e-5 {
+                if alignment < 1. - 1e-6
+                    || !super::character_geometry::walkable_slope(alignment, config.max_slope_angle)
+                {
                     continue;
                 }
                 let gap = if sign > 0. {

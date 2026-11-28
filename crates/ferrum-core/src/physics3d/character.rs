@@ -723,7 +723,9 @@ pub(super) fn ground_at_filtered(
             },
             filter,
         )
-        .filter(|(_, hit)| hit.normal1.dot(up) >= config.max_slope_angle.cos() - 1.0e-5)
+        .filter(|(_, hit)| {
+            super::character_geometry::walkable_slope(hit.normal1.dot(up), config.max_slope_angle)
+        })
         .and_then(|(id, _)| world.colliders.get(id).and_then(|c| collider_ref(id, c)))
         .or_else(|| {
             // A touching roof may win the native down cast before its walkable

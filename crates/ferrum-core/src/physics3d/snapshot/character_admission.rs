@@ -35,9 +35,13 @@ pub(super) fn validate(
     let capacity = || PhysicsSnapshotError::Capacity;
     let totals = world.path_scratch.saved_character_payload_counts();
     let (cuts, ids, stopped) = world.path_scratch.saved_time_payload_counts();
-    // These are the existing authored path maxima (16 paths, 4 knots each),
-    // checked before the owner walks any saved time/identity backing storage.
-    if cuts > 65 || ids > 16 || stopped > 16 {
+    // These are the authored path maxima (every knot of every path plus the
+    // tick end), checked before the owner walks any saved time/identity storage.
+    use crate::physics3d::{MAX_PATH_KNOTS, MAX_TICK_PATHS};
+    if cuts > MAX_TICK_PATHS * MAX_PATH_KNOTS + 1
+        || ids > MAX_TICK_PATHS
+        || stopped > MAX_TICK_PATHS
+    {
         return Err(invalid());
     }
     let path_time_records = cuts + ids + stopped; // At most97 after the O(1) caps.

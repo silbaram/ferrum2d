@@ -4,8 +4,9 @@ use super::{Engine, UnifiedPhysicsError};
 use crate::physics::{FixedTimestep, FixedTimestepConfig, FixedTimestepUpdate};
 use wasm_bindgen::prelude::*;
 
-const MIN_INTERVAL: f32 = 0.0001;
-const MAX_INTERVAL: f32 = 0.1;
+// Each accepted interval is one native step, so it uses the native step range.
+const MIN_INTERVAL: f32 = crate::physics3d::MIN_STEP_SECONDS;
+const MAX_INTERVAL: f32 = crate::physics3d::MAX_STEP_SECONDS;
 const MAX_VARIABLE_INTERVALS: u32 = 1024;
 const MAX_FRAME_SECONDS: f32 = MAX_INTERVAL * MAX_VARIABLE_INTERVALS as f32;
 

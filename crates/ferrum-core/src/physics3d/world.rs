@@ -51,10 +51,14 @@ impl fmt::Debug for PhysicsWorld3d {
     }
 }
 
+/// Accepted native physics step durations, for the configured clock and each interval.
+pub(crate) const MIN_STEP_SECONDS: f32 = 0.0001;
+pub(crate) const MAX_STEP_SECONDS: f32 = 0.1;
+
 pub(super) fn validate_config(config: &WorldConfig) -> Result<(), PhysicsError> {
     if !valid_vector(&config.gravity)
         || !config.step_seconds.is_finite()
-        || !(0.0001..=0.1).contains(&config.step_seconds)
+        || !(MIN_STEP_SECONDS..=MAX_STEP_SECONDS).contains(&config.step_seconds)
         || !config.length_unit.is_finite()
         || !(0.0001..=10000.0).contains(&config.length_unit)
         || config.max_bodies == 0
@@ -141,7 +145,7 @@ impl PhysicsWorld3d {
         seconds: f32,
         validate_forces: bool,
     ) -> Result<bool, PhysicsError> {
-        if !seconds.is_finite() || !(0.0001..=0.1).contains(&seconds) {
+        if !seconds.is_finite() || !(MIN_STEP_SECONDS..=MAX_STEP_SECONDS).contains(&seconds) {
             return Err(PhysicsError::InvalidConfig);
         }
         if validate_forces {

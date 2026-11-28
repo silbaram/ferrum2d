@@ -7,6 +7,13 @@ use super::world::{native_id, native_pose};
 use super::{BodyId, CharacterState, PhysicsError, PhysicsWorld3d, Pose};
 use rapier3d::prelude as rp;
 
+/// Prescribed paths one tick can run: moving platforms plus non-character dashes.
+pub(crate) const MAX_TICK_PATHS: usize = 16;
+/// Knots per path, including the final knot at time one.
+pub(crate) const MAX_PATH_KNOTS: usize = 4;
+/// Distinct slice ends of one tick: every interior knot plus the tick end.
+const MAX_TICK_SLICES: usize = MAX_TICK_PATHS * (MAX_PATH_KNOTS - 1) + 1;
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub(crate) struct KinematicPath {
     pub body: BodyId,
@@ -14,6 +21,30 @@ pub(crate) struct KinematicPath {
     /// Increasing normalized tick times; the final time is exactly one.
     #[serde(with = "crate::checkpoint_codec::vector")]
     pub knots: Vec<(f32, Pose)>,
+}
+
+/// Sorted, distinct slice ends of one tick in tick time; the last end is one.
+/// Validation and execution share this schedule, so an admitted tick runs
+/// exactly the slices whose durations were checked. Paths must already satisfy
+/// the path and knot limits, and knot times must increase and end at one.
+fn tick_slice_cuts(paths: &[KinematicPath]) -> ([Time; MAX_TICK_SLICES], usize) {
+    let mut cuts = [1.0; MAX_TICK_SLICES];
+    let mut count = 1;
+    for path in paths {
+        for &(time, _) in &path.knots[..path.knots.len() - 1] {
+            cuts[count] = Time::from(time);
+            count += 1;
+        }
+    }
+    cuts[..count].sort_unstable_by(Time::total_cmp);
+    let mut distinct = 1;
+    for index in 1..count {
+        if cuts[index] != cuts[distinct - 1] {
+            cuts[distinct] = cuts[index];
+            distinct += 1;
+        }
+    }
+    (cuts, distinct)
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -70,13 +101,13 @@ impl PhysicsWorld3d {
         paths: &[KinematicPath],
     ) -> Result<(), PhysicsError> {
         // Complete validation before consuming controller input, force or events.
-        if paths.len() > 16 {
+        if paths.len() > MAX_TICK_PATHS {
             return Err(PhysicsError::CapacityExceeded);
         }
         for (i, path) in paths.iter().enumerate() {
             if paths[..i].iter().any(|p| p.body == path.body)
                 || path.knots.is_empty()
-                || path.knots.len() > 4
+                || path.knots.len() > MAX_PATH_KNOTS
             {
                 return Err(PhysicsError::InvalidBody);
             }
@@ -110,27 +141,15 @@ impl PhysicsWorld3d {
                 return Err(PhysicsError::InvalidBody);
             }
         }
-        // Merge cuts in a small fixed buffer. The same validation is used
-        // before Engine dash staging and at the direct physics entry.
-        let mut cuts = [1.; 49];
-        let mut count = 1;
-        for path in paths {
-            for &(time, _) in &path.knots[..path.knots.len() - 1] {
-                cuts[count] = time;
-                count += 1;
-            }
-        }
-        let cuts = &mut cuts[..count];
-        cuts.sort_unstable_by(f32::total_cmp);
+        // The same validation is used before Engine dash staging and at the
+        // direct physics entry. Execution runs exactly these slices.
+        let (cuts, count) = tick_slice_cuts(paths);
         let dt = Time::from(self.backend.integration_parameters.dt);
         let mut start = 0.;
-        for &cut in cuts.iter() {
-            let end = Time::from(cut);
-            if end > start {
-                let seconds = super::motion_time::native_duration(dt * (end - start))?;
-                self.validate_rapier_step_seconds(seconds)?;
-                start = end;
-            }
+        for &end in &cuts[..count] {
+            let seconds = super::motion_time::native_duration(dt * (end - start))?;
+            self.validate_rapier_step_seconds(seconds)?;
+            start = end;
         }
         Ok(())
     }
@@ -172,8 +191,9 @@ impl PhysicsWorld3d {
     }
 
     fn prepare_path_scratch(&self, paths: &[KinematicPath], scratch: &mut PathScratch) {
+        let (cuts, count) = tick_slice_cuts(paths);
         scratch.cuts.clear();
-        scratch.cuts.push(1.0);
+        scratch.cuts.extend_from_slice(&cuts[..count]);
         scratch.stopped_bodies.clear();
         scratch.targets.clear();
         scratch.characters.clear();
@@ -181,13 +201,6 @@ impl PhysicsWorld3d {
         scratch.ids.extend(paths.iter().map(|p| p.body));
         scratch.stopped.clear();
         scratch.stopped.resize(paths.len(), None);
-        for path in paths {
-            scratch
-                .cuts
-                .extend(path.knots.iter().map(|k| Time::from(k.0)));
-        }
-        scratch.cuts.sort_unstable_by(Time::total_cmp);
-        scratch.cuts.dedup();
         scratch
             .targets
             .extend(self.backend.bodies.iter().filter_map(|(id, body)| {

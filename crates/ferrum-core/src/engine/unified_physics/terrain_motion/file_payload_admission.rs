@@ -1,6 +1,7 @@
 use super::super::file_payload_admission as payload;
 use super::*;
 use crate::gameplay::file_admission::{require, Budget, Error, Problem};
+use crate::physics3d::MAX_TICK_PATHS;
 fn knots(v: &Vec<(f32, Pose)>, space: Space, b: &mut Budget) -> Result<(), Error> {
     b.vector(v)?;
     require(
@@ -77,7 +78,9 @@ impl PlatformMotion {
         b.vector(&self.paths)?;
         b.vector(&self.phases)?;
         require(
-            self.prepared.len() <= 16 && self.paths.len() <= 16 && self.phases.len() <= 16,
+            self.prepared.len() <= MAX_TICK_PATHS
+                && self.paths.len() <= MAX_TICK_PATHS
+                && self.phases.len() <= MAX_TICK_PATHS,
             "runtime_platform",
             "lengths",
             0,
