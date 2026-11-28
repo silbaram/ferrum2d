@@ -1,6 +1,6 @@
 # HD-2D 후속 기능·검증 후보
 
-기준일: 2026-11-24
+기준일: 2026-11-29
 상태: 기능 확장은 설계 후보·미착수, 실물 GPU·장시간 항목은 후속 검증 대기다. 예제 노출은 [예제 사이트 계획](example-site-rebuild-plan.md)의 예제 목록이 정한다.
 기능 개발은 대상 장면과 완료 조건을, 환경 검증은 기기·실행 조건을 정한 뒤 시작한다.
 
@@ -77,6 +77,19 @@ PNG extrusion의 현재 계약과 검증 명령은
 - 효과별 ON/OFF와 작업 preset의 프레임 분포·GPU 시간·draw/target/bytes를 같은 환경에서 기록한다.
 - 저장/복원·카메라 이동·resize·장시간 실행의 외형과 자원 회수를 확인한다.
 - 자동/offscreen 검증이나 기준 PC 결과를 목표 기기 전체의 수용 완료로 해석하지 않는다.
+
+## 검사·배포 후속 후보
+
+[PR CI 정리와 Studio 배포 분리](https://github.com/silbaram/ferrum2d/pull/124)(PR #113~#124)를 마친 뒤 남은 항목이다.
+CI 정책과 로컬 브라우저 검사는 [Smoke Check](../development/quality/smoke-check.md), Studio 빌드 종류는
+[Studio 안내](https://github.com/silbaram/ferrum2d/blob/main/apps/studio/README.md#빌드-종류와-예제)가 기준이다.
+
+| 후보 | 착수 시 완료 조건 |
+| --- | --- |
+| 확장 브라우저 검사 5단계의 단위 테스트 전환 | `smoke:topdown`·`smoke:topdown-save-load`·`smoke:topdown-hd2d`(`examples/topdown-shooter`)와 `smoke:physics-sandbox`·`smoke:physics-demo-suite`(`examples/physics-sandbox`)의 로직은 예제 앱 화면 코드가 시나리오를 구동한다. 예제 앱을 나눌 때 입력→사격→효과, 저장→복원, 포털 경로, 장면 전환 로직을 SDK 시나리오 테스트로 옮기고 원래 smoke는 로컬에 남긴다 |
+| 소비자 smoke `--skip-browser` 실측 | `consumer-smoke`를 수동 입력이나 `ferrum-web-v*` 태그로 처음 실행할 때 소요 시간과 보고서를 기록한다. 실행 전 사용자 승인을 받는다 |
+| Aseprite HD-2D 이어하기 대기 초과 | 로컬 `aseprite-assets-smoke.mjs`가 HD-2D 새 페이지의 `/resume.html` 보고서를 30초 안에 받지 못한다(2026-11-29 재현, S2b 이전 빌드에서도 발생). 원인을 찾아 고치거나 smoke를 현재 동작에 맞춘다 |
+| 설치판 Studio의 새 장면 저장 | 제품 빌드는 빈 새 2D 장면으로 시작하며 파일이 없어 내보내기만 할 수 있다. "다른 이름으로 저장"으로 새 파일을 만들지, 프로젝트 폴더를 먼저 열게 할지 제품 결정 후 데스크톱 저장 권한과 함께 구현한다 |
 
 ## 추가 시각 효과와 제품 경계
 

@@ -130,7 +130,9 @@ CI는 단위 테스트로 검증한다. 실제 브라우저·GPU가 필요한 �
 이전 `browser-smoke` job의 39단계와 `extended-browser-smoke` 행렬 20개는 `pnpm smoke:browser-local`로 로컬에서 실행한다.
 `--group extended|all`, `--only <이름 일부>`, `--skip-prepare`, `--list`를 지원한다. Studio HD-2D 검사
 `pnpm smoke:placement-spatial-workspace`와 `pnpm smoke:placement-village`도 로컬에서 직접 실행하며 `pnpm smoke:check`에 포함된다.
-이 검사들의 로직 단언은 [S2](../../planning/ci-and-studio-distribution-plan.md#s2-브라우저-검사의-단위-테스트-전환)에서 단위 테스트로 옮긴다.
+이 검사들의 로직 단언은 PR CI의 단위 테스트로 옮겼다. SDK 시나리오 테스트(`pnpm test:web`의 `*Scenario.test.ts`, 가짜 WebGL2로 돌리는
+`webgl2*.test.ts`)와 Studio·타일·예제 사이트 테스트가 맡고, 원래 smoke는 픽셀·GPU·레이아웃·포인터를 본다.
+아직 옮기지 않은 확장 5단계(탑다운·물리 실험실)는 [검사·배포 후속 후보](../../planning/feature-candidates.md#검사배포-후속-후보)에 있다.
 
 **tag/manual opt-in**은 `consumer-smoke`다. 수동 실행의 `consumer_smoke` 입력이나 `ferrum-web-v*` 태그 ref에서 켜진다.
 CI는 `--skip-browser`로 생성 게임의 Chromium 검사를 건너뛰고 tarball 설치·생성·빌드·보고서만 확인하며, 보고서 검증은 `--allow-skipped-browser`로 이를 허용한다.
@@ -700,6 +702,10 @@ GUI 의존성이 없는 headless 계약은 `--no-default-features`로 실행할 
 | 외부 PNG·노멀·용량 | `pnpm smoke:pixel-import`, `pnpm smoke:pixel-normals`, `pnpm smoke:pixel-normals-project`, `pnpm smoke:pixel-capacity` |
 | Tiled/LDtk | `pnpm test:tile-assets`, `pnpm smoke:tile-assets`, `pnpm smoke:tile-project`, `pnpm smoke:tile-external`, `pnpm smoke:tile-multi` |
 | 전체 맵·오토타일·애니메이션 | `pnpm smoke:tile-map`, `pnpm smoke:tile-autotile`, `pnpm smoke:tile-animation` |
+
+노멀을 만드는 검사(노멀 생성 행, `smoke:pixel-normals*`, `aseprite-project-smoke.mjs --pixels`·`--pixel-indexed-only`)는
+실제 노멀 생성 도구를 쓴다. 먼저 `pnpm normals:install && pnpm normals:wasm:build`로 준비한다(외부 소스를 받아 빌드한다).
+도구가 없으면 생성 경로가 503을 돌려주고 Studio가 `Asset unavailable`을 표시한다.
 
 확정 편집·Undo/Redo·취소·원본 불변, Worker의 늦은 결과와 종료, pair/revision의 설치 참조를 검사한다.
 trim은 원래 canvas·offset·pivot을 복원하고 같은 공간의 normal과 맞아야 한다. 자동 crop으로 원본을 덮어쓰지 않는다.

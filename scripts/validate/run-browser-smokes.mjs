@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs the browser smokes that CI no longer runs. CI verifies with unit tests only
-// (docs/planning/ci-and-studio-distribution-plan.md, decision 5); these checks need a
+// ("CI 기본 gate" in docs/development/quality/smoke-check.md); these checks need a
 // real browser or GPU and are run by hand, for example before a release.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
