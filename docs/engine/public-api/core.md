@@ -255,9 +255,14 @@ const runtime = await createFerrumRuntime({
 - `assets`는 렌더러 준비 뒤 엔진 생성과 함께 읽는다. 둘 다 끝나면 Data Scene, 물리 프로필 순서로 적용한다.
   `runtime.assets`로 로딩 결과를 읽을 수 있다. manifest를 생략하면 이 속성은 없다.
 - `signal`은 시작이 끝나기 전에 적용된다. 이미 취소됐거나 시작 중 취소하면 `AbortError`로 거절하고
-  런타임이 만든 자원을 정리한다. 생성이 끝난 뒤에는 호출자가 `runtime.destroy()`로 정리한다.
-- `runtime.rendererBackend`는 실제 백엔드인 `"webgl2"`, `"webgpu"`, 또는 주입한 구조적 렌더러의 `"custom"`을 반환한다.
-  `onRendererFallback`은 런타임이 렌더러를 만들 때 `createRenderer`의 callback으로 전달한다.
+  런타임이 만든 자원을 정리한다. 생성이 끝난 뒤의 abort는 무시하며, 호출자가 `runtime.destroy()`로 정리한다.
+- 에셋 로딩이나 엔진 생성이 실패하면 첫 오류로 거절하고 같은 방식으로 정리한다. 둘 다 실패해도 처리되지 않은
+  promise 거절을 남기지 않는다. 취소·실패 때 주입한 renderer·engine·에셋 호스트는 정리하지 않는다.
+- 캔버스 크기 감시는 시작이 성공한 뒤 연결하고, 시작 중 바뀐 크기는 반환 전에 한 번 반영한다.
+  시작 실패·취소나 `runtime.destroy()` 뒤에는 렌더러의 `resize()`를 호출하지 않는다.
+- `runtime.rendererBackend`는 실제 백엔드인 `"webgl2"` 또는 `"webgpu"`를 반환한다. 주입한 렌더러가 SDK의
+  `WebGL2Renderer`·`WebGPURenderer`가 아니면 `"custom"`이다.
+  `onRendererFallback`은 런타임이 렌더러를 만들 때 `createRenderer`의 callback으로 전달하며, 기존 경고 출력은 그대로 유지한다.
 
 `createRenderer(canvas, { preferred: "webgpu", spatial })`의 선택 공간 spec은 context 결정 전에
 지원 요구사항을 검사한다. `createFerrumRuntime({ dataScene })`는 초기 문서의 요구사항도 전달한다.

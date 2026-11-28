@@ -20,7 +20,7 @@
 | [통합 3D 물리](unified-3d-physics-plan.md) | 사용자 승인·개발 진행 중 | Rust/Wasm 3D 백엔드, 2D 평면·HD-2D 통합 및 수용 검증. 회전 상자 접촉에서의 물리 정지는 허용 오차 방식 전환(B 결정, PR #114~#120과 P3-5)으로 해결했다. 비율 관절의 BVH 후보 조회는 [물리·탐색 후속 후보](feature-candidates.md#물리탐색-후속-후보)에서 관리한다. |
 | [게임 개발 편의성](game-development-convenience-review.md) | 설계 후보·미착수 / 제품 결정 대기 | 외부 맵·실행 진단·reload의 실제 필요와 저장 경계 확정 |
 | [공용 VFX 리소스와 실행 기능](vfx-resource-system-plan.md) | 엔진 연동 미착수 | VX-00 최소 출력·실게임 검증 후 공용 리소스화. 외부 VFX 제작 도구와 Ferrum2D Studio를 구분 |
-| [HD-2D 후속 기능·검증](feature-candidates.md) | 설계 후보 / 환경 검증·제품 결정 대기 | 대상 씬·GPU·브라우저·성능/외형 수용 조건 확보 후 검증 또는 확장 선택. 복원한 Engine의 Data Scene 도구 재연결, 실행 중 native world 재적용 결정 포함. [검사·배포 후속](feature-candidates.md#검사배포-후속-후보): 확장 브라우저 검사 5단계, 소비자 smoke 실측, Aseprite 이어하기 조사, 설치판 새 장면 저장 |
+| [HD-2D 후속 기능·검증](feature-candidates.md) | 설계 후보 / 환경 검증·제품 결정 대기 | 대상 씬·GPU·브라우저·성능/외형 수용 조건 확보 후 검증 또는 확장 선택. 복원한 Engine의 Data Scene 도구 재연결, 실행 중 native world 재적용 결정 포함. [예제에서 찾은 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보) 8개. [검사·배포 후속](feature-candidates.md#검사배포-후속-후보): 확장 브라우저 검사 5단계, 소비자 smoke 실측, Aseprite 이어하기 조사, 설치판 새 장면 저장, CI Rust 1.100 전환, 템플릿 픽스처의 SDK 식별자, 실제 GPU 재측정 |
 | [배포 후속 검증](deployment-roadmap.md) | 설치 환경 검증 / 운영 정책 결정 대기 | 실제 앱·기기·서명 자료를 확보한 뒤 설치·GUI·업데이트 검증 |
 
 자동 라이트맵 베이크·IBL·캐스케이드 그림자는 별도 확장 후보다. 기존 조명 계획의 미완료 항목이나

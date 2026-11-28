@@ -76,7 +76,6 @@ npm publish --access public --tag beta
 publish 승인 전에는 `packages/ferrum-web/package.json`의 `private: true`를 유지한 상태로 저장소 루트에서 다음을 실행한다.
 
 ```bash
-pnpm lint
 pnpm test
 pnpm validate:game-spec
 pnpm smoke:headless
@@ -84,8 +83,11 @@ pnpm package:check
 pnpm package:consumer-smoke
 pnpm release:local-check
 pnpm build:web
+pnpm lint
 pnpm release:check
 ```
+
+`pnpm lint`는 예제와 Studio가 빌드된 SDK·Studio Kit 선언을 읽으므로 `pnpm build:web` 뒤에 실행한다.
 
 `pnpm smoke:check`는 위 항목 중 다수의 자동 smoke와 `pnpm package:check`를 한 번에 실행하지만, 임시 consumer project에 로컬 tarball을 설치하는 `pnpm package:consumer-smoke`는 별도로 실행한다. release 후보 세트를 한 번에 리허설할 때는 `pnpm release:local-check`를 우선 사용한다. 이 명령은 `private: true` 상태에서 candidate metadata, package allowlist, local tarball consumer smoke, smoke report validation을 순서대로 실행하며 npm publish, Git tag, GitHub Release 같은 외부 상태를 바꾸지 않는다.
 
@@ -129,7 +131,8 @@ pnpm release:local-check
 `pnpm release:candidate-check`는 현재 root package와 네 release package의 base version, candidate beta semver, expected tag, `private: true`, `publishConfig.access: "public"`, `publishConfig.tag: "beta"`, `CHANGELOG.md`의 `Unreleased` staging section, release note template, `release:local-check`/`release:publish-check` gate 존재 여부를 확인한다. 이 명령은 네 package의 `private: true`를 유지해야 통과한다.
 
 `CI`의 `validate`는 `main` 대상 PR과 수동 `workflow_dispatch`에서 실행한다.
-`ferrum-web-v*` 태그를 선택해 수동 실행하면 candidate metadata와 패키지 산출물, 소비자·확장 브라우저를 검증한다.
+`ferrum-web-v*` 태그를 선택해 수동 실행하면 candidate metadata와 패키지 산출물, 소비자 설치·빌드(브라우저 제외)를 검증한다.
+CI는 긴 브라우저 검사를 실행하지 않으므로 릴리스 전에 로컬에서 `pnpm smoke:browser-local`을 실행한다([Smoke Check](../quality/smoke-check.md#ci와-로컬-검증-차이)).
 GitHub Release 배포가 기본이며, npm publish 후보에는 아래 별도 절차를 적용한다.
 
 - publish package version은 `x.y.z-beta.N`으로 맞춘다.
