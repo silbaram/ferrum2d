@@ -7,7 +7,7 @@ import { el, setUiText, translate, uiAttribute, uiText, type LocalizedText } fro
 import { frameText as text, siteText } from "./messages";
 
 /** The example screen: play bar, viewport, bottom dock and inspector around one example module
- * (docs/planning/example-site-rebuild-plan.md, "예제 화면 상세"). It owns the session lifecycle:
+ * (examples/site/README.md, "화면"). It owns the session lifecycle:
  * every start gets a new canvas and signal, and leaving or switching renderers aborts it. */
 
 const labelButton = (button: HTMLButtonElement, label: LocalizedText) => {

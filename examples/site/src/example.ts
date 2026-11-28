@@ -1,7 +1,7 @@
 import type { LocalizedText } from "./locale";
 
 /** The contract between the site frame and one example module
- * (docs/planning/example-site-rebuild-plan.md, "예제 모듈 계약").
+ * (examples/site/README.md, "예제 모듈 계약").
  *
  * The frame owns the play bar, the viewport, the inspector shell, the bottom dock and the status bar.
  * An example receives a fresh canvas and fills only what is its own: the "해 보기" rows, the scene

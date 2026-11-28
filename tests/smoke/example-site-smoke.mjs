@@ -5,7 +5,7 @@ import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright-core';
 
 // The example site on the built Pages artifact, served under a nested path like GitHub Pages
-// (docs/planning/example-site-rebuild-plan.md): the shell, then each example's screen, controls and lifecycle.
+// (examples/site/README.md): the shell, then each example's screen, controls and lifecycle.
 // Run `pnpm build:pages` first; `pnpm smoke:example-site` does.
 const root = resolve('dist-pages'), prefix = '/ferrum2d/';
 const spriteTexture = prefix + 'examples/sprite/robot.png';
