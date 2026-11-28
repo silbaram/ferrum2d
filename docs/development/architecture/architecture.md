@@ -163,8 +163,8 @@ body binding 제거 전에 capture해 이전 identity를 보존한다. 두 소�
 바디 pose를 소비/변경하지 않는다. 임시 경로는 Rust 소유이며 실제 post-physics pose와 지지면으로 도착을 판단한다.
 새 외부 프레임 호출·Wasm ABI 변경이나 TypeScript 시뮬레이션 상태는 추가하지 않는다.
 
-통합 물리 전환은 [진행 중 계획](../../planning/unified-3d-physics-plan.md)을 따른다.
-Rust의 `physics3d`는 Rapier3D 기반 공간/평면 world와 충돌체·지형·조회·충돌 이벤트·캐릭터 이동·관절을 구현 중이며,
+통합 물리의 구조와 규칙은 [통합 물리 백엔드](physics-engine.md#통합-물리-백엔드)에 있고, 남은 범주별 수용 검증은 [계획](../../planning/unified-3d-physics-plan.md)이 관리한다.
+Rust의 `physics3d`는 Rapier3D 기반 공간/평면 world와 충돌체·지형·조회·충돌 이벤트·캐릭터 이동·관절을 구현하며,
 새 native Data Scene body와 기존 2D component의 planar adapter를 Engine의 승인 구간·World entity·렌더 보간에 연결했다.
 Physics Spec `rigid`와 `arcade`는 고정·가변 시간 모두 전체 component 그룹을 만든 뒤 같은 planar native world를 설정한다.
 동일 world/clock mode의 추가 적용은 accumulator·예약 입력·frame/step 상한·보간 이력·native identity를 유지한다. 실제 mode 전환도 현재 상한·보간 옵션을 유지하며 profile이 자동·수동 실행을 결정한다.
@@ -330,8 +330,8 @@ source가 없는 body, 비볼록 source와 직접 생성한 native body는 기�
 Rust native world는 `capture_snapshot`/`from_snapshot`/`restore_snapshot`으로 같은 빌드의 opaque checkpoint를
 만든다. backend arena·접촉/solver cache, 예약 명령, controller·관절, 충돌/파손 큐와 마지막 step 관측을
 Serde/Postcard로 보존한다. 직접 `Deserialize`를 구현하지 않고 private remote schema를 거치며,
-유효한 world가 생성한 checkpoint만 복원한다. 임의 bytes importer와 Engine/Data Scene 진행 저장은 아직 없다.
-32-byte envelope의 형식 5·소스 schema fingerprint·길이·CRC를 검사하고 candidate 전체 검증 후 교체한다.
+유효한 world가 생성한 checkpoint만 복원하며 임의 bytes는 받지 않는다. Engine·Data Scene 진행 저장은 native 게임 파일(`createNativeGameFileSession`)이 이 checkpoint를 담아 처리한다.
+32-byte envelope의 형식 8·소스 schema fingerprint·길이·CRC를 검사하고 candidate 전체 검증 후 교체한다.
 인코딩은 최대 64 MiB이며 더 작은 제한을 지정할 수 있다. 이 제한은 전체 world/복원 메모리 상한이 아니다.
 일시 workspace는 재구성하고 CCD diagnostic limit를 복원하며, 발판 정지 기록과 projectile의 구간별 motion은
 즉시 관측되는 상태이므로 보존한다. 네이티브 세대 핸들은 저장 시점으로 되돌아간다. Engine의 entity epoch,

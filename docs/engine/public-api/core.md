@@ -865,8 +865,12 @@ Physics authoring 세부 계약은 [Physics Spec](../physics-spec.md)을 기준�
 `FerrumUnifiedPhysicsApi`의 다음 메서드는 `FerrumEngine`에서 제공한다.
 활성 Data Scene에 Physics Spec의 `rigid`와 `arcade`를 적용하면 고정·가변 시간 모두 별도 opt-in 없이 planar native backend를 사용한다.
 Physics Spec에서 mode를 생략하면 기본 arcade와 고정 시간을 사용한다. Arcade의 mode 표시·중력0·CCD 꺼짐·solver1/1·sleep 꺼짐 기본값은 유지한다.
-`solver.fixedTimestep: false`는 같은 native backend의 가변 시간을 선택한다. `none`은 native backend를 선택하지 않는다. 옵션 없는 Engine 생성이나 생성 정책 없이 Scene Authoring의 physics를 생략하는 것만으로 native를 켜지는 않는다.
-아래 API는 XYZ·단위·capacity를 직접 설정하는 경로다. 무옵션 Engine의 전역 기본값 전환과 외부 native 파일 snapshot/replay 이전은 아직 완료하지 않았다.
+`solver.fixedTimestep: false`는 같은 native backend의 가변 시간을 선택한다. `none`은 native backend를 선택하지 않는다.
+옵션 없는 Engine은 생성할 때부터 planar native 기본 world를 사용한다([생성 시 backend 기본 정책](#생성-시-backend-기본-정책)).
+`physicsBackend: "legacy"`로 만든 Engine에서는 Scene Authoring의 physics를 생략해도 native를 켜지 않는다.
+아래 API는 XYZ·단위·capacity를 직접 설정하는 경로다. 파일 저장은 [Native 게임 파일](native-game-files.md)을,
+같은 Engine의 롤백은 [메모리 롤백](#같은-engine의-메모리-롤백)을 사용한다. 내부 구조와 안전 규칙은
+[물리 기능 맵의 통합 물리 백엔드](../../development/architecture/physics-engine.md#통합-물리-백엔드)를 따른다.
 
 Native 물리는 clock mode와 별개로 scene profile의 실행 소유권을 따른다. `manual`은 직접 step 전까지 native 물체를 정지시키고, `runtime`은 `autoStep: false`가 아니면 자동 step한다. Native 활성 중 `none`으로
 바꾸는 요청은 기존 그룹 제거 전에 거절한다. Arcade와 rigid의 동일 world 설정 재적용은 허용하지만 살아 있는 바디가 있는 world의 전역 설정 변경 제한은 유지한다. Native arcade에서도 JSON 진행/물리 저장은 거절하며 같은 Engine 메모리
@@ -1135,7 +1139,7 @@ rotation XYZW 6, linear XYZ 10, angular XYZ 13이다. flags의 bit 0은 sleeping
 Physics Spec 전체 적용은 설정 전에 그룹을 생성하므로 반환 직후 조회할 수 있다.
 `capturePhysicsBodyStateBuffer`는 component 소유 2D 행만 읽으며 직접 생성한 native-only 바디는 거절한다.
 기존 snapshot API는 새 backend의 solver 상태를 빠뜨린 성공을 반환하지 않고 거부한다.
-추가 Web API로 공간 body 생성, controller 입력, body 명령과 공간 query batch를 제공한다. 이벤트/전체 지표 연결은 후속 작업이다.
+추가 Web API로 공간 body 생성, controller 입력, body 명령, 공간 query batch, 접촉·센서 이벤트와 관측·진단을 제공한다.
 
 ### 공간 바디·형상·캐릭터
 
@@ -1162,9 +1166,8 @@ Scene Authoring은 루트 `physics`와 `props.components.body.collider`로 이 �
 배치 변경 및 읽기 전용 XYZ 진단에 연결한다. [작성 계약](../data-scene-authoring.md#단일-3d-물리-월드-작성)을 따른다.
 Scene의 `body.character`와 `physics.joints`로 native 컨트롤러·관절을 작성할 수 있다.
 HD actor의 WASD·목적지 이동은 spatial Y-up native capsule에 연결했다. 설정과 경계는
-[통합 캐릭터 이동](../data-scene-spatial.md#통합-3d-물리의-캐릭터-이동)을 따른다. 기존 AABB actor 데이터의 자동 변환,
-Physics Spec 전체 이전 및 물리 snapshot/restore는 아직 진행 중이다.
-`physics` 문서의 JSON 진행 저장은 완전한 native 파일 snapshot 지원 전까지 명시적으로 거부한다.
+[통합 캐릭터 이동](../data-scene-spatial.md#통합-3d-물리의-캐릭터-이동)을 따른다. 기존 AABB actor 데이터는 자동으로 변환하지 않는다.
+`physics` 문서의 JSON 진행 저장은 거부한다. 파일 저장은 [Native 게임 파일](native-game-files.md)을 사용한다.
 같은 Engine의 메모리 롤백은 아래 `RuntimeCheckpoint` 경로로 지원한다.
 
 `kind`는 `fixed`, `dynamic`(기본), `kinematic-position`, `kinematic-velocity`다.
@@ -1554,7 +1557,7 @@ Engine physics 옵션만으로 XYZ 선을 만들 수 있다. `{ depthTest: true 
 기존 `physicsDebugLineComposer`는 flat buffer API를 유지한다. Renderer/shader의 flat8-float·spatial11-float ABI는 바꾸지 않는다.
 직접 debug setter는 active native에서 capability를 검사한다. Passive Spec debug 적용에는 guard가 없으므로 이전 Wasm의 native 설정은 성공할 수 있지만 미지원 출력 소비는 거절한다.
 Debug-off native 실행과 구분하며 모든 이전 버전의 world 설정 전 거절을 보장하지 않는다.
-동일 Engine 메모리 checkpoint는 debug 통계·geometry 상태도 보존한다. 전체 native 파일 저장·밀집 성능·실기기 수용은 별도 범위다.
+동일 Engine 메모리 checkpoint는 debug 통계·geometry 상태도 보존한다. 밀집 장면 성능과 실기기 수용은 별도로 검증한다.
 
 ### 접촉 충격과 연속 충돌 설정
 
@@ -1572,6 +1575,9 @@ const overflow = engine.getPhysicsContactImpactsDropped();
 있고 `getPhysicsEntity`/physics query/replay는 현재 simulation 좌표를 유지한다.
 충격 수집은 기본 off, 최소 접근 속도 기본값 1이다. query는 비파괴이며 update 사이 최대 4096개를
 순서대로 제공한다. 여러 manual step도 다음 update/재설정 전까지 누적된다. 초과분은 dropped 수로 확인한다.
+통합 물리 world에서 이 40-byte 행은 Planar의 XY, Spatial의 X와 -Z로 투영한 값이다. Spatial의 투영 법선은
+길이가 1이 아닐 수 있고, 수직 충돌이면 0이다. normal impulse는 3D 크기를 유지한다. 높이나 3D 법선이 필요하면
+[XYZ 관측](#통합-접촉면충격량ccd-관측과-native-진단)을 사용한다.
 
 `spawnPhysicsJoint({ type: "spring", frequencyHz: 2, dampingRatio: 1, ... })`로 Hz/감쇠비 튜닝을
 선택할 수 있다. 범위와 legacy 기본값은 Physics Spec을 따른다.
@@ -2602,9 +2608,9 @@ AI intent·진행 중 검색·route cache, terrain/platform phase, projectile/hi
 byte 데이터이며, 새 필드는 exhaustive schema에서 검토된다. 전체 인코딩은 header를 포함해 최대
 64 MiB다. 이 한도는 전체 process 또는 복원 시 메모리 상한을 뜻하지 않는다.
 복원은 재귀·처리량·할당 작업 admission도 검사하며, 제한 초과 시 원본 상태를 유지하고 거절한다.
-내부 native 형식 5는 지원 중인 rigid-body 상태와 관절 연결 이벤트·변경 대기 목록을 보존한다.
+내부 native 물리 형식 8은 지원 중인 rigid-body 상태와 관절 연결 이벤트·변경 대기 목록을 보존한다.
 첫 물리 step 후 관절 생성 직후에도 같은 Engine의 checkpoint로 저장·복원할 수 있다.
-이전 native 형식 2·3·4는 거절하며 Web checkpoint capability는 1을 유지한다.
+다른 형식 번호는 거절하며 Web checkpoint capability는 1을 유지한다.
 생성 API가 없는 multibody/soft-body 저장소는
 정상적인 초기 empty 상태만 허용하며, 다른 데이터는 내부 객체를 역직렬화하기 전에 거절한다.
 복원 시 BVH 연결과 height grid·sparse map 저장 불변식도 검사한다. 정상 partial update와 예약 refit 상태는
