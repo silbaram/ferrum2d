@@ -10,6 +10,8 @@ use rapier3d::parry::{
     query::{cast_shapes, cast_shapes_nonlinear, contact, NonlinearRigidMotion},
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod crowd;
+pub(in crate::physics3d) use crowd::CrowdScratch;
 mod kinematic_push;
 #[cfg(test)]
 mod plan_tests;
@@ -131,7 +133,9 @@ impl PhysicsWorld3d {
                 plans.push(plan);
             }
         }
-        self.separate_kcc_crowd(&mut plans, &mut characters);
+        let mut crowd = std::mem::take(&mut self.crowd_scratch);
+        self.separate_kcc_crowd(&mut plans, &mut characters, &mut crowd);
+        self.crowd_scratch = crowd;
         self.push_characters_with_kinematics(&mut plans, &mut characters, stopped);
         for plan in &plans {
             let translation = plan.translation;
@@ -758,188 +762,6 @@ impl PhysicsWorld3d {
             - (reaction - plan.controller.up * vertical))
             .to_array();
     }
-
-    fn separate_kcc_crowd(
-        &self,
-        plans: &mut [MovePlan],
-        characters: &mut std::collections::BTreeMap<BodyId, CharacterRuntime>,
-    ) {
-        if plans.len() < 2 {
-            return;
-        }
-        let mut cut = vec![1_f32; plans.len()];
-        let mut groups: Vec<_> = (0..plans.len()).collect();
-        let swept_bounds: Vec<_> = plans
-            .iter()
-            .map(|plan| {
-                let initial = plan.shape.compute_aabb(&plan.shape_pose);
-                initial.merged(&initial.translated(plan.translation))
-            })
-            .collect();
-        let options = ShapeCastOptions {
-            max_time_of_impact: 1.,
-            stop_at_penetration: false,
-            ..ShapeCastOptions::default()
-        };
-        for (i, a) in plans.iter().enumerate() {
-            for (j, b) in plans.iter().enumerate().skip(i + 1) {
-                if !swept_bounds[i].intersects(&swept_bounds[j])
-                    || !a.groups.test(b.groups)
-                    || !self
-                        .contact_policies
-                        .pair_allows(Some(native_id(a.id)), Some(native_id(b.id)))
-                {
-                    continue;
-                }
-                // One common fraction prevents an earlier stop from allowing a
-                // following rider to finish a different part of the same motion.
-                let left = crowd_group(&mut groups, i);
-                let right = crowd_group(&mut groups, j);
-                let group = left.min(right);
-                groups[left.max(right)] = group;
-                cut[group] = cut[left].min(cut[right]);
-                if a.translation == b.translation {
-                    continue;
-                }
-                characters
-                    .get_mut(&a.id)
-                    .unwrap()
-                    .state
-                    .character_pair_casts += 1;
-                characters
-                    .get_mut(&b.id)
-                    .unwrap()
-                    .state
-                    .character_pair_casts += 1;
-                if contact(
-                    &a.shape_pose,
-                    a.shape.as_ref(),
-                    &b.shape_pose,
-                    b.shape.as_ref(),
-                    0.,
-                )
-                .is_ok_and(|hit| {
-                    hit.is_some_and(|hit| (b.translation - a.translation).dot(hit.normal1) < 0.)
-                }) {
-                    cut[group] = 0.;
-                    continue;
-                }
-                if let Ok(Some(hit)) = cast_shapes(
-                    &a.shape_pose,
-                    a.translation,
-                    a.shape.as_ref(),
-                    &b.shape_pose,
-                    b.translation,
-                    b.shape.as_ref(),
-                    options,
-                ) {
-                    cut[group] = cut[group].min(hit.time_of_impact);
-                }
-            }
-        }
-        for (index, plan) in plans.iter_mut().enumerate() {
-            let fraction = cut[crowd_group(&mut groups, index)];
-            if fraction < 1. {
-                plan.translation *= fraction;
-                let runtime = characters.get_mut(&plan.id).unwrap();
-                runtime.state.blocked_by_character = true;
-                runtime.state.carry_translation =
-                    (rp::Vector::from(runtime.state.carry_translation) * fraction).to_array();
-                let end = plan.shape_pose.translation + plan.translation;
-                // A peer can stop us before a proposed hit on a dynamic body.
-                runtime.collisions.retain(|hit| {
-                    (end - hit.character_pos.translation).dot(hit.hit.normal1)
-                        <= runtime.config.skin_width * 0.01
-                });
-            }
-        }
-        let mut corrections = vec![rp::Vector::ZERO; plans.len()];
-        let mut poses = Vec::with_capacity(plans.len());
-        // Resolve endpoint capsule overlaps in stable body order and clip corrections against scenery.
-        for _ in 0..4 {
-            corrections.fill(rp::Vector::ZERO);
-            poses.clear();
-            poses.extend(plans.iter().map(|p| {
-                let pose = rp::Pose::from_translation(p.translation) * p.shape_pose;
-                (pose, p.shape.compute_aabb(&pose))
-            }));
-            for (i, a) in plans.iter().enumerate() {
-                for (j, b) in plans.iter().enumerate().skip(i + 1) {
-                    if !poses[i].1.intersects(&poses[j].1)
-                        || !a.groups.test(b.groups)
-                        || !self
-                            .contact_policies
-                            .pair_allows(Some(native_id(a.id)), Some(native_id(b.id)))
-                    {
-                        continue;
-                    }
-                    characters
-                        .get_mut(&a.id)
-                        .unwrap()
-                        .state
-                        .character_pair_contact_checks += 1;
-                    characters
-                        .get_mut(&b.id)
-                        .unwrap()
-                        .state
-                        .character_pair_contact_checks += 1;
-                    let Some(hit) = contact(
-                        &poses[i].0,
-                        a.shape.as_ref(),
-                        &poses[j].0,
-                        b.shape.as_ref(),
-                        0.,
-                    )
-                    .expect("character capsules support contact queries")
-                    .filter(|hit| hit.dist < 0.) else {
-                        continue;
-                    };
-                    let up = a.controller.up;
-                    let normal = (hit.normal1 - up * hit.normal1.dot(up))
-                        .try_normalize()
-                        .unwrap_or(rp::Vector::X);
-                    let correction = normal * (-0.5 * hit.dist);
-                    corrections[i] -= correction;
-                    corrections[j] += correction;
-                    characters
-                        .get_mut(&a.id)
-                        .unwrap()
-                        .state
-                        .blocked_by_character = true;
-                    characters
-                        .get_mut(&b.id)
-                        .unwrap()
-                        .state
-                        .blocked_by_character = true;
-                }
-            }
-            if corrections.iter().all(|c| *c == rp::Vector::ZERO) {
-                break;
-            }
-            for (plan, delta) in plans.iter_mut().zip(&corrections) {
-                if *delta == rp::Vector::ZERO {
-                    continue;
-                }
-                let controller = KinematicCharacterController {
-                    autostep: None,
-                    snap_to_ground: None,
-                    ..plan.controller
-                };
-                plan.translation += self.kcc_move(plan, controller, *delta, None).translation;
-                if self.config.space == Space::PlanarXy {
-                    plan.translation.z = 0.;
-                }
-            }
-        }
-    }
-}
-
-fn crowd_group(parents: &mut [usize], mut index: usize) -> usize {
-    while index != parents[index] {
-        parents[index] = parents[parents[index]];
-        index = parents[index];
-    }
-    index
 }
 
 #[cfg(test)]

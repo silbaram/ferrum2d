@@ -9,6 +9,7 @@ use super::world::{native_id, native_pose};
 use super::{
     BodyId, ColliderDesc, ColliderId, ColliderRef, PhysicsError, PhysicsWorld3d, Pose, Shape, Space,
 };
+pub(super) use kcc::CrowdScratch;
 use rapier3d::control::{
     CharacterAutostep, CharacterCollision, CharacterLength, KinematicCharacterController,
 };

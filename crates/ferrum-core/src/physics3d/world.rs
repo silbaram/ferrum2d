@@ -31,6 +31,8 @@ pub struct PhysicsWorld3d {
     pub(super) step_motion: super::queries::StepMotion,
     pub(super) characters: BTreeMap<BodyId, CharacterRuntime>,
     pub(super) character_order: Vec<BodyId>,
+    /// Crowd separation buffers reused by every slice.
+    pub(super) crowd_scratch: super::character::CrowdScratch,
     pub(super) joints: BTreeMap<super::JointId, JointRuntime>,
     pub(super) joint_events: Vec<super::JointEvent>,
     pub(super) dropped_joint_events: usize,
@@ -121,6 +123,7 @@ impl PhysicsWorld3d {
             step_motion: super::queries::StepMotion::default(),
             characters: BTreeMap::new(),
             character_order: Vec::new(),
+            crowd_scratch: Default::default(),
             joints: BTreeMap::new(),
             dropped_joint_events: 0,
             broken_joints: Vec::new(),
