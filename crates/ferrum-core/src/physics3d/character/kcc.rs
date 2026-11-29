@@ -11,6 +11,8 @@ use rapier3d::parry::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 mod kinematic_push;
+#[cfg(test)]
+mod plan_tests;
 
 pub(in crate::physics3d) struct MovePlan {
     id: BodyId,
@@ -37,6 +39,71 @@ impl MovePlan {
 
 /// The slice's character move plans, held across the Rapier step.
 pub(in crate::physics3d) struct CharacterMoves(Vec<MovePlan>);
+
+/// Vertical speed for this slice after jump, external input and gravity.
+#[derive(Clone, Copy)]
+struct VerticalSpeed {
+    /// The jump speed consumed this slice, or zero.
+    jump: f32,
+    grounded: bool,
+    speed: f32,
+    /// The vertical part of the move; zero while grounded and falling.
+    walking: f32,
+}
+
+/// One character's move for this slice, from its input and state.
+struct MoveIntent {
+    vertical: VerticalSpeed,
+    /// No autostep or snapping: depenetration and support carry.
+    simple: KinematicCharacterController,
+    /// The locomotion controller; snaps only while it keeps resting ground.
+    controller: KinematicCharacterController,
+    desired: rp::Vector,
+    /// A grounded lateral walk uses the shared low-clearance move.
+    use_clearance: bool,
+    /// The support whose contact the move ignores.
+    ignored: Option<rp::RigidBodyHandle>,
+}
+
+/// What the locomotion move accepted and touched.
+struct Locomotion {
+    translation: rp::Vector,
+    sliding: bool,
+    dropped_contacts: usize,
+    blocked_by_character: bool,
+    dynamic_ceiling: bool,
+    solid_ceiling: bool,
+}
+
+/// The character state this slice publishes. A ceiling stops the rise
+/// unless only a dynamic body was above.
+fn record_kcc_state(
+    runtime: &mut CharacterRuntime,
+    up: rp::Vector,
+    intent: &MoveIntent,
+    locomotion: &Locomotion,
+    carried_by: Option<BodyId>,
+    carry: rp::Vector,
+) {
+    let speed = intent.vertical.speed;
+    let hit_ceiling =
+        speed > 0. && (intent.desired - locomotion.translation).dot(up) > runtime.config.skin_width;
+    runtime.state = CharacterState {
+        vertical_speed: if hit_ceiling && (!locomotion.dynamic_ceiling || locomotion.solid_ceiling)
+        {
+            0.
+        } else {
+            speed
+        },
+        sliding: locomotion.sliding,
+        hit_ceiling,
+        dropped_contacts: locomotion.dropped_contacts,
+        blocked_by_character: locomotion.blocked_by_character,
+        carried_by,
+        carry_translation: carry.to_array(),
+        ..CharacterState::default()
+    };
+}
 
 #[derive(Clone, Copy)]
 enum KccQuery {
@@ -194,6 +261,8 @@ impl PhysicsWorld3d {
         collider_ref(handle, &self.backend.colliders[handle])
     }
 
+    /// Plans one character's move for this slice: vertical speed, move
+    /// intent, locomotion, support carry, then the recorded state.
     fn kcc_plan(&self, id: BodyId, runtime: &mut CharacterRuntime, dt: f32) -> Option<MovePlan> {
         let body = &self.backend.bodies[native_id(id)];
         let collider = &self.backend.colliders[native_collider(runtime.collider)];
@@ -211,11 +280,40 @@ impl PhysicsWorld3d {
             translation: rp::Vector::ZERO,
             drive_velocity: rp::Vector::ZERO,
         };
-        let up = plan.controller.up;
+        let vertical = self.kcc_vertical_speed(body, runtime, plan.controller.up, dt);
+        let intent = self.kcc_intent(&mut plan, runtime, vertical, dt);
+        let locomotion = self.kcc_locomotion(&mut plan, &intent, runtime);
+        let (mut carried_by, mut carry) = self.kcc_carry(&mut plan, &intent, runtime, dt);
+        if self.config.space == Space::PlanarXy {
+            plan.translation.z = 0.;
+            carry.z = 0.;
+        }
+        if carry == rp::Vector::ZERO {
+            carried_by = None;
+        }
+        record_kcc_state(
+            runtime,
+            plan.controller.up,
+            &intent,
+            &locomotion,
+            carried_by,
+            carry,
+        );
+        Some(plan)
+    }
+
+    /// Consumes the jump and external inputs and integrates gravity.
+    fn kcc_vertical_speed(
+        &self,
+        body: &rp::RigidBody,
+        runtime: &mut CharacterRuntime,
+        up: rp::Vector,
+        dt: f32,
+    ) -> VerticalSpeed {
         let jump = std::mem::take(&mut runtime.input.jump_speed);
         let grounded = runtime.state.grounded;
         let max_speed = runtime.config.max_vertical_speed;
-        let mut vertical_speed = if grounded && jump > 0. {
+        let mut speed = if grounded && jump > 0. {
             jump
         } else {
             runtime.state.vertical_speed
@@ -226,17 +324,40 @@ impl PhysicsWorld3d {
                 + (rp::Vector::from(runtime.external_force) * dt + impulse)
                     / runtime.config.push_mass;
             let vertical = external.dot(up);
-            vertical_speed += vertical;
+            speed += vertical;
             runtime.external_velocity = (external - up * vertical).to_array();
         }
-        vertical_speed = (vertical_speed
-            + self.backend.gravity.dot(up) * body.gravity_scale() * dt)
+        speed = (speed + self.backend.gravity.dot(up) * body.gravity_scale() * dt)
             .clamp(-max_speed, max_speed);
-        let walking_speed = if grounded && jump == 0. && vertical_speed < 0. {
+        // A grounded character does not walk downward into its support.
+        let walking = if grounded && jump == 0. && speed < 0. {
             0.
         } else {
-            vertical_speed
+            speed
         };
+        VerticalSpeed {
+            jump,
+            grounded,
+            speed,
+            walking,
+        }
+    }
+
+    /// Chooses the controllers, the moving support and this slice's move.
+    fn kcc_intent(
+        &self,
+        plan: &mut MovePlan,
+        runtime: &CharacterRuntime,
+        vertical: VerticalSpeed,
+        dt: f32,
+    ) -> MoveIntent {
+        let up = plan.controller.up;
+        let VerticalSpeed {
+            jump,
+            grounded,
+            speed,
+            walking,
+        } = vertical;
         let simple = KinematicCharacterController {
             autostep: None,
             snap_to_ground: None,
@@ -260,18 +381,18 @@ impl PhysicsWorld3d {
                 }
             });
         let mut controller = plan.controller;
-        if !grounded || jump > 0. || vertical_speed > 0. || moving_support.is_some() {
+        if !grounded || jump > 0. || speed > 0. || moving_support.is_some() {
             controller.snap_to_ground = None;
         }
         plan.drive_velocity = rp::Vector::from(runtime.input.velocity)
             + rp::Vector::from(runtime.tick_velocity)
             + rp::Vector::from(runtime.external_velocity)
-            + up * walking_speed;
+            + up * walking;
         let desired = plan.drive_velocity * dt;
         let lateral = desired - up * desired.dot(up);
         let use_clearance = moving_support.is_none()
             && jump == 0.
-            && walking_speed <= 0.
+            && walking <= 0.
             && lateral.length_squared() > 0.;
         // Preserve the exact resting pose on an already accepted support.
         // Other static overlaps still go through KCC depenetration.
@@ -280,10 +401,30 @@ impl PhysicsWorld3d {
         } else {
             moving_support
         };
-        if !use_clearance {
+        MoveIntent {
+            vertical,
+            simple,
+            controller,
+            desired,
+            use_clearance,
+            ignored,
+        }
+    }
+
+    /// Depenetrates, runs the locomotion move and sorts its contacts.
+    fn kcc_locomotion(
+        &self,
+        plan: &mut MovePlan,
+        intent: &MoveIntent,
+        runtime: &mut CharacterRuntime,
+    ) -> Locomotion {
+        let desired = intent.desired;
+        let grounded = intent.vertical.grounded;
+        let walking = intent.vertical.walking;
+        if !intent.use_clearance {
             // A zero move depenetrates static geometry before a normal KCC move.
             plan.translation = self
-                .kcc_move(&plan, simple, rp::Vector::ZERO, ignored)
+                .kcc_move(plan, intent.simple, rp::Vector::ZERO, intent.ignored)
                 .translation;
         }
         runtime.collisions.clear();
@@ -292,9 +433,9 @@ impl PhysicsWorld3d {
         let mut blocked_by_character = false;
         let pose = rp::Pose::from_translation(plan.translation) * plan.shape_pose;
         let movement = self.kcc_query(
-            &plan,
+            plan,
             pose,
-            ignored,
+            intent.ignored,
             if desired == rp::Vector::ZERO {
                 rp::QueryFilterFlags::EXCLUDE_DYNAMIC
             } else {
@@ -306,42 +447,74 @@ impl PhysicsWorld3d {
                 KccQuery::Locomotion
             },
             |query| {
-                if use_clearance {
+                if intent.use_clearance {
                     // Share the stationary clearance handling with traversal
                     // probes, particularly when a capsule fits a low ceiling.
                     return super::super::character_query::move_with_clearance(
                         &self.backend,
                         &query,
-                        &controller,
+                        &intent.controller,
                         &runtime.config,
                         self.config.length_unit,
                         plan.shape.as_ref(),
                         &pose,
                         desired,
-                        grounded && walking_speed == 0.,
+                        grounded && walking == 0.,
                         &mut runtime.collisions,
                         &mut dropped_contacts,
                     )
                     .0;
                 }
-                controller.move_shape(0., &query, plan.shape.as_ref(), &pose, desired, |hit| {
-                    blocked_by_character |= self.kcc_peer(&self.backend.colliders[hit.handle]);
-                    if runtime.config.push_mass == 0. {
-                        return;
-                    }
-                    if runtime.collisions.len() < 32 {
-                        runtime.collisions.push(hit);
-                    } else {
-                        dropped_contacts += 1;
-                    }
-                })
+                intent.controller.move_shape(
+                    0.,
+                    &query,
+                    plan.shape.as_ref(),
+                    &pose,
+                    desired,
+                    |hit| {
+                        blocked_by_character |= self.kcc_peer(&self.backend.colliders[hit.handle]);
+                        if runtime.config.push_mass == 0. {
+                            return;
+                        }
+                        if runtime.collisions.len() < 32 {
+                            runtime.collisions.push(hit);
+                        } else {
+                            dropped_contacts += 1;
+                        }
+                    },
+                )
             },
         );
-        let (mut dynamic_ceiling, mut solid_ceiling) = (false, false);
+        let mut locomotion = Locomotion {
+            translation: movement.translation,
+            sliding: movement.is_sliding_down_slope,
+            dropped_contacts,
+            blocked_by_character,
+            dynamic_ceiling: false,
+            solid_ceiling: false,
+        };
+        self.sort_kcc_contacts(plan, runtime, &mut external, &mut locomotion);
+        runtime.external_velocity = external.to_array();
+        plan.translation += movement.translation;
+        locomotion
+    }
+
+    /// Keeps the dynamic contacts for pushing and drops the rest. A wall
+    /// contact cancels the external velocity into it; contacts above mark a
+    /// dynamic or solid ceiling.
+    fn sort_kcc_contacts(
+        &self,
+        plan: &MovePlan,
+        runtime: &mut CharacterRuntime,
+        external: &mut rp::Vector,
+        locomotion: &mut Locomotion,
+    ) {
+        let up = plan.controller.up;
+        let push_mass = runtime.config.push_mass;
         runtime.collisions.retain(|hit| {
             let target = &self.backend.colliders[hit.handle];
-            blocked_by_character |= self.kcc_peer(target);
-            if runtime.config.push_mass == 0. {
+            locomotion.blocked_by_character |= self.kcc_peer(target);
+            if push_mass == 0. {
                 return false;
             }
             let normal = super::super::character_geometry::collision_normal(
@@ -353,104 +526,91 @@ impl PhysicsWorld3d {
                 .parent()
                 .is_some_and(|id| self.backend.bodies[id].is_dynamic());
             if normal.dot(up) < -1.0e-4 {
-                dynamic_ceiling |= dynamic;
-                solid_ceiling |= !dynamic;
+                locomotion.dynamic_ceiling |= dynamic;
+                locomotion.solid_ceiling |= !dynamic;
             }
             if dynamic {
                 return true;
             }
             let horizontal = normal - up * normal.dot(up);
             if let Some(direction) = horizontal.try_normalize() {
-                external -= direction * external.dot(direction).min(0.);
+                *external -= direction * external.dot(direction).min(0.);
             }
             false
         });
-        runtime.external_velocity = external.to_array();
-        plan.translation += movement.translation;
+    }
 
-        // Walk against the current platform pose, then transport the resulting anchor.
+    /// Walks against the current support pose, then transports the resulting
+    /// anchor with the support. Returns the carrying body and the carry.
+    fn kcc_carry(
+        &self,
+        plan: &mut MovePlan,
+        intent: &MoveIntent,
+        runtime: &mut CharacterRuntime,
+        dt: f32,
+    ) -> (Option<BodyId>, rp::Vector) {
+        let up = plan.controller.up;
         let mut carried_by = None;
         let mut carry = rp::Vector::ZERO;
-        if let Some((support, platform)) = runtime
+        let Some((support, platform)) = runtime
             .state
             .ground
-            .filter(|_| grounded && jump == 0.)
+            .filter(|_| intent.vertical.grounded && intent.vertical.jump == 0.)
             .and_then(|support| {
                 self.backend
                     .bodies
                     .get(native_id(support.body))
                     .map(|platform| (support, platform))
             })
-        {
-            let handle = native_id(support.body);
-            let next = match platform.body_type() {
-                rp::RigidBodyType::KinematicPositionBased => Some(*platform.next_position()),
-                rp::RigidBodyType::KinematicVelocityBased => {
-                    Some(platform.predict_position_using_velocity(dt))
-                }
-                _ => None,
-            };
-            if next.is_some() || platform.is_dynamic() {
-                let pose = rp::Pose::from_translation(plan.translation) * plan.shape_pose;
-                let shape = plan.shape.as_ref();
-                let fixture = &self.backend.colliders[native_collider(support.collider)];
-                let local = rotating_face_anchor(fixture, shape, &pose, up, platform.angvel())
-                    .or_else(|| {
-                        contact(
-                            fixture.position(),
-                            fixture.shape(),
-                            &pose,
-                            shape,
-                            runtime.config.skin_width * 2.05,
-                        )
-                        .ok()
-                        .flatten()
-                        .map(|hit| platform.position().inverse_transform_point(hit.point1))
-                    })
-                    .unwrap_or_else(|| {
-                        platform
-                            .position()
-                            .inverse_transform_point(pose.translation)
-                    });
-                let anchor = *platform.position() * local;
-                runtime.support_motion = Some((support.body, local, anchor));
-                let next = next.unwrap_or(*platform.position());
-                let delta = next * local - anchor;
-                if delta.length_squared() > 1.0e-12 {
-                    carry = self
-                        .kcc_move(&plan, simple, delta, Some(handle))
-                        .translation;
-                    plan.translation += carry;
-                    if carry != rp::Vector::ZERO {
-                        carried_by = Some(support.body);
-                    }
-                }
+        else {
+            return (carried_by, carry);
+        };
+        let handle = native_id(support.body);
+        let next = match platform.body_type() {
+            rp::RigidBodyType::KinematicPositionBased => Some(*platform.next_position()),
+            rp::RigidBodyType::KinematicVelocityBased => {
+                Some(platform.predict_position_using_velocity(dt))
+            }
+            _ => None,
+        };
+        if next.is_none() && !platform.is_dynamic() {
+            return (carried_by, carry);
+        }
+        let pose = rp::Pose::from_translation(plan.translation) * plan.shape_pose;
+        let shape = plan.shape.as_ref();
+        let fixture = &self.backend.colliders[native_collider(support.collider)];
+        let local = rotating_face_anchor(fixture, shape, &pose, up, platform.angvel())
+            .or_else(|| {
+                contact(
+                    fixture.position(),
+                    fixture.shape(),
+                    &pose,
+                    shape,
+                    runtime.config.skin_width * 2.05,
+                )
+                .ok()
+                .flatten()
+                .map(|hit| platform.position().inverse_transform_point(hit.point1))
+            })
+            .unwrap_or_else(|| {
+                platform
+                    .position()
+                    .inverse_transform_point(pose.translation)
+            });
+        let anchor = *platform.position() * local;
+        runtime.support_motion = Some((support.body, local, anchor));
+        let next = next.unwrap_or(*platform.position());
+        let delta = next * local - anchor;
+        if delta.length_squared() > 1.0e-12 {
+            carry = self
+                .kcc_move(plan, intent.simple, delta, Some(handle))
+                .translation;
+            plan.translation += carry;
+            if carry != rp::Vector::ZERO {
+                carried_by = Some(support.body);
             }
         }
-        if self.config.space == Space::PlanarXy {
-            plan.translation.z = 0.;
-            carry.z = 0.;
-        }
-        if carry == rp::Vector::ZERO {
-            carried_by = None;
-        }
-        let hit_ceiling = vertical_speed > 0.
-            && (desired - movement.translation).dot(up) > runtime.config.skin_width;
-        runtime.state = CharacterState {
-            vertical_speed: if hit_ceiling && (!dynamic_ceiling || solid_ceiling) {
-                0.
-            } else {
-                vertical_speed
-            },
-            sliding: movement.is_sliding_down_slope,
-            hit_ceiling,
-            dropped_contacts,
-            blocked_by_character,
-            carried_by,
-            carry_translation: carry.to_array(),
-            ..CharacterState::default()
-        };
-        Some(plan)
+        (carried_by, carry)
     }
 
     fn kcc_peer(&self, collider: &rp::Collider) -> bool {
