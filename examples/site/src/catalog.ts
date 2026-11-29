@@ -4,6 +4,7 @@ import { collisionCopy } from "./examples/collision/messages";
 import { inputCopy } from "./examples/input/messages";
 import { cameraCopy } from "./examples/camera/messages";
 import { movementCopy } from "./examples/movement/messages";
+import { platformerCopy } from "./examples/platformer/messages";
 import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
 import type { LocalizedText } from "./locale";
@@ -164,6 +165,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/breakout/index").then(module => module.default),
     code: () => import("./examples/breakout/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "platformer",
+    group: "games",
+    ...platformerCopy,
+    thumbnail: "thumbs/example-platformer.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/platformer/index.ts",
+      "examples/site/src/examples/platformer/scene.json",
+      "examples/site/src/examples/platformer/messages.ts",
+      "scripts/assets/build-example-platformer.mjs",
+    ],
+    load: () => import("./examples/platformer/index").then(module => module.default),
+    code: () => import("./examples/platformer/index.ts?raw").then(module => module.default),
   },
 ];
 
