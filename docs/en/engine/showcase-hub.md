@@ -26,7 +26,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Post-processing](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | Compare the original with bloom, CRT, vignette, glitch, pixel-art color, and fade, including intensity. |
 | [Camera tracking and zoom](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=camera) | Compare fixed/tracking cameras, zoom, a short screen impulse, and world bounds. |
 | [9-slice borders](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | Compare ordinary image scaling against panels that preserve corner thickness. |
-| [Tilemaps and collision](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=tilemap) | Edit wall/floor tiles and observe rendering and native collision updating together. |
+| [Tile map](https://silbaram.github.io/ferrum2d/?example=tilemap) | Paint grass, path, water, and wall cells and watch the blocking cells and draw commands change. |
 | [Drawing layers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=layers) | Change overlapping objects' drawing order without moving them. |
 | [Particles and VFX](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) | Compare sharp sparks and expanding dust side by side; switch distinct textures/defaults, emission, count, lifetime, and speed. |
 | [Spatial audio](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | Move a sound source and compare stereo position, distance, and volume. |

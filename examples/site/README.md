@@ -124,7 +124,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `renderer` | 고른 렌더러(`"webgl2"` 또는 `"webgpu"`) |
 | `signal` | 수명 신호(`AbortSignal`). 예제를 떠나거나 렌더러를 바꾸면 중단된다. |
 | `controls` | '해 보기' 설정 행을 만든다. `slider`·`choice`·`toggle`은 값을 다시 맞추는 `set`을 돌려주고, `hint`는 캔버스 조작 힌트 한 줄을 단다. |
-| `showScene(document, focus?)` | 씬 파일 탭에 지금 문서를 보인다. `focus`는 표시할 인스턴스 id다. |
+| `showScene(document, focus?)` | 씬 파일 탭에 지금 문서를 보인다. `focus`는 표시할 인스턴스 id다. 숫자만 든 배열은 한 줄로, 옆에 정수 `columns`가 있는 배열(타일 격자)은 한 행씩 줄을 바꿔 보인다(`src/sceneText.ts`). 표시한 글은 그대로 올바른 JSON이다. |
 | `report(numbers)` | 엔진 수치를 넘긴다. 상태 막대와 엔진 탭이 같은 값을 쓴다. 매 프레임이 아니라 1초에 몇 번만 부른다. |
 | `display(options)` | 재생 막대 '표시' 메뉴의 체크 항목(이름·처음 값·바뀔 때 함수). 시작할 때 한 번 부른다. 넘기지 않으면 메뉴가 없고, 다시 시작하면 비운다. |
 | `event(entry)` | 이벤트 탭에 한 줄을 더한다. 카탈로그에 `events: true`가 있어야 한다. 매 프레임 상태가 아니라 바뀐 순간만 넘긴다. |
@@ -190,7 +190,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | 명령 | 확인하는 것 | 실행 |
 | --- | --- | --- |
 | `pnpm --filter @ferrum2d/example-site lint` | 사이트 TypeScript 타입 검사(`pnpm lint`에 포함) | 로컬·PR CI |
-| `pnpm test:example-site` | 브라우저 없이 목록의 분류 순서·개수, 두 언어 검색, 카탈로그 데이터(id·문구·`observe` 수·월드·소스·썸네일 경로) | 로컬·PR CI |
+| `pnpm test:example-site` | 브라우저 없이 목록의 분류 순서·개수, 두 언어 검색, 카탈로그 데이터(id·문구·`observe` 수·월드·소스·썸네일 경로), 씬 파일 탭의 표시 형식 | 로컬·PR CI |
 | `pnpm test:pages-build` | 사이트·Studio 빌드가 없거나 HTML이 잘못되면 기존 Pages를 지우기 전에 거절하는지, 첫 화면과 옛 주소 안내 | 로컬·PR CI |
 | `pnpm smoke:example-site` | 빌드한 Pages를 중첩 경로로 띄워 틀·목록·검색·언어·서랍과 예제마다 화면·조작·리셋·렌더러 전환·자원 해제 | 로컬(브라우저 필요) |
 

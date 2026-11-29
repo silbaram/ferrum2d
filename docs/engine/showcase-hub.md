@@ -26,7 +26,7 @@
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | 원본, Bloom·CRT·vignette·glitch·pixelArt·fade와 강도 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=camera) | 고정/추적, 확대, 화면 흔들림·정지 중 차단, 월드 경계 제한, 이동 목적지 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | 대화창·가방의 너비/높이 변경, 일반 확대와 모서리 비교, 원본 분할선·테두리 배율 |
-| 타일맵·충돌 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=tilemap) | 벽/바닥 브러시, 통로, native 통과 여부 |
+| 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 풀·흙길·물·돌벽 붓으로 칸 칠하기, 막는 칸과 그리기 명령 수 |
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=layers) | 같은 위치에서 로봇의 앞뒤 순서 |
 | 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) | 불꽃/먼지 나란히·효과별 이미지와 기본값·방출/정지·잔상 |
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | 음원 좌우·거리·볼륨, 재생/정지 |

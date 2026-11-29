@@ -16,7 +16,7 @@
 
 | 문서 | 상태 | 다음 작업 또는 판단 |
 | --- | --- | --- |
-| [예제 사이트 다시 만들기](example-site-rebuild-plan.md) | 사용자 승인·예제 3개와 새 API 이관 완료(다음 작업) | 편집기형 예제 사이트에 예제를 하나씩 추가한다. |
+| [예제 사이트 다시 만들기](example-site-rebuild-plan.md) | 사용자 승인·예제 4개와 새 API 이관 완료(진행 중) | 편집기형 예제 사이트에 예제를 하나씩 추가한다. |
 | [통합 3D 물리](unified-3d-physics-plan.md) | 사용자 승인·구현 완료, 범주별 최종 수용 검증 남음 | 최신 빌드 통합 검증, 밀집 장면 비용, 결합·회전 수용, 실게임·실기기 검증. 구조와 규칙은 [통합 물리 백엔드](../development/architecture/physics-engine.md#통합-물리-백엔드)에 있다. 후속 후보(비율 관절 BVH 조회 등)는 [물리·탐색 후속 후보](feature-candidates.md#물리탐색-후속-후보)에서 관리한다. |
 | [게임 개발 편의성](game-development-convenience-review.md) | 설계 후보·미착수 / 제품 결정 대기 | 외부 맵·실행 진단·reload의 실제 필요와 저장 경계 확정 |
 | [공용 VFX 리소스와 실행 기능](vfx-resource-system-plan.md) | 엔진 연동 미착수 | VX-00 최소 출력·실게임 검증 후 공용 리소스화. 외부 VFX 제작 도구와 Ferrum2D Studio를 구분 |

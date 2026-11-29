@@ -2,6 +2,7 @@ import type { ExampleStart } from "./example";
 import { breakoutCopy } from "./examples/breakout/messages";
 import { collisionCopy } from "./examples/collision/messages";
 import { spriteCopy } from "./examples/sprite/messages";
+import { tilemapCopy } from "./examples/tilemap/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -59,6 +60,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/sprite/index").then(module => module.default),
     code: () => import("./examples/sprite/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "tilemap",
+    group: "drawing",
+    ...tilemapCopy,
+    // Captured from this example at 402 × 241 (the starting map with grid lines on).
+    thumbnail: "thumbs/example-tilemap.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/tilemap/index.ts",
+      "examples/site/src/examples/tilemap/scene.json",
+      "examples/site/src/examples/tilemap/messages.ts",
+      "scripts/assets/build-example-tilemap.mjs",
+    ],
+    load: () => import("./examples/tilemap/index").then(module => module.default),
+    code: () => import("./examples/tilemap/index.ts?raw").then(module => module.default),
   },
   {
     id: "collision",

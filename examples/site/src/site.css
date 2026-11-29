@@ -192,6 +192,7 @@ a.crumb:hover { color: var(--fg-1); }
 .ex-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .ex-canvas[data-cursor=grab] { cursor: grab; }
 .ex-canvas[data-cursor=grabbing] { cursor: grabbing; }
+.ex-canvas[data-cursor=crosshair] { cursor: crosshair; }
 .ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 /* Pivot marker: a small amber cross, outlined so it reads on light and dark pixels. */
 .pivot { position: absolute; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)); }
@@ -205,6 +206,11 @@ a.crumb:hover { color: var(--fg-1); }
   pointer-events: none; animation: pickup-pop 700ms var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) { .pickup-pop { animation-duration: 1ms; } }
 @keyframes pickup-pop { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -24px; } }
+/* Tile map: cell grid lines sized to one cell, and the outline of the cell under the pointer. */
+.tile-grid { position: absolute; background-image: linear-gradient(to right, rgba(255, 255, 255, .22) 1px, transparent 1px),
+  linear-gradient(to bottom, rgba(255, 255, 255, .22) 1px, transparent 1px); box-shadow: inset -1px -1px 0 rgba(255, 255, 255, .22); }
+.tile-cursor { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.tile-grid[hidden], .tile-cursor[hidden] { display: none; }
 /* Game HUD drawn over the picture: score, lives and a centered message. */
 .game-score, .game-lives { position: absolute; transform: translateY(-50%); color: var(--fg-0); font: var(--fs-12) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8); white-space: nowrap; }
 .game-score { color: var(--fg-2); }

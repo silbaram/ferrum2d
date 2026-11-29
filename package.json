@@ -112,7 +112,7 @@
     "report:example-demo-harness": "node scripts/validate/example-demo-harness-report.mjs",
     "validate:example-catalog": "node scripts/validate/check-example-catalog.mjs",
     "test:pages-build": "node --test tests/smoke/pages-build.test.mjs",
-    "test:example-site": "node --test tests/smoke/example-site-listing.test.mjs",
+    "test:example-site": "node --test tests/smoke/example-site-listing.test.mjs tests/smoke/example-site-scene-text.test.mjs",
     "test:studio-build-variants": "node --test tests/smoke/studio-build-variants.test.mjs tests/smoke/placement-blank-scene.test.mjs",
     "smoke:example-site": "pnpm test:pages-build && pnpm --filter @ferrum2d/studio build:demo && pnpm build:pages && node tests/smoke/example-site-smoke.mjs",
     "validate:docs-links": "node scripts/validate/check-docs-pages.mjs",

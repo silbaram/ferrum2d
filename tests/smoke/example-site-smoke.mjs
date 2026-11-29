@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['1', '0', '1', '0', '0', '1', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '0', '1', '0', '0', '1', '2']);
   assert.equal(await page.locator('.empty-row').count(), 3);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 3/);
+  assert.match(await page.locator('.sb').textContent(), /예제 4/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 3/);
+  assert.match(await page.locator('.sb').textContent(), /예제 4/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -347,10 +347,56 @@ try {
     await page.unroute(textureUrl);
   }
 
-  // Collisions and triggers: opened with the sprite example's "next" button. The robot moves by key; walls
-  // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
+  // The status bar refreshes a few times a second, so wait for it.
+  const statusShows = pattern => page.waitForFunction(source => new RegExp(source).test(document.querySelector('.sb').textContent), pattern.source);
+
+  // Tile map: opened with the sprite example's "next" button. Painting edits the scene's tiles; the picture and
+  // the status numbers follow. The cells are not entities, and an erased cell is no longer drawn.
   await page.locator('.item-row', {hasText: '스프라이트 그리기'}).click();
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  await page.getByRole('button', {name: '다음 예제: 타일맵'}).click();
+  await page.waitForURL(base + '?example=tilemap');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '그리기', '타일맵']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['붓']);
+  assert.equal(await page.getByRole('button', {name: '흙길', exact: true}).getAttribute('aria-pressed'), 'true');
+  await statusShows(/오브젝트 0.*그리기 명령 240.*드로우 콜 1.*칠한 칸 240 \/ 240.*막는 칸 37/);
+  const map = await page.locator('.ex-canvas').boundingBox();
+  const cell = (column, row) => ({x: map.x + (column + 0.5) * map.width / 20, y: map.y + (row + 0.5) * map.height / 12});
+  const startingMap = await page.locator('.stage').screenshot();
+  // One drag paints every cell it crosses: water over grass cells 2..9 of row 8, which then block movement.
+  await page.getByRole('button', {name: '물', exact: true}).click();
+  await page.mouse.move(cell(2, 8).x, cell(2, 8).y); await page.mouse.down();
+  await page.mouse.move(cell(9, 8).x, cell(9, 8).y, {steps: 2}); await page.mouse.up();
+  await statusShows(/칠한 칸 240 \/ 240.*막는 칸 45/);
+  await page.getByRole('button', {name: '지우개', exact: true}).click();
+  for (const column of [5, 6, 7]) await page.mouse.click(cell(column, 10).x, cell(column, 10).y);
+  await statusShows(/오브젝트 0.*그리기 명령 237.*드로우 콜 1.*칠한 칸 237 \/ 240.*막는 칸 45/);
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), startingMap, 'painting changes the picture');
+  // The scene tab shows the painted tiles, the map one row per line.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => /^\s+(\d+, ){19}\d+,?$/m.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
+  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent).physics.collisionTilemap.tiles[205] === 0);
+  const tileScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(tileScene);
+  const tiles = JSON.parse(tileScene).physics.collisionTilemap.tiles;
+  assert.deepEqual(tiles.slice(8 * 20 + 2, 8 * 20 + 10), new Array(8).fill(3));
+  assert.deepEqual(tiles.slice(10 * 20 + 5, 10 * 20 + 8), [0, 0, 0]);
+  assert.equal(tileScene.split('\n').filter(line => /^\s+(\d+, ){19}\d+,?$/.test(line)).length, 12);
+  // "표시": the grid lines go away and come back.
+  await page.getByRole('button', {name: '표시'}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)), ['격자:true']);
+  await page.getByRole('menuitemcheckbox', {name: '격자'}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.tile-grid').isHidden(), true);
+  await page.screenshot({path: resolve(run, 'tilemap-1440.png')});
+  // Reset restores the starting map and brush.
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/그리기 명령 240.*칠한 칸 240 \/ 240.*막는 칸 37/);
+  assert.equal(await page.getByRole('button', {name: '흙길', exact: true}).getAttribute('aria-pressed'), 'true');
+
+  // Collisions and triggers: opened with the tile map's "next" button. The robot moves by key; walls
+  // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
   await page.getByRole('button', {name: '다음 예제: 충돌과 트리거'}).click();
   await page.waitForURL(base + '?example=collision');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
@@ -364,8 +410,6 @@ try {
   /** Holds a movement key until the event log shows the line. */
   const walkUntil = async (key, line) => { await page.keyboard.down(key); try { await logged(line); } finally { await page.keyboard.up(key); } };
   await page.evaluate(() => document.activeElement?.blur());
-  // The status bar refreshes a few times a second, so wait for it.
-  const statusShows = pattern => page.waitForFunction(source => new RegExp(source).test(document.querySelector('.sb').textContent), pattern.source);
   await walkUntil('ArrowUp', '에너지 수집robot ← energy_1');
   await statusShows(/에너지 1 \/ 3/);
   await walkUntil('ArrowUp', '접촉 시작robot ↔ wall_north');
@@ -500,10 +544,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

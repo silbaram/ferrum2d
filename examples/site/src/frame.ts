@@ -5,6 +5,7 @@ import { icon } from "./icons";
 import { applyPanelSize, foldButton, panelSplitter, railButton } from "./layout";
 import { el, setUiText, translate, uiAttribute, uiText, type LocalizedText } from "./locale";
 import { frameText as text, siteText } from "./messages";
+import { sceneText } from "./sceneText";
 
 /** The example screen: play bar, viewport, bottom dock and inspector around one example module
  * (examples/site/README.md, "화면"). It owns the session lifecycle:
@@ -439,7 +440,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         canvas, overlay, renderer, signal,
         controls: createControls(fields, signal),
         showScene(document, focus) {
-          scene = { text: JSON.stringify(document, null, 2), ...(focus ? { focus } : {}) };
+          scene = { text: sceneText(document), ...(focus ? { focus } : {}) };
           if (current === "scene") renderScene();
         },
         display(options) {
