@@ -1,6 +1,6 @@
 # HD-2D 후속 기능·검증 후보
 
-기준일: 2026-11-24
+기준일: 2026-11-29
 상태: 기능 확장은 설계 후보·미착수, 실물 GPU·장시간 항목은 후속 검증 대기다. 예제 노출은 [예제 사이트 계획](example-site-rebuild-plan.md)의 예제 목록이 정한다.
 기능 개발은 대상 장면과 완료 조건을, 환경 검증은 기기·실행 조건을 정한 뒤 시작한다.
 
@@ -41,6 +41,21 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 복원한 Engine에 Data Scene 도구 다시 연결 | 네이티브 게임 파일로 복원한 Engine에 `runtime.dataScene`(변수·reapply·handle)을 다시 연결하는 공개 SDK API가 없다. 예제 사이트 '저장과 불러오기' 예제를 시작할 때 필요한 범위(어떤 도구를, 어떤 수명으로)를 정하고 착수한다. |
 | 추가 모델 형식·재질·압축 | 실제 자산에서 BLEND, UV1, 추가 재질, Draco/Meshopt 필요성을 측정한다. decoder 의존성·CPU/메모리 예산·실패/fallback을 먼저 정하며 skin/morph/전체 PBR로 자동 확대하지 않는다. |
 
+### 예제 작성에서 찾은 SDK 후보
+
+예제 사이트의 첫 예제 3개를 만들며 찾은 항목이다. 모두 미착수이며, 기존 문서의 동작을 바꾸는 항목은 제품 결정이 먼저다.
+
+| 후보 | 지금 동작 | 검토할 것 |
+| --- | --- | --- |
+| 충돌 쌍 수치의 의미 | `frame.physics.collisionSolidPairs`·`collisionTriggerPairs`는 한 출력 프레임 안의 물리 단계마다 더한 값이다. "지금 겹친 쌍 수"로 읽으면 틀린다. | 문서에 의미를 적고, 필요하면 "지금 쌍 수"를 따로 제공 |
+| 고정 속도 body | 벽돌 깨기 공처럼 속도를 일정하게 유지하려면 매 프레임 코드로 맞춘다. | dynamic body의 최대·고정 속도 옵션 |
+| 전투 모드 없는 충돌 제거 | `collisionDespawn` 레시피는 씬의 HD-2D 전투 모드(`gameplay.combat`)가 있어야 쓸 수 있다. | 탐험 모드에서도 쓸 수 있게 할지 |
+| 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
+| 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |
+| 이동 실패 이유 | `moveHd2dKinematicBodyWithTilemap`은 actor가 조건(단일 solid AABB kinematic, 높이 정보)에 맞지 않으면 이유 없이 `undefined`를 돌려준다. | 거절 이유를 돌려주거나 개발 모드 진단 |
+| 런타임 결과 타입 | `dataScene`을 넘겨도 `runtime.dataScene`은 선택 타입이고, 런타임이 만든 렌더러여도 `rendererBackend` 타입에 `"custom"`이 들어 있다. 예제마다 같은 확인 줄을 반복한다. | 옵션에 따라 반환 타입을 좁힐지(우선 낮음) |
+| 조명 사전 검증의 재계산 | 적용 경로는 해석한 문서를 조명 사전 검증에 넘기지만, 사전 검증은 바인딩과 컴포넌트를 다시 계산한다. 큰 `lit` 문서에서 적용마다 수 ms가 든다. | 적용 경로의 바인딩 결과 재사용(우선 낮음, 큰 문서를 자주 `reapply`할 때) |
+
 장치 손실 처리의 플랫폼 기준은 [GPUDevice.lost](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)다.
 현재 명시적 복구와 terminal destroy를 구분한다. 자동 재시도 UI 정책·실물 GPU loss 검증은 앱 필요에 따라 별도 범위를 정한다.
 
@@ -62,6 +77,14 @@ PNG extrusion의 현재 계약과 검증 명령은
 | --- | --- |
 | 대형 경로·물리 진단 | 기존 bounded joint/CCD 진단·batch cast 이후의 대형 scene 비용을 측정하고, 추가 broadphase/query 가속이 필요한 경우 착수 |
 | 실행 중 native world에 물리 생략 HD-2D 문서 재적용 | 내장 장면에서 처음 전환하면 호환 물리로 실행하지만, 이미 native world로 실행 중인 Data Scene에 `physics`를 생략한 heightSpan 주인공 문서를 다시 적용하면(예: Studio 같은 Engine의 편집→게임 재적용) 거부한다. 실행한 world를 버리고 호환 물리로 바꿀지 제품 결정이 필요하다. |
+| 충격 효과의 공간 입자 | Spatial 장면의 입자는 기존 평면 좌표로 spatial 뒤에 그리며, 접촉 충격 효과의 입자도 높이를 반영하지 않는다. 높이를 반영하는 입자 표현과 API를 정하고 렌더·자원 회수 검사를 갖추면 완료 |
+| 투사체의 XYZ 조준 | Data Scene 발사 action은 수평 발사만 쓴다. 높이가 다른 표적을 위한 XYZ aim schema, native 검증, 저장 형식을 정하고 회귀를 갖추면 완료 |
+| 큰 조회 batch의 준비 비용 | Engine의 통합 물리 조회는 조회마다 World·지형 준비를 다시 실행한다. 변경 추적으로 큰 batch의 비용을 줄이고 결과가 같음을 회귀로 확인하면 완료 |
+| 버전 간 저장 이전 | 저장은 같은 빌드 전용이며 다른 버전은 거절한다. 배포 버전 사이의 이전이 필요해지면 형식별 이전 규칙과 손상·거절 검사를 먼저 정한다 |
+| 저장·복원의 실제 메모리 상한 | 지금은 인코딩 상한과 decode 예산만 둔다. allocator·RSS 기준 상한이 필요한지 정하고 측정·거절 방법을 마련하면 완료 |
+| 군중 묶음 정지 규칙 | 이동 범위가 겹친 캐릭터 묶음 전체에 가장 이른 정지 시점을 적용해, 줄지어 걷는 무리는 맨 앞이 막히면 함께 멈춘다. 실제로 부딪힌 쌍만 멈추게 바꿀지 정하고, 바뀌는 캐릭터 결과·리플레이 해시와 무리 이동 회귀를 갖추면 완료 |
+| 비율 관절 건너뛴 보정 수 공개 | `skipped_corrections`는 세지만 테스트에서만 읽는다. 공개하려면 물리 통계 저장 형식에 필드를 더해야 한다. 필요해지면 저장 형식 변경과 함께 착수 |
+| Rapier 회전 CCD 패치 기록 | vendor Rapier의 회전 CCD 한계 수정이 `FERRUM-PATCHES.md`에 없다. 이 파일은 Wasm 식별값 입력이므로 기록하면 템플릿 픽스처를 다시 만든다 |
 
 ## 조명 수용 검증
 
@@ -77,6 +100,23 @@ PNG extrusion의 현재 계약과 검증 명령은
 - 효과별 ON/OFF와 작업 preset의 프레임 분포·GPU 시간·draw/target/bytes를 같은 환경에서 기록한다.
 - 저장/복원·카메라 이동·resize·장시간 실행의 외형과 자원 회수를 확인한다.
 - 자동/offscreen 검증이나 기준 PC 결과를 목표 기기 전체의 수용 완료로 해석하지 않는다.
+
+## 검사·배포 후속 후보
+
+[PR CI 정리와 Studio 배포 분리](https://github.com/silbaram/ferrum2d/pull/124)(PR #113~#124)를 마친 뒤 남은 항목이다.
+CI 정책과 로컬 브라우저 검사는 [Smoke Check](../development/quality/smoke-check.md), Studio 빌드 종류는
+[Studio 안내](https://github.com/silbaram/ferrum2d/blob/main/apps/studio/README.md#빌드-종류와-예제)가 기준이다.
+
+| 후보 | 착수 시 완료 조건 |
+| --- | --- |
+| 확장 브라우저 검사 5단계의 단위 테스트 전환 | `smoke:topdown`·`smoke:topdown-save-load`·`smoke:topdown-hd2d`(`examples/topdown-shooter`)와 `smoke:physics-sandbox`·`smoke:physics-demo-suite`(`examples/physics-sandbox`)의 로직은 예제 앱 화면 코드가 시나리오를 구동한다. 예제 앱을 나눌 때 입력→사격→효과, 저장→복원, 포털 경로, 장면 전환 로직을 SDK 시나리오 테스트로 옮기고 원래 smoke는 로컬에 남긴다 |
+| 소비자 smoke `--skip-browser` 실측 | `consumer-smoke`를 수동 입력이나 `ferrum-web-v*` 태그로 처음 실행할 때 소요 시간과 보고서를 기록한다. 실행 전 사용자 승인을 받는다 |
+| Aseprite HD-2D 이어하기 대기 초과 | 로컬 `aseprite-assets-smoke.mjs`가 HD-2D 새 페이지의 `/resume.html` 보고서를 30초 안에 받지 못한다(2026-11-29 재현, S2b 이전 빌드에서도 발생). 원인을 찾아 고치거나 smoke를 현재 동작에 맞춘다 |
+| 설치판 Studio의 새 장면 저장 | 제품 빌드는 빈 새 2D 장면으로 시작하며 파일이 없어 내보내기만 할 수 있다. "다른 이름으로 저장"으로 새 파일을 만들지, 프로젝트 폴더를 먼저 열게 할지 제품 결정 후 데스크톱 저장 권한과 함께 구현한다 |
+| CI Rust 1.100 전환 | CI는 `CI_RUST_TOOLCHAIN` 1.97.1로 고정돼 있다. 1.100의 Core Clippy(`--all-targets -D warnings`)가 `chunks_exact_to_as_chunks`, bool을 반환하는 if guard, 폐기된 `fetch_update`, `needless_range_loop`를 보고한다. 이를 정리하고 새 버전으로 형식·Clippy·Wasm 검사를 통과한 뒤 버전을 올린다 |
+| 템플릿 replay 픽스처의 SDK 식별자 | create-game 템플릿의 runtime replay 픽스처는 Native 저장 파일 전체의 해시를 비교하고, 이 파일에 SDK 빌드 식별자가 들어 있다. 게임 상태가 같아도 SDK를 바꾸는 PR마다 픽스처를 다시 만들어야 한다. 비교 해시에서 빌드 식별자를 분리해 게임 상태만 비교할지 정한다(우선 중간) |
+| 가짜 엔진으로 도는 물리 smoke 2개 | `smoke:physics-replay`·`smoke:physics-scene`은 JS로 만든 가짜 엔진에 Physics Spec을 적용해, native 기본 검증에서 거절된다(`stepSeconds` 0.25가 0.0001~0.1 밖, rigid Spec의 native 설정 없음). 2026-11-29 확인했고 main과 같은 코드에서도 같다. CI·로컬 브라우저 검사 목록에 없다. 실제 Wasm 검사로 바꾸거나, 다른 검사가 이미 다루면 지운다 |
+| 소프트웨어 렌더링에서 기준 미달인 기본 smoke 2개 | 기본 `smoke:hd2d-combat`은 SwiftShader에서 프레임 수 기준(10프레임)에 못 미친다. 기본 캔버스의 `smoke:spatial-webgpu`는 SwiftShader가 WebGPU 캔버스 텍스처를 만들지 못해 멈춘다(`--offscreen-target`은 통과). 기준을 바꾸지 않고 실제 GPU에서 같은 화면 조합으로 다시 실행해 기록한다 |
 
 ## 추가 시각 효과와 제품 경계
 

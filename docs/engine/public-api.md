@@ -149,7 +149,7 @@ raw Wasm setter와 generated wasm-bindgen files는 public API가 아니다. cons
 물체 설정·질량과 collider 추가/교체/삭제를 제공한다. imported component 소유권과 native controller 제한을 유지한다.
 `FerrumUnifiedPhysicsJointApi`와 `UNIFIED_PHYSICS_JOINT_LAYOUT`은 13종 관절 생성/수정/삭제와
 일괄 상태·파손/삭제 이벤트를 제공한다. typed joint handle/options/kind/motor/spring/buffer도 core에서 export한다.
-기본 backend·공간 저작·snapshot/replay 전체 이전은 진행 중이다. [현재 연결 범위](public-api/core.md#통합-3d-물리-연결-개발-중인-명시적-선택-경로)를 따른다.
+기본 backend는 평면 native world이며 저장은 native 게임 파일이 맡는다. 범주별 최종 수용 검증은 남아 있다. [현재 연결 범위](public-api/core.md#통합-3d-물리-연결-개발-중인-명시적-선택-경로)를 따른다.
 `FerrumUnifiedPhysicsCollisionApi`/`UnifiedPhysicsCollisionBufferView`/`UNIFIED_PHYSICS_COLLISION_LAYOUT`은
 콜라이더 단위 접촉·센서 enter/exit와 전체 active snapshot을 연결한다. entity 없는 지형과 삭제 세대를
 보존하며, 이벤트 큐 넘침은 native/consumer 누락 수를 각각 제공한다.

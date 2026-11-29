@@ -4,7 +4,7 @@ use std::time::Instant;
 #[test]
 #[ignore = "release-only crowd timing; use --ignored --nocapture"]
 fn p2b_crowd_tick_benchmark() {
-    for (side, spacing) in [(16, 0.6), (32, 0.6), (32, 1.2)] {
+    for (side, spacing) in [(8, 0.6), (16, 0.6), (32, 0.6), (32, 1.2)] {
         let count = side * side;
         let mut world = PhysicsWorld3d::new(WorldConfig {
             gravity: [0.; 3],

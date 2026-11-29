@@ -41,13 +41,7 @@ impl PhysicsWorld3d {
                 let shape = collider.shape();
                 let mut pose = *collider.position();
                 pose.translation += rp::Vector::from(offset);
-                let groups = collider.collision_groups();
-                let filter = QueryFilter {
-                    category: groups.memberships.bits(),
-                    mask: groups.filter.bits() & solid_mask,
-                    exclude_body: Some(body),
-                    ..Default::default()
-                };
+                let filter = QueryFilter::solid_from(collider, solid_mask, body);
                 let enabled = |_, target: &rp::Collider| {
                     self.query_allows(target, &filter)
                         && self
@@ -235,13 +229,7 @@ impl PhysicsWorld3d {
             let shape = collider.shape();
             let mut pose = *collider.position();
             pose.translation += rp::Vector::from(offset);
-            let groups = collider.collision_groups();
-            let filter = QueryFilter {
-                category: groups.memberships.bits(),
-                mask: groups.filter.bits() & solid_mask,
-                exclude_body: Some(body),
-                ..Default::default()
-            };
+            let filter = QueryFilter::solid_from(collider, solid_mask, body);
             let enabled = |_, c: &rp::Collider| {
                 self.query_allows(c, &filter)
                     && self
@@ -317,13 +305,7 @@ impl PhysicsWorld3d {
             let shape = collider.shape();
             let mut pose = *collider.position();
             pose.translation += rp::Vector::from(offset);
-            let groups = collider.collision_groups();
-            let filter = QueryFilter {
-                category: groups.memberships.bits(),
-                mask: groups.filter.bits() & solid_mask,
-                exclude_body: Some(body),
-                ..Default::default()
-            };
+            let filter = QueryFilter::solid_from(collider, solid_mask, body);
             let enabled = |_, target: &rp::Collider| {
                 self.query_allows(target, &filter)
                     && self

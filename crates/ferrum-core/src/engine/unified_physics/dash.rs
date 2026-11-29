@@ -1,5 +1,5 @@
 use super::*;
-use crate::physics3d::{KinematicPath, TickMotion, TickMotionBackup};
+use crate::physics3d::{KinematicPath, TickMotion, TickMotionBackup, MAX_TICK_PATHS};
 use crate::world::World;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -111,7 +111,9 @@ impl UnifiedPhysicsRuntime {
                         .is_some_and(|b| self.physics.tick_motion_is_character(b.body))
                 })
                 .count();
-            if others + platforms >= 16 {
+            // An early, conservative check. The tick assigns the actual path
+            // slots in queue order (`begin_native_dashes`).
+            if others + platforms >= MAX_TICK_PATHS {
                 return Err(PhysicsError::CapacityExceeded.into());
             }
         }
@@ -125,44 +127,6 @@ impl UnifiedPhysicsRuntime {
         });
         Ok(())
     }
-    pub(super) fn validate_native_dash_slots(
-        &self,
-        world: &World,
-        platforms: usize,
-    ) -> Result<(), UnifiedPhysicsError> {
-        if platforms + self.dash.queued.len() <= 16 {
-            return Ok(());
-        }
-        let mut paths = platforms;
-        for dash in &self.dash.queued {
-            if !world.is_current_entity(dash.entity) {
-                continue;
-            }
-            let binding = self.bindings.get(&(dash.entity.id, dash.entity.generation));
-            let occupies_slot = if let Some(binding) = binding {
-                !self.physics.tick_motion_is_character(binding.body)
-                    && self
-                        .physics
-                        .validate_tick_motion(&TickMotion {
-                            body: binding.body,
-                            translation: dash.translation,
-                        })
-                        .is_ok()
-            } else {
-                self.physics.config().space == Space::PlanarXy
-                    && world.rigid_body(dash.entity).is_some_and(|body| {
-                        body.enabled
-                            && body.body_type == crate::components::RigidBodyType::Kinematic
-                    })
-            };
-            paths += usize::from(occupies_slot);
-        }
-        if paths > 16 {
-            return Err(PhysicsError::CapacityExceeded.into());
-        }
-        Ok(())
-    }
-
     pub(super) fn begin_native_dashes(
         &mut self,
         paths: &mut Vec<KinematicPath>,
@@ -172,6 +136,11 @@ impl UnifiedPhysicsRuntime {
             .try_reserve_exact(self.dash.queued.len())
             .map_err(|_| PhysicsError::CapacityExceeded)?;
         let mut results = [Ok(false); 128];
+        // Platforms already hold their paths. Dashes take the remaining path
+        // slots in queue order; a dash without a slot fails on its own, so a
+        // full queue never rejects the whole tick (the queue drains only after
+        // a tick runs). Characters move with their controller and take none.
+        let mut free_slots = MAX_TICK_PATHS.saturating_sub(paths.len());
         for (dash, result) in self.dash.queued.iter().zip(&mut results) {
             let binding = self
                 .bindings
@@ -183,6 +152,12 @@ impl UnifiedPhysicsRuntime {
                     translation: dash.translation,
                 };
                 self.physics.validate_tick_motion(&request)?;
+                if !self.physics.tick_motion_is_character(binding.body) {
+                    if free_slots == 0 {
+                        return Err(PhysicsError::CapacityExceeded.into());
+                    }
+                    free_slots -= 1;
+                }
                 requests.push(request);
                 Ok(false)
             });

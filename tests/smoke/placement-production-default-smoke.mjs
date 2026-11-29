@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { showPlacementMenu } from "./placement-panel-navigation.mjs";
 
 const exampleFiles = [
@@ -34,8 +35,24 @@ export async function smokePlacementProductionDefault(browser, origin, timeoutMs
     await showPlacementMenu(page, "file");
     assert.equal(await page.locator("[data-placement-example]").count(), 0, "the File menu has no Examples entry");
     assert.equal(await page.locator(".placement-file-examples").count(), 0);
+    assert.equal(await page.locator('[data-placement-action="open-sample-scene-document"]').count(), 0, "no development sample button");
+    assert.match(await page.locator(".placement-inspector").first().textContent(), /This new scene has no file yet/);
+    await page.keyboard.press("Escape");
+    // A garden scene exported from the web demo is refused with the reason before any example
+    // asset request; the new scene stays open and editable.
+    requests.length = 0;
+    await page.locator("input[data-placement-document-file]").setInputFiles({
+      name: "placement.garden.scene-authoring.json", mimeType: "application/json",
+      buffer: await readFile("apps/studio/examples/placement.garden.scene-authoring.json"),
+    });
+    await page.waitForFunction(() => /bundled Studio example/.test(document.querySelector(".placement-workspace-message")?.textContent ?? "")
+      && !document.querySelector(".demo-shell").inert, undefined, { timeout: timeoutMs });
+    assert.equal(await page.evaluate(() => window.ferrumPlacementWorkspaceDocuments.length), 1, "the example document did not open");
+    assert.equal(await page.evaluate(() => window.ferrumPlacementViewerState.instances.length), 0, "the new scene stays active");
+    assert(!requests.some(path => path.startsWith("/assets/lantern-garden/") || path.startsWith("/assets/rpg-village/")),
+      `opening an example document must not request example assets: ${requests.join(", ")}`);
     assert.deepEqual(errors, []);
-    return { realProductionBundle: true, defaultScene: "new 2D scene", instances: 0, publicScenes: 0, examplesAbsent: true, exampleAliasesStartBlank: true, examplesMenuAbsent: true };
+    return { realProductionBundle: true, defaultScene: "new 2D scene", instances: 0, publicScenes: 0, examplesAbsent: true, exampleAliasesStartBlank: true, examplesMenuAbsent: true, sampleButtonAbsent: true, exampleDocumentRefused: true };
   } finally { await page.close(); }
 }
 
@@ -68,6 +85,7 @@ export async function smokePlacementDemoDefault(browser, origin, timeoutMs) {
     await page.keyboard.press("ArrowLeft");
     assert.equal(await sceneTabs.getByRole("tab", { name: "Objects", exact: true }).getAttribute("aria-selected"), "true");
     assert(await page.getByRole("searchbox", { name: "Search scene", exact: true }).isVisible());
+    assert.equal(await page.locator('[data-placement-action="open-sample-scene-document"]').count(), 1, "the demo keeps the sample button");
     await showPlacementMenu(page, "file"); await showPlacementMenu(page, "examples");
     assert.deepEqual(await page.locator("[data-placement-example]").evaluateAll(elements => elements.map(element => element.dataset.placementExample)), ["garden", "village"]);
     await page.locator('[data-placement-example="garden"]').click();

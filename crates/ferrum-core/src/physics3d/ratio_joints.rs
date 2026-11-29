@@ -7,6 +7,7 @@
 use super::contact_policy::ContactPolicies;
 use super::joints::JointRuntime;
 use super::planar_angle::wrap;
+use super::query_policy::solid_target;
 use super::world::native_id;
 use super::{BodyId, JointId, JointKind, JointState, PhysicsError, PhysicsWorld3d, SpringResponse};
 use rapier3d::parry::{bounding_volume::BoundingVolume, query::contact};
@@ -83,9 +84,7 @@ fn correction_fits(
             for (other, b) in colliders.iter() {
                 if other == handle
                     || b.parent() == Some(id)
-                    || !b.is_enabled()
-                    || b.is_sensor()
-                    || !a.collision_groups().test(b.collision_groups())
+                    || !solid_target(a.collision_groups(), b)
                     || !policies.pair_allows(Some(id), b.parent())
                     || b.parent().is_some_and(|parent| {
                         disabled_pairs

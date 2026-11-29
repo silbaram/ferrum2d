@@ -31,6 +31,8 @@ pub struct PhysicsWorld3d {
     pub(super) step_motion: super::queries::StepMotion,
     pub(super) characters: BTreeMap<BodyId, CharacterRuntime>,
     pub(super) character_order: Vec<BodyId>,
+    /// Crowd separation buffers reused by every slice.
+    pub(super) crowd_scratch: super::character::CrowdScratch,
     pub(super) joints: BTreeMap<super::JointId, JointRuntime>,
     pub(super) joint_events: Vec<super::JointEvent>,
     pub(super) dropped_joint_events: usize,
@@ -51,10 +53,14 @@ impl fmt::Debug for PhysicsWorld3d {
     }
 }
 
+/// Accepted native physics step durations, for the configured clock and each interval.
+pub(crate) const MIN_STEP_SECONDS: f32 = 0.0001;
+pub(crate) const MAX_STEP_SECONDS: f32 = 0.1;
+
 pub(super) fn validate_config(config: &WorldConfig) -> Result<(), PhysicsError> {
     if !valid_vector(&config.gravity)
         || !config.step_seconds.is_finite()
-        || !(0.0001..=0.1).contains(&config.step_seconds)
+        || !(MIN_STEP_SECONDS..=MAX_STEP_SECONDS).contains(&config.step_seconds)
         || !config.length_unit.is_finite()
         || !(0.0001..=10000.0).contains(&config.length_unit)
         || config.max_bodies == 0
@@ -117,6 +123,7 @@ impl PhysicsWorld3d {
             step_motion: super::queries::StepMotion::default(),
             characters: BTreeMap::new(),
             character_order: Vec::new(),
+            crowd_scratch: Default::default(),
             joints: BTreeMap::new(),
             dropped_joint_events: 0,
             broken_joints: Vec::new(),
@@ -141,7 +148,7 @@ impl PhysicsWorld3d {
         seconds: f32,
         validate_forces: bool,
     ) -> Result<bool, PhysicsError> {
-        if !seconds.is_finite() || !(0.0001..=0.1).contains(&seconds) {
+        if !seconds.is_finite() || !(MIN_STEP_SECONDS..=MAX_STEP_SECONDS).contains(&seconds) {
             return Err(PhysicsError::InvalidConfig);
         }
         if validate_forces {
@@ -318,56 +325,6 @@ impl PhysicsWorld3d {
             // Collected handles are live and no insertion happens while clearing.
             let _ = self.remove_body(BodyId { slot, generation });
         }
-    }
-
-    /// Advances exactly one configured timestep.
-    pub fn step(&mut self) {
-        let _ = self.step_checked();
-    }
-
-    /// Check tick admission before consuming any staged inputs.
-    pub(crate) fn step_checked(&mut self) -> Result<(), PhysicsError> {
-        if !self.characters.is_empty() {
-            return self.step_character_kcc();
-        }
-        self.begin_fixed_step()?;
-        self.step_with_joints();
-        self.finish_fixed_step();
-        Ok(())
-    }
-
-    pub(super) fn begin_fixed_step(&mut self) -> Result<(), PhysicsError> {
-        self.validate_rapier_step_seconds(self.backend.integration_parameters.dt)?;
-        self.prepare_rapier_ratio_tick()?;
-        self.apply_staged_tick_inputs();
-        if !self.characters.is_empty() {
-            for (_, body) in self
-                .backend
-                .bodies
-                .iter_mut()
-                .filter(|(_, body)| body.is_dynamic())
-            {
-                body.recompute_mass_properties_from_colliders(&self.backend.colliders);
-            }
-        }
-        self.begin_step_motion();
-        self.begin_statistics();
-        self.events
-            .1
-            .get_mut()
-            .unwrap_or_else(|p| p.into_inner())
-            .clear();
-        for runtime in self.joints.values_mut() {
-            runtime.state = super::JointState::default();
-        }
-        Ok(())
-    }
-
-    pub(super) fn finish_fixed_step(&mut self) {
-        self.record_interpolated_step_motion();
-        self.finish_interpolated_step_motion();
-        self.query_updates.clear();
-        self.finish_statistics();
     }
 
     /// Reads an owned state without retaining a borrowed backend buffer.

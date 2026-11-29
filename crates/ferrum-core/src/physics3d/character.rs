@@ -1,4 +1,5 @@
 use super::colliders::native_collider;
+use super::query_policy::{body_enabled, solid_target, ContactSource};
 
 mod file_admission;
 mod kcc;
@@ -8,6 +9,7 @@ use super::world::{native_id, native_pose};
 use super::{
     BodyId, ColliderDesc, ColliderId, ColliderRef, PhysicsError, PhysicsWorld3d, Pose, Shape, Space,
 };
+pub(super) use kcc::CrowdScratch;
 use rapier3d::control::{
     CharacterAutostep, CharacterCollision, CharacterLength, KinematicCharacterController,
 };
@@ -129,6 +131,15 @@ pub(super) struct CharacterRuntime {
     pub pending_impulse: [f32; 3],
     #[serde(skip)]
     pub support_motion: Option<(BodyId, rp::Vector, rp::Vector)>,
+}
+
+impl CharacterRuntime {
+    /// Grounded on `body` and not starting a jump: carried with it this slice.
+    pub(super) fn stays_on(&self, body: BodyId) -> bool {
+        self.state.grounded
+            && self.input.jump_speed == 0.
+            && self.state.ground.is_some_and(|ground| ground.body == body)
+    }
 }
 
 #[cfg(test)]
@@ -583,26 +594,15 @@ impl PhysicsWorld3d {
             else {
                 continue;
             };
+            let source = ContactSource::of_collider(collider);
             let allowed = |handle: rp::ColliderHandle, other: &rp::Collider| {
-                other.is_enabled()
+                solid_target(source.groups, other)
                     && other.parent() != Some(native_id(support))
-                    && self
-                        .contact_policies
-                        .pair_allows(Some(native_id(id)), other.parent())
-                    && self.contact_policies.one_way_allows(
-                        handle,
-                        other,
-                        collider.shape(),
-                        collider.position(),
-                    )
+                    && self.contact_policies.allows(&source, handle, other)
             };
-            let queries = self.backend.query_pipeline_with_filter(rp::QueryFilter {
-                flags: rp::QueryFilterFlags::EXCLUDE_SENSORS,
-                groups: Some(collider.collision_groups()),
-                exclude_rigid_body: Some(native_id(id)),
-                predicate: Some(&allowed),
-                ..Default::default()
-            });
+            let queries = self.backend.query_pipeline_with_filter(
+                source.query_filter(rp::QueryFilterFlags::empty(), &allowed),
+            );
             let controller = KinematicCharacterController {
                 autostep: None,
                 snap_to_ground: None,
@@ -692,24 +692,18 @@ pub(super) fn ground_at_filtered(
         return None;
     }
     let up = rp::Vector::from(config.up);
+    let source = ContactSource {
+        body: Some(native_id(id)),
+        groups: collider.collision_groups(),
+        shape: collider.shape(),
+        pose: shape_pose,
+    };
     let allowed = |handle: rp::ColliderHandle, c: &rp::Collider| {
-        c.is_enabled()
-            && c.parent().is_none_or(|p| {
-                world
-                    .bodies
-                    .get(p)
-                    .is_some_and(|b| b.is_enabled() && (!fixed_only || b.is_fixed()))
-            })
-            && policies.one_way_allows(handle, c, collider.shape(), shape_pose)
-            && policies.pair_allows(Some(native_id(id)), c.parent())
+        solid_target(source.groups, c)
+            && body_enabled(&world.bodies, c, fixed_only)
+            && policies.allows(&source, handle, c)
     };
-    let filter = rp::QueryFilter {
-        flags: rp::QueryFilterFlags::EXCLUDE_SENSORS,
-        groups: Some(collider.collision_groups()),
-        exclude_rigid_body: Some(native_id(id)),
-        predicate: Some(&allowed),
-        ..rp::QueryFilter::default()
-    };
+    let filter = source.query_filter(rp::QueryFilterFlags::empty(), &allowed);
     world
         .cast_shape(
             shape_pose,
@@ -723,7 +717,9 @@ pub(super) fn ground_at_filtered(
             },
             filter,
         )
-        .filter(|(_, hit)| hit.normal1.dot(up) >= config.max_slope_angle.cos() - 1.0e-5)
+        .filter(|(_, hit)| {
+            super::character_geometry::walkable_slope(hit.normal1.dot(up), config.max_slope_angle)
+        })
         .and_then(|(id, _)| world.colliders.get(id).and_then(|c| collider_ref(id, c)))
         .or_else(|| {
             // A touching roof may win the native down cast before its walkable

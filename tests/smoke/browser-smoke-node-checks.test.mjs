@@ -1,5 +1,6 @@
 // Node-only checks that used to run only inside browser smokes removed from CI
-// (docs/planning/ci-and-studio-distribution-plan.md, S2 table rows 11, 14 and 19).
+// (flat lighting vectors, feature example fixture regeneration and the pixel-art profile; see
+// "CI 기본 gate" in docs/development/quality/smoke-check.md).
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';

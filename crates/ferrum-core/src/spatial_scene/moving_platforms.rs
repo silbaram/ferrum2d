@@ -470,7 +470,8 @@ impl SpatialScene {
         use super::file_admission::{bits, finite, require, surface, Field, Problem};
         b.work(self.moving_platforms.len())?;
         require(
-            self.moving_platforms.len() <= 16,
+            // Each moving platform runs as one prescribed path of the physics tick.
+            self.moving_platforms.len() <= crate::physics3d::MAX_TICK_PATHS,
             Field::Platform,
             0,
             Problem::Length,

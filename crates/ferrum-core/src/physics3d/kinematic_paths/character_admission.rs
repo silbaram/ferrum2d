@@ -1,5 +1,5 @@
 //! Cold validation of saved path progress and per-character transport totals.
-use super::PathScratch;
+use super::{PathScratch, MAX_PATH_KNOTS, MAX_TICK_PATHS};
 use crate::physics3d::Space;
 
 impl PathScratch {
@@ -11,7 +11,11 @@ impl PathScratch {
     /// Lazy/default scratch and historical identities are valid. No current
     /// World lookup or normalization is performed on this stored execution plan.
     pub(in crate::physics3d) fn saved_time_payload_valid(&self) -> bool {
-        if self.cuts.len() > 65 || self.ids.len() > 16 || self.stopped.len() != self.ids.len() {
+        // A loose bound: every knot of every path plus the tick end.
+        if self.cuts.len() > MAX_TICK_PATHS * MAX_PATH_KNOTS + 1
+            || self.ids.len() > MAX_TICK_PATHS
+            || self.stopped.len() != self.ids.len()
+        {
             return false;
         }
         if (self.cuts.is_empty() && !self.ids.is_empty())

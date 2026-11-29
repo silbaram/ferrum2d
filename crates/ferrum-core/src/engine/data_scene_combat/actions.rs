@@ -227,6 +227,16 @@ impl DataSceneCombat {
                     prepared.action_id,
                     GAMEPLAY_ACTION_FAILURE_BLOCKED_PLACEMENT,
                 ),
+                // No free path slot in this tick: the same failure as a full
+                // queue at request time.
+                Err(
+                    error @ crate::engine::unified_physics::UnifiedPhysicsError::Physics(
+                        crate::physics3d::PhysicsError::CapacityExceeded,
+                    ),
+                ) => {
+                    runtime.record_combat_error(error);
+                    self.action_capacity_failure(prepared, events);
+                }
                 Err(error) => {
                     runtime.record_combat_error(error);
                     self.failure(

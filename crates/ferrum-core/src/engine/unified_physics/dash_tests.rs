@@ -645,3 +645,86 @@ fn native_dash_angular_winding_is_swept_instead_of_collapsing_to_the_endpoint() 
     assert_eq!(e.unified_physics_error(), None);
     assert!(e.unified_body_state(a).unwrap().pose.rotation[2].abs() > 0.1);
 }
+
+#[test]
+fn native_dash_over_path_capacity_fails_alone_and_never_freezes_ticks() {
+    // A queued character dash takes no path slot. Disabling its controller
+    // before the tick makes it need one, so the queue asks for 17 of 16
+    // slots. The extra dash must fail on its own: rejecting the whole tick
+    // would keep the queue (it drains only after a tick runs) and freeze the
+    // game on every later frame.
+    let mut e = engine(Space::Spatial);
+    let character = e
+        .create_unified_body(
+            BodyDesc {
+                kind: BodyKind::KinematicPosition,
+                pose: Pose {
+                    position: [0., 1., -5.],
+                    ..Pose::default()
+                },
+                ..BodyDesc::default()
+            },
+            ColliderDesc::new(Shape::Capsule {
+                half_height: 0.5,
+                radius: 0.25,
+            }),
+            [0.; 3],
+        )
+        .unwrap();
+    e.enable_unified_character(character, CharacterConfig::default())
+        .unwrap();
+    let dash = Velocity { vx: 1., vy: 0. };
+    e.unified_physics
+        .as_mut()
+        .unwrap()
+        .queue_native_dash(&e.world, character, dash, 0)
+        .unwrap();
+    let movers: Vec<_> = (0..16)
+        .map(|i| {
+            let b = body(
+                &mut e,
+                BodyKind::KinematicVelocity,
+                [0., 1. + i as f32, 0.],
+                true,
+                2,
+                [0.; 3],
+                [0.; 3],
+            );
+            e.unified_physics
+                .as_mut()
+                .unwrap()
+                .queue_native_dash(&e.world, b, dash, 0)
+                .unwrap();
+            b
+        })
+        .collect();
+    let body_id = e.unified_body_id(character).unwrap();
+    e.unified_physics
+        .as_mut()
+        .unwrap()
+        .physics
+        .disable_character(body_id)
+        .unwrap();
+
+    let before = e.elapsed_seconds;
+    tick(&mut e);
+    assert!(e.elapsed_seconds > before, "the tick must run");
+    let runtime = e.unified_physics.as_mut().unwrap();
+    // Slots follow queue order: the former character and the first 15 movers.
+    assert_eq!(runtime.take_native_dash_result(character), Ok(true));
+    for &b in &movers[..15] {
+        assert_eq!(runtime.take_native_dash_result(b), Ok(true));
+    }
+    assert_eq!(
+        runtime.take_native_dash_result(movers[15]),
+        Err(PhysicsError::CapacityExceeded.into())
+    );
+    for &b in &movers[..15] {
+        assert!(x(&e, b) > 0.99);
+    }
+    assert_eq!(x(&e, movers[15]), 0.);
+
+    let before = e.elapsed_seconds;
+    tick(&mut e);
+    assert!(e.elapsed_seconds > before, "later ticks keep running");
+}

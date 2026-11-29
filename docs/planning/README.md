@@ -1,6 +1,6 @@
 # 개발 계획과 개선 후보
 
-기준일: 2026-11-28
+기준일: 2026-11-29
 
 `docs/planning/`은 진행 중·미착수 개발, 환경 검증 대기와 제품 결정을 관리한다.
 완료한 계획은 삭제하며, 사용 계약은 [엔진 문서](../README.md), 재현 명령은
@@ -8,21 +8,20 @@
 
 ## 다음 개선 추천
 
-지금 진행 순서(2026-11-24 사용자 결정): 엔진 개선이 1순위, 예제가 2순위다. [런타임 시작·화면 맞춤](runtime-startup-view-plan.md)을
-먼저 구현하고, 끝나면 [예제 사이트](example-site-rebuild-plan.md)의 예제를 새 API로 옮긴 뒤 예제 추가를 이어 간다.
+지금 진행 순서(2026-11-24 사용자 결정): 엔진 개선이 1순위, 예제가 2순위다. 엔진 개선의 런타임 시작·화면 맞춤과
+이어진 PR CI 정리·Studio 배포 분리는 마쳤다(PR #113~#124). 다음은 [예제 사이트](example-site-rebuild-plan.md)에 예제를 하나씩 추가하는 일이다.
+두 계획의 남은 후속 항목은 [검사·배포 후속 후보](feature-candidates.md#검사배포-후속-후보)로 옮겼다.
 그 밖의 후보는 실제 게임 요구와 완료 조건을 정한 뒤 선택한다. 아래 표의 나머지 순서는 착수 승인이 아니다.
 조명 고도화의 남은 일은 실제 게임·목표 기기의 수용 검증이며 [조명 수용 검증](feature-candidates.md#조명-수용-검증)에서 관리한다.
 
 | 문서 | 상태 | 다음 작업 또는 판단 |
 | --- | --- | --- |
-| [런타임 시작·화면 맞춤](runtime-startup-view-plan.md) | 사용자 승인·R1~R3, F1~F5·F5b, E1, C1(C1b·C1c·C1d 포함) 로컬 검증 완료(엔진 개선 1순위) | 남은 일은 PR CI 정리이며 [PR CI 정리와 Studio 배포 분리](ci-and-studio-distribution-plan.md)로 넘겼다. |
-| [PR CI 정리와 Studio 배포 분리](ci-and-studio-distribution-plan.md) | S1·S1b·S1c 완료(PR #113 머지)·결정 5(2026-11-28): 긴 브라우저 검사는 로컬로 이동·S2a 로컬 검증·S2b-1(보강 6, 확장 20단계 분류)·S2b-2(새 테스트 12, 확장 보강 4) 완료·S3 로컬 검증 완료(설치판 예제 제외) | 남은 일: 확장 5단계(탑다운·물리 실험실)는 예제 앱을 나눌 때 옮긴다. 설치판의 새 장면 저장 흐름은 제품 결정 대기. 브라우저 검사는 `pnpm smoke:browser-local`로 로컬 실행 |
-| [통합 3D 물리](unified-3d-physics-plan.md) | 사용자 승인·개발 진행 중 | Rust/Wasm 3D 백엔드, 2D 평면·HD-2D 통합 및 수용 검증. 회전 상자 접촉에서의 물리 정지는 허용 오차 방식 전환(B 결정, PR #114~#120과 P3-5)으로 해결했다. 비율 관절의 BVH 후보 조회는 [물리·탐색 후속 후보](feature-candidates.md#물리탐색-후속-후보)에서 관리한다. |
+| [예제 사이트 다시 만들기](example-site-rebuild-plan.md) | 사용자 승인·예제 3개와 새 API 이관 완료(다음 작업) | 편집기형 예제 사이트에 예제를 하나씩 추가한다. |
+| [통합 3D 물리](unified-3d-physics-plan.md) | 사용자 승인·구현 완료, 범주별 최종 수용 검증 남음 | 최신 빌드 통합 검증, 밀집 장면 비용, 결합·회전 수용, 실게임·실기기 검증. 구조와 규칙은 [통합 물리 백엔드](../development/architecture/physics-engine.md#통합-물리-백엔드)에 있다. 후속 후보(비율 관절 BVH 조회 등)는 [물리·탐색 후속 후보](feature-candidates.md#물리탐색-후속-후보)에서 관리한다. |
 | [게임 개발 편의성](game-development-convenience-review.md) | 설계 후보·미착수 / 제품 결정 대기 | 외부 맵·실행 진단·reload의 실제 필요와 저장 경계 확정 |
 | [공용 VFX 리소스와 실행 기능](vfx-resource-system-plan.md) | 엔진 연동 미착수 | VX-00 최소 출력·실게임 검증 후 공용 리소스화. 외부 VFX 제작 도구와 Ferrum2D Studio를 구분 |
-| [HD-2D 후속 기능·검증](feature-candidates.md) | 설계 후보 / 환경 검증·제품 결정 대기 | 대상 씬·GPU·브라우저·성능/외형 수용 조건 확보 후 검증 또는 확장 선택. 복원한 Engine의 Data Scene 도구 재연결, 실행 중 native world 재적용 결정 포함 |
+| [HD-2D 후속 기능·검증](feature-candidates.md) | 설계 후보 / 환경 검증·제품 결정 대기 | 대상 씬·GPU·브라우저·성능/외형 수용 조건 확보 후 검증 또는 확장 선택. 복원한 Engine의 Data Scene 도구 재연결, 실행 중 native world 재적용 결정 포함. [예제에서 찾은 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보) 8개. [검사·배포 후속](feature-candidates.md#검사배포-후속-후보): 확장 브라우저 검사 5단계, 소비자 smoke 실측, Aseprite 이어하기 조사, 설치판 새 장면 저장, CI Rust 1.100 전환, 템플릿 픽스처의 SDK 식별자, 실제 GPU 재측정 |
 | [배포 후속 검증](deployment-roadmap.md) | 설치 환경 검증 / 운영 정책 결정 대기 | 실제 앱·기기·서명 자료를 확보한 뒤 설치·GUI·업데이트 검증 |
-| [예제 사이트 다시 만들기](example-site-rebuild-plan.md) | 사용자 승인·예제 3개와 새 API 이관 완료 | 편집기형 예제 사이트에 예제를 하나씩 추가한다. |
 
 자동 라이트맵 베이크·IBL·캐스케이드 그림자는 별도 확장 후보다. 기존 조명 계획의 미완료 항목이나
 현재 제품의 필수 기능으로 취급하지 않는다. AI 이미지 생성 서비스 직접 연결도

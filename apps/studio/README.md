@@ -24,6 +24,10 @@ Ferrum2D Studio는 2D 게임 씬·에셋을 편집하는 공식 authoring 앱이
 - 제품 빌드는 프로젝트나 파일을 지정하지 않으면 빈 새 2D 장면으로 시작한다. 이 장면은 파일이 없으므로 내보내기만 할 수 있고,
   저장하려면 프로젝트 폴더를 연다. 예제 주소(`?scene=garden`, `2d`, `village`, `hd2d`)로 열어도 같은 새 장면으로 시작하며
   상태 표시줄에 "이 빌드에는 예제가 없습니다"를 표시한다. 장면 목록(`placement-scenes.json`)은 비어 있다.
+  정원·마을 예제 문서(웹 데모에서 내보낸 파일 등)를 열면 예제 에셋을 요청하지 않고, 예제 에셋은 웹 Studio 데모에만 있다는 이유로 거절한다.
+  개발용 **Sample** 버튼도 없다.
+- 빌드 정보(예제 포함 여부, 회귀 fixture 사용 여부)는 `server/exampleContent.mjs`의 `studioBuildProfile`이 정하고,
+  예제 목록·`?scene=` 해석·빈 장면은 `src/placementStartupScene.ts`가 맡는다. 예제를 추가할 때는 이 목록과 `examples/` 폴더만 고친다.
 - `scripts/validate/check-studio-build-variants.mjs`가 제품 빌드에 예제 파일이 없는지, 웹 데모 빌드에 모든 예제 파일이 그대로 있는지 확인한다.
   Studio 릴리스 준비(`scripts/package/prepare-studio-release.mjs`)와 데스크톱 패키지 smoke도 제품 빌드의 예제 제외를 확인한다.
 

@@ -654,7 +654,7 @@ fn resolve_handoff_project_path(
     }
     let scene_document_path = match scene_document_path {
         Some(path) => parse_scene_document_path(path)?,
-        None => sample_scene_document_path(),
+        None => sample_scene_document_path()?,
     };
     Ok(infer_project_path_from_scene_document(&scene_document_path))
 }
@@ -674,7 +674,7 @@ fn resolve_scene_document_path_with_env(
     if let Some(path) = env_path {
         return parse_scene_document_path(path);
     }
-    Ok(sample_scene_document_path())
+    sample_scene_document_path()
 }
 
 fn parse_scene_document_path(path: &str) -> CommandResult<PathBuf> {
@@ -1214,11 +1214,25 @@ fn infer_project_path_from_scene_document(path: &Path) -> PathBuf {
     parent.to_path_buf()
 }
 
-/// Development fallback when no scene path is given. The installed product frontend starts a new
-/// scene instead of requesting it; the bundled examples live in apps/studio/examples.
-fn sample_scene_document_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../studio/examples/placement.garden.scene-authoring.json")
+/// Fallback when no scene path is given. Development builds open the bundled garden example in
+/// apps/studio/examples. Release builds (installed Studio) ship no examples and must not embed
+/// or open a path from the machine that built them, so they ask for a project or scene file.
+#[cfg(debug_assertions)]
+fn sample_scene_document_path() -> CommandResult<PathBuf> {
+    Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../studio/examples/placement.garden.scene-authoring.json"))
+}
+
+#[cfg(not(debug_assertions))]
+fn sample_scene_document_path() -> CommandResult<PathBuf> {
+    Err(missing_scene_document_path())
+}
+
+#[cfg_attr(debug_assertions, allow(dead_code))]
+fn missing_scene_document_path() -> PlacementDesktopError {
+    PlacementDesktopError::InvalidDocumentPath(
+        "no scene document: open a project folder or a scene file".to_string(),
+    )
 }
 
 #[cfg(test)]
@@ -1344,6 +1358,15 @@ mod tests {
             .collect::<Vec<_>>();
         ids.sort();
         ids
+    }
+
+    #[test]
+    fn release_fallback_asks_for_a_project_or_scene_file() {
+        let message = missing_scene_document_path().to_string();
+        assert!(
+            message.contains("open a project folder or a scene file"),
+            "{message}"
+        );
     }
 
     #[test]

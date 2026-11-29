@@ -124,19 +124,6 @@ impl Engine {
             Ok(plan) => plan,
             Err(_) => return,
         };
-        if self.unified_physics.is_some()
-            && self.auto_rigid_body_step_active()
-            && variable.map_or_else(
-                || {
-                    let mut next = self.fixed_timestep;
-                    next.advance(delta as f32).steps > 0
-                },
-                |plan| plan.steps > 0,
-            )
-            && self.preflight_native_path_capacity().is_err()
-        {
-            return;
-        }
         let camera_delta = match self.advance_simulation(delta, variable) {
             Ok(consumed) => consumed,
             Err(_) => return,

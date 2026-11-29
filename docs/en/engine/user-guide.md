@@ -33,7 +33,8 @@ Studio has its own Korean/English language selector.
 4. Press **Play** to run the scene. **Stop** returns to your editing state.
 5. Review **My Changes**, then save or export the scene.
 
-Open other examples from **File → Examples**. Compare the 2D garden with the HD-2D village.
+In the website Studio, open other examples from **File → Examples**. Compare the 2D garden with the HD-2D village.
+Installed desktop Studio has no examples. It opens a new, empty 2D scene first; open a project folder to work on your game.
 Use the game camera settings to change the game's view; moving the editing camera is a separate action.
 
 ### Where are changes saved?
@@ -42,7 +43,7 @@ Use the game camera settings to change the game's view; moving the editing camer
 | --- | --- |
 | Examples on the website | Export a file. The website's original example is not overwritten. |
 | Local development server | Direct saving is available only when enabled for the project. Check the displayed save status. |
-| Desktop Studio | Save supported documents and assets in the project you opened. |
+| Desktop Studio | Save supported documents and assets in the project you opened. The new, empty scene shown first has no file yet, so it can only be exported; open a project folder to save. |
 
 Keep exported files somewhere you can find them. A **handoff** contains editing context for an agent; it is separate from saving the scene itself.
 Studio previews scene behavior. Run the game project to check its custom game screen and menus.

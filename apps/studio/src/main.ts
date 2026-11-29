@@ -40,6 +40,7 @@ import { createPlacementViewportToolbar } from "./placementViewportToolbar";
 import { createPlacementDocumentTabs } from "./placementDocumentTabs";
 import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } from "./placementWorkspaceDocumentLimits";
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
+import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBlankSceneDocument, resolvePlacementStartupScene, studioBuild } from "./placementStartupScene";
 import { installPlacementWorkspaceLayout } from "./placementWorkspaceLayout";
 import { createPlacementInspectorContext } from "./placementInspectorContext";
 import { createPlacementInspectorProperties, inspectorPropertyKey, type InspectorPropertyControl } from "./placementInspectorProperties";
@@ -190,19 +191,8 @@ import {
 import "./runtimeDemoShell.css";
 import "./styles.css";
 
-declare const __FERRUM_STUDIO_EXAMPLES__: boolean;
-/** False in the product build (installed desktop Studio): it bundles no example scenes. */
-const STUDIO_EXAMPLES = __FERRUM_STUDIO_EXAMPLES__;
-/** Source label of the new, empty 2D scene the product build starts with. It is never fetched. */
-const BLANK_SCENE_SOURCE = "new-scene.scene-authoring.json";
-const EXAMPLE_SCENE_ALIASES = new Set(["garden", "2d", "village", "hd2d"]);
 // Minimal documents exist only in isolated regression builds, never in public assets.
-const SCENE_DOCUMENT_URL = import.meta.env.MODE === "test"
-  ? "./placement.scene-authoring.json"
-  : STUDIO_EXAMPLES ? "./placement.garden.scene-authoring.json" : BLANK_SCENE_SOURCE;
-const HD2D_SCENE_DOCUMENT_URL = import.meta.env.MODE === "test"
-  ? "./placement.hd2d.scene-authoring.json"
-  : "./placement.village.scene-authoring.json";
+const SCENE_DOCUMENT_URL = defaultPlacementSceneUrl();
 let documentSession:
   | ReturnType<typeof installPlacementDocumentSession>
   | undefined;
@@ -651,8 +641,7 @@ async function bootstrap(): Promise<void> {
     const document = placementMassAuthoringEnabled()
       ? createPlacementMassAuthoringDocument(loadedDocument)
       : loadedDocument;
-    await ensureVillageAssets(document);
-    await ensureGardenAssets(document);
+    await ensureBundledExampleAssets(document);
     const desktopSceneDocumentPath = (window as PlacementViewerWindow)
       .ferrumPlacementViewerDesktop?.sceneDocumentPath;
     const initialKey = desktopSceneDocumentPath ?? "sample";
@@ -693,7 +682,7 @@ async function bootstrap(): Promise<void> {
     const selectedInstanceId =
       document.gameplay?.primaryActor ??
       firstActorInstance(resolved) ?? resolved.bindingPlan?.instances[0]?.id;
-    // A new scene has no file yet; it is exported or saved after opening a project.
+    // A new scene has no file to save to. It is kept with Export; opening a project replaces it.
     let saveEnabled = !blankStart && placementViewerSaveEnabled();
     let normalTool: ReturnType<typeof createPlacementNormalTool> | undefined;
     let asepriteTool:
@@ -2603,7 +2592,7 @@ async function bootstrap(): Promise<void> {
     root
       .querySelector(".placement-status-bar")
       ?.append(reviewSummary, review, exportButton);
-    if (placementExampleSceneUnavailable()) {
+    if (blankStart && placementExampleSceneUnavailable()) {
       const notice = shell.canvas.ownerDocument.createElement("output");
       notice.dataset.placementExamplesUnavailable = "true";
       notice.setAttribute("role", "status");
@@ -2674,14 +2663,13 @@ async function bootstrap(): Promise<void> {
       },
     });
     // The product build bundles no examples, so its File menu has no Examples entry.
-    installPlacementWorkspaceChrome(root, viewportToolbar, !STUDIO_EXAMPLES ? undefined : name => {
+    installPlacementWorkspaceChrome(root, viewportToolbar, !studioBuild.examples ? undefined : name => {
       void (async () => {
         if (switching || documentSession?.isSaving()) return;
         switching = true;
         root.inert = true;
         try {
-          const paths = { garden: "./placement.garden.scene-authoring.json", village: "./placement.village.scene-authoring.json" };
-          const url = new URL(paths[name], window.document.baseURI);
+          const url = new URL(exampleById(name).url, window.document.baseURI);
           const existing = [...documents.values()].find(doc => !doc.desktop?.enabled && !doc.key.startsWith("folder:") && !doc.key.startsWith("file:") && new URL(doc.source, window.document.baseURI).href === url.href);
           await openDocument(existing?.key ?? url.href, url.href, existing?.document ?? await fetchSceneJson(url), false);
         } catch (error) { tabs?.report(error); }
@@ -2971,9 +2959,7 @@ async function bootstrap(): Promise<void> {
         desktop?.enabled ? desktop.projectPath : undefined,
       );
       const nextResolved = resolvePlacementWorkspaceDocument(value);
-      await ensureVillageAssets(value as SceneAuthoringDocumentSpec);
-      await ensureGardenAssets(value as SceneAuthoringDocumentSpec);
-      if (isVillageScene(value as SceneAuthoringDocumentSpec) || isGardenScene(value as SceneAuthoringDocumentSpec)) {
+      if (await ensureBundledExampleAssets(value as SceneAuthoringDocumentSpec)) {
         await reloadPlacementRuntimeAssets();
         if (
           runtimeAssetReadySignature !==
@@ -3072,33 +3058,26 @@ function resolvePlacementWorkspaceDocument(
 }
 
 function placementSceneDocumentUrl(): string {
-  const scene = new URLSearchParams(window.location.search).get("scene");
-  if (scene === null || scene === "" || scene === "default" || placementExampleSceneUnavailable()) {
-    return SCENE_DOCUMENT_URL;
-  }
-  if (scene === "hd2d") return HD2D_SCENE_DOCUMENT_URL;
-  if (scene === "village") return "./placement.village.scene-authoring.json";
-  if (scene === "garden" || scene === "2d") return "./placement.garden.scene-authoring.json";
-  throw new Error(`Unsupported placement scene fixture '${scene}'.`);
+  return resolvePlacementStartupScene(new URLSearchParams(window.location.search).get("scene")).url;
 }
 
 /** An example address (`?scene=village`) opened in a build without examples starts a new scene. */
 function placementExampleSceneUnavailable(): boolean {
-  const scene = new URLSearchParams(window.location.search).get("scene");
-  return !STUDIO_EXAMPLES && scene !== null && EXAMPLE_SCENE_ALIASES.has(scene);
+  return resolvePlacementStartupScene(new URLSearchParams(window.location.search).get("scene")).exampleUnavailable;
 }
 
-function placementBlankSceneDocument(): SceneAuthoringDocumentSpec {
-  return {
-    format: "ferrum2d.consumer.scene-authoring",
-    version: 1,
-    sceneComposition: {
-      initialFragment: "main",
-      prefabs: { object: { props: {} } },
-      fragments: { main: { instances: [] } },
-    },
-    behaviorRecipes: { entities: {} },
-  };
+/**
+ * Loads the assets of a bundled example document and returns whether it is one. Builds without
+ * examples reject such a document up front with the reason, instead of a 404 or a missing-texture
+ * error: the example assets ship only with the web Studio demo.
+ */
+async function ensureBundledExampleAssets(document: SceneAuthoringDocumentSpec): Promise<boolean> {
+  const example = isVillageScene(document) || isGardenScene(document);
+  if (example && !studioBuild.examples)
+    throw new Error("This scene uses a bundled Studio example. Example assets ship only with the web Studio demo.");
+  await ensureVillageAssets(document);
+  await ensureGardenAssets(document);
+  return example;
 }
 
 function placementMassAuthoringEnabled(): boolean {
@@ -3635,7 +3614,9 @@ function createPlacementInspector(
     setUiText(rows.saveMode, placementSaveStatusLabel(options.saveEnabled));
     documentControls.setState();
     setUiText(storageTarget, uiMessage("Save target: {0}", options.saveEnabled ? placementDocumentSourceLabel(options.sourceDocument) : uiMessage("Export Only")));
-    setUiText(storageHint, options.saveEnabled ? "Scene changes are saved separately from generated asset files. Review references and asset readiness before saving." : "File saving is unavailable in this host. Copy Patch or Handoff, or use Export to keep your work.");
+    setUiText(storageHint, options.saveEnabled ? "Scene changes are saved separately from generated asset files. Review references and asset readiness before saving."
+      : options.sourceDocument === BLANK_SCENE_SOURCE ? "This new scene has no file yet. Use Export to keep it. Opening a project folder replaces it with the project's scene."
+      : "File saving is unavailable in this host. Copy Patch or Handoff, or use Export to keep your work.");
   };
   window.addEventListener(
     "ferrum-placement-desktop-statechange",
@@ -4379,7 +4360,8 @@ function createPlacementDocumentControls(sourceDocument: string): {
   sample.dataset.placementAction = "open-sample-scene-document";
   projectRow.append(openProject, chooseProject);
   assetRow.append(useAssets, chooseAssets);
-  documentRow.append(browse, openPath, sample);
+  // The development sample is a bundled example; builds without examples have none to open.
+  documentRow.append(browse, openPath, ...(studioBuild.examples ? [sample] : []));
   form.append(projectRow, assetRow, documentRow);
   const syncControls = () => {
     const currentProject = placementProjectInputValue();

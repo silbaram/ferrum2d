@@ -20,13 +20,14 @@ cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --all -- --check
 cargo clippy --manifest-path crates/ferrum-core/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path crates/ferrum-core/Cargo.toml
 pnpm build:wasm
-pnpm --filter @ferrum2d/studio-kit build
-pnpm lint
 pnpm test:web
 pnpm build
+pnpm lint
 ```
 
-Studio Kit의 선언 타입은 `pnpm lint` 전에 생성한다. 변경된 source와 일치하지 않는 이전 dist/Wasm을 사용하지 않는다.
+`pnpm lint`는 빌드 뒤에 실행한다. 예제와 Studio의 타입 검사는 `@ferrum2d/ferrum-web`·Studio Kit의 빌드된 선언(`dist`)을 읽는다.
+빌드 전에 실행하면 새 checkout에서는 선언을 찾지 못하고(TS2307), 기존 checkout에서는 오래된 선언을 읽는다.
+변경된 source와 일치하지 않는 이전 dist/Wasm을 사용하지 않는다.
 `gameplayObservation*.test.ts`는 Native simulation XYZ와 render offset의 분리, stale generation·순서·중복,
 소유 복사본과 Shooter progress 읽기를 확인한다. Rust 회귀는 실제 wave 진행과 checkpoint 복원도 확인한다.
 `smoke:topdown`에 연결된 showcase 검증은 legacy snapshot 편집 대신 실제 짧은 wave·pickup·enemy contact로
@@ -69,11 +70,13 @@ frame pipeline/manual step 회귀는 checked entry를 한 번만 호출하고 �
 30ms RAF에서 속도 한도를 넘게 해 사전 거절을 검증한다. 자세·시간·직전 CCD 진단·Native 저장 바이트 보존,
 새 Rust 질의, 체크포인트 복원, RAF 재시작과 중복 destroy를 확인한다. 실행은
 `smoke:unified-physics-web`에 연결한다. Core의
-`path_and_dash_preflight_preserves_diagnostics_checkpoint_and_native_file`은 경로·대시 합계 한도
-초과 시 이전 관측값과 체크포인트·Native 저장 바이트가 보존되는지 검사한다.
-`clock_preflight_preserves_legacy_planar_inputs_for_the_next_tick`과
-`rejected_path_frame_retry_advances_tween_and_physics_once`는 사전 거절 후 성공한 첫 틱에서
-힘·충격·tween·게임 입력이 한 번만 적용되는지 확인한다.
+`dash_without_a_path_slot_fails_alone_and_the_tick_still_runs`는 경로 자리(16개)가 모자라면 남는 대시만
+실패하고 틱은 진행하는지, `full_path_frame_runs_once_and_fails_only_the_extra_dash`는 그 프레임에서도
+tween·물리가 한 번만 진행하는지 검사한다. `automatic_planar_out_of_range_mover_is_held_alone_and_the_tick_runs`는
+좌표 범위를 벗어나려는 평면 자동 이동자만 제자리에 두는지 검사한다.
+`clock_preflight_preserves_legacy_planar_inputs_for_the_next_tick`은 사전 거절 후 성공한 첫 틱에서
+힘·충격이 한 번만 적용되는지, `automatic_planar_rejected_tick_restores_earlier_mover_and_pending_impulse`는
+엔진 내부 오류(테스트 전용 주입)로 틱을 거절할 때 앞 이동자와 예약 충격이 복구되는지 확인한다.
 같은 통합 물리 스모크의 캐릭터 충격 검사는 초속 200 단위의 CCD 상자가 부딪힐 때 일반 Rapier
 캡슐과 캐릭터의 겹침을 32틱 동안 매 틱 비교한다. 일반 캡슐의 겹침이 그 구간 안에 0.005 이하로
 회복하는지, 캐릭터의 겹침이 일반 캡슐보다 0.000001 넘게 크지 않은지, 통과 방지와 고체 충돌
@@ -107,6 +110,12 @@ Cargo가 잠근 profile과 NFS는 보존한다. `CI=true`에서는 이 검사를
   `cargo test`를 직접 실행할 때는 필요에 따라 이 명령을 실행한다.
 - `pnpm clean:rust`는 Cargo로 네 빌드 폴더를 전부 정리한다. 다음 빌드는 삭제된 결과물을 다시 만든다.
 
+정리 대상은 Core·Studio Desktop·vendor `rapier3d`·`parry3d` 네 매니페스트의 `target`이다. Cargo는 옛 결과물을 스스로 지우지 않고,
+기간·용량 기준 정리는 nightly 전용이라 이 스크립트(`scripts/tools/clean-rust-targets.mjs`)를 쓴다. 지운 결과물은 다음 빌드에서 다시 만들므로
+결과는 바뀌지 않고 빌드 시간만 늘어난다. 저장소 루트 `.cargo/config.toml`은 `[profile.dev] debug = "line-tables-only"`로
+디버그 정보를 줄여 dev·test 빌드 폴더 크기를 낮춘다. 네 매니페스트와 CI에 함께 적용되며 실패한 테스트의 backtrace에는 파일·줄 번호가 남는다.
+release profile과 Wasm 출력은 바뀌지 않는다.
+
 ## CI와 로컬 검증 차이
 
 | Workflow | 현재 trigger와 범위 |
@@ -118,6 +127,7 @@ Cargo가 잠근 profile과 NFS는 보존한다. `CI=true`에서는 이 검사를
 
 아래의 **CI 기본 gate**는 `main` 대상 PR과 수동 실행에서 동시에 돌아가는 네 job이다.
 Rust·Wasm·SDK·TypeScript·패키지 검사와 짧은 브라우저 검사 여섯 개를 포함하며, 실행 시간은 가장 긴 job이 정한다.
+같은 PR에 새 커밋이 오면 이전 실행을 취소한다. 매일 도는 예약 실행(`schedule`)은 두지 않는다.
 
 | Job | 범위 |
 | --- | --- |
@@ -126,15 +136,50 @@ Rust·Wasm·SDK·TypeScript·패키지 검사와 짧은 브라우저 검사 여�
 | `validate-studio-desktop` | Studio desktop Rust 형식·Clippy·저장 계약 테스트·tile map 저장 빌드 |
 | `validate` | Wasm 빌드, SDK·TypeScript·Studio·예제·패키지 검사, 짧은 브라우저 검사 |
 
+각 job은 `Swatinem/rust-cache@v2`(`cache-on-failure: true`)로 자기가 쓰는 Rust `target` 폴더를 캐시한다.
+Rust 버전은 `ci.yml`의 `CI_RUST_TOOLCHAIN`으로 고정한다. 새 버전으로 올릴 때는 새 Clippy lint와 폐기된 API를 먼저 정리하고
+형식·Clippy·Wasm 검사를 통과시킨다. vendor 소스는 `crates/ferrum-core/vendor/rustfmt.toml`(`disable_all_formatting = true`)로
+형식 검사에서 뺀다. 상류 코드와 기록한 패치의 바이트를 그대로 두기 위해서다.
+
+`validate`에 남긴 짧은 브라우저 검사는 단계마다 10분 한도를 둔다. 탑다운 대량 객체·타일맵 예산, native 물리 SDK 파일 수용
+(`pnpm smoke:physics-sdk-integration`), Studio 저장·레이어 상태와 native 템플릿 Studio, packed 입력 context,
+Data Scene packed runtime 브라우저 검사다. Studio 검사는 같은 job이 만든 Studio 변형 빌드를 `$RUNNER_TEMP`와 `$GITHUB_ENV`로 받는다.
+
 CI는 단위 테스트로 검증한다. 실제 브라우저·GPU가 필요한 긴 검사(공간 장면, Studio 편집, 조명·렌더링 픽셀, WebGPU 복구 등)는 CI에서 실행하지 않는다.
+GitHub 기본 runner의 Chromium은 소프트웨어 렌더링이라 장면 하나에 50분 넘게 걸렸고, Studio HD-2D 작성 smoke는 시간 한도로 실패했다.
+그런데 이 smoke들의 단언 대부분은 UI 조작 뒤의 문서 JSON·Undo 같은 데이터 계약이었다. 그래서 로직은 단위 테스트로 옮기고,
+실제 브라우저가 필요한 확인만 로컬 smoke에 남겼다. 또 CI가 수동 실행 전용이던 기간에는 깨진 검사가 몇 달 동안 드러나지 않았다.
+그래서 기본 gate는 `main` 대상 PR마다 자동으로 돈다.
+
 이전 `browser-smoke` job의 39단계와 `extended-browser-smoke` 행렬 20개는 `pnpm smoke:browser-local`로 로컬에서 실행한다.
 `--group extended|all`, `--only <이름 일부>`, `--skip-prepare`, `--list`를 지원한다. Studio HD-2D 검사
 `pnpm smoke:placement-spatial-workspace`와 `pnpm smoke:placement-village`도 로컬에서 직접 실행하며 `pnpm smoke:check`에 포함된다.
-이 검사들의 로직 단언은 [S2](../../planning/ci-and-studio-distribution-plan.md#s2-브라우저-검사의-단위-테스트-전환)에서 단위 테스트로 옮긴다.
+실행 목록은 `scripts/validate/browser-smoke-steps.json`(준비 5, 기본 39, 확장 20단계)이다. 실행기는 CI의 `RUNNER_TEMP`·`GITHUB_ENV`를
+`artifacts/browser-smoke-local/`로 흉내 내므로 Studio 빌드 변형을 쓰는 단계도 그대로 돌고, 단계별 `env`도 적용한다.
+PR CI의 `pnpm test:browser-smoke-node-checks`는 이 목록의 명령과 스크립트가 실제로 있는지 확인한다.
 
-**tag/manual opt-in**은 `consumer-smoke`다. 수동 실행의 `consumer_smoke` 입력이나 `ferrum-web-v*` 태그 ref에서 켜진다.
+이 검사들의 로직 단언은 PR CI의 단위 테스트로 옮겼다. 옮길 때 단언을 줄이지 않았고, 원래 smoke와 단언은 로컬 스크립트에 그대로 있다.
+SDK 시나리오 테스트(`pnpm test:web`의 `*Scenario.test.ts`)는 실제 native Wasm 엔진을 RAF를 손으로 돌리는 가상 시계로 실행한다.
+가짜 WebGL2(`packages/ferrum-web/test/fakeWebGL2TestHelper.ts`)는 렌더러가 저장·복원하는 상태(프레임버퍼·viewport·clear 색·mask·scissor)와
+GPU 자원의 생성·해제를 기록하고 래스터화는 하지 않는다. 그래서 `webgl2*.test.ts`는 실제 `WebGL2Renderer`의 검증·상태 복원·통계·자원 수명을
+Node에서 확인하고, 픽셀 결과는 브라우저 smoke가 계속 본다.
+
+| 영역 | PR CI 단위 테스트 | 로컬 smoke에만 남는 확인 |
+| --- | --- | --- |
+| 통합 물리 패키지 | `unifiedPhysics*Wasm.test.ts`(사전 거절·체크포인트 복원), `nativeGameplayNavigation.integration.test.ts`(64명 상태 해시) | 브라우저의 tarball 로드, 타일맵 픽셀, Studio 물리 설정 UI, 64명 RAF 프레임 예산 |
+| Studio 작업 공간·에셋·도트·타일 | `placement-*.test.mjs`(문서 크기·개수 제한, 같은 ID 문서 격리, revision 정리, 정리 차단 사유, Game Preview 카메라·fit), `pixel-authoring.test.mjs`(저장 충돌 재시도), `tile-assets.test.mjs`(오토타일, 타일 애니메이션 프레임 경계) | 폭별 레이아웃, 포인터 드래그·취소, 대화상자, 캔버스 픽셀, GL 텍스처 해제, 저장 host를 거친 UI↔저장↔게임 흐름 |
+| 공간 장면·HD-2D 전투·마을 | `dataSceneSpatial.test.ts`(경로·층 거절·저장 복원), `hd2dCombatScenario.test.ts`(모델 216개·적 0/32명, AI·발사·경사·체크포인트) | 픽셀 차이 0, GL 누수, DPR, 레터박스 입력 변환, GPU 예산, 적 128명, 공간 오디오 |
+| 렌더러 계약 | `webgl2RenderToTexture.test.ts`, `webgl2PixelPerfect.test.ts`, `colorManagementRuntime.test.ts`, flat lighting sRGB 기준 벡터 | FBO 방향·alpha 합성, 셰이더 sRGB 정확도, 백엔드 간 픽셀 일치, WebGPU 장치 복구 |
+| 예제 | `enginePlaygroundScenario`·`featureExamplesScenario`·`pixelShowcaseScenario`·`exampleGameEffectsScenario`(입자·Breakout·Platformer 효과), `pnpm test:example-site`, `pnpm validate:example-catalog` | 실제 부팅·렌더, 탭·사이드바, 오디오, 레이아웃·폰트·포커스, WebGL 컨텍스트 해제 |
+| 이미 단위 테스트가 있던 검사 | WebGPU 조명·재질, 노멀, 9-slice, 팔레트, 후처리, 투영·태양, KTX2, 셰이더 준비, 공간 오디오, 에셋 로딩·preload, 모바일 입력, 예산 프로필의 기존 SDK·Rust 테스트 | 실제 GPU·드라이버 결과(셰이더 컴파일, transcoder Worker, PannerNode 출력, 실제 fetch), 프레임 시간 예산 |
+| 남은 확장 5단계(탑다운 3·물리 실험실 2) | 게임 규칙은 Rust 회귀(`shooter_snapshots.rs`, `sandbox_scene_tests.rs`)와 gameplay replay가 본다 | 예제 앱 화면 코드와 SDK의 연결 전체 |
+
+남은 확장 5단계는 예제 앱을 나눌 때 옮긴다([검사·배포 후속 후보](../../planning/feature-candidates.md#검사배포-후속-후보)).
+
+**tag/manual opt-in**은 `consumer-smoke`다. 수동 실행의 `consumer_smoke` 입력이나 `ferrum-web-v*` 태그 ref에서 켜지며, 기본 gate 네 job이 성공한 뒤 돈다.
 CI는 `--skip-browser`로 생성 게임의 Chromium 검사를 건너뛰고 tarball 설치·생성·빌드·보고서만 확인하며, 보고서 검증은 `--allow-skipped-browser`로 이를 허용한다.
 PR에서는 기본 gate의 네 job만 돈다. 개발 중에는 관련 단위 테스트와 smoke를 선별하고, 브라우저가 필요한 변경은 해당 로컬 smoke로 확인한다.
+릴리스 전에는 `pnpm smoke:browser-local`을 실행한다.
 
 ## 제품 Runtime Budget Readiness
 
@@ -159,7 +204,7 @@ route handoff·pause/remainder·checkpoint byte replay·이동 중 주기 공격
 | --- | --- | --- |
 | profile·gate 정합 | `pnpm smoke:runtime-budgets`, `pnpm validate:runtime-budget-product` | profile/mode mapping·CI 연결·문서·artifact 경로 누락 거절 |
 | Rust 대량 오브젝트 | `pnpm smoke:mass-objects` | 실제 scenario seed/frame/suite hash와 구조적 budget |
-| 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash |
+| 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash. `smoke:physics-replay`는 지금 native 검증에서 거절된다([후속 후보](../../planning/feature-candidates.md#검사배포-후속-후보)) |
 | WebGL2 기본 경로 | `pnpm smoke:starter-runtime`, `pnpm smoke:browser-budget` | 실제 렌더 frame의 metric·픽셀·입력·오디오와 budget report |
 | 게임별 budget | `pnpm smoke:topdown-budget`, `pnpm smoke:topdown-mass-objects`, `pnpm smoke:topdown-tilemap-budget`, `pnpm smoke:breakout-budget`, `pnpm smoke:platformer-budget`, `pnpm smoke:physics-sandbox-budget` | 해당 시나리오의 native 상태·command·draw·프레임 측정 |
 | WebGPU optional | `pnpm smoke:lighting-webgpu`, `pnpm smoke:material-webgpu` | capability-aware 결과. 미지원/fallback과 실제 WebGPU 통과를 구분 |
@@ -701,6 +746,10 @@ GUI 의존성이 없는 headless 계약은 `--no-default-features`로 실행할 
 | Tiled/LDtk | `pnpm test:tile-assets`, `pnpm smoke:tile-assets`, `pnpm smoke:tile-project`, `pnpm smoke:tile-external`, `pnpm smoke:tile-multi` |
 | 전체 맵·오토타일·애니메이션 | `pnpm smoke:tile-map`, `pnpm smoke:tile-autotile`, `pnpm smoke:tile-animation` |
 
+노멀을 만드는 검사(노멀 생성 행, `smoke:pixel-normals*`, `aseprite-project-smoke.mjs --pixels`·`--pixel-indexed-only`)는
+실제 노멀 생성 도구를 쓴다. 먼저 `pnpm normals:install && pnpm normals:wasm:build`로 준비한다(외부 소스를 받아 빌드한다).
+도구가 없으면 생성 경로가 503을 돌려주고 Studio가 `Asset unavailable`을 표시한다.
+
 확정 편집·Undo/Redo·취소·원본 불변, Worker의 늦은 결과와 종료, pair/revision의 설치 참조를 검사한다.
 trim은 원래 canvas·offset·pivot을 복원하고 같은 공간의 normal과 맞아야 한다. 자동 crop으로 원본을 덮어쓰지 않는다.
 맵 적용은 한 번의 patch/Undo이며 미지원 입력·예산 초과가 기존 문서/catalog를 변경하지 않아야 한다.
@@ -1027,7 +1076,7 @@ signature/source/weight/누락/구 save version 거절 뒤 이전 progress 불�
 19상태의 initial/경계 왕복/각 fade leg/중간 저장·fresh handle 복원/pause/source edit/reset preview/OFF/
 16 source/4 slots/resize를 실행하며, 작성된 원본 광원·native weight로 다시 만든 v7 기준 화면과 픽셀을 비교한다.
 WebGPU는 동일 native history/packet의 장치 복구 픽셀도 비교한다. geometry upload0·pinned shadow warm pass0,
-source별 사유와 실제 counter·resource 해제를 검사한다. 이 행렬은 기존 기본 `smoke:spatial-webgpu-offscreen`과 CI에 포함된다.
+source별 사유와 실제 counter·resource 해제를 검사한다. 이 행렬은 기본 `smoke:spatial-webgpu-offscreen`과 로컬 `pnpm smoke:browser-local`에 포함된다.
 기본 viewport는640×360 CSS px 이내이며 DPR/viewport 행렬을 사용한다. 실물 장치의 실행 시간 예산을 뜻하지 않는다.
 
 Node의 `spatial-light-selection-report.mjs`는 PNG 증거에서 fade-out/in의 실제 변화가 각각64 pixel을 넘고,
@@ -1047,7 +1096,7 @@ frustum의 선택 불일치를 검사한다. native 실패 재현은 첫 render 
 이 좁은 경로는 저장/복구를 수행했다고 보고하지 않으며, 해당 증거는 원래 전환 행렬에서 유지한다.
 
 Presentation PNG gate는 wide view의 빨간 edge receiver가64pixel보다 많이 실제로 비춰졌는지도 검사한다.
-빈/무변화 화면을 거절하는 negative unit은 기존 `test:spatial-light-selection-report`와 기본 offscreen CI에 포함된다.
+빈/무변화 화면을 거절하는 negative unit은 `test:spatial-light-selection-report`로 PR CI에서 돌고, 기본 offscreen smoke에도 포함된다.
 
 ### Spatial 넓은 HDR Bloom 회귀
 
@@ -1452,8 +1501,8 @@ planar 혼합 body·collision-only grid·named joint를 구성한다. 실제 cap
 Paused 2D의 native body/controller/이름 기반 joint, canvas picking, 공유 component 편집 거절,
 위치·layer Undo/Redo, Play/Stop, 실제 저장·재열기와 raw catalog/ref 보존을 검사한다.
 등록된 그래픽 타일의 실제 render command와 Asset Usage/handoff의 원본 JSON pointer도 확인한다.
-저장 host는 QA artifact만 쓰며 기본 제품의 저장 권한을 바꾸지 않는다. CI는 기존 저장 활성 빌드를 재사용해
-`FERRUM_NATIVE_TEMPLATE_STUDIO_ROOT="$RUNNER_TEMP/studio-save" node tests/smoke/native-template-studio-smoke.mjs`를 실행한다.
+저장 host는 QA artifact만 쓰며 기본 제품의 저장 권한을 바꾸지 않는다. CI는 저장을 켠 웹 데모 빌드를 재사용해
+`FERRUM_NATIVE_TEMPLATE_STUDIO_ROOT="$RUNNER_TEMP/studio-demo-save" node tests/smoke/native-template-studio-smoke.mjs`를 실행한다.
 결과는 `artifacts/physics-3d/goal-closure/studio-native-authoring/browser/`에 남긴다.
 
 ### 그래픽 격자·템플릿·캐릭터 외력 통합

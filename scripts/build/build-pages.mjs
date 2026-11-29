@@ -15,7 +15,7 @@ const outputDir = "dist-pages";
 const docsSourceDir = "docs";
 const docsOutputDir = path.join(outputDir, "docs");
 // The example site is the Pages entry and Studio is published beside it. The previous example apps stay
-// in the repository as engine test fixtures and are not published (docs/planning/example-site-rebuild-plan.md).
+// in the repository as engine test fixtures and are not published (examples/site/README.md).
 const site = { source: "examples/site/dist" };
 // Pages publishes the web demo build of Studio, which keeps the bundled examples; the product
 // build in apps/studio/dist (installed desktop Studio) ships none.

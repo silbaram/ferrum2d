@@ -110,7 +110,7 @@ Physics Spec은 Ferrum2D의 범용 physics authoring 계약이다. Top-down Shoo
 
 활성 Data Scene에서 `createPhysicsWorldFromSpec` 또는 `applyPhysicsSceneProfile`로 `rigid` 또는 `arcade` Spec을 적용하면 고정·가변 시간 모두 기존 2D body·collider·joint를 평면 XY로 제한한 Rapier3D world에 연결한다. 별도의 `configureUnifiedPhysics` 호출은 필요 없다. `mode`를 생략한 Physics Spec도 기본 `arcade`와 기본 `solver.fixedTimestep: true`를 사용하므로 이 경로에 포함된다. `arcade`라는 mode 표시와 중력 `[0, 0]`·CCD 꺼짐·solver `1/1`·sleep 꺼짐 기본값은 유지한다.
 
-`solver.fixedTimestep: false`는 같은 native backend에서 실제 가변 시간 구간을 선택한다. `none`은 native backend를 선택하지 않으며 body/joint 작성은 거절한다. 이 선택은 Spec을 실제 runtime에 적용할 때 수행한다. 인자 없는 `createEngine()`은 [Core 생성 정책](public-api/core.md#생성-시-backend-기본-정책)의 planar native 기본 world를 사용하고, `physics`를 생략한 Data Scene도 이를 따른다. 예외로 `physics`를 생략한 HD-2D heightSpan/AABB actor 문서는 [통합 캐릭터 이동](data-scene-spatial.md#통합-3d-물리의-캐릭터-이동)의 legacy 호환 선택을 따른다. 내장 Shooter·Breakout·Platformer는 기존 `configureUnifiedPhysics`로 별도 planar opt-in을 제공한다. Physics Spec의 `configurePhysicsRuntime`은 Data Scene 전용이며 built-in을 자동 선택하지 않는다. `CreateEngineOptions.physicsBackend: "unified"`는 후속 씬과 physics 생략 Data Scene에 저장된 planar 설정과 clock mode를 적용한다. `"legacy"`는 명시적 호환 선택이며 외부 native 파일 저장·복원은 미완이다.
+`solver.fixedTimestep: false`는 같은 native backend에서 실제 가변 시간 구간을 선택한다. `none`은 native backend를 선택하지 않으며 body/joint 작성은 거절한다. 이 선택은 Spec을 실제 runtime에 적용할 때 수행한다. 인자 없는 `createEngine()`은 [Core 생성 정책](public-api/core.md#생성-시-backend-기본-정책)의 planar native 기본 world를 사용하고, `physics`를 생략한 Data Scene도 이를 따른다. 예외로 `physics`를 생략한 HD-2D heightSpan/AABB actor 문서는 [통합 캐릭터 이동](data-scene-spatial.md#통합-3d-물리의-캐릭터-이동)의 legacy 호환 선택을 따른다. 내장 Shooter·Breakout·Platformer는 기존 `configureUnifiedPhysics`로 별도 planar opt-in을 제공한다. Physics Spec의 `configurePhysicsRuntime`은 Data Scene 전용이며 built-in을 자동 선택하지 않는다. `CreateEngineOptions.physicsBackend: "unified"`는 후속 씬과 physics 생략 Data Scene에 저장된 planar 설정과 clock mode를 적용한다. `"legacy"`는 명시적 호환 선택이다. 파일 저장·복원은 [Native 게임 파일](public-api/native-game-files.md)을 사용한다.
 
 - `rigid`와 `arcade`의 `solver.fixedTimestep`은 모두 boolean이며 `false`도 허용한다. `CreateEngineOptions.fixedTimestep` override가 있으면 f32 `stepSeconds`가 일치해야 한다. 최초 native 설정의 mode는 생성 override와 비교하고, 이미 활성 native world에서는 Rust의 현재 mode와 비교한다. 따라서 성공한 `configureFixedTimestep(...)`으로 mode를 바꾼 뒤 그 mode의 Spec을 적용할 수 있다. `stepSeconds`는 가변 시간에서도 유지되는 nominal 설정이며 실제 frame 구간 길이와 구분한다.
 - 두 mode의 solver는 clock 선택과 무관하게 native `WorldConfig` 범위를 따른다. Velocity/position 반복 수는 각각 정수 `1..32`다. F32 변환 뒤 `stepSeconds`는 `0.0001..0.1`, 중력 각 성분은 유한하고 절댓값 `1,000,000` 이하여야 한다. 범위 밖 값은 설정 전에 거절한다.
@@ -221,7 +221,7 @@ Edge·chain·mesh source 및 직접 만든 native 바디에는 이 component con
 같은 옵션 객체를 Physics Spec `bodies[id].kinematicController`와 planar Scene JSON의 기존
 `components.body.kinematicController`에도 작성할 수 있다. [JSON 작성 계약](#자동-controller-json-작성)을 따른다.
 Studio는 작성 JSON을 읽기 전용으로 표시하며 설정 편집 폼은 제공하지 않는다.
-동적 밀기·상대 운동·회전 CCD 수용과 일반 Engine·arcade·기본 씬의 전체 backend 전환은 남아 있다.
+일반 Engine·arcade·기본 씬도 같은 native backend를 사용한다. 동적 밀기·상대 운동·회전 CCD는 최종 수용 검증 전이다.
 
 활성 planar native world에서 `moveHd2dKinematicBodyWithTilemap`은 component 소유의 단일 solid AABB kinematic body를 native 형상으로 검색한다. 최대 8회 병진 sweep으로 벽을 따라 미끄러지며 native-only 장애물도 검사한다. 기존 ramp/stair 보간, step/drop 한도, ledge opt-in, bridge 아래 통과 규칙은 공통 Rust surface metadata 처리를 사용한다. 높이·층 변경 후 도착 형상이 새 범위의 장애물과 겹치면 위치·heightSpan을 되돌린다. Native pose·pair span과 World 출력은 함께 반영한다.
 
@@ -670,5 +670,5 @@ native 관절을 구성한다. 기존 Physics Spec의 body/joint 이름 체계�
 Planar Scene JSON은 기존 `type` body·collider-only 객체와 새 shape body를 서로 다른 객체에 함께 작성할 수 있다.
 선택 `physics.collisionTilemap`은 위 collision-only grid와 같은 계약이며 spatial에서는 거절한다.
 같은 body 안의 두 encoding 혼합은 거절하며, 기존 `mode/bodies/joints` Physics Spec 문서를 Scene JSON으로
-자동 변환하지 않는다. 기존 Physics Spec 전체 이전과 기본 백엔드 전환은 진행 중이다.
+자동 변환하지 않는다. 기본 backend는 이미 planar native다([Rigid와 arcade의 기본 backend](#rigid와-arcade의-기본-backend)).
 [작성 형식과 실행·이전 제한](data-scene-authoring.md#단일-3d-물리-월드-작성)을 참고한다.

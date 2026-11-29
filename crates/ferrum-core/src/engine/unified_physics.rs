@@ -47,6 +47,8 @@ mod model_pose_tests;
 mod model_poses;
 #[cfg(test)]
 mod sandbox_scene_tests;
+#[cfg(test)]
+mod step_error_tests;
 pub(super) mod variable_clock;
 #[cfg(test)]
 mod variable_clock_tests;
@@ -152,6 +154,30 @@ impl From<PhysicsError> for UnifiedPhysicsError {
     }
 }
 
+// Content can no longer reject the motion phase (a failing mover, dash or
+// input fails alone), so tests inject an engine-side failure there to cover
+// the whole-tick rollback.
+#[cfg(test)]
+thread_local! {
+    static MOTION_PHASE_FAULT: std::cell::Cell<Option<UnifiedPhysicsError>> =
+        const { std::cell::Cell::new(None) };
+}
+#[cfg(test)]
+pub(super) fn inject_motion_phase_fault(error: UnifiedPhysicsError) {
+    MOTION_PHASE_FAULT.with(|fault| fault.set(Some(error)));
+}
+#[cfg(test)]
+fn motion_phase_fault() -> Result<(), UnifiedPhysicsError> {
+    MOTION_PHASE_FAULT
+        .with(|fault| fault.take())
+        .map_or(Ok(()), Err)
+}
+#[cfg(not(test))]
+#[inline(always)]
+fn motion_phase_fault() -> Result<(), UnifiedPhysicsError> {
+    Ok(())
+}
+
 /// Keep a zero-progress rejection available to the caller without publishing
 /// it into the checkpoint of the last committed simulation state.
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -176,6 +202,13 @@ impl PendingPhysicsError {
     fn record_step(&mut self, error: UnifiedPhysicsError) {
         self.record(error);
         self.frame_step_failure.get_or_insert(error);
+    }
+
+    /// Records a failure after the native step committed. The tick happened,
+    /// so the frame loop must not retry or roll it back; the error stays as a
+    /// saved diagnostic only.
+    fn record_after_step(&mut self, error: UnifiedPhysicsError) {
+        self.record(error);
     }
 
     fn reject_preflight(&mut self, error: UnifiedPhysicsError) {
@@ -617,17 +650,6 @@ impl Engine {
         )
     }
 
-    pub(in crate::engine) fn preflight_native_path_capacity(
-        &mut self,
-    ) -> Result<(), UnifiedPhysicsError> {
-        let Some(runtime) = &mut self.unified_physics else {
-            return Ok(());
-        };
-        runtime
-            .validate_native_dash_slots(&self.world, self.spatial_scene.moving_platforms.len())
-            .inspect_err(|&error| runtime.last_error.reject_preflight(error))
-    }
-
     fn step_unified_with_config_interval(
         &mut self,
         dt: f32,
@@ -652,12 +674,6 @@ impl Engine {
         if let Some(error) = error {
             runtime.last_error.record_step(error);
             return false; // Never fall back to another rigid solver in this world.
-        }
-        if let Err(error) = runtime
-            .validate_native_dash_slots(&self.world, self.spatial_scene.moving_platforms.len())
-        {
-            runtime.last_error.reject_preflight(error);
-            return false;
         }
         let config = config.sanitized();
         let gravity = execution::gravity(&runtime.physics, config);
@@ -694,7 +710,6 @@ impl Engine {
                 &self.spatial_scene,
             );
         }
-        let mut succeeded = true;
         let authored_breaks = runtime.break_planar_joint_errors(&mut self.world);
         runtime.joint_stream.capture(
             &mut runtime.physics,
@@ -703,6 +718,7 @@ impl Engine {
         );
         let capture_state = runtime.physics.step_motion_capture_state();
         runtime.begin_projectile_step();
+        let mut held_mover = None;
         let motion = runtime
             .begin_automatic_planar_motion(
                 &mut self.world,
@@ -711,6 +727,10 @@ impl Engine {
                 &mut self.physics_counters,
                 shooter,
             )
+            .and_then(|held| {
+                held_mover = held;
+                motion_phase_fault()
+            })
             .and_then(|()| runtime.apply_planar_inputs(&self.world))
             .and_then(|()| runtime.step_native_platforms(&mut self.spatial_scene, &self.tilemap));
         // Inputs no tick consumed (failed admission) are restaged on retry.
@@ -730,9 +750,13 @@ impl Engine {
             runtime.last_error.reject_preflight(error);
             return false;
         }
+        // From here the native step has committed: later failures are
+        // diagnostics, and every remaining output is still synchronized.
+        if let Some(error) = held_mover {
+            runtime.last_error.record_after_step(error);
+        }
         if let Err(error) = restored {
-            runtime.last_error.record_step(error);
-            return false;
+            runtime.last_error.record_after_step(error);
         }
         self.world.physics_diagnostics.begin_step();
         runtime.finish_projectile_step(&self.world);
@@ -743,13 +767,11 @@ impl Engine {
             &runtime.terrain.by_collider,
         );
         if let Err(error) = runtime.finish_planar(&mut self.world) {
-            runtime.last_error.record_step(error);
-            succeeded = false;
+            runtime.last_error.record_after_step(error);
         }
         for &(id, generation) in runtime.bindings.keys() {
             if let Err(error) = runtime.write_entity(&mut self.world, Entity { id, generation }) {
-                runtime.last_error.record_step(error);
-                succeeded = false;
+                runtime.last_error.record_after_step(error);
             }
         }
         runtime.finish_spatial_actor(&self.spatial_scene, &mut self.world);
@@ -766,7 +788,7 @@ impl Engine {
         self.record_native_terrain_contacts();
         self.process_physics_impact_feedback(dt);
         self.record_rigid_body_step_stats(stats);
-        succeeded
+        true
     }
 
     pub(super) fn discard_unified_physics(&mut self) {

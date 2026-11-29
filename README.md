@@ -288,9 +288,9 @@ pnpm engine:local --project /path/to/my-game
 ## 검증하기
 
 ```bash
-pnpm lint
-pnpm test                          # TypeScript + Rust
 pnpm build                         # Wasm + workspace
+pnpm test                          # TypeScript + Rust
+pnpm lint                          # 빌드한 타입 선언을 읽으므로 빌드 뒤에 실행
 pnpm validate:docs-links
 pnpm validate:public-api-surface
 ```

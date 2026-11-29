@@ -1,5 +1,6 @@
 //! Exact planar casts against one selected body; callers own target priority.
 use super::super::events::collider_id;
+use super::super::query_policy::solid_target;
 use super::*;
 
 impl PhysicsWorld3d {
@@ -61,10 +62,7 @@ impl PhysicsWorld3d {
             }
             for &target_id in target_body.colliders() {
                 let fixed = &self.backend.colliders[target_id];
-                if !fixed.is_enabled()
-                    || fixed.is_sensor()
-                    || !moving.collision_groups().test(fixed.collision_groups())
-                {
+                if !solid_target(moving.collision_groups(), fixed) {
                     continue;
                 }
                 let target_ref =

@@ -121,13 +121,7 @@ impl PhysicsWorld3d {
             pose.translation += rp::Vector::from(offset);
             let source_bounds = shape.compute_aabb(&pose);
             let swept_bounds = source_bounds.merged(&source_bounds.translated(motion));
-            let groups = moving.collision_groups();
-            let filter = QueryFilter {
-                category: groups.memberships.bits(),
-                mask: groups.filter.bits() & solid_mask,
-                exclude_body: Some(source),
-                ..Default::default()
-            };
+            let filter = QueryFilter::solid_from(moving, solid_mask, source);
             let enabled = |_, target: &rp::Collider| {
                 self.query_allows(target, &filter)
                     && (ignored_handle.is_none() || target.parent() != ignored_handle)

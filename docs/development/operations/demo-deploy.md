@@ -1,6 +1,6 @@
 # GitHub Pages 데모/문서 배포
 
-Ferrum2D의 browser demo와 문서 사이트 배포는 GitHub Pages workflow로 관리한다. 목적은 starter와 장르별 production build, `docs/**/*.md` 기반 HTML 문서를 한 artifact로 묶어 새 사용자가 브라우저에서 바로 확인할 수 있게 하는 것이다.
+Ferrum2D의 browser demo와 문서 사이트 배포는 GitHub Pages workflow로 관리한다. 목적은 예제 사이트, 웹 데모 Studio, `docs/**/*.md` 기반 HTML 문서를 한 artifact로 묶어 새 사용자가 브라우저에서 바로 확인할 수 있게 하는 것이다.
 
 ## 배포 대상
 
@@ -8,7 +8,7 @@ Ferrum2D의 browser demo와 문서 사이트 배포는 GitHub Pages workflow로 
 
 | 경로 | 원본 |
 | --- | --- |
-| `/` | `examples/site/dist` · 예제 사이트([다시 만들기 계획](../../planning/example-site-rebuild-plan.md)) |
+| `/` | `examples/site/dist` · 예제 사이트([예제 사이트 안내](https://github.com/silbaram/ferrum2d/blob/main/examples/site/README.md)) |
 | `/docs/` | `docs/**/*.md` 기반 HTML 문서 사이트 |
 | `/studio/` | `apps/studio/dist-demo` · 웹 데모 Studio(예제 2D 정원·HD-2D 마을 포함) |
 | `/starter-runtime/`, `/physics-sandbox/`, `/breakout/`, `/platformer/`, `/topdown-shooter/`, `/pixel-art/` | 옛 예제 주소. 새 첫 화면(`../`)으로 보내는 안내 페이지 |
@@ -34,7 +34,8 @@ PR CI의 `Studio product and web demo build contents` 단계가 제품 빌드에
 
 기본 주소는 예제 사이트다. Pixelforge 편집기형 틀(상단 막대·예제 목록·가운데 화면·상태 막대)이며, 넓은 화면은 창 높이에 고정하고
 패널마다 따로 스크롤하고, 900px 이하는 한 줄로 쌓고 예제 목록은 서랍으로 연다. 예제는 사이트 안의 모듈로 하나씩 추가해 `?example=<id>`로 연다.
-첫 화면에는 지금까지 넣은 예제(스프라이트 그리기, 충돌과 트리거, 벽돌 깨기) 카드와 문서·Studio·이전 예제 코드(GitHub) 링크가 있다. 없는 예제 주소는 안내를 보인다.
+첫 화면에는 지금까지 넣은 예제 카드와 문서·Studio·이전 예제 코드(GitHub) 링크가 있다. 없는 예제 주소는 안내를 보인다.
+화면 규칙과 예제 모듈 계약은 [예제 사이트 안내](https://github.com/silbaram/ferrum2d/blob/main/examples/site/README.md), 앞으로 넣을 예제는 [예제 사이트 계획](../../planning/example-site-rebuild-plan.md)에 있다.
 스타일은 Studio와 같은 Pixelforge 토큰을 쓰고 외부 글꼴·CDN 없이 한국어 subset 글꼴과 Lucide 아이콘 일부(ISC)를 함께 발행한다.
 상단에서 **한국어** 또는 **English**를 고를 수 있다. **문서**는 선택한 언어의 문서 지도(`/docs/` 또는 `/docs/en/`)로 이어진다.
 문서 메뉴는 간단 사용법·AI 게임 개발을 먼저 구분하고, 공통 API 참조·공통 데이터/기능 참조·예제 계약·엔진 개발/검증·배포/운영·개발 계획/후보로 묶는다.
@@ -68,7 +69,7 @@ pnpm build:pages
 pnpm validate:pages-artifact
 ```
 
-`pnpm validate:pages-artifact`는 진입 연결, docs index, AI 설치·기능 안내, Showcase Hub, quickstart, public API, Data Scene Authoring·공간 기반, Top-down Shooter Game Spec, Smoke Check, npm release 문서와 demo route HTML이 생성되었는지 확인하고 generated HTML의 로컬 링크를 검사한다. 한글 글꼴·라이선스·출처 파일의 포함도 요구한다. `dist-pages/`는 generated artifact이므로 git에 포함하지 않는다.
+`pnpm validate:pages-artifact`는 진입 연결, docs index, AI 설치·기능 안내, Showcase Hub, quickstart, public API, Data Scene Authoring·공간 기반, Top-down Shooter Game Spec, Smoke Check, npm release 문서와 Studio·옛 예제 주소 안내 HTML이 생성되었는지 확인하고 generated HTML의 로컬 링크를 검사한다. 한글 글꼴·라이선스·출처 파일의 포함도 요구한다. `dist-pages/`는 generated artifact이므로 git에 포함하지 않는다.
 
 ## Pages demo readiness checklist
 
@@ -76,18 +77,15 @@ Pages 배포 전에는 source 문서와 production demo artifact가 같은 기�
 
 | 항목 | 기준 | 확인 |
 | --- | --- | --- |
-| production build | Wasm package, packages, examples dist가 최신이다. | `pnpm build` |
-| Pages artifact | 진입 연결, docs HTML, 7개 demo routes가 생성된다. | `pnpm build:pages` |
+| production build | Wasm package, packages, 예제 사이트 dist가 최신이다. | `pnpm build` |
+| 웹 데모 Studio | `apps/studio/dist-demo`가 최신이다. | `pnpm --filter @ferrum2d/studio build:demo` |
+| Pages artifact | 예제 사이트(`/`), docs HTML, `/studio/`, 옛 예제 주소 6개의 안내 페이지가 생성된다. | `pnpm build:pages` |
 | route/link integrity | 주요 docs route와 generated HTML 로컬 링크가 깨지지 않는다. | `pnpm validate:pages-artifact` |
 | artifact hygiene | `dist-pages/`는 generated output으로만 남고 커밋 대상이 아니다. | `git status --short --ignored dist-pages` |
-| Starter Runtime route | `/starter-runtime/`의 `?feature=`가 독립 실험 31종을 제공한다. 이전 통합 게임은 `?mode=playground`, 사격 예제는 `?mode=starter`다. | `dist-pages/starter-runtime/index.html`, `pnpm smoke:feature-examples` |
-| Top-down route | `/topdown-shooter/`가 공식 Game Spec 기반 demo를 제공한다. | `dist-pages/topdown-shooter/index.html` |
-| Ferrum2D Studio route | `/studio/`가 Ferrum2D Studio 씬·에셋 편집 도구를 제공한다. | `dist-pages/studio/index.html` |
-| Physics Sandbox route | `/physics-sandbox/`가 Physics Spec scenario catalog와 debug overlay를 제공한다. | `dist-pages/physics-sandbox/index.html` |
-| Breakout route | `/breakout/`가 두 번째 장르 runtime/render path를 제공한다. | `dist-pages/breakout/index.html` |
-| Platformer route | `/platformer/`가 platformer controller demo를 제공한다. | `dist-pages/platformer/index.html` |
-| Pixel Art route | `/pixel-art/`가 도트 원본·native 이동/수집·조명/팔레트/효과 비교를 제공한다. | `dist-pages/pixel-art/index.html`, `pnpm smoke:pixel-showcase` |
-| rendering-sensitive change | renderer/input/assets/audio/example behavior가 바뀐 경우 관련 browser smoke를 실행한다. | `pnpm smoke:browser`, `pnpm smoke:topdown`, `pnpm smoke:studio`, `pnpm smoke:physics-sandbox`, `pnpm smoke:breakout`, `pnpm smoke:platformer` 중 변경 표면에 맞게 선택 |
+| 예제 사이트 | `/`가 사이트 틀·예제 목록과 `?example=<id>` 예제를 제공한다. | `pnpm test:example-site`, `pnpm smoke:example-site` |
+| Ferrum2D Studio route | `/studio/`가 Ferrum2D Studio 씬·에셋 편집 도구(웹 데모)를 제공한다. | `dist-pages/studio/index.html` |
+| 옛 예제 주소 | `/starter-runtime/`, `/physics-sandbox/`, `/breakout/`, `/platformer/`, `/topdown-shooter/`, `/pixel-art/`가 첫 화면(`../`)으로 보내는 안내 페이지다. | `dist-pages/<경로>/index.html`, `pnpm test:pages-build` |
+| rendering-sensitive change | renderer/input/assets/audio/example behavior가 바뀐 경우 관련 browser smoke를 실행한다. 예제 사이트는 `pnpm smoke:example-site`, 옛 예제 폴더(엔진 검사 데이터)는 그 밖의 smoke로 본다. | `pnpm smoke:example-site`, `pnpm smoke:browser`, `pnpm smoke:topdown`, `pnpm smoke:studio`, `pnpm smoke:physics-sandbox`, `pnpm smoke:breakout`, `pnpm smoke:platformer` 중 변경 표면에 맞게 선택 |
 
 ## GitHub Actions
 
@@ -105,7 +103,7 @@ Pages 배포 전에는 source 문서와 production demo artifact가 같은 기�
 4. `pnpm --filter @ferrum2d/studio build:demo`로 웹 데모 Studio를 빌드한다.
 5. `pnpm build:pages`로 demo dist와 docs HTML을 포함한 `dist-pages/` artifact를 만든다.
 6. `actions/upload-pages-artifact`와 `actions/deploy-pages`로 GitHub Pages에 배포한다.
-7. 배포 직후 `page_url` 기준 `/`, `/docs/`, `/docs/engine/public-api.html`, `/starter-runtime/`, `/topdown-shooter/`, `/studio/`, `/physics-sandbox/`, `/breakout/`, `/platformer/`, `/pixel-art/` route를 `curl --fail`로 확인한다.
+7. 배포 직후 `page_url` 기준 `/`, `/docs/`, `/docs/engine/public-api.html`, `/starter-runtime/`, `/topdown-shooter/`, `/studio/`, `/physics-sandbox/`, `/breakout/`, `/platformer/`, `/pixel-art/` route를 `curl --fail`로 확인한다. 옛 예제 주소는 안내 페이지가 응답하는지만 본다.
 
 이 workflow는 build·artifact 검증·배포·공개 route 확인을 담당한다.
 PR 자동 검증은 `CI`의 기본 gate(`validate`, `validate-rust`, `validate-wasi`, `validate-studio-desktop`)와 `Language boundaries`가 담당한다.

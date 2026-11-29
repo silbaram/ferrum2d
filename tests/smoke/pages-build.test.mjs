@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 
 // The Pages artifact: the example site at the root, Studio beside it, the docs site, and the former
-// example routes as redirects to the site (docs/planning/example-site-rebuild-plan.md).
+// example routes as redirects to the site (examples/site/README.md).
 const builder = resolve('scripts/build/build-pages.mjs');
 const formerRoutes = ['starter-runtime', 'physics-sandbox', 'breakout', 'platformer', 'topdown-shooter', 'pixel-art'];
 const siteHtml = '<!doctype html><html><head><title>Ferrum2D 예제</title></head><body><div id="app"></div></body></html>';

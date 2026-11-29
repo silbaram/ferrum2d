@@ -1,6 +1,7 @@
 //! Read-only local avoidance checks. This is a steering forecast, not a second
 //! movement solver: the character tick still resolves actual coupled contacts.
 use super::colliders::native_collider;
+use super::query_policy::solid_target;
 use super::types::{valid_pose, valid_vector};
 use super::world::{native_id, native_pose};
 use super::{BodyId, PhysicsError, PhysicsWorld3d, Pose};
@@ -133,9 +134,7 @@ impl PhysicsWorld3d {
                 continue;
             };
             if !body.is_enabled()
-                || !b.is_enabled()
-                || b.is_sensor()
-                || !a.collision_groups().test(b.collision_groups())
+                || !solid_target(a.collision_groups(), b)
                 || !self.contact_policies.pair_allows(a.parent(), b.parent())
             {
                 continue;

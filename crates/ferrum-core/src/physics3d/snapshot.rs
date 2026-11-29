@@ -40,6 +40,8 @@ struct WorldState {
     characters: BTreeMap<BodyId, CharacterRuntime>,
     #[serde(skip)]
     character_order: Vec<BodyId>,
+    #[serde(skip)]
+    crowd_scratch: super::character::CrowdScratch,
     joints: BTreeMap<super::JointId, JointRuntime>,
     joint_events: Vec<super::JointEvent>,
     dropped_joint_events: usize,

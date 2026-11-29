@@ -96,7 +96,7 @@ fn capture_bytes(e: &mut Engine) -> Vec<u8> {
         .unwrap()
 }
 
-fn queue_dash_before_last_platform(e: &mut Engine) {
+fn queue_dash_before_last_platform(e: &mut Engine) -> Entity {
     use crate::components::Velocity;
     let dash = body(
         e,
@@ -110,11 +110,16 @@ fn queue_dash_before_last_platform(e: &mut Engine) {
         .unwrap()
         .queue_native_dash(&e.world, dash, Velocity { vx: 1., vy: 0. }, 15)
         .unwrap();
+    // The 16th platform takes the last path slot after the dash was queued.
     configure_platform_slots(e, 16);
+    dash
 }
 
 #[test]
-fn path_and_dash_preflight_preserves_diagnostics_checkpoint_and_native_file() {
+fn dash_without_a_path_slot_fails_alone_and_the_tick_still_runs() {
+    // Content such as a full set of platforms must never reject the whole
+    // tick: a rejected tick keeps its dash queue, so every later frame would
+    // be rejected as well.
     let mut e = engine(Space::Spatial, 128);
     let dt = e.fixed_timestep.config().step_seconds;
     configure_platform_slots(&mut e, 15);
@@ -140,31 +145,40 @@ fn path_and_dash_preflight_preserves_diagnostics_checkpoint_and_native_file() {
         )
         .unwrap();
     e.remove_unified_physics_joint(joint[0], joint[1]).unwrap();
-    assert_eq!(
-        e.unified_physics
-            .as_ref()
-            .unwrap()
-            .native_joint_events
-            .len(),
-        1
-    );
-    queue_dash_before_last_platform(&mut e);
-    let saved = crate::engine::persistence::encode(&e).unwrap();
-    let native = capture_bytes(&mut e);
+    let runtime = e.unified_physics.as_ref().unwrap();
+    assert_eq!(runtime.native_joint_events.len(), 1);
+    let dash = queue_dash_before_last_platform(&mut e);
+    let dash_start = e.unified_body_state(dash).unwrap().pose;
     let state = e.unified_body_state(moving).unwrap();
-    for _ in 0..2 {
-        let error = e.step_rigid_bodies_checked(dt).unwrap_err();
-        assert!(error.contains("physics capacity exceeded"), "{error}");
+
+    e.step_rigid_bodies_checked(dt).unwrap();
+    assert_eq!(e.unified_physics_error(), None);
+    let runtime = e.unified_physics.as_mut().unwrap();
+    assert_eq!(
+        runtime.take_native_dash_result(dash),
+        Err(UnifiedPhysicsError::Physics(PhysicsError::CapacityExceeded))
+    );
+    // The tick committed: joint events were delivered, bodies and the
+    // diagnostics advanced, and the over-capacity dash did not move.
+    assert!(runtime.native_joint_events.is_empty());
+    assert_ne!(e.unified_physics_step_statistics().unwrap(), stats);
+    assert_ne!(e.unified_body_state(moving).unwrap(), state);
+    assert_eq!(e.unified_body_state(dash).unwrap().pose, dash_start);
+    for platform in 1..=16 {
         assert_eq!(
-            e.unified_physics_error(),
-            Some(UnifiedPhysicsError::Physics(PhysicsError::CapacityExceeded))
+            e.unified_physics
+                .as_ref()
+                .unwrap()
+                .physics
+                .kinematic_path_progress(
+                    e.unified_physics.as_ref().unwrap().terrain.registered
+                        [&UnifiedTerrainSource::SpatialSurface { id: platform }]
+                        .body
+                ),
+            (1., false),
+            "every platform keeps its path slot"
         );
-        assert_eq!(e.unified_physics_step_statistics().unwrap(), stats);
-        assert_eq!(e.unified_body_state(moving).unwrap(), state);
-        assert!(crate::engine::persistence::encode(&e).unwrap() == saved);
-        assert!(capture_bytes(&mut e) == native);
     }
-    configure_platform_slots(&mut e, 15);
     e.step_rigid_bodies_checked(dt).unwrap();
 }
 
@@ -209,9 +223,9 @@ fn clock_preflight_preserves_legacy_planar_inputs_for_the_next_tick() {
 }
 
 #[test]
-fn rejected_path_frame_retry_advances_tween_and_physics_once() {
+fn full_path_frame_runs_once_and_fails_only_the_extra_dash() {
     use crate::tweens::{SpriteTint, TweenEasing};
-    let run = |rejections: usize| {
+    let run = |extra_dash: bool| {
         let mut e = engine(Space::Spatial, 128);
         let dt = e.fixed_timestep.config().step_seconds;
         configure_platform_slots(&mut e, 15);
@@ -249,18 +263,23 @@ fn rejected_path_frame_retry_advances_tween_and_physics_once() {
             .physics
             .add_force(id, [10., 0., 0.], [0.; 3])
             .unwrap();
-        queue_dash_before_last_platform(&mut e);
-        let before = capture_bytes(&mut e);
-        for _ in 0..rejections {
-            let error = e
-                .update_frame_checked(f64::from(dt), false, false, false)
-                .unwrap_err();
-            assert!(error.contains("physics capacity exceeded"), "{error}");
-            assert!(capture_bytes(&mut e) == before);
-        }
-        configure_platform_slots(&mut e, 15);
+        let dash = if extra_dash {
+            Some(queue_dash_before_last_platform(&mut e))
+        } else {
+            configure_platform_slots(&mut e, 16);
+            None
+        };
         e.update_frame_checked(f64::from(dt), false, false, false)
             .unwrap();
+        if let Some(dash) = dash {
+            assert_eq!(
+                e.unified_physics
+                    .as_mut()
+                    .unwrap()
+                    .take_native_dash_result(dash),
+                Err(UnifiedPhysicsError::Physics(PhysicsError::CapacityExceeded))
+            );
+        }
         assert_eq!(
             e.frame_buffers
                 .gameplay_events
@@ -274,9 +293,10 @@ fn rejected_path_frame_retry_advances_tween_and_physics_once() {
             e.unified_body_state(dynamic).unwrap().linear_velocity[0],
         )
     };
-    let once = run(0);
+    let once = run(false);
     assert!(once.0 < 1. && once.1 > 0.);
-    assert_eq!(run(3), once);
+    // The failed dash changes nothing else: the frame advances exactly once.
+    assert_eq!(run(true), once);
 }
 
 /// Checked frames report a native step skipped by clock or prepare failure;
