@@ -1069,7 +1069,7 @@ try {
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '게임 데모', '벽돌 깨기']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['공 속도', '패들 너비', '벽돌 줄']);
   assert.equal(await page.locator('.game-banner').textContent(), '클릭하거나 Space를 눌러 발사');
-  await statusShows(/점수 0.*목숨 3.*벽돌 50/);
+  await statusShows(/점수 0.*목숨 3.*벽돌 50.*입자 0/);
   const pauseButton = page.getByRole('button', {name: '일시정지'});
   assert.equal(await pauseButton.isVisible(), true, 'a game shows pause in the play bar');
   await page.getByRole('button', {name: '표시'}).click();
@@ -1081,7 +1081,7 @@ try {
   await logged('발사ball · 18°');
   assert.equal(await page.locator('.game-banner').isHidden(), true);
   await page.waitForFunction(() => /벽돌 깨짐ball ↔ brick_4_5 · \+10/.test(document.querySelector('.event-log').textContent), null, {timeout: 15000});
-  await statusShows(/점수 10.*벽돌 49/);
+  await statusShows(/점수 10.*벽돌 49.*입자 (1[0-2]|[1-9])(?!\d)/);
   // Pausing stops the ball; the picture holds still until it resumes.
   await pauseButton.click();
   const resumeButton = page.getByRole('button', {name: '계속'});
@@ -1092,7 +1092,7 @@ try {
   assert.deepEqual(await page.locator('.stage').screenshot(), still, 'nothing moves while paused');
   await resumeButton.click();
   await page.waitForFunction(() => /놓침ball ↔ miss · 2\/3/.test(document.querySelector('.event-log').textContent), null, {timeout: 15000});
-  await statusShows(/목숨 2/);
+  await statusShows(/목숨 2.*입자 0/);
   assert.equal(await page.locator('.game-banner').textContent(), '클릭하거나 Space를 눌러 발사');
   await page.screenshot({path: resolve(run, 'breakout-1440.png')});
   // A wider paddle starts a new game with every brick back.
@@ -1100,7 +1100,7 @@ try {
   await page.getByRole('tab', {name: '씬 파일'}).click();
   await page.waitForFunction(() => /"width": 112/.test(document.querySelector('.dock-panel').textContent));
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
-  await statusShows(/점수 0.*목숨 3.*벽돌 50/);
+  await statusShows(/점수 0.*목숨 3.*벽돌 50.*입자 0/);
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await page.waitForTimeout(100);
   assert.equal(await page.getByRole('button', {name: '보통'}).getAttribute('aria-pressed'), 'true');
@@ -1251,7 +1251,7 @@ try {
   const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'game-ui', 'scene-transition', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

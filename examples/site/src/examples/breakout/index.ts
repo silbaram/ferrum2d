@@ -17,6 +17,7 @@ type Values = typeof FIRST;
 const PADDLE = { y: 344, speed: 560, widths: { narrow: 56, normal: 80, wide: 112 } as Record<string, number> };
 const BALL_RADIUS = 6;
 const LIVES = 3;
+const BRICK_BURST = 1;
 /** Points for a brick by row, top row first. */
 const POINTS = [50, 40, 30, 20, 10];
 /** The steepest paddle bounce from straight up, and the flattest the ball may fly. */
@@ -65,7 +66,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true,
       webgl2: { clearColor }, webgpu: { clearColor },
-      assets: { textures: Object.fromEntries(["field", "wall", "brick", "paddle", "ball", "miss"].map(name => [name, url(`${name}.png`)])) },
+      assets: { textures: Object.fromEntries(["field", "wall", "brick", "paddle", "ball", "miss", "spark"].map(name => [name, url(`${name}.png`)])) },
       dataScene: spec(documentFor(values)), autostart: false,
       engine: { includeCollisionEvents: true, fixedTimestep: { enabled: true, stepSeconds: 1 / 60 } },
       physicsDebugLines: { colliders: true },
@@ -80,7 +81,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount,
           drawCalls: rendererStats.drawCalls, textures: resources?.textureCount, textureBytes: resources?.textureBytes,
-          extra: [{ label: text.score, value: score }, { label: text.lives, value: lives }, { label: text.bricks, value: bricks.size }],
+          extra: [
+            { label: text.score, value: score }, { label: text.lives, value: lives }, { label: text.bricks, value: bricks.size },
+            { label: text.particles, value: engine.particleCount() },
+          ],
         });
       },
     });
@@ -98,6 +102,12 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       names = new Map(Object.entries(handles).map(([name, handle]) => [`${handle.entityId}:${handle.entityGeneration}`, name]));
       bricks = new Set(Object.keys(handles).filter(name => name.startsWith("brick_")));
       engine.configureAutoRigidBodyStep({ gravityX: 0, gravityY: 0, continuous: true });
+      engine.clearParticles();
+      engine.setParticlePreset(BRICK_BURST, {
+        texture: "spark", burstCount: 12, lifetime: [0.22, 0.38], speed: [55, 135],
+        startSize: [4, 8], endSize: [1, 2], startColor: [1, 0.86, 0.55, 1], endColor: [0.95, 0.38, 0.11, 0],
+        accelerationY: 110, damping: 1.2,
+      });
       showDebug();
     };
     physicsSetup();
@@ -142,8 +152,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const other = a === "ball" ? b : b === "ball" ? a : undefined;
       if (!other || phase !== "playing") return;
       if (event.kind === "enter" && bricks.has(other)) {
+        const brick = position(other);
         bricks.delete(other);
         engine.despawnPhysicsEntity(handles[other]!);
+        if (brick) engine.spawnParticleBurst(BRICK_BURST, brick.x, brick.y);
         const points = POINTS[row(other)] ?? 10;
         score += points;
         host.event({ kind: text.events.brick, detail: `ball ↔ ${other} · +${points}`, tone: "enter" });

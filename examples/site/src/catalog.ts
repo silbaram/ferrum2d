@@ -374,7 +374,7 @@ export const examples: readonly SiteExample[] = [
     id: "breakout",
     group: "games",
     ...breakoutCopy,
-    // Captured from this example at 402 × 241 (the ball in flight after the first brick).
+    // Captured from this example at 402 × 241 (the sparks from the first brick).
     thumbnail: "thumbs/example-breakout.jpg",
     world: { width: 640, height: 384 },
     events: true,
