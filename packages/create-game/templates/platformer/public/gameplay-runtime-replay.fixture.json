@@ -87,12 +87,12 @@
             "nativeRuntime": {
               "format": "ferrum2d.native-game-file.sha256",
               "byteLength": 14034,
-              "sha256": "ab10acce6c31e1de8e797c0189b77f5ad6ff8ba871bc840f8faf787fc2885c87"
+              "sha256": "e78410cf13213b4899a8c6e9e80f451d925dbeffcd1545b86041c30470905554"
             }
           },
-          "snapshotHash": "57078e5a"
+          "snapshotHash": "46eccd04"
         },
-        "replayHash": "57078e5a"
+        "replayHash": "46eccd04"
       },
       {
         "frame": 1,
@@ -170,12 +170,12 @@
             "nativeRuntime": {
               "format": "ferrum2d.native-game-file.sha256",
               "byteLength": 20367,
-              "sha256": "2e86dd8ec3c0a2f4e384dfa560eea8c420ed7d82451a40dfc597be3cde316ff9"
+              "sha256": "4cf0c1b5cda863f8ce0df083376212fb75fedb76e44d92d32b2f8fdbac67bed7"
             }
           },
-          "snapshotHash": "213b1196"
+          "snapshotHash": "c5b10f69"
         },
-        "replayHash": "213b1196"
+        "replayHash": "c5b10f69"
       },
       {
         "frame": 12,
@@ -253,12 +253,12 @@
             "nativeRuntime": {
               "format": "ferrum2d.native-game-file.sha256",
               "byteLength": 20789,
-              "sha256": "0a1482461a892c12510726222502c9bc44b30ee6b9f3e1835ba772901043e7f4"
+              "sha256": "4fa444a620a522e39006cf7a56a914899fea0ca14b1183589097150205408079"
             }
           },
-          "snapshotHash": "afd6f0bd"
+          "snapshotHash": "a4bd3ca7"
         },
-        "replayHash": "afd6f0bd"
+        "replayHash": "a4bd3ca7"
       },
       {
         "frame": 24,
@@ -336,12 +336,12 @@
             "nativeRuntime": {
               "format": "ferrum2d.native-game-file.sha256",
               "byteLength": 20789,
-              "sha256": "15c101eac079758812b46ad70dae559bf614dde24dace86b749f561ec899f397"
+              "sha256": "7797a577bd8547ec2f9e39418fed7c58d009886bb78b32ce6845990fef73945a"
             }
           },
-          "snapshotHash": "94fd7605"
+          "snapshotHash": "f0148f06"
         },
-        "replayHash": "94fd7605"
+        "replayHash": "f0148f06"
       },
       {
         "frame": 40,
@@ -419,14 +419,14 @@
             "nativeRuntime": {
               "format": "ferrum2d.native-game-file.sha256",
               "byteLength": 22209,
-              "sha256": "3a50762fc7b9069247b1d3a216f8c33a734adba85ea3324bcb649fc71c76f02d"
+              "sha256": "f38e8d310dea15682f60245104c1853338cccbdf5fb2761a33878cc959c7a0e4"
             }
           },
-          "snapshotHash": "b1c6ca09"
+          "snapshotHash": "963fa7f3"
         },
-        "replayHash": "b1c6ca09"
+        "replayHash": "963fa7f3"
       }
     ],
-    "replayHash": "597dd7ae"
+    "replayHash": "d356edac"
   }
 }
