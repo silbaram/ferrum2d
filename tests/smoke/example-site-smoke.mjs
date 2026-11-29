@@ -1057,6 +1057,12 @@ try {
     await page.getByRole('button', {name: '처음 값으로'}).click();
     await statusShows(/현재 씬 마당.*상태 준비됨.*페이드 패스 0.*파일 —/);
     assert.equal(await yardChoice.getAttribute('aria-pressed'), 'true');
+    // Reset releases the garden image, so the next first visit loads it again.
+    await gardenChoice.click();
+    await statusShows(/현재 씬 정원.*상태 준비됨.*페이드 패스 0.*파일 1 \/ 1/);
+    assert.equal(gardenRequests, 2, 'after reset the garden image is fetched again');
+    await page.getByRole('button', {name: '처음 값으로'}).click();
+    await statusShows(/현재 씬 마당.*상태 준비됨.*페이드 패스 0.*파일 —/);
   } finally {
     releaseGarden();
     await page.unroute(gardenTexture);

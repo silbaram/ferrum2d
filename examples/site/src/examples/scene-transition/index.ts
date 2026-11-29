@@ -28,6 +28,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let previousTime: number | undefined, lastReport = -Infinity, queued = 0;
     const fade = ScreenFadeTransition.create({ durationSeconds: 0, fromOpacity: 0, toOpacity: 0 });
     const url = (name: SceneId) => new URL(`examples/scene-transition/${name}.png`, document.baseURI).href;
+    const gardenTexture = { kind: "texture" as const, name: "garden", url: url("garden") };
 
     const runtime = await createFerrumRuntime({
       canvas: host.canvas, rendererPreference: host.renderer, signal: host.signal, releaseCanvasContext: true, autostart: false,
@@ -107,7 +108,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           host.event({ kind: text.loadStart, detail: text.garden });
           progress = { loaded: 0, total: 1 };
           const assets = await engine.loadAssets(
-            { textures: { garden: url("garden") } },
+            { textures: { garden: gardenTexture.url } },
             next => { if (!pending.signal.aborted) progress = next; },
             { signal: pending.signal },
           );
@@ -141,7 +142,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       label: text.target, value: "yard",
       options: (["yard", "garden"] as const).map(id => ({ value: id, text: text[id] })),
       onChange: value => {
-        if (phase !== "ready" && phase !== "failed") { choice.set(target); return; }
+        // A reset or a load that is still waiting for its frame finishes first.
+        if (queued || (phase !== "ready" && phase !== "failed")) { choice.set(target); return; }
         target = value as SceneId;
         if (target === current) return;
         phase = "leaving";
@@ -162,6 +164,11 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           queued = 0;
           if (host.signal.aborted) return;
           applyScene("yard");
+          // Back to the first state: the garden image is fetched again on the next first visit.
+          if (loadedGarden) {
+            engine.releaseAssets({ entries: [gardenTexture], textures: [gardenTexture], sounds: [], json: [], total: 1 });
+            loadedGarden = false;
+          }
           progress = undefined;
           fade.reset({ durationSeconds: 0, fromOpacity: 0, toOpacity: 0 });
           previousTime = undefined;
