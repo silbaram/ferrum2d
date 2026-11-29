@@ -1,6 +1,5 @@
 import { createFerrumRuntime, type AssetLoadProgress } from "@ferrum2d/ferrum-web/core";
-import { ScreenFadeTransition } from "@ferrum2d/ferrum-web";
-import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import { ScreenFadeTransition, type SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, siteUi, type ExampleHost, type ExampleSession } from "../../example";
 import { translate } from "../../locale";
 import { sceneTransitionControls as text } from "./messages";

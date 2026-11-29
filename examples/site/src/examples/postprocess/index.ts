@@ -1,6 +1,5 @@
 import { createFerrumRuntime } from "@ferrum2d/ferrum-web/core";
-import type { PostProcessStackInput } from "@ferrum2d/ferrum-web";
-import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import type { PostProcessStackInput, SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { postprocessControls as text } from "./messages";
 import scene from "./scene.json";
