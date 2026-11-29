@@ -24,7 +24,7 @@
 | 물리 재질 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics) | 고무/점토, 동일한 초기 힘 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=lighting) | 노멀 적용, 광원 위치, 원본 색상 |
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | 원본, Bloom·CRT·vignette·glitch·pixelArt·fade와 강도 |
-| 카메라 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=camera) | 고정/추적, 확대, 화면 흔들림·정지 중 차단, 월드 경계 제한, 이동 목적지 |
+| 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면보다 큰 지도에서 추적/고정, 따라가는 시간, 확대, 월드 경계, 미니맵 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | 대화창·가방의 너비/높이 변경, 일반 확대와 모서리 비교, 원본 분할선·테두리 배율 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 풀·흙길·물·돌벽 붓으로 칸 칠하기, 막는 칸과 그리기 명령 수 |
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=layers) | 같은 위치에서 로봇의 앞뒤 순서 |

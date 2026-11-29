@@ -2,6 +2,7 @@ import type { ExampleStart } from "./example";
 import { breakoutCopy } from "./examples/breakout/messages";
 import { collisionCopy } from "./examples/collision/messages";
 import { inputCopy } from "./examples/input/messages";
+import { cameraCopy } from "./examples/camera/messages";
 import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
 import type { LocalizedText } from "./locale";
@@ -94,6 +95,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/input/index").then(module => module.default),
     code: () => import("./examples/input/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "camera",
+    group: "motion",
+    ...cameraCopy,
+    // Captured from this example at 402 × 241 (the robot by the lake, with the minimap).
+    thumbnail: "thumbs/example-camera.jpg",
+    world: { width: 1280, height: 768 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/camera/index.ts",
+      "examples/site/src/examples/camera/scene.json",
+      "examples/site/src/examples/camera/messages.ts",
+      "scripts/assets/build-example-camera.mjs",
+    ],
+    load: () => import("./examples/camera/index").then(module => module.default),
+    code: () => import("./examples/camera/index.ts?raw").then(module => module.default),
   },
   {
     id: "collision",

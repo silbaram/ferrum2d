@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '1', '1', '0', '0', '1', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '2', '1', '0', '0', '1', '2']);
   assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 5/);
+  assert.match(await page.locator('.sb').textContent(), /예제 6/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 5/);
+  assert.match(await page.locator('.sb').textContent(), /예제 6/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -439,7 +439,53 @@ try {
   assert.equal(await page.getByRole('switch', {name: '화면 조작'}).getAttribute('aria-checked'), 'false');
   assert.equal(await page.locator('[data-ferrum-virtual-joystick]').isHidden(), true);
 
-  // Collisions and triggers: opened with the input example's "next" button. The robot moves by key; walls
+  // Camera: opened with the input example's "next" button. The map is twice the screen; the camera follows the
+  // robot, stops at the map's bounds, shows the whole map at 50% zoom and keeps that zoom across a resize.
+  await page.getByRole('button', {name: '다음 예제: 카메라'}).click();
+  await page.waitForURL(base + '?example=camera');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '카메라']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['카메라', '따라가는 시간', '확대', '월드 경계']);
+  await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
+  const robotOnMinimap = () => page.locator('.cam-mini-robot').evaluate(dot => parseFloat(dot.style.left));
+  const cameraView = await page.locator('.ex-canvas').boundingBox();
+  await page.mouse.click(cameraView.x + cameraView.width / 2, cameraView.y + cameraView.height / 2);
+  // Walk to the right wall: the bounded camera stops at 1280 - 320, half a screen from the map's edge.
+  await page.keyboard.down('ArrowRight');
+  // The minimap draws 3 px per 32 units, so 115 px is x ≈ 1227, against the wall (1280 - 32 - half the robot).
+  await page.waitForFunction(() => parseFloat(document.querySelector('.cam-mini-robot').style.left) > 115);
+  await page.keyboard.up('ArrowRight');
+  await statusShows(/카메라 960, 384/);
+  await page.getByRole('switch', {name: '월드 경계'}).click();
+  await statusShows(/카메라 12\d\d, 384/);
+  assert.ok(await page.locator('.cam-mini-view').evaluate(range => parseFloat(range.style.left) + parseFloat(range.style.width)) > 120,
+    'an unbounded camera looks past the map');
+  await page.getByRole('switch', {name: '월드 경계'}).click();
+  await statusShows(/카메라 960, 384/);
+  const zoomField = page.locator('.field', {hasText: '확대'}).locator('input[type=number]');
+  await zoomField.fill('50'); await zoomField.press('Enter');
+  await statusShows(/카메라 640, 384.*보이는 범위 12(79|80|81) × 768/);
+  // The runtime refits display.fit on resize; the example puts its zoom back on.
+  await page.setViewportSize({width: 1200, height: 800});
+  await statusShows(/보이는 범위 12(79|80|81) × 768/);
+  await page.setViewportSize({width: 1440, height: 900});
+  await zoomField.fill('100'); await zoomField.press('Enter');
+  await page.getByRole('button', {name: '고정', exact: true}).click();
+  await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
+  await page.getByRole('button', {name: '추적', exact: true}).click();
+  await statusShows(/카메라 960, 384/);
+  // Holding down on the live view walks the robot toward that point.
+  const robotBefore = await robotOnMinimap();
+  await page.mouse.move(cameraView.x + 40, cameraView.y + cameraView.height / 2); await page.mouse.down();
+  await page.waitForFunction(start => parseFloat(document.querySelector('.cam-mini-robot').style.left) < start - 8, robotBefore);
+  await page.mouse.up();
+  await page.screenshot({path: resolve(run, 'camera-1440.png')});
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
+  assert.equal(await page.locator('.field', {hasText: '확대'}).locator('input[type=number]').inputValue(), '100');
+
+  // Collisions and triggers: opened with the camera example's "next" button. The robot moves by key; walls
   // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
   await page.getByRole('button', {name: '다음 예제: 충돌과 트리거'}).click();
   await page.waitForURL(base + '?example=collision');
@@ -588,10 +634,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'input', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'input', 'camera', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), input (keys, axes, marks, input off, joystick, reset), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
