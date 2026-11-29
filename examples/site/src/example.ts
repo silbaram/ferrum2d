@@ -19,8 +19,9 @@ export interface EngineNumbers {
   drawCalls: number;
   textures?: number;
   textureBytes?: number;
-  /** Numbers this example adds after the common ones, such as contact counts. */
-  extra?: readonly { label: LocalizedText; value: number | string }[];
+  /** Numbers this example adds after the common ones, such as contact counts. A word such as a state name is
+   * LocalizedText, so it follows the language switch. */
+  extra?: readonly { label: LocalizedText; value: number | string | LocalizedText }[];
 }
 
 export interface SliderOptions {

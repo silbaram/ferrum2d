@@ -20,6 +20,7 @@ const { examples, groups, tools } = await import(await siteModule("catalog.ts", 
   ["./examples/collision/messages", await copy("collision")],
   ["./examples/input/messages", await copy("input")],
   ["./examples/camera/messages", await copy("camera")],
+  ["./examples/movement/messages", await copy("movement")],
   ["./examples/sprite/messages", await copy("sprite")],
   ["./examples/tilemap/messages", await copy("tilemap")],
 ]));
@@ -33,11 +34,11 @@ const homeTitles = (query, locale) => homeGroups(groups, entries, searchQuery(qu
 test("the list keeps every group in order with its full count, and the home shows only filled groups", () => {
   const tree = treeGroups(groups, entries, "");
   assert.deepEqual(tree.map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "효과와 소리", "게임 구성", "게임 데모", "도구"]);
-  assert.deepEqual(tree.map(row => row.items.length), [2, 2, 1, 0, 0, 1, 2]);
+  assert.deepEqual(tree.map(row => row.items.length), [2, 2, 2, 0, 0, 1, 2]);
   assert.equal(tree.filter(row => !row.items.length).length, 2, "empty groups stay listed as coming soon");
   assert.deepEqual(homeGroups(groups, entries, "").map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "게임 데모", "도구"]);
   assert.deepEqual(groups.map(group => group.title.en), ["Rendering", "Movement & View", "Collision & Physics", "Effects & Audio", "Game Systems", "Game Demos", "Tools"]);
-  assert.equal(siteText.exampleCount(examples.length).ko, "예제 6");
+  assert.equal(siteText.exampleCount(examples.length).ko, "예제 7");
   assert.equal(siteText.groupCount(groups.length - 1, tools.length).en, "Categories 6 · Tools 2");
 });
 

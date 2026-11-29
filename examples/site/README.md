@@ -131,6 +131,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 
 - `report`의 수치(`EngineNumbers`)는 `renderer`(실제로 도는 백엔드), `fps`, `entities`, `commands`, `drawCalls`와 선택 값 `textures`, `textureBytes`, `extra`다.
   `extra`는 예제별 추가 수치(이름·값) 목록이며 상태 막대 끝과 엔진 탭에 같은 값으로 붙는다.
+  상태 이름 같은 말은 값에 `LocalizedText`를 넘겨 언어 전환을 따르게 한다.
 - 이벤트 한 줄(`ExampleEvent`)은 `kind`(무엇이 일어났나), `detail`(무엇 사이인가), `tone`이다.
   `detail`은 씬 id 같은 문자열 또는 두 언어 문구다. `tone`은 `"enter"`·`"exit"`(들어감·나감)과 `"info"`(그 밖, 기본값)다.
 

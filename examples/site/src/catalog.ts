@@ -3,6 +3,7 @@ import { breakoutCopy } from "./examples/breakout/messages";
 import { collisionCopy } from "./examples/collision/messages";
 import { inputCopy } from "./examples/input/messages";
 import { cameraCopy } from "./examples/camera/messages";
+import { movementCopy } from "./examples/movement/messages";
 import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
 import type { LocalizedText } from "./locale";
@@ -129,6 +130,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/collision/index").then(module => module.default),
     code: () => import("./examples/collision/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "movement",
+    group: "physics",
+    ...movementCopy,
+    // Captured from this example at 402 × 241 (the robot riding the moving platform).
+    thumbnail: "thumbs/example-movement.jpg",
+    world: { width: 800, height: 480 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/movement/index.ts",
+      "examples/site/src/examples/movement/scene.json",
+      "examples/site/src/examples/movement/messages.ts",
+      "scripts/assets/build-example-movement.mjs",
+    ],
+    load: () => import("./examples/movement/index").then(module => module.default),
+    code: () => import("./examples/movement/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

@@ -22,6 +22,7 @@
 | 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=animation) | 재생 설정, 이동/대기, 프레임 소리·표식, 단발 완료 |
 | 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=navigation) | 벽 반대편 목적지, 포인터·키보드 이동 |
 | 물리 재질 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics) | 고무/점토, 동일한 초기 힘 |
+| 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=lighting) | 노멀 적용, 광원 위치, 원본 색상 |
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | 원본, Bloom·CRT·vignette·glitch·pixelArt·fade와 강도 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면보다 큰 지도에서 추적/고정, 따라가는 시간, 확대, 월드 경계, 미니맵 |

@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '2', '1', '0', '0', '1', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '2', '2', '0', '0', '1', '2']);
   assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 6/);
+  assert.match(await page.locator('.sb').textContent(), /예제 7/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 6/);
+  assert.match(await page.locator('.sb').textContent(), /예제 7/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -438,6 +438,8 @@ try {
   assert.equal(await page.locator('.input-mark').count(), 0);
   assert.equal(await page.getByRole('switch', {name: '화면 조작'}).getAttribute('aria-checked'), 'false');
   assert.equal(await page.locator('[data-ferrum-virtual-joystick]').isHidden(), true);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  assertSceneFit(await page.locator('.dock-scene pre').textContent());
 
   // Camera: opened with the input example's "next" button. The map is twice the screen; the camera follows the
   // robot, stops at the map's bounds, shows the whole map at 50% zoom and keeps that zoom across a resize.
@@ -484,6 +486,8 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
   assert.equal(await page.locator('.field', {hasText: '확대'}).locator('input[type=number]').inputValue(), '100');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  assert.deepEqual(JSON.parse(await page.locator('.dock-scene pre').textContent()).display.fit, {x: 320, y: 192, width: 640, height: 384});
 
   // Collisions and triggers: opened with the camera example's "next" button. The robot moves by key; walls
   // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
@@ -536,7 +540,61 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await page.waitForFunction(() => /에너지 0 \/ 3/.test(document.querySelector('.sb').textContent));
   assert.equal(await page.getByRole('button', {name: '단단함'}).getAttribute('aria-pressed'), 'true');
-  // Breakout: opened with the collision example's "next" button. Physics is stepped at a fixed rate, so with
+  // Character movement: opened with the collision example's "next" button. A side-view capsule controller
+  // climbs only the steps within its step limit, stops at the 65° slope, jumps, and rides the moving platform.
+  await page.getByRole('button', {name: '다음 예제: 캐릭터 이동'}).click();
+  await page.waitForURL(base + '?example=movement');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '충돌과 물리', '캐릭터 이동']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['계단 한도', '점프 높이']);
+  await statusShows(/상태 땅.*위치 50, 424/);
+  const moveView = await page.locator('.ex-canvas').boundingBox();
+  const focusMove = () => page.mouse.click(moveView.x + 5, moveView.y + 5);
+  const stepLimit = page.locator('.field', {hasText: '계단 한도'}).locator('input[type=number]');
+  // After a new step limit, back off a little first: pressed against a step while the controller is set again,
+  // the robot sometimes does not climb it (docs/planning/example-site-rebuild-plan.md).
+  const walkRightUntil = async (pattern, backOff = false) => {
+    await focusMove();
+    if (backOff) { await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(200); await page.keyboard.up('ArrowLeft'); }
+    await page.keyboard.down('ArrowRight'); await statusShows(pattern); await page.keyboard.up('ArrowRight');
+  };
+  // Limit 12 climbs the 8 step and stops at the 16 step (208 - radius 13); 18 stops at the 24 step.
+  await walkRightUntil(/위치 195, 424/);
+  await stepLimit.fill('18'); await stepLimit.press('Enter');
+  await walkRightUntil(/위치 291, 424/, true);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => /"stepHeight": 18/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
+  assert.deepEqual(JSON.parse(await page.locator('.dock-scene pre').textContent()).display.fit, {width: 800, height: 480});
+  // Limit 26 climbs every step and the 30° slope, then stops at the 65° slope; a jump reaches the ledge.
+  await stepLimit.fill('26'); await stepLimit.press('Enter');
+  await walkRightUntil(/위치 66\d, 424/, true);
+  await focusMove(); await page.keyboard.down('ArrowRight'); await page.keyboard.press('Space');
+  await statusShows(/위치 787, 372/); await page.keyboard.up('ArrowRight');
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  assert.match(await page.locator('.event-log').textContent(), /점프robot/);
+  // Back on the plateau, jump until the robot lands on the moving platform, then ride it.
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/위치 50, 424/);
+  assert.equal(await stepLimit.inputValue(), '12');
+  await stepLimit.fill('26'); await stepLimit.press('Enter');
+  await walkRightUntil(/위치 (49\d|5[0-4]\d), 378/);
+  await focusMove();
+  for (let jump = 0; jump < 20 && !/발판/.test(await page.locator('.sb').textContent()); jump++) {
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => /발판|상태 땅/.test(document.querySelector('.sb').textContent), undefined, {timeout: 3000}).catch(() => {});
+    await page.waitForTimeout(900);
+  }
+  await statusShows(/상태 땅 · 발판/);
+  const carried = await page.locator('.sb').textContent();
+  await page.waitForTimeout(600);
+  assert.notEqual((await page.locator('.sb').textContent()).match(/위치 \d+/)[0], carried.match(/위치 \d+/)[0], 'the platform carries the robot');
+  assert.match(await page.locator('.event-log').textContent(), /발판에 탐robot ↔ platform/);
+  await page.screenshot({path: resolve(run, 'movement-1440.png')});
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/상태 땅.*위치 50, 424/);
+
+  // Breakout: opened with the character movement example's "next" button. Physics is stepped at a fixed rate, so with
   // the paddle left alone the same launch breaks the same brick and then misses.
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
@@ -634,10 +692,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'input', 'camera', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'input', 'camera', 'collision', 'movement', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, steep slope, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
