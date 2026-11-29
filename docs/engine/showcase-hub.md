@@ -51,6 +51,7 @@
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
 | 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
 | 렌더링·GPU 자원 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) | 오브젝트 수·명령/드로우 수, 텍스처 준비·해제·추정 메모리 |
+| 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 
 각 실험은 초기화해 다시 비교할 수 있습니다. API와 설정값이 필요하면
 [공통 상세 참조](../README.md#공통-상세-참조)를, AI에게 기능 구현을 맡기려면 [AI 게임 개발 안내](ai-game-development.md)를 사용하세요.

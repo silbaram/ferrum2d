@@ -9,6 +9,7 @@ import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
 import { animationCopy } from "./examples/animation/messages";
 import { layersCopy } from "./examples/layers/messages";
+import { textCopy } from "./examples/text/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -114,6 +115,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/animation/index").then(module => module.default),
     code: () => import("./examples/animation/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "text",
+    group: "drawing",
+    ...textCopy,
+    thumbnail: "thumbs/example-text.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/text/index.ts",
+      "examples/site/src/examples/text/scene.json",
+      "examples/site/src/examples/text/messages.ts",
+      "scripts/assets/build-example-text.mjs",
+    ],
+    load: () => import("./examples/text/index").then(module => module.default),
+    code: () => import("./examples/text/index.ts?raw").then(module => module.default),
   },
   {
     id: "input",

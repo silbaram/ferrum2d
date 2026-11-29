@@ -51,6 +51,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
 | [Sprite appearance](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
 | [Rendering and GPU resources](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) | Compare command/draw counts and texture allocation/release; memory values are estimates. |
+| [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 
 Reset each experiment to compare again. For exact options, see the [shared references](../README.md#shared-detailed-references).
 Give an agent [AI Game Development](ai-game-development.md) when you want a feature implemented in your game.
