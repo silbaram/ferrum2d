@@ -1202,6 +1202,10 @@ capsule 장축은 `up`과 나란해야 한다. 재설정은 이전 입력/상태
 `UnifiedPhysicsCharacterOptions` 기본값은 up `[0,1,0]`, skinWidth 0.01, maxSlopeAngle π/4,
 slideAngle은 maxSlopeAngle, stepHeight 0.3, stepMinWidth 0.2, snapDistance 0.2, maxVerticalSpeed 50, pushMass 0이다.
 stepHeight/snapDistance 0은 해당 기능을 끈다. pushMass는 0 또는 0.0001..10,000이다.
+고정 계단의 높이는 착지할 계단 윗면이나 모서리가 캡슐의 가장 낮은 점보다 높은 정도로 재며, stepHeight 이하만 오른다.
+걷는 속도와 상관없이 오르며, 캡슐은 계단 모서리가 maxSlopeAngle 안에 들어올 만큼만 앞으로 올라선다(최대 stepMinWidth).
+움직이는 body(다른 캐릭터 포함) 위의 계단 처리는 Rapier 동작을 그대로 쓴다.
+땅은 표면 법선 방향으로 skinWidth의 두 배 안에 있는 걸을 수 있는 면이며, maxSlopeAngle 이하의 가파른 면도 포함한다.
 0은 prescribed controller다. 양수는 캐릭터가 동적 물체를 밀 때의 가상 질량이다. 동적 물체에
 준 충격의 반작용을 캐릭터의 외부 속도에 반영하며, 외부 힘과 충격도 이 질량으로 적분한다.
 들어오는 동적 물체에는 캐릭터가 키네마틱 바디로 작동하며 접촉만으로 자동 밀리지 않는다.

@@ -124,13 +124,14 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `renderer` | 고른 렌더러(`"webgl2"` 또는 `"webgpu"`) |
 | `signal` | 수명 신호(`AbortSignal`). 예제를 떠나거나 렌더러를 바꾸면 중단된다. |
 | `controls` | '해 보기' 설정 행을 만든다. `slider`·`choice`·`toggle`은 값을 다시 맞추는 `set`을 돌려주고, `hint`는 캔버스 조작 힌트 한 줄을 단다. |
-| `showScene(document, focus?)` | 씬 파일 탭에 지금 문서를 보인다. `focus`는 표시할 인스턴스 id다. |
+| `showScene(document, focus?)` | 씬 파일 탭에 지금 문서를 보인다. `focus`는 표시할 인스턴스 id다. 숫자만 든 배열은 한 줄로, 옆에 정수 `columns`가 있는 배열(타일 격자)은 한 행씩 줄을 바꿔 보인다(`src/sceneText.ts`). 표시한 글은 그대로 올바른 JSON이다. |
 | `report(numbers)` | 엔진 수치를 넘긴다. 상태 막대와 엔진 탭이 같은 값을 쓴다. 매 프레임이 아니라 1초에 몇 번만 부른다. |
 | `display(options)` | 재생 막대 '표시' 메뉴의 체크 항목(이름·처음 값·바뀔 때 함수). 시작할 때 한 번 부른다. 넘기지 않으면 메뉴가 없고, 다시 시작하면 비운다. |
 | `event(entry)` | 이벤트 탭에 한 줄을 더한다. 카탈로그에 `events: true`가 있어야 한다. 매 프레임 상태가 아니라 바뀐 순간만 넘긴다. |
 
 - `report`의 수치(`EngineNumbers`)는 `renderer`(실제로 도는 백엔드), `fps`, `entities`, `commands`, `drawCalls`와 선택 값 `textures`, `textureBytes`, `extra`다.
   `extra`는 예제별 추가 수치(이름·값) 목록이며 상태 막대 끝과 엔진 탭에 같은 값으로 붙는다.
+  상태 이름 같은 말은 값에 `LocalizedText`를 넘겨 언어 전환을 따르게 한다.
 - 이벤트 한 줄(`ExampleEvent`)은 `kind`(무엇이 일어났나), `detail`(무엇 사이인가), `tone`이다.
   `detail`은 씬 id 같은 문자열 또는 두 언어 문구다. `tone`은 `"enter"`·`"exit"`(들어감·나감)과 `"info"`(그 밖, 기본값)다.
 
@@ -161,6 +162,8 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 - 런타임은 `createFerrumRuntime`에 `signal`, `rendererPreference: host.renderer`, `releaseCanvasContext: true`와 시작 에셋(`assets`)을 넘겨 만든다.
   렌더러·에셋 준비와 시작 취소는 런타임이 맡는다. 화면 맞춤은 씬 문서의 `display.fit`에 월드 크기를 적어 맡긴다.
 - 설정을 바꾸면 씬 문서를 고쳐 `runtime.dataScene.reapply`로 다시 적용한다. 한 프레임에 한 번만 적용하고, 바꾼 문서를 `showScene`으로 보인다.
+- 엔진 HUD(`hud`, `uiParent: host.overlay`)로 글자를 보이는 예제는 `ui: siteUi`도 넘긴다. 엔진 HUD 기본 글꼴은 시스템 글꼴이라
+  한글 글꼴이 없는 기기에서 □로 보이므로, 사이트가 싣는 UI 글꼴(`--ff-ui`)을 쓰게 한다.
 - 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
 - 다시 적용하면 엔티티 핸들이 새로 생긴다. 이벤트의 이름은 적용할 때마다 `dataScene.result.entityHandles`로 다시 찾는다.
   새 엔티티는 시작 이벤트를 다시 보내고, 옛 쌍은 옛 엔티티와 함께 끝난다.
@@ -190,7 +193,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | 명령 | 확인하는 것 | 실행 |
 | --- | --- | --- |
 | `pnpm --filter @ferrum2d/example-site lint` | 사이트 TypeScript 타입 검사(`pnpm lint`에 포함) | 로컬·PR CI |
-| `pnpm test:example-site` | 브라우저 없이 목록의 분류 순서·개수, 두 언어 검색, 카탈로그 데이터(id·문구·`observe` 수·월드·소스·썸네일 경로) | 로컬·PR CI |
+| `pnpm test:example-site` | 브라우저 없이 목록의 분류 순서·개수, 두 언어 검색, 카탈로그 데이터(id·문구·`observe` 수·월드·소스·썸네일 경로), 씬 파일 탭의 표시 형식 | 로컬·PR CI |
 | `pnpm test:pages-build` | 사이트·Studio 빌드가 없거나 HTML이 잘못되면 기존 Pages를 지우기 전에 거절하는지, 첫 화면과 옛 주소 안내 | 로컬·PR CI |
 | `pnpm smoke:example-site` | 빌드한 Pages를 중첩 경로로 띄워 틀·목록·검색·언어·서랍과 예제마다 화면·조작·리셋·렌더러 전환·자원 해제 | 로컬(브라우저 필요) |
 

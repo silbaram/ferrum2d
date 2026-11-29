@@ -1,0 +1,89 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": false,
+    "pixelPerfect": {
+      "width": 320,
+      "height": 192,
+      "snap": true,
+      "background": [
+        0.025,
+        0.045,
+        0.071
+      ]
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "grid",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "grid",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "reference",
+            "prefab": "object",
+            "x": 320,
+            "y": 89,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "reference",
+                  "width": 112,
+                  "height": 80,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pointer",
+            "prefab": "object",
+            "x": 320.5,
+            "y": 217,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pointer",
+                  "width": 110,
+                  "height": 79,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -93,7 +93,7 @@ a.crumb:hover { color: var(--fg-1); }
 .group-row svg.i:not(.chev) { color: var(--fg-3); }
 .group-row .chev { width: 12px; height: 12px; color: var(--fg-3); transition: transform var(--dur-base) var(--ease-out); }
 .group-row[aria-expanded=false] .chev { transform: rotate(-90deg); }
-.item-row { padding-left: 44px; }
+.item-row { position: relative; padding-left: 44px; }
 .item-row .ext { width: 12px; height: 12px; margin-left: auto; color: var(--fg-4); }
 .item-row[aria-current] { border-left-color: var(--accent); background: var(--accent-soft); color: var(--fg-0); }
 .empty-row { padding-left: 44px; color: var(--fg-4); cursor: default; }
@@ -192,6 +192,7 @@ a.crumb:hover { color: var(--fg-1); }
 .ex-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .ex-canvas[data-cursor=grab] { cursor: grab; }
 .ex-canvas[data-cursor=grabbing] { cursor: grabbing; }
+.ex-canvas[data-cursor=crosshair] { cursor: crosshair; }
 .ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 /* Pivot marker: a small amber cross, outlined so it reads on light and dark pixels. */
 .pivot { position: absolute; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)); }
@@ -205,6 +206,37 @@ a.crumb:hover { color: var(--fg-1); }
   pointer-events: none; animation: pickup-pop 700ms var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) { .pickup-pop { animation-duration: 1ms; } }
 @keyframes pickup-pop { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -24px; } }
+/* Tile map: cell grid lines sized to one cell, and the outline of the cell under the pointer. */
+.tile-grid { position: absolute; background-image: linear-gradient(to right, rgba(255, 255, 255, .22) 1px, transparent 1px),
+  linear-gradient(to bottom, rgba(255, 255, 255, .22) 1px, transparent 1px); box-shadow: inset -1px -1px 0 rgba(255, 255, 255, .22); }
+.tile-cursor { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.tile-grid[hidden], .tile-cursor[hidden] { display: none; }
+/* Input: the held-action pad, marks left by presses, and the on-screen controls (hidden until turned on). */
+.input-pad { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 22px); gap: 3px;
+  padding: 6px; border-radius: var(--radius-1); background: rgba(7, 10, 15, .62); }
+.input-key { display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; color: var(--fg-3);
+  font: 600 var(--fs-12) var(--ff-mono); transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.input-key[data-action=moveUp] { grid-area: 1 / 2; }
+.input-key[data-action=moveLeft] { grid-area: 2 / 1; }
+.input-key[data-action=moveDown] { grid-area: 2 / 2; }
+.input-key[data-action=moveRight] { grid-area: 2 / 3; }
+.input-key[data-action=mark] { grid-area: 1 / 3; border-radius: 999px; }
+.input-key[data-held=true] { border-color: var(--accent); background: var(--accent); color: #0b0f14; }
+.input-marks { position: absolute; inset: 0; }
+.input-mark { position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg); background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.input-virtual[hidden], .move-virtual[hidden] { display: none; }
+/* Camera: a minimap of the cells, the camera's visible range and the robot. The 12px margin around the map
+   leaves room to see an unbounded camera look past the map's edge. */
+.cam-mini { position: absolute; right: 10px; bottom: 10px; width: 144px; height: 96px; overflow: hidden;
+  border-radius: var(--radius-1); background: rgba(7, 10, 15, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+.cam-mini[hidden] { display: none; }
+.cam-mini > * { position: absolute; left: 0; top: 0; margin: 12px 0 0 12px; }
+.cam-mini-map { width: 120px; height: 72px; image-rendering: pixelated; }
+.cam-mini-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; background: rgba(243, 245, 248, .14); }
+.cam-mini-robot { width: 6px; height: 6px; border-radius: 999px; transform: translate(-50%, -50%); background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); }
+@media (max-width: 640px) { .cam-mini { transform: scale(.7); transform-origin: right bottom; } }
 /* Game HUD drawn over the picture: score, lives and a centered message. */
 .game-score, .game-lives { position: absolute; transform: translateY(-50%); color: var(--fg-0); font: var(--fs-12) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8); white-space: nowrap; }
 .game-score { color: var(--fg-2); }
@@ -374,6 +406,8 @@ a.crumb:hover { color: var(--fg-1); }
 }
 @media (max-width: 360px) {
   .brand b { display: none; }
+  .pb-tab { margin-left: 0; padding-inline: var(--sp-1); }
+  .pb-sep { margin-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }

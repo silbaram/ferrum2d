@@ -194,8 +194,13 @@ impl PhysicsWorld3d {
                 plan.controller.max_slope_climb_angle,
             )
         };
+        // `distance` is the separation along the surface normal. Reaching it on
+        // the steepest walkable slope takes a longer cast straight down.
+        let reach = distance / plan.controller.max_slope_climb_angle.cos().max(0.125);
+        let within =
+            |time: f32, normal_up: f32| walkable(normal_up) && time * normal_up <= distance;
         let options = ShapeCastOptions {
-            max_time_of_impact: distance,
+            max_time_of_impact: reach,
             target_distance: 0.,
             stop_at_penetration: true,
             compute_impact_geometry_on_penetration: true,
@@ -209,13 +214,13 @@ impl PhysicsWorld3d {
             KccQuery::Terrain,
             |queries| {
                 let (first, hit) = queries.cast_shape(&plan.shape_pose, -up, shape, options)?;
-                if walkable(hit.normal1.dot(up)) {
+                if within(hit.time_of_impact, hit.normal1.dot(up)) {
                     return Some(first);
                 }
                 // A wall can win the down cast at time zero. Filter by slope before
                 // ranking the remaining hits, including parts of that collider.
                 let bounds = shape.compute_aabb(&plan.shape_pose);
-                let sweep = bounds.merged(&bounds.translated(-up * distance));
+                let sweep = bounds.merged(&bounds.translated(-up * reach));
                 let cast = |pose: &rp::Pose, target: &dyn rp::Shape| {
                     cast_shapes(
                         pose,
@@ -228,7 +233,7 @@ impl PhysicsWorld3d {
                     )
                     .ok()
                     .flatten()
-                    .filter(|hit| walkable((pose.rotation * hit.normal1).dot(up)))
+                    .filter(|hit| within(hit.time_of_impact, (pose.rotation * hit.normal1).dot(up)))
                     .map(|hit| hit.time_of_impact)
                 };
                 queries
@@ -238,7 +243,7 @@ impl PhysicsWorld3d {
                         let target = collider.shape();
                         let time = if let Some(composite) = target.as_composite_shape() {
                             let bounds = shape.compute_aabb(&pose.inv_mul(&plan.shape_pose));
-                            let local_travel = pose.rotation.inverse() * (-up * distance);
+                            let local_travel = pose.rotation.inverse() * (-up * reach);
                             let bounds = bounds.merged(&bounds.translated(local_travel));
                             let mut best = None;
                             for id in composite.bvh().intersect_aabb(&bounds) {

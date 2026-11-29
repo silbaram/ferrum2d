@@ -9947,7 +9947,7 @@ Vendored upstream: https://crates.io/api/v1/crates/rapier3d/0.36.1/download
 Upstream archive SHA-256: 033e2edc815d61ab97bd74ed5d1cbea5ebe575218774a7cfedbd3551f0033317
 Ferrum2D modifies this vendored source. The recorded changes below do not replace its upstream license.
 
------ BEGIN FERRUM-PATCHES.md (original-source SHA-256 eec7f3e632dd4259a0d99cd65726f6ce22a1281c5784d00184a37a52f3bf84da) -----
+----- BEGIN FERRUM-PATCHES.md (original-source SHA-256 025e345eb7d7664a693626ac8ec7015c222613d38bf205d0163843dfb01d11ac) -----
 # Ferrum2D의 Rapier3D 수정
 
 원본은 crates.io `rapier3d 0.36.1`이다. `UPSTREAM.json`은 원본 archive SHA-256,
@@ -10379,6 +10379,36 @@ total work에 포함된다. Scratch는 누적 requested payload이며 CPU/RSS/�
   `crates/ferrum-core/src/physics3d/angular_ccd_bounds_tests.rs`는 공개 물리 API로 회전 막대·캡슐·hull·compound의
   중간 장애물 정지와 연속 32틱을 검사한다.
 - 저장 형식·공개 API·의존성은 바뀌지 않는다. 회전하지 않는 body의 조회 범위와 결과는 상류와 같다.
+
+## Ferrum2D: 고정 계단의 착지 위치와 높이 한도
+
+상류 KCC의 autostep은 계단 위 `min_width` 앞에서 착지를 검사한 뒤, 이번 이동에 남은 수평 거리만큼만 전진한다.
+한 틱 이동이 짧으면 캡슐·구 같은 둥근 캐릭터는 계단 모서리에 걸친 채 끝난다. 그 접촉 법선은 경사 한도보다
+가팔라 땅이 아니므로, 중력을 받아 다시 미끄러져 내려온다. 그래서 천천히 걸으면 반지름보다 높은 계단을 한도와
+상관없이 오르지 못했다. 반대로 한도는 계단 높이가 아니라 캐릭터를 들어 올린 높이로 쟀기 때문에, 모서리에
+걸쳐 덜 올라가는 둥근 캐릭터는 한도보다 조금 높은 계단도 통과할 수 있었다.
+
+또 계단 앞에 멈춘 캐릭터는 계단 면에서 `offset` 안쪽에 머무는데, 위로 올라갈 공간을 `offset`을 유지하며
+cast하면 나란히 미끄러질 그 면을 막힘으로 보고했다. 멈춘 위치의 마지막 비트에 따라 이후 그 계단을 영영 오르지 못했다.
+
+`src/control/character_controller.rs`의 `handle_stairs`에서 계단 collider가 고정 body(또는 body 없는 collider)일 때만:
+
+- 위 공간 검사: 위로 cast할 때 `target_distance`를 0으로 해, 실제로 닿는 천장만 막는다.
+- 착지 거리: 캡슐·구는 계단 모서리가 걸을 수 있는 원뿔 안에 들어올 만큼만 전진한다. 축에서 벽 접촉점까지 거리에서
+  `radius * sin(0.9 * max_slope_climb_angle)`를 뺀 값을, 이번 이동에 남은 수평 거리와 `min_width` 사이로 자른다
+  (`stair_landing`). 다른 모양은 검사한 `min_width`를 쓴다. 계단 높이도 그 착지 거리에서 아래로 cast해 잰다.
+  그 자리의 지지면이 걸을 수 없거나 cast가 비면 검사한 `min_width`에서 다시 잰다. 앞 경로는 기존 검사 그대로이므로
+  착지까지의 경로는 겹치지 않는다.
+- 높이 한도: 착지 접촉점이 캐릭터의 가장 낮은 점(support point)보다 `autostep.max_height + offset`보다 높으면
+  오르지 않는다.
+
+움직이는 계단(다른 캐릭터, kinematic·dynamic body)은 상류와 같은 전진 거리와 높이 계산을 비트 단위로 그대로 쓴다.
+다른 캐릭터의 둥근 머리 위로 올라서지 않게 하기 위해서다. 공개 API·저장 형식·의존성은 바뀌지 않는다.
+
+회귀: `crates/ferrum-core/src/physics3d/character_tests.rs`의 `slow_walks_climb_steps_taller_than_the_capsule_radius`
+(느린 걸음·반지름보다 높은 계단·경사 한도 35°/45°와 한도 초과 계단 정지), `planar_pixel_scale_steps_follow_the_step_limit`
+(up −Y planar 픽셀 단위의 한도 이하 통과·초과 정지), `a_character_stopped_at_a_step_climbs_it_after_a_higher_limit`
+(계단 앞에 멈춘 뒤 한도를 올려 다시 설정), 기존 `stairs_obey_height_and_headroom_limits`와 캐릭터끼리 막는 테스트. `landing_trajectory_tests.rs`의 낮은 계단 한 구간 결과는 모서리 위로 올라서는 새 위치로 바뀌었다.
 ----- END FERRUM-PATCHES.md -----
 
 ----- BEGIN LICENSE (original-source SHA-256 ceacfa4d7fa67df64ab09a56fe248c50a3bfc9bc00374d69bd74ad763b14b89c) -----

@@ -14,8 +14,8 @@ export const breakoutCopy = {
       en: "A hit near the paddle's center sends the ball straight up; hits toward the ends send it at an angle. The example code sets this angle.",
     },
     {
-      ko: "벽돌이 사라지는 순간 '이벤트' 탭에 충돌 한 줄이 생기고 점수가 오릅니다.",
-      en: "Each time a brick disappears, a collision line appears in the Events tab and the score increases.",
+      ko: "벽돌이 깨지면 짧게 불꽃이 튀고, '이벤트' 탭에 충돌 한 줄이 생기며 점수가 오릅니다.",
+      en: "Breaking a brick releases a brief burst of sparks, records a collision in Events, and adds to the score.",
     },
   ],
   about: {
@@ -50,6 +50,10 @@ export const breakoutCopy = {
       ko: "맞은 벽돌을 그림과 충돌체째 지웁니다.",
       en: "Removes a hit brick, including its sprite and collider.",
     } },
+    { name: "engine.spawnParticleBurst", text: {
+      ko: "벽돌이 있던 자리에서 짧게 불꽃을 방출합니다.",
+      en: "Emits a short burst at the broken brick's position.",
+    } },
     { name: "engine.setPhysicsBodyVelocity", text: {
       ko: "패들을 움직이고, 발사·패들 반사 때 공의 방향을 정하며, 매 프레임 공 빠르기를 맞춥니다.",
       en: "Moves the paddle, sets the ball's direction on launch and when it bounces off the paddle, and keeps its speed constant every frame.",
@@ -79,6 +83,7 @@ export const breakoutControls = {
   score: { ko: "점수", en: "Score" },
   lives: { ko: "목숨", en: "Lives" },
   bricks: { ko: "벽돌", en: "Bricks" },
+  particles: { ko: "입자", en: "Particles" },
   messages: {
     ready: { ko: "클릭하거나 Space를 눌러 발사", en: "Click or press Space to launch" },
     paused: { ko: "일시정지", en: "Paused" },

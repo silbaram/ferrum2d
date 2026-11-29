@@ -275,10 +275,11 @@ fn landing_suffix_respects_step_height_and_ceiling() {
         w.step();
         let p = w.body_state(actor).unwrap().pose.position;
         if crosses {
-            // The spherical capsule first rises along the low step's edge; one
-            // short interval does not yet complete the whole 0.2-height step.
-            assert!(p[1] > 0.519 && p[1] < 0.522, "{p:?}");
-            assert!(p[2] > 1.046 && p[2] < 1.048, "{p:?}");
+            // The capsule steps onto the low step's edge within the interval. It
+            // advances only until the edge is inside its walkable cone (about
+            // 0.09), not the whole checked stair width.
+            assert!(p[1] > 0.652 && p[1] < 0.654, "{p:?}");
+            assert!(p[2] > 1.137 && p[2] < 1.139, "{p:?}");
         } else if ceiling {
             assert!(p[1] > 0.509 && p[1] < 0.512, "{p:?}");
             assert!(p[2] < 1.048, "ceiling must prohibit stepping: {p:?}");

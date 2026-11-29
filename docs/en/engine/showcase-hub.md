@@ -19,19 +19,20 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 
 | Experiment | What to try and observe |
 | --- | --- |
-| [Sprite animation](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=animation) | Switch idle/walk clips, playback direction, frame events, and one-shot completion. |
+| [Sprite animation](https://silbaram.github.io/ferrum2d/?example=animation) | Switch the idle and signal clips, change their frame rate and looping, and see the star marker and one-shot completion. |
 | [Navigation and obstacles](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=navigation) | Select a destination across a wall and observe the native route around it. |
-| [Physics materials](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics) | Launch rubber and clay balls with the same impulse to compare bounce and damping. |
-| [Normal-map lighting](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=lighting) | Move a point light and compare lighting with and without surface normals. |
-| [Post-processing](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | Compare the original with bloom, CRT, vignette, glitch, pixel-art color, and fade, including intensity. |
-| [Camera tracking and zoom](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=camera) | Compare fixed/tracking cameras, zoom, a short screen impulse, and world bounds. |
-| [9-slice borders](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | Compare ordinary image scaling against panels that preserve corner thickness. |
-| [Tilemaps and collision](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=tilemap) | Edit wall/floor tiles and observe rendering and native collision updating together. |
-| [Drawing layers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=layers) | Change overlapping objects' drawing order without moving them. |
-| [Particles and VFX](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) | Compare sharp sparks and expanding dust side by side; switch distinct textures/defaults, emission, count, lifetime, and speed. |
-| [Spatial audio](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | Move a sound source and compare stereo position, distance, and volume. |
-| [Input switching](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=input) | Compare keyboard, gamepad, virtual controls, and modal input blocking. |
-| [Scene transitions](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) | Switch scenes, inspect local/global counters, and pause during a fade. |
+| [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass. |
+| [Character movement](https://silbaram.github.io/ferrum2d/?example=movement) | In a side view, change the step limit and jump height, compare 30° and 65° slopes, and ride a moving platform. |
+| [Normal-map lighting](https://silbaram.github.io/ferrum2d/?example=lighting) | Move a point light and compare lighting with and without surface normals. |
+| [Post-processing](https://silbaram.github.io/ferrum2d/?example=postprocess) | Compare the original with bloom, CRT, and vignette. Change strength and count the applied passes. |
+| [Camera](https://silbaram.github.io/ferrum2d/?example=camera) | On a map larger than the screen, compare following and fixed cameras, follow time, zoom, and world bounds with a minimap. |
+| [Game UI and 9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) | Change the health HUD, resize both panels, and compare the corners. |
+| [Tile map](https://silbaram.github.io/ferrum2d/?example=tilemap) | Paint grass, path, water, and wall cells and watch the blocking cells and draw commands change. |
+| [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two cards at the same position. |
+| [Particles and VFX](https://silbaram.github.io/ferrum2d/?example=particles) | Compare shrinking sparks and expanding dust. Change the burst count and watch existing particles expire after stopping. |
+| [Spatial audio](https://silbaram.github.io/ferrum2d/?example=audio) | Move a sound source and compare stereo position, distance, and volume. |
+| [Input](https://silbaram.github.io/ferrum2d/?example=input) | Map keyboard, gamepad, and on-screen controls to the same actions, leave a mark on each press, and turn input off. |
+| [Scene transitions](https://silbaram.github.io/ferrum2d/?example=scene-transition) | Fade between the yard and garden, load the garden on its first visit, and reuse it on return. |
 | [Interaction and triggers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=interaction) | Try distance and switch conditions, door interaction, and region entry/exit. |
 | [Save and load](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | Save and restore movement and collection progress, then delete the demo slot. |
 | [Dialogue and quests](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=dialogue) | Accept or refuse a quest and complete its delivery conditions. |
@@ -46,10 +47,11 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [HD-2D lights, shadows, and fog](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) | Compare point/sun/mixed lighting, sun direction, hard/PCF shadows, fog, bloom, AO, DOF, and ACES. |
 | [HD-2D shadow comparison](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) | Change camera, character height, and sun angle to compare shadow placement. |
 | [Destructible terrain](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=destructible-terrain) | Erase a mask, drop a ball through the opening, and observe collider chunk updates. |
-| [Area queries and shape casts](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) | Compare circle/AABB overlap and moving-circle casts using native hits. |
-| [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
+| [Rays and area queries](https://silbaram.github.io/ferrum2d/?example=physics-queries) | Compare rays, circle and rectangle overlaps, and sweeping-circle hits. |
+| [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
 | [Sprite appearance](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
-| [Rendering and GPU resources](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) | Compare command/draw counts and texture allocation/release; memory values are estimates. |
+| [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare objects, commands, draw calls, and FPS when sprites share or alternate textures. |
+| [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 
 Reset each experiment to compare again. For exact options, see the [shared references](../README.md#shared-detailed-references).
 Give an agent [AI Game Development](ai-game-development.md) when you want a feature implemented in your game.
@@ -59,8 +61,8 @@ Give an agent [AI Game Development](ai-game-development.md) when you want a feat
 | Example | Open | What to try |
 | --- | --- | --- |
 | Top-down Shooter | [Play](https://silbaram.github.io/ferrum2d/topdown-shooter/) | Move, aim, fire, and survive enemy waves. |
-| Platformer | [Play](https://silbaram.github.io/ferrum2d/platformer/) | Jump and ride one-way/moving platforms. |
-| Breakout | [Play](https://silbaram.github.io/ferrum2d/breakout/) | Reflect the ball and remove bricks. |
+| Platformer | [Play](https://silbaram.github.io/ferrum2d/?example=platformer) | Jump across ravines and ride a lift to reach the weather station. |
+| Breakout | [Play](https://silbaram.github.io/ferrum2d/?example=breakout) | Bounce the ball to break bricks, release sparks, and score points. |
 | Physics Lab | [Open](https://silbaram.github.io/ferrum2d/physics-sandbox/) | Choose a scenario and compare collisions, materials, and joints. |
 | Little Garden of Light | [Play](https://silbaram.github.io/ferrum2d/pixel-art/) | Click to move, collect seeds, and compare pixel sources, normal lighting, and palettes. |
 | 2D Lantern Garden | [Open Studio](https://silbaram.github.io/ferrum2d/studio/?scene=garden) | Compare editing, game preview, and play. |

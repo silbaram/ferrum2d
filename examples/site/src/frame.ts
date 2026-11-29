@@ -5,6 +5,10 @@ import { icon } from "./icons";
 import { applyPanelSize, foldButton, panelSplitter, railButton } from "./layout";
 import { el, setUiText, translate, uiAttribute, uiText, type LocalizedText } from "./locale";
 import { frameText as text, siteText } from "./messages";
+import { sceneText } from "./sceneText";
+
+/** An extra number or word in the reader's language. */
+const extraValue = (value: number | string | LocalizedText) => typeof value === "object" ? translate(value) : String(value);
 
 /** The example screen: play bar, viewport, bottom dock and inspector around one example module
  * (examples/site/README.md, "화면"). It owns the session lifecycle:
@@ -226,7 +230,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
     else parts.push(rendererNames[numbers.renderer], `${Math.round(numbers.fps)} FPS`, `${translate(text.entities)} ${numbers.entities}`,
       `${translate(text.commands)} ${numbers.commands}`, `${translate(text.drawCalls)} ${numbers.drawCalls}`,
       ...(numbers.textures === undefined ? [] : [`${translate(text.textures)} ${numbers.textures}`]),
-      ...(numbers.extra ?? []).map(item => `${translate(item.label)} ${item.value}`));
+      ...(numbers.extra ?? []).map(item => `${translate(item.label)} ${extraValue(item.value)}`));
     status.replaceChildren(lamp, ...parts.map(part => typeof part === "string" ? el("span", undefined, part) : part),
       el("span", "sb-right", translate(siteText.build)));
   };
@@ -359,7 +363,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         [translate(text.drawCalls), numbers ? String(numbers.drawCalls) : "—"],
         [translate(text.textures), numbers?.textures === undefined ? "—" : translate(text.textureCount(numbers.textures))
           + (numbers.textureBytes === undefined ? "" : ` · ${(numbers.textureBytes / 1024).toFixed(1)} KiB`)],
-        ...(numbers?.extra ?? []).map(item => [translate(item.label), String(item.value)] as [string, string]),
+        ...(numbers?.extra ?? []).map(item => [translate(item.label), extraValue(item.value)] as [string, string]),
         [translate(text.world), `${example.world.width} × ${example.world.height}`],
         [translate(text.canvas), canvas ? `${canvas.clientWidth} × ${canvas.clientHeight} CSS px · ${canvas.width} × ${canvas.height} px` : "—"],
       ];
@@ -439,7 +443,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         canvas, overlay, renderer, signal,
         controls: createControls(fields, signal),
         showScene(document, focus) {
-          scene = { text: JSON.stringify(document, null, 2), ...(focus ? { focus } : {}) };
+          scene = { text: sceneText(document), ...(focus ? { focus } : {}) };
           if (current === "scene") renderScene();
         },
         display(options) {

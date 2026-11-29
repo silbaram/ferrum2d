@@ -1,0 +1,337 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {"fit": {"width": 800, "height": 480}},
+  "gameplay": {"primaryActor": "robot"},
+  "behaviorRecipes": {"entities": {}},
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {"object": {}},
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "sky",
+            "prefab": "object",
+            "x": 400,
+            "y": 240,
+            "props": {
+              "components": {
+                "visual": {"kind": "sprite", "texture": "sky", "width": 800, "height": 480, "layer": 0},
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "ground",
+            "prefab": "object",
+            "x": 400,
+            "y": 468,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 880,
+                  "height": 40,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [440, 20, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "wall-left",
+            "prefab": "object",
+            "x": -20,
+            "y": 124,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 40,
+                  "height": 648,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [20, 324, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "wall-right",
+            "prefab": "object",
+            "x": 820,
+            "y": 124,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 40,
+                  "height": 648,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [20, 324, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "step-8",
+            "prefab": "object",
+            "x": 140,
+            "y": 444,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 56,
+                  "height": 8,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28, 4, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "step-16",
+            "prefab": "object",
+            "x": 236,
+            "y": 440,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 56,
+                  "height": 16,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28, 8, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "step-24",
+            "prefab": "object",
+            "x": 332,
+            "y": 436,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 56,
+                  "height": 24,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28, 12, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "ramp-30",
+            "prefab": "object",
+            "x": 454.954,
+            "y": 451.007,
+            "rotationRadians": -0.522,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 92.282,
+                  "height": 60,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [46.141, 30.0, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "plateau",
+            "prefab": "object",
+            "x": 525,
+            "y": 425,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 90,
+                  "height": 46,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [45, 23, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "ramp-65",
+            "prefab": "object",
+            "x": 715.239,
+            "y": 434.572,
+            "rotationRadians": -1.138,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 57.271,
+                  "height": 60,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28.636, 30.0, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "ledge",
+            "prefab": "object",
+            "x": 750,
+            "y": 422,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 100,
+                  "height": 52,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [50, 26, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "shelf",
+            "prefab": "object",
+            "x": 133,
+            "y": 241,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ground",
+                  "width": 186,
+                  "height": 18,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [93, 9, 16]}}}
+              }
+            }
+          },
+          {
+            "id": "platform",
+            "prefab": "object",
+            "x": 445,
+            "y": 319,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "platform",
+                  "width": 96,
+                  "height": 14,
+                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 16, "left": 6, "right": 6, "top": 4, "bottom": 4},
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-position",
+                  "collider": {"shape": {"type": "box", "halfExtents": [48, 7, 16]}}
+                }
+              }
+            }
+          },
+          {
+            "id": "robot",
+            "prefab": "object",
+            "x": 50,
+            "y": 424,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "robot",
+                  "width": 40,
+                  "height": 50,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {"id": 0, "frames": [{"u0": 0, "v0": 0, "u1": 0.25, "v1": 1}], "fps": 1, "loop": true},
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0, "v0": 0, "u1": 0.25, "v1": 1},
+                          {"u0": 0.25, "v0": 0, "u1": 0.5, "v1": 1},
+                          {"u0": 0.5, "v0": 0, "u1": 0.75, "v1": 1},
+                          {"u0": 0.75, "v0": 0, "u1": 1, "v1": 1}
+                        ],
+                        "frameDurationsMs": [140, 100, 140, 100],
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 3
+                },
+                "collider": "none",
+                "layer": "player",
+                "body": {
+                  "kind": "kinematic-position",
+                  "collider": {"shape": {"type": "capsule", "halfHeight": 11, "radius": 13}},
+                  "character": {
+                    "up": [0, -1, 0],
+                    "skinWidth": 0.1,
+                    "maxSlopeAngle": 0.95993,
+                    "stepHeight": 12,
+                    "stepMinWidth": 10,
+                    "snapDistance": 8,
+                    "maxVerticalSpeed": 1200
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {"space": "planar-xy", "gravity": [0, 1600, 0], "lengthUnit": 32}
+}

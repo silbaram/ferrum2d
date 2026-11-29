@@ -1,7 +1,25 @@
 import type { ExampleStart } from "./example";
 import { breakoutCopy } from "./examples/breakout/messages";
 import { collisionCopy } from "./examples/collision/messages";
+import { inputCopy } from "./examples/input/messages";
+import { cameraCopy } from "./examples/camera/messages";
+import { movementCopy } from "./examples/movement/messages";
+import { platformerCopy } from "./examples/platformer/messages";
 import { spriteCopy } from "./examples/sprite/messages";
+import { tilemapCopy } from "./examples/tilemap/messages";
+import { animationCopy } from "./examples/animation/messages";
+import { layersCopy } from "./examples/layers/messages";
+import { textCopy } from "./examples/text/messages";
+import { massDrawCopy } from "./examples/mass-draw/messages";
+import { pixelPerfectCopy } from "./examples/pixel-perfect/messages";
+import { rigidBodiesCopy } from "./examples/rigid-bodies/messages";
+import { physicsQueriesCopy } from "./examples/physics-queries/messages";
+import { particlesCopy } from "./examples/particles/messages";
+import { lightingCopy } from "./examples/lighting/messages";
+import { postprocessCopy } from "./examples/postprocess/messages";
+import { audioCopy } from "./examples/audio/messages";
+import { gameUiCopy } from "./examples/game-ui/messages";
+import { sceneTransitionCopy } from "./examples/scene-transition/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -61,6 +79,136 @@ export const examples: readonly SiteExample[] = [
     code: () => import("./examples/sprite/index.ts?raw").then(module => module.default),
   },
   {
+    id: "layers",
+    group: "drawing",
+    ...layersCopy,
+    thumbnail: "thumbs/example-layers.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/layers/index.ts",
+      "examples/site/src/examples/layers/scene.json",
+      "examples/site/src/examples/layers/messages.ts",
+      "scripts/assets/build-example-layers.mjs",
+    ],
+    load: () => import("./examples/layers/index").then(module => module.default),
+    code: () => import("./examples/layers/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "tilemap",
+    group: "drawing",
+    ...tilemapCopy,
+    // Captured from this example at 402 × 241 (the starting map with grid lines on).
+    thumbnail: "thumbs/example-tilemap.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/tilemap/index.ts",
+      "examples/site/src/examples/tilemap/scene.json",
+      "examples/site/src/examples/tilemap/messages.ts",
+      "scripts/assets/build-example-tilemap.mjs",
+    ],
+    load: () => import("./examples/tilemap/index").then(module => module.default),
+    code: () => import("./examples/tilemap/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "animation",
+    group: "drawing",
+    ...animationCopy,
+    thumbnail: "thumbs/example-animation.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/animation/index.ts",
+      "examples/site/src/examples/animation/scene.json",
+      "examples/site/src/examples/animation/messages.ts",
+      "scripts/assets/build-example-animation.mjs",
+    ],
+    load: () => import("./examples/animation/index").then(module => module.default),
+    code: () => import("./examples/animation/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "text",
+    group: "drawing",
+    ...textCopy,
+    thumbnail: "thumbs/example-text.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/text/index.ts",
+      "examples/site/src/examples/text/scene.json",
+      "examples/site/src/examples/text/messages.ts",
+      "scripts/assets/build-example-text.mjs",
+    ],
+    load: () => import("./examples/text/index").then(module => module.default),
+    code: () => import("./examples/text/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "mass-draw",
+    group: "drawing",
+    ...massDrawCopy,
+    thumbnail: "thumbs/example-mass-draw.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/mass-draw/index.ts",
+      "examples/site/src/examples/mass-draw/scene.json",
+      "examples/site/src/examples/mass-draw/messages.ts",
+      "scripts/assets/build-example-mass-draw.mjs",
+    ],
+    load: () => import("./examples/mass-draw/index").then(module => module.default),
+    code: () => import("./examples/mass-draw/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "input",
+    group: "motion",
+    ...inputCopy,
+    // Captured from this example at 402 × 241 (the robot walking right with marks behind it).
+    thumbnail: "thumbs/example-input.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/input/index.ts",
+      "examples/site/src/examples/input/scene.json",
+      "examples/site/src/examples/input/messages.ts",
+      "scripts/assets/build-example-input.mjs",
+    ],
+    load: () => import("./examples/input/index").then(module => module.default),
+    code: () => import("./examples/input/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "camera",
+    group: "motion",
+    ...cameraCopy,
+    // Captured from this example at 402 × 241 (the robot by the lake, with the minimap).
+    thumbnail: "thumbs/example-camera.jpg",
+    world: { width: 1280, height: 768 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/camera/index.ts",
+      "examples/site/src/examples/camera/scene.json",
+      "examples/site/src/examples/camera/messages.ts",
+      "scripts/assets/build-example-camera.mjs",
+    ],
+    load: () => import("./examples/camera/index").then(module => module.default),
+    code: () => import("./examples/camera/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "pixel-perfect",
+    group: "motion",
+    ...pixelPerfectCopy,
+    thumbnail: "thumbs/example-pixel-perfect.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/pixel-perfect/index.ts",
+      "examples/site/src/examples/pixel-perfect/scene.json",
+      "examples/site/src/examples/pixel-perfect/messages.ts",
+      "scripts/assets/build-example-pixel-perfect.mjs",
+    ],
+    load: () => import("./examples/pixel-perfect/index").then(module => module.default),
+    code: () => import("./examples/pixel-perfect/index.ts?raw").then(module => module.default),
+  },
+  {
     id: "collision",
     group: "physics",
     ...collisionCopy,
@@ -78,10 +226,155 @@ export const examples: readonly SiteExample[] = [
     code: () => import("./examples/collision/index.ts?raw").then(module => module.default),
   },
   {
+    id: "movement",
+    group: "physics",
+    ...movementCopy,
+    // Captured from this example at 402 × 241 (the robot riding the moving platform).
+    thumbnail: "thumbs/example-movement.jpg",
+    world: { width: 800, height: 480 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/movement/index.ts",
+      "examples/site/src/examples/movement/scene.json",
+      "examples/site/src/examples/movement/messages.ts",
+      "scripts/assets/build-example-movement.mjs",
+    ],
+    load: () => import("./examples/movement/index").then(module => module.default),
+    code: () => import("./examples/movement/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "rigid-bodies",
+    group: "physics",
+    ...rigidBodiesCopy,
+    thumbnail: "thumbs/example-rigid-bodies.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/rigid-bodies/index.ts",
+      "examples/site/src/examples/rigid-bodies/scene.json",
+      "examples/site/src/examples/rigid-bodies/messages.ts",
+      "scripts/assets/build-example-rigid-bodies.mjs",
+    ],
+    load: () => import("./examples/rigid-bodies/index").then(module => module.default),
+    code: () => import("./examples/rigid-bodies/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "physics-queries",
+    group: "physics",
+    ...physicsQueriesCopy,
+    thumbnail: "thumbs/example-physics-queries.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/physics-queries/index.ts",
+      "examples/site/src/examples/physics-queries/scene.json",
+      "examples/site/src/examples/physics-queries/messages.ts",
+      "scripts/assets/build-example-physics-queries.mjs",
+    ],
+    load: () => import("./examples/physics-queries/index").then(module => module.default),
+    code: () => import("./examples/physics-queries/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "particles",
+    group: "effects",
+    ...particlesCopy,
+    thumbnail: "thumbs/example-particles.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/particles/index.ts",
+      "examples/site/src/examples/particles/scene.json",
+      "examples/site/src/examples/particles/messages.ts",
+      "scripts/assets/build-example-particles.mjs",
+    ],
+    load: () => import("./examples/particles/index").then(module => module.default),
+    code: () => import("./examples/particles/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "lighting",
+    group: "effects",
+    ...lightingCopy,
+    thumbnail: "thumbs/example-lighting.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/lighting/index.ts",
+      "examples/site/src/examples/lighting/scene.json",
+      "examples/site/src/examples/lighting/messages.ts",
+      "scripts/assets/build-example-lighting.mjs",
+    ],
+    load: () => import("./examples/lighting/index").then(module => module.default),
+    code: () => import("./examples/lighting/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "postprocess",
+    group: "effects",
+    ...postprocessCopy,
+    thumbnail: "thumbs/example-postprocess.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/postprocess/index.ts",
+      "examples/site/src/examples/postprocess/scene.json",
+      "examples/site/src/examples/postprocess/messages.ts",
+      "scripts/assets/build-example-postprocess.mjs",
+    ],
+    load: () => import("./examples/postprocess/index").then(module => module.default),
+    code: () => import("./examples/postprocess/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "audio",
+    group: "effects",
+    ...audioCopy,
+    thumbnail: "thumbs/example-audio.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/audio/index.ts",
+      "examples/site/src/examples/audio/scene.json",
+      "examples/site/src/examples/audio/messages.ts",
+      "scripts/assets/build-example-audio.mjs",
+    ],
+    load: () => import("./examples/audio/index").then(module => module.default),
+    code: () => import("./examples/audio/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "game-ui",
+    group: "systems",
+    ...gameUiCopy,
+    thumbnail: "thumbs/example-game-ui.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/game-ui/index.ts",
+      "examples/site/src/examples/game-ui/scene.json",
+      "examples/site/src/examples/game-ui/messages.ts",
+      "scripts/assets/build-example-game-ui.mjs",
+    ],
+    load: () => import("./examples/game-ui/index").then(module => module.default),
+    code: () => import("./examples/game-ui/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "scene-transition",
+    group: "systems",
+    ...sceneTransitionCopy,
+    thumbnail: "thumbs/example-scene-transition.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/scene-transition/index.ts",
+      "examples/site/src/examples/scene-transition/scene.json",
+      "examples/site/src/examples/scene-transition/messages.ts",
+      "scripts/assets/build-example-scene-transition.mjs",
+    ],
+    load: () => import("./examples/scene-transition/index").then(module => module.default),
+    code: () => import("./examples/scene-transition/index.ts?raw").then(module => module.default),
+  },
+  {
     id: "breakout",
     group: "games",
     ...breakoutCopy,
-    // Captured from this example at 402 × 241 (the ball in flight after the first brick).
+    // Captured from this example at 402 × 241 (the sparks from the first brick).
     thumbnail: "thumbs/example-breakout.jpg",
     world: { width: 640, height: 384 },
     events: true,
@@ -93,6 +386,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/breakout/index").then(module => module.default),
     code: () => import("./examples/breakout/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "platformer",
+    group: "games",
+    ...platformerCopy,
+    thumbnail: "thumbs/example-platformer.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/platformer/index.ts",
+      "examples/site/src/examples/platformer/scene.json",
+      "examples/site/src/examples/platformer/messages.ts",
+      "scripts/assets/build-example-platformer.mjs",
+    ],
+    load: () => import("./examples/platformer/index").then(module => module.default),
+    code: () => import("./examples/platformer/index.ts?raw").then(module => module.default),
   },
 ];
 

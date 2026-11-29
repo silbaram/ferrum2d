@@ -87,4 +87,14 @@ const image = (width, height) => imageIn(root, width, height);
   await miss.save('miss');
 }
 
-console.log('Breakout example art: field, wall, brick, paddle, ball and the miss line.');
+// A sharp, small fragment for the brief brick burst.
+{
+  const spark = image(10, 10);
+  for (let y = 1; y <= 8; y++) {
+    const half = Math.min(y, 9 - y, 3);
+    spark.rect(4 - half, y, half * 2 + 2, 1, y < 5 ? 'fff6db' : 'ffdba1');
+  }
+  await spark.save('spark');
+}
+
+console.log('Breakout example art: field, wall, brick, paddle, ball, miss line and spark.');
