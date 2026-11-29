@@ -143,7 +143,7 @@ Rust 버전은 `ci.yml`의 `CI_RUST_TOOLCHAIN`으로 고정한다. 새 버전으
 
 `validate`에 남긴 짧은 브라우저 검사는 단계마다 10분 한도를 둔다. 탑다운 대량 객체·타일맵 예산, native 물리 SDK 파일 수용
 (`pnpm smoke:physics-sdk-integration`), Studio 저장·레이어 상태와 native 템플릿 Studio, packed 입력 context,
-Data Scene packed runtime 브라우저 검사다. Studio 검사는 같은 job이 만든 Studio 변형 빌드를 `$RUNNER_TEMP`와 `$GITHUB_ENV`로 받는다.
+Data Scene packed runtime 브라우저 검사다. 같은 job은 브라우저 없이 실제 Wasm Engine으로 물리 장면 프로필(`physics-scene-smoke.mjs`)도 검사한다. Studio 검사는 같은 job이 만든 Studio 변형 빌드를 `$RUNNER_TEMP`와 `$GITHUB_ENV`로 받는다.
 
 CI는 단위 테스트로 검증한다. 실제 브라우저·GPU가 필요한 긴 검사(공간 장면, Studio 편집, 조명·렌더링 픽셀, WebGPU 복구 등)는 CI에서 실행하지 않는다.
 GitHub 기본 runner의 Chromium은 소프트웨어 렌더링이라 장면 하나에 50분 넘게 걸렸고, Studio HD-2D 작성 smoke는 시간 한도로 실패했다.
@@ -204,7 +204,7 @@ route handoff·pause/remainder·checkpoint byte replay·이동 중 주기 공격
 | --- | --- | --- |
 | profile·gate 정합 | `pnpm smoke:runtime-budgets`, `pnpm validate:runtime-budget-product` | profile/mode mapping·CI 연결·문서·artifact 경로 누락 거절 |
 | Rust 대량 오브젝트 | `pnpm smoke:mass-objects` | 실제 scenario seed/frame/suite hash와 구조적 budget |
-| 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash. `smoke:physics-replay`는 지금 native 검증에서 거절된다([후속 후보](../../planning/feature-candidates.md#검사배포-후속-후보)) |
+| 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay`, `pnpm smoke:physics-scene` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash. `smoke:physics-replay`는 물리 smoke를 두 번 돌려 해시를 비교하고, 실제 Wasm legacy Engine에서 JSON replay 되감기를 검사한다. `smoke:physics-scene`은 실제 Wasm Engine에서 runtime 물리 장면 프로필의 native 선택·고정 간격·중력 진행·`clear()`를 검사하며 CI `validate`에서도 돈다 |
 | WebGL2 기본 경로 | `pnpm smoke:starter-runtime`, `pnpm smoke:browser-budget` | 실제 렌더 frame의 metric·픽셀·입력·오디오와 budget report |
 | 게임별 budget | `pnpm smoke:topdown-budget`, `pnpm smoke:topdown-mass-objects`, `pnpm smoke:topdown-tilemap-budget`, `pnpm smoke:breakout-budget`, `pnpm smoke:platformer-budget`, `pnpm smoke:physics-sandbox-budget` | 해당 시나리오의 native 상태·command·draw·프레임 측정 |
 | WebGPU optional | `pnpm smoke:lighting-webgpu`, `pnpm smoke:material-webgpu` | capability-aware 결과. 미지원/fallback과 실제 WebGPU 통과를 구분 |

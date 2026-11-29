@@ -103,7 +103,7 @@ npm run preview
 
 `topdown`은 `public/game.json`과 `resolveShooterGameSpec(...)` 결과도 포함한다. `platformer`와 `breakout`은 각각 public `usePlatformerGame()`·`useBreakoutGame()`으로 boot하고 장르별 설정을 `custom.platformer`·`custom.breakout`에 보존한다. Native 실행 상태를 legacy Shooter JSON snapshot으로 대체하지 않는다.
 
-`npm run ferrum:runtime-replay-recipe`는 시간 간격, seed/input sequence, capture frame과 canonical/excluded state를 출력한다. 의도한 runtime behavior나 설치 SDK 변경을 확인한 뒤 `npm run ferrum:update-runtime-replay-fixture`로 기준을 갱신한다. 파일의 같은-build 식별자도 hash에 포함된다. 이 harness는 공개 `/core`·`/quality`·필요한 `/starter-scenes`만 사용하며 generated Wasm binding이나 `dist/*`·`pkg/*`·`src/*` 내부 import를 사용하지 않는다.
+`npm run ferrum:runtime-replay-recipe`는 시간 간격, seed/input sequence, capture frame과 canonical/excluded state를 출력한다. 의도한 runtime behavior나 설치 SDK 변경을 확인한 뒤 `npm run ferrum:update-runtime-replay-fixture`로 기준을 갱신한다. Native hash는 빌드 식별값을 0으로 쓴 비교용 저장(`captureForComparison()`)으로 계산하므로, 게임 상태가 같으면 SDK·엔진 빌드가 바뀌어도 기준이 그대로다. 이 harness는 공개 `/core`·`/quality`·필요한 `/starter-scenes`만 사용하며 generated Wasm binding이나 `dist/*`·`pkg/*`·`src/*` 내부 import를 사용하지 않는다.
 
 AI agent/skill/command 템플릿은 별도 패키지로 명시적으로 설치한다.
 

@@ -46,6 +46,7 @@ interface NativePrepare {
 }
 interface FileEngine extends Engine {
   capture_native_file(bytes: Uint8Array, lengths: Uint32Array, sdkLo: number, sdkHi: number, limits: Uint32Array): Uint8Array;
+  capture_native_comparison_file(bytes: Uint8Array, lengths: Uint32Array, limits: Uint32Array): Uint8Array;
   install_native_file_prepare(value: NativePrepare): number;
 }
 interface PrepareConstructor {
@@ -104,6 +105,17 @@ export function captureNativeFileCut(source: Engine, data: NativeFileSdkSections
   const words = limits(options.limits, b), bulk = sections(data, words, b), maximum = limit(words, 25);
   b.work(maximum); b.charge("decodedBytes", maximum);
   return returned(native.capture_native_file(bulk.bytes, bulk.lengths, ...NATIVE_FILE_SDK_BUILD, words), maximum, b);
+}
+
+/** The same cut with every build identity zero (file header, Engine checkpoint,
+ * physics snapshot and SDK build), for comparing game state across builds.
+ * No reader accepts these bytes. Fences are the caller's, as for a save. */
+export function captureNativeFileComparisonCut(source: Engine, data: NativeFileSdkSections, b: ResourceBudget, options: NativeFileNativeOptions = {}): Uint8Array {
+  const native = source as FileEngine;
+  if (typeof native.capture_native_comparison_file !== "function") return b.fail("CAPABILITY", "native file comparison capture ABI");
+  const words = limits(options.limits, b), bulk = sections(data, words, b), maximum = limit(words, 25);
+  b.work(maximum); b.charge("decodedBytes", maximum);
+  return returned(native.capture_native_comparison_file(bulk.bytes, bulk.lengths, words), maximum, b);
 }
 
 export class NativeFileUnpublishedTarget {

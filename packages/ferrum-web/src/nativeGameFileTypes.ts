@@ -153,6 +153,10 @@ export interface NativeGameFileSession {
   current(): FerrumEngine; epoch(): number; registry(): SceneInstanceHandleRegistry | undefined;
   dialogueQuest(): NativeGameFileDialogueQuestGraph | undefined;
   capture(): Promise<Uint8Array>;
+  /** The same capture with every build identity written as zero, for comparing
+   * game state across Rust/SDK builds (e.g. a replay fixture hash). The bytes
+   * are not a save file: `prepare` rejects them. */
+  captureForComparison(): Promise<Uint8Array>;
   prepare(file: Uint8Array | Blob): Promise<NativeGameFileReady>;
   commit(ready: NativeGameFileReady): Promise<NativeGameFileCommit>;
   discard(ready: NativeGameFileReady): Promise<void>;

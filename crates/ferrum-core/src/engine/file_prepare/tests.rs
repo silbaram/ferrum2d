@@ -37,7 +37,7 @@ fn source() -> Engine {
     e
 }
 fn file(e: &Engine) -> Vec<u8> {
-    capture(e, b"{}{}{}{}{}{}", &[2; 6], SDK, &Limits::default()).unwrap()
+    capture(e, b"{}{}{}{}{}{}", &[2; 6], Some(SDK), &Limits::default()).unwrap()
 }
 fn prepared(e: &Engine, target: &Engine) -> NativeFilePrepare {
     NativeFilePrepare::prepare_owned(target, file(e), SDK, Limits::default()).unwrap()
@@ -233,22 +233,29 @@ fn native_file_prepare_capture_boundaries_profile_and_original_bytes() {
         ..Default::default()
     };
     assert_eq!(
-        capture(&source, b"{}{}{}{}{}{}", &[2; 6], SDK, &limits).unwrap(),
+        capture(&source, b"{}{}{}{}{}{}", &[2; 6], Some(SDK), &limits).unwrap(),
         bytes
     );
     limits.max_output_bytes -= 1;
     assert_eq!(
-        capture(&source, b"{}{}{}{}{}{}", &[2; 6], SDK, &limits).unwrap_err(),
+        capture(&source, b"{}{}{}{}{}{}", &[2; 6], Some(SDK), &limits).unwrap_err(),
         Error::Output
     );
     assert_eq!(
-        capture(&source, b"{}", &[2; 5], SDK, &Limits::default()).unwrap_err(),
+        capture(&source, b"{}", &[2; 5], Some(SDK), &Limits::default()).unwrap_err(),
         Error::Section
     );
     let mut checksum_limit = Limits::default();
     checksum_limit.native.max_checksum_work = bytes.len() * 4 - 1;
     assert_eq!(
-        capture(&source, b"{}{}{}{}{}{}", &[2; 6], SDK, &checksum_limit).unwrap_err(),
+        capture(
+            &source,
+            b"{}{}{}{}{}{}",
+            &[2; 6],
+            Some(SDK),
+            &checksum_limit
+        )
+        .unwrap_err(),
         Error::Capture(candidate::Error::ChecksumWork)
     );
     let target = Engine::new();
@@ -259,6 +266,68 @@ fn native_file_prepare_capture_boundaries_profile_and_original_bytes() {
         )))
     ));
     assert_eq!(persistence::encode(&source).unwrap(), before);
+}
+fn comparison_file(e: &Engine) -> Vec<u8> {
+    crate::checkpoint_codec::with_neutral_identity(|| {
+        capture(e, b"{}{}{}{}{}{}", &[2; 6], None, &Limits::default())
+    })
+    .unwrap()
+}
+#[test]
+fn native_comparison_capture_writes_no_build_identity_and_never_restores() {
+    let source = source();
+    let before = persistence::encode(&source).unwrap();
+    let saved = file(&source);
+    let comparison = comparison_file(&source);
+    // Same layout and game data; only the identity fields and the checksums
+    // over them differ, so equal state on any build compares equal.
+    assert_eq!(comparison.len(), saved.len());
+    assert_eq!(
+        &comparison[32..48],
+        &[0; 16],
+        "file header Engine and SDK builds"
+    );
+    let build = crate::checkpoint_codec::build_fingerprint().to_le_bytes();
+    let count =
+        |bytes: &[u8], needle: &[u8]| bytes.windows(needle.len()).filter(|w| *w == needle).count();
+    // Header, Engine checkpoint and nested physics snapshot all carry it once.
+    assert!(count(&saved, &build) >= 3, "{}", count(&saved, &build));
+    assert_eq!(count(&comparison, &build), 0);
+    assert_eq!(count(&comparison, &SDK.to_le_bytes()), 0);
+    let differing: Vec<_> = (0..saved.len())
+        .filter(|&i| saved[i] != comparison[i])
+        .collect();
+    assert!(differing.len() <= 64, "{} bytes differ", differing.len());
+    assert_eq!(comparison_file(&source), comparison, "deterministic");
+    // The scope ends with the capture: a later save carries the real build.
+    assert_eq!(file(&source), saved);
+    assert_eq!(persistence::encode(&source).unwrap(), before);
+    let target = Engine::new();
+    for sdk in [SDK, 0] {
+        assert!(matches!(
+            NativeFilePrepare::prepare_owned(&target, comparison.clone(), sdk, Limits::default()),
+            Err(Error::Admission(candidate::Error::Framing(
+                framing::Error::IncompatibleProfile
+            )))
+        ));
+    }
+}
+#[test]
+fn neutral_identity_scope_restores_after_an_error_and_nests() {
+    let source = source();
+    let saved = file(&source);
+    let failed = crate::checkpoint_codec::with_neutral_identity(|| {
+        assert_eq!(crate::checkpoint_codec::written_identity(), 0);
+        crate::checkpoint_codec::with_neutral_identity(|| {});
+        assert_eq!(crate::checkpoint_codec::written_identity(), 0);
+        capture(&source, b"{}", &[2; 5], None, &Limits::default())
+    });
+    assert_eq!(failed.unwrap_err(), Error::Section);
+    assert_eq!(
+        crate::checkpoint_codec::written_identity(),
+        crate::checkpoint_codec::build_fingerprint()
+    );
+    assert_eq!(file(&source), saved);
 }
 fn crc(bytes: &[u8]) -> u32 {
     let mut crc = !0u32;

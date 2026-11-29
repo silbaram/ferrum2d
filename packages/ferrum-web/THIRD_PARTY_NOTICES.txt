@@ -9947,7 +9947,7 @@ Vendored upstream: https://crates.io/api/v1/crates/rapier3d/0.36.1/download
 Upstream archive SHA-256: 033e2edc815d61ab97bd74ed5d1cbea5ebe575218774a7cfedbd3551f0033317
 Ferrum2D modifies this vendored source. The recorded changes below do not replace its upstream license.
 
------ BEGIN FERRUM-PATCHES.md (original-source SHA-256 0b93e0cc1f5f797a3438a5ead92e826817ef6100460de0bf68c9c8c0aa54b2b9) -----
+----- BEGIN FERRUM-PATCHES.md (original-source SHA-256 eec7f3e632dd4259a0d99cd65726f6ce22a1281c5784d00184a37a52f3bf84da) -----
 # Ferrum2D의 Rapier3D 수정
 
 원본은 crates.io `rapier3d 0.36.1`이다. `UPSTREAM.json`은 원본 archive SHA-256,
@@ -9988,7 +9988,7 @@ Ferrum2D modifies this vendored source. The recorded changes below do not replac
   기존 동작을 보존하며 hook이나 추가 충돌 query를 필요로 하지 않는다.
 
 최초 마찰 수정 시점에는 상류 원본 324개 중 23개 파일을 수정하고 Rust 파일 1개를 추가했다.
-현재(2026-11-28 확인) 상류 `src`의 Rust 파일 239개 중 35개를 수정했고 Rust 파일 23개를 추가했다.
+현재(2026-11-29 확인) 상류 `src`의 Rust 파일 239개 중 35개를 수정했고 Rust 파일 23개를 추가했다.
 수정한 파일은 모두 첫 줄에 Ferrum2D 수정 고지를 둔다. 추가한 파일은 Ferrum2D 원본이다. 이전 마찰 수정만 있을 때의
 검증은 `artifacts/physics-3d/contact-policy-qa`에 보존하며, 접촉 보정 이후 검증은
 `artifacts/physics-3d/contact-correction-qa`에서 구분한다. 전역 설정 이후 최신 검증은
@@ -10352,6 +10352,33 @@ total work에 포함된다. Scratch는 누적 requested payload이며 CPU/RSS/�
   복원 단계의 `StoredReferenceError::SolverGraph`로 거부한다. 정상 상태의 stale 허용 범위(전체 rebuild
   대기 중인 graph 위치, sleep으로 비운 수)는 그대로 둔다. 저장 형식·공개 API는 바뀌지 않는다.
 - 회귀: `stored_references_reject_solver_hints_that_disagree_with_ready_graph`.
+
+## Ferrum2D: 회전하는 CCD body의 후보 조회 범위
+
+상류 CCD는 빠른 body의 각 collider를 시작·끝 자세 AABB의 합집합으로 조회해 cast할 대상을 고른다.
+회전하는 막대나 캡슐의 끝은 틱 중간에 두 끝 자세 AABB를 모두 벗어날 수 있어, 그 사이의 장애물을 cast
+대상에서 놓치고 통과했다. 아래 수정은 cast 대상을 고르는 조회 범위만 넓히며 TOI 계산, 확정 자세, BVH leaf,
+결과 순서는 바꾸지 않는다.
+
+- `src/dynamics/ccd/sweeps.rs`의 `rotational_swept_aabb`: 회전이 없으면 상류의 선형 AABB를 비트 단위로 그대로 쓴다.
+  회전이 있으면 COM을 축으로 한 회전 범위 상자(COM 경로 ± local bounding sphere 반경)와, 끝 자세 AABB 합집합에
+  nlerp 곡률 한계(`u = tan(θ/4)`일 때 `2R·u²·(1+u)`)를 더한 상자의 교집합을 쓴다. 회전축 방향 성분은 늘리지 않는다
+  (Z축 회전은 Z로 넓히지 않는다). 회전각이 π 이상이거나 반경이 유한하지 않으면 회전 범위 상자 전체를 쓴다.
+  각 좌표는 바깥쪽으로 반올림하고 반경에 `8·EPSILON`의 반올림 여유만 더한다. 접촉 허용 오차나 장면 여백을
+  추가하지 않는다.
+- `MotionSource`와 `sweep_fast_body`의 회전 거리: 예측 단계(`Predicted`)는 힘을 적분한 속도, 확정 단계(`Solved`)는
+  solver가 실제로 쓴 `ccd_vels`로 회전 거리를 잰다. 이전 단계의 캐시 속도를 쓰지 않는다. `allow_fast_rotation`
+  body는 한 틱 회전 상한이 없어 끝 속도로 감긴 회전량을 알 수 없으므로, 확정 단계에서 회전 근거가 있으면
+  회전 범위 상자 전체를 쓴다. `src/dynamics/ccd/ccd_solver.rs`가 두 단계에 각각 `MotionSource`를 넘긴다.
+- `ccd_pair_kind`: 상류의 tier·충돌 그룹·hook·pseudo 판정을 한 함수로 모았다. 움직이는 body가 dynamic이고,
+  그 body·두 collider·대상 body가 모두 켜져 있으며, collider가 실제로 그 body에 속할 때만 cast한다.
+  `tier_allows`도 dynamic body만 허용한다. 센서나 solver 그룹 불일치는 기존처럼 pseudo pair다.
+- 회귀: vendor `src/dynamics/ccd/sweeps_tests.rs`(추가 파일)의 `angular_bounds_*` 7개는 회전 0의 선형 AABB 비트 보존,
+  실제 nlerp·등각속도 경로 포함(offset·감긴 회전), 큰 COM 이동, 단계별 속도 선택, 중간 끝점 clamp,
+  작은 각도에서 전체 회전 상자를 쓰지 않는 경우, 빠른 회전의 회전 범위 상자를 검사한다. Ferrum2D의
+  `crates/ferrum-core/src/physics3d/angular_ccd_bounds_tests.rs`는 공개 물리 API로 회전 막대·캡슐·hull·compound의
+  중간 장애물 정지와 연속 32틱을 검사한다.
+- 저장 형식·공개 API·의존성은 바뀌지 않는다. 회전하지 않는 body의 조회 범위와 결과는 상류와 같다.
 ----- END FERRUM-PATCHES.md -----
 
 ----- BEGIN LICENSE (original-source SHA-256 ceacfa4d7fa67df64ab09a56fe248c50a3bfc9bc00374d69bd74ad763b14b89c) -----

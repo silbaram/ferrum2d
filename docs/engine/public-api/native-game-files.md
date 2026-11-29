@@ -46,6 +46,14 @@ initial.destroy(); // 초기 Engine은 기본적으로 호출자 소유다.
 무옵션 생성은 planar native·가변 시간·자동 실행이다. 예제의 명시 `physicsBackend: "unified"`는 기존 고정 시간 기본 선택을 유지한다.
 파일 복원은 저장된 실제 backend와 기본 정책을 유지하며 저장된 legacy world를 새 native 기본값으로 변환하지 않는다.
 
+## 빌드와 무관한 비교
+
+`captureForComparison()`은 `capture()`와 같은 검사·cut을 거치되, 파일 머리의 Engine·SDK 빌드값과 안쪽 Engine checkpoint·물리
+snapshot 머리의 빌드값을 모두 0으로 쓴다. 각 checksum은 그 바이트로 다시 계산한다. 게임 상태가 같으면 Rust/SDK 빌드가 달라도
+바이트가 같으므로 replay 기준값의 해시에 쓴다(create-game 템플릿의 runtime replay). 같은 빌드끼리 비교하면 길이가 같고
+식별값과 그 checksum만 다르다. 이 바이트는 저장 파일이 아니다. 모든 읽기 경로가 실제 빌드값을 요구하므로 `prepare`가
+`DATA`로 거부한다. 일반 저장에는 항상 `capture()`를 쓴다.
+
 ## 실행 전환
 
 | API | 동작 |
@@ -53,6 +61,7 @@ initial.destroy(); // 초기 Engine은 기본적으로 호출자 소유다.
 | `current()` | 현재 게시된 실제 `FerrumEngine` |
 | `epoch()` | 성공한 교체 횟수. 파일의 저장 counter와 별개 |
 | `capture()` | Native와 SDK 자원의 동일 cut을 검증해 `Uint8Array` 반환 |
+| `captureForComparison()` | `capture()`와 같은 cut을 빌드 식별값 0으로 쓴 비교용 바이트로 반환. 저장 파일이 아니며 `prepare`가 거부한다 |
 | `prepare(bytesOrBlob)` | 기존 실행을 유지하며 새 대상 준비, 일회용 `NativeGameFileReady` 반환 |
 | `commit(ready)` | source fence를 다시 확인하고 교체. 결과에 epoch·audio 상태·cleanup 오류 포함 |
 | `discard(ready)` | 준비한 새 대상만 폐기 |

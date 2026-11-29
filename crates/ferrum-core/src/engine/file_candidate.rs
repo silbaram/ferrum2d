@@ -257,6 +257,16 @@ pub(super) fn profile(sdk_build: u64) -> framing::BuildProfile {
     }
 }
 
+/// Comparison captures write zero Engine and SDK builds, which no reader's
+/// `profile` matches.
+pub(super) fn neutral_profile() -> framing::BuildProfile {
+    framing::BuildProfile {
+        engine: 0,
+        sdk: 0,
+        word_bits: usize::BITS,
+    }
+}
+
 /// Private source capture for the file-only Engine section. The immutable Rust
 /// borrow covers original identity capture and memory encoding. SDK participant
 /// fences/resources, aggregate capture allocations and publication remain open.

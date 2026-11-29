@@ -113,6 +113,7 @@ export async function createNativeGameFileSession(initialEngine:FerrumEngine,opt
   const result:NativeGameFileSession={
     current:()=>sync("binding",()=>runtime.current()),epoch:()=>sync("binding",()=>runtime.epoch()),registry:()=>sync("binding",()=>runtime.registry()),dialogueQuest:()=>sync("binding",()=>runtime.dialogueQuest()),
     capture:()=>asyncOperation("capture",()=>runtime.capture(new ledger.ResourceBudget(resourceLimits))),
+    captureForComparison:()=>asyncOperation("capture",()=>runtime.captureForComparison(new ledger.ResourceBudget(resourceLimits))),
     prepare:file=>asyncOperation("prepare",async()=>{
       const b=new ledger.ResourceBudget(resourceLimits);let bytes:Uint8Array;
       if(typeof Blob!=="undefined"&&file instanceof Blob){

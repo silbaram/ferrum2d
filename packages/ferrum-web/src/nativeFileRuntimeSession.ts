@@ -5,7 +5,7 @@ import { createDetachedEngineFacade, type EngineFramePipelineHandlers } from "./
 import { nativeFileEngineOwner } from "./nativeFileEngineOwner.js";
 import type { DetachedEngineMetadata } from "./nativeFileEngineOwner.js";
 import { ResourceBudget, NativeFileResourceError, type NativeFileResourceLimits } from "./nativeFileResourceBudget.js";
-import { captureNativeFileCut, NativeFileUnpublishedTarget, type NativeFileSdkSections, type NativeFileNativeOptions } from "./nativeFileRuntimeNative.js";
+import { captureNativeFileComparisonCut, captureNativeFileCut, NativeFileUnpublishedTarget, type NativeFileSdkSections, type NativeFileNativeOptions } from "./nativeFileRuntimeNative.js";
 import { captureNativeFileRuntimeHost, admitNativeFileRuntimeHost, inspectNativeFileRuntimeHost, consumeNativeFileRuntimeHost, discardNativeFileRuntimeHost, registerNativeFileRuntimeHostBinding, type InspectedNativeFileRuntimeHost, type AdmittedNativeFileRuntimeHost, type NativeFileRuntimeHostRole } from "./nativeFileRuntimeHost.js";
 import { captureNativeFileResourceSession, prepareNativeFileResourceSession } from "./nativeFileResourceSession.js";
 import { captureNativeFileDialogueQuest, nativeFileDialogueQuestFenceUnchanged, prepareNativeFileDialogueQuest, consumePreparedNativeFileDialogueQuest, discardPreparedNativeFileDialogueQuest, registerNativeFileDialogueQuest, type PreparedNativeFileDialogueQuest, type NativeFileDialogueQuestGraph } from "./nativeFileDialogueQuest.js";
@@ -121,7 +121,7 @@ export function createNativeFileRuntimeSession(initialEngine: FerrumEngine, wasm
     if (s.owned) await clean([() => destroyGraph(s.owned!.graph), () => s.owned!.resources.dispose(), () => s.engine.destroy(), () => s.owned!.platform.dispose(), () => s.owned!.target.dispose()]);
     else if (s.initialCleanup) await clean([s.initialCleanup]);
   };
-  const sourceCut = async (s: Scope, at: number, b: ResourceBudget, repack: boolean) => {
+  const sourceCut = async (s: Scope, at: number, b: ResourceBudget, output: "file" | "comparison" | "none") => {
     const owner = nativeFileEngineOwner(s.engine), dummies = dummy(), before = captureNativeFileCut(owner.native, dummies, b, options.native);
     let target: NativeFileUnpublishedTarget | undefined;
     try {
@@ -140,7 +140,10 @@ export function createNativeFileRuntimeSession(initialEngine: FerrumEngine, wasm
         assertRuntimeBytes(before, captureNativeFileCut(owner.native, dummies, b, options.native), b, "source native capture cut");
       };
       fence();
-      const file = repack ? target.repackSdkSections({ variables, authoring, resourceManifest: resources.manifestBytes, resourceData: resources.dataBytes, dialogueQuest: dq.bytes, hostBindings: host.bytes }) : undefined;
+      const sdk = { variables, authoring, resourceManifest: resources.manifestBytes, resourceData: resources.dataBytes, dialogueQuest: dq.bytes, hostBindings: host.bytes };
+      // Same fenced cut and SDK sections; only the identities differ.
+      const file = output === "file" ? target.repackSdkSections(sdk)
+        : output === "comparison" ? captureNativeFileComparisonCut(owner.native, sdk, b, options.native) : undefined;
       return { file, fence };
     } finally { target?.dispose(); }
   };
@@ -151,7 +154,10 @@ export function createNativeFileRuntimeSession(initialEngine: FerrumEngine, wasm
     dialogueQuest: (): NativeFileDialogueQuestGraph | undefined => scope.owned?.graph,
     cleanupErrors: (): readonly unknown[] => Object.freeze([...cleanupErrors]),
     async capture(inputBudget?: ResourceBudget): Promise<Uint8Array> {
-      enter(); try { const cut = await sourceCut(scope, epoch, budget(inputBudget), true); return cut.file!; } finally { busy = false; }
+      enter(); try { const cut = await sourceCut(scope, epoch, budget(inputBudget), "file"); return cut.file!; } finally { busy = false; }
+    },
+    async captureForComparison(inputBudget?: ResourceBudget): Promise<Uint8Array> {
+      enter(); try { const cut = await sourceCut(scope, epoch, budget(inputBudget), "comparison"); return cut.file!; } finally { busy = false; }
     },
     async prepare(file: Uint8Array, inputBudget?: ResourceBudget): Promise<NativeFileRuntimeReady> {
       enter(); const b = budget(inputBudget), start = scope, at = epoch;
@@ -159,7 +165,7 @@ export function createNativeFileRuntimeSession(initialEngine: FerrumEngine, wasm
       try {
         if (ready.size) b.fail("BUSY", "discard pending target before preparing another");
         if (epoch >= Number.MAX_SAFE_INTEGER) b.fail("LIMIT", "session epoch exhausted");
-        const source = await sourceCut(start, at, b, false);
+        const source = await sourceCut(start, at, b, "none");
         target = await NativeFileUnpublishedTarget.prepare(wasm, file, b, options.native); const sections = target.sdkSections(), owner = target.placeholderBridge.engine();
         hostToken = admitNativeFileRuntimeHost(start.bindingOwner, sections.hostBindings, b); const hostView = inspectNativeFileRuntimeHost(start.bindingOwner, hostToken);
         platform = options.preparePlatform ? await options.preparePlatform(hostView, target, b) : { dispose() {} };

@@ -1420,7 +1420,7 @@ async function assertRuntimeReplayRecipe(projectRoot, templateName) {
     previousFrame = frame;
   }
   assertStringArray(recipe.canonicalState?.required, `${templateName} runtime replay recipe canonicalState.required`);
-  assert(recipe.canonicalState.required.includes("custom.nativeRuntime.sha256"), `${templateName} runtime replay must include the complete Native file hash`);
+  assert(recipe.canonicalState.required.includes("custom.nativeRuntime.sha256"), `${templateName} runtime replay must include the Native comparison capture hash`);
   assertStringArray(recipe.canonicalState?.excluded, `${templateName} runtime replay recipe canonicalState.excluded`);
   assertStringArray(recipe.implementationSteps, `${templateName} runtime replay recipe implementationSteps`);
   assert(
@@ -1640,7 +1640,7 @@ async function checkRuntimeReplayCoverageRegistry(projectRoot, template) {
   assertReplayRun(fixture.replay, `${template.id} runtime replay fixture replay`);
   for (const [index, row] of fixture.replay.snapshots.entries()) {
     const native = row.snapshot.custom?.nativeRuntime;
-    assert(native?.format === "ferrum2d.native-game-file.sha256", `${template.id} runtime replay frame ${index} must capture the Native file`);
+    assert(native?.format === "ferrum2d.native-game-file.comparison-sha256", `${template.id} runtime replay frame ${index} must hash the build-neutral Native comparison capture`);
     assert(Number.isSafeInteger(native.byteLength) && native.byteLength > 0, `${template.id} runtime replay frame ${index} Native byteLength is invalid`);
     assert(typeof native.sha256 === "string" && /^[0-9a-f]{64}$/.test(native.sha256), `${template.id} runtime replay frame ${index} Native hash is invalid`);
     assert(row.snapshot.builtInShooter === undefined, `${template.id} runtime replay must use the default Native backend rather than the legacy Shooter JSON snapshot`);
