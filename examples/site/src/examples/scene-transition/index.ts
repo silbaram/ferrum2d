@@ -1,7 +1,7 @@
 import { createFerrumRuntime, type AssetLoadProgress } from "@ferrum2d/ferrum-web/core";
 import { ScreenFadeTransition } from "@ferrum2d/ferrum-web";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
-import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
+import { createOwner, siteUi, type ExampleHost, type ExampleSession } from "../../example";
 import { translate } from "../../locale";
 import { sceneTransitionControls as text } from "./messages";
 import scene from "./scene.json";
@@ -32,7 +32,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const runtime = await createFerrumRuntime({
       canvas: host.canvas, rendererPreference: host.renderer, signal: host.signal, releaseCanvasContext: true, autostart: false,
       dataScene: documentFor("yard"), assets: { textures: { yard: url("yard") } },
-      uiParent: host.overlay,
+      uiParent: host.overlay, ui: siteUi,
       hud: {
         panelId: "scene-load", region: "center",
         components: () => phase === "loading" || phase === "failed"

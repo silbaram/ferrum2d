@@ -1,6 +1,6 @@
 import { createFerrumRuntime, decodeRenderCommands } from "@ferrum2d/ferrum-web/core";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
-import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
+import { createOwner, siteUi, type ExampleHost, type ExampleSession } from "../../example";
 import { translate } from "../../locale";
 import { gameUiControls as text } from "./messages";
 import scene from "./scene.json";
@@ -28,7 +28,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       canvas: host.canvas, rendererPreference: host.renderer, signal: host.signal, releaseCanvasContext: true,
       autostart: false, dataScene: documentFor(values),
       assets: { textures: { room: url("room"), panel: url("panel") } },
-      uiParent: host.overlay,
+      uiParent: host.overlay, ui: siteUi,
       hud: {
         panelId: "party", region: "top-left",
         components: () => [{ id: "health", type: "meter", label: translate(text.health), max: 100, value: active.health }],

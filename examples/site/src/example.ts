@@ -105,6 +105,12 @@ export interface ExampleSession {
 
 export type ExampleStart = (host: ExampleHost) => Promise<ExampleSession>;
 
+/**
+ * Engine UI overlay options for examples that show HUD text. The engine's HUD theme uses the system font,
+ * which has no Hangul on some machines; the site's bundled UI font does.
+ */
+export const siteUi = { theme: { font: "13px/1.35 var(--ff-ui)" } } as const;
+
 /** Cleanup that also covers resources created after the example already left. */
 export function createOwner(signal: AbortSignal) {
   const disposers: (() => void)[] = [];

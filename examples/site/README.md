@@ -162,6 +162,8 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 - 런타임은 `createFerrumRuntime`에 `signal`, `rendererPreference: host.renderer`, `releaseCanvasContext: true`와 시작 에셋(`assets`)을 넘겨 만든다.
   렌더러·에셋 준비와 시작 취소는 런타임이 맡는다. 화면 맞춤은 씬 문서의 `display.fit`에 월드 크기를 적어 맡긴다.
 - 설정을 바꾸면 씬 문서를 고쳐 `runtime.dataScene.reapply`로 다시 적용한다. 한 프레임에 한 번만 적용하고, 바꾼 문서를 `showScene`으로 보인다.
+- 엔진 HUD(`hud`, `uiParent: host.overlay`)로 글자를 보이는 예제는 `ui: siteUi`도 넘긴다. 엔진 HUD 기본 글꼴은 시스템 글꼴이라
+  한글 글꼴이 없는 기기에서 □로 보이므로, 사이트가 싣는 UI 글꼴(`--ff-ui`)을 쓰게 한다.
 - 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
 - 다시 적용하면 엔티티 핸들이 새로 생긴다. 이벤트의 이름은 적용할 때마다 `dataScene.result.entityHandles`로 다시 찾는다.
   새 엔티티는 시작 이벤트를 다시 보내고, 옛 쌍은 옛 엔티티와 함께 끝난다.
