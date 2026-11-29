@@ -8,6 +8,7 @@ import { platformerCopy } from "./examples/platformer/messages";
 import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
 import { animationCopy } from "./examples/animation/messages";
+import { layersCopy } from "./examples/layers/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -65,6 +66,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/sprite/index").then(module => module.default),
     code: () => import("./examples/sprite/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "layers",
+    group: "drawing",
+    ...layersCopy,
+    thumbnail: "thumbs/example-layers.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/layers/index.ts",
+      "examples/site/src/examples/layers/scene.json",
+      "examples/site/src/examples/layers/messages.ts",
+      "scripts/assets/build-example-layers.mjs",
+    ],
+    load: () => import("./examples/layers/index").then(module => module.default),
+    code: () => import("./examples/layers/index.ts?raw").then(module => module.default),
   },
   {
     id: "tilemap",

@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['3', '2', '2', '0', '0', '2', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['4', '2', '2', '0', '0', '2', '2']);
   assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 9/);
+  assert.match(await page.locator('.sb').textContent(), /예제 10/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 9/);
+  assert.match(await page.locator('.sb').textContent(), /예제 10/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -354,6 +354,41 @@ try {
   // the status numbers follow. The cells are not entities, and an erased cell is no longer drawn.
   await page.locator('.item-row', {hasText: '스프라이트 그리기'}).click();
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  await page.getByRole('button', {name: '다음 예제: 레이어와 그리기 순서'}).click();
+  await page.waitForURL(base + '?example=layers');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['주황 레이어', '주황 정렬 순서']);
+  await statusShows(/오브젝트 3.*그리기 명령 3.*앞면 주황 카드/);
+  const amberLayer = page.locator('.field', {hasText: '주황 레이어'}).locator('input[type=number]');
+  const amberSort = page.locator('.field', {hasText: '주황 정렬 순서'}).locator('input[type=number]');
+  const layerInitialImage = await page.locator('.stage').screenshot();
+  await amberLayer.fill('1'); await amberLayer.press('Enter');
+  await statusShows(/앞면 청록 카드/);
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), layerInitialImage, 'the overlap changes when the layer changes');
+  // A higher sort order cannot overcome a lower layer.
+  await amberSort.fill('6'); await amberSort.press('Enter');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const layerScene = page.locator('.dock-scene pre');
+  const sortScene = (layer, sortOrder) => page.waitForFunction(([drawLayer, sort]) => {
+    const source = document.querySelector('.dock-scene pre')?.textContent;
+    const visual = source && JSON.parse(source).sceneComposition.fragments.main.instances[2].props.components.visual;
+    return visual?.layer === drawLayer && visual.sortOrder === sort;
+  }, [layer, sortOrder]);
+  await sortScene(1, 6);
+  assert.match(await page.locator('.sb').textContent(), /앞면 청록 카드/);
+  assertSceneFit(await layerScene.textContent());
+  await amberLayer.fill('2'); await amberLayer.press('Enter');
+  await statusShows(/앞면 주황 카드/);
+  await amberSort.fill('1'); await amberSort.press('Enter');
+  await statusShows(/앞면 청록 카드/);
+  await sortScene(2, 1);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await sortScene(2, 3);
+  await statusShows(/앞면 주황 카드/);
+  assert.equal(await amberLayer.inputValue(), '2');
+  assert.equal(await amberSort.inputValue(), '3');
+
   await page.getByRole('button', {name: '다음 예제: 타일맵'}).click();
   await page.waitForURL(base + '?example=tilemap');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
@@ -801,10 +836,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'animation', 'input', 'camera', 'collision', 'movement', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'input', 'camera', 'collision', 'movement', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
