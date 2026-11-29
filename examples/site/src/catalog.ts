@@ -17,6 +17,7 @@ import { physicsQueriesCopy } from "./examples/physics-queries/messages";
 import { particlesCopy } from "./examples/particles/messages";
 import { lightingCopy } from "./examples/lighting/messages";
 import { postprocessCopy } from "./examples/postprocess/messages";
+import { audioCopy } from "./examples/audio/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -318,6 +319,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/postprocess/index").then(module => module.default),
     code: () => import("./examples/postprocess/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "audio",
+    group: "effects",
+    ...audioCopy,
+    thumbnail: "thumbs/example-audio.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/audio/index.ts",
+      "examples/site/src/examples/audio/scene.json",
+      "examples/site/src/examples/audio/messages.ts",
+      "scripts/assets/build-example-audio.mjs",
+    ],
+    load: () => import("./examples/audio/index").then(module => module.default),
+    code: () => import("./examples/audio/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

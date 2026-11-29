@@ -30,7 +30,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Tile map](https://silbaram.github.io/ferrum2d/?example=tilemap) | Paint grass, path, water, and wall cells and watch the blocking cells and draw commands change. |
 | [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two cards at the same position. |
 | [Particles and VFX](https://silbaram.github.io/ferrum2d/?example=particles) | Compare shrinking sparks and expanding dust. Change the burst count and watch existing particles expire after stopping. |
-| [Spatial audio](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | Move a sound source and compare stereo position, distance, and volume. |
+| [Spatial audio](https://silbaram.github.io/ferrum2d/?example=audio) | Move a sound source and compare stereo position, distance, and volume. |
 | [Input](https://silbaram.github.io/ferrum2d/?example=input) | Map keyboard, gamepad, and on-screen controls to the same actions, leave a mark on each press, and turn input off. |
 | [Scene transitions](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) | Switch scenes, inspect local/global counters, and pause during a fade. |
 | [Interaction and triggers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=interaction) | Try distance and switch conditions, door interaction, and region entry/exit. |

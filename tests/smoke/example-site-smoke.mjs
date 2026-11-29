@@ -12,7 +12,7 @@ const spriteTexture = prefix + 'examples/sprite/robot.png';
 let holdSpriteTexture = false;
 const formerRoutes = ['starter-runtime', 'physics-sandbox', 'breakout', 'platformer', 'topdown-shooter', 'pixel-art'];
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm'};
+  '.wav': 'audio/wav', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm'};
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   if (!url.pathname.startsWith(prefix)) { res.writeHead(404).end(); return; }
@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '3', '0', '2', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '4', '0', '2', '2']);
   assert.equal(await page.locator('.empty-row').count(), 1);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 18/);
+  assert.match(await page.locator('.sb').textContent(), /예제 19/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 18/);
+  assert.match(await page.locator('.sb').textContent(), /예제 19/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -924,6 +924,56 @@ try {
   await statusShows(/화면 효과 원본.*강도 60%.*후처리 패스 0/);
   assert.equal(await postStrength.inputValue(), '60');
 
+  const soundDownloads = [];
+  const watchSound = request => { if (request.url().endsWith('/examples/audio/beacon.wav')) soundDownloads.push(request.url()); };
+  page.on('request', watchSound);
+  await page.getByRole('button', {name: '다음 예제: 소리'}).click();
+  await page.waitForURL(base + '?example=audio');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['재생', '음원 X', '앞 거리']);
+  await statusShows(/재생 정지.*방향 왼쪽.*음원 거리 178.*활성 음성 0/);
+  assert.equal(soundDownloads.length, 0, 'the audio asset waits for a gesture');
+  await page.evaluate(() => {
+    window.examplePanners = [];
+    const create = AudioContext.prototype.createPanner;
+    AudioContext.prototype.createPanner = function () {
+      const node = create.call(this);
+      window.examplePanners.push(node);
+      return node;
+    };
+    window.restoreExamplePanner = () => { AudioContext.prototype.createPanner = create; delete window.examplePanners; };
+  });
+  const audioToggle = page.getByRole('switch', {name: '재생'});
+  await audioToggle.click();
+  await statusShows(/재생 공간 재생.*방향 왼쪽.*음원 거리 178.*활성 음성 1/);
+  assert.equal(soundDownloads.length, 1);
+  const sourceX = page.locator('.field', {hasText: '음원 X'}).locator('input[type=number]');
+  const sourceDepth = page.locator('.field', {hasText: '앞 거리'}).locator('input[type=number]');
+  await sourceX.fill('450'); await sourceX.press('Enter');
+  await statusShows(/재생 공간 재생.*방향 오른쪽.*음원 거리 191.*활성 음성 1/);
+  await sourceDepth.fill('60'); await sourceDepth.press('Enter');
+  await statusShows(/재생 공간 재생.*방향 오른쪽.*음원 거리 143.*활성 음성 1/);
+  const panners = await page.evaluate(() => window.examplePanners.map(node => ({
+    x: node.positionX.value, y: node.positionY.value, z: node.positionZ.value,
+    model: node.distanceModel, reference: node.refDistance, panning: node.panningModel,
+  })));
+  assert.deepEqual(panners, [{x: 450, y: 0, z: 210, model: 'inverse', reference: 48, panning: 'equalpower'}], 'the real PannerNode moves without creating another voice');
+  await page.evaluate(() => { window.restoreExamplePanner(); delete window.restoreExamplePanner; });
+  page.off('request', watchSound);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const audioScene = page.locator('.dock-scene pre');
+  assertSceneFit(await audioScene.textContent());
+  const audioSource = JSON.parse(await audioScene.textContent()).sceneComposition.fragments.main.instances.find(item => item.id === 'source');
+  assert.deepEqual([audioSource.x, audioSource.y], [450, 210]);
+  await audioToggle.click();
+  await statusShows(/재생 정지.*활성 음성 0/);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/재생 정지.*방향 왼쪽.*음원 거리 178.*활성 음성 0/);
+  assert.equal(await sourceX.inputValue(), '210');
+  assert.equal(await sourceDepth.inputValue(), '140');
+  assert.equal(await audioToggle.getAttribute('aria-checked'), 'false');
+
   // With the paddle left alone, the same fixed-step launch breaks the same brick and then misses.
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
@@ -1102,10 +1152,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
