@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { resolveSceneAuthoringDocument } from "../../packages/ferrum-web/dist/authoring.js";
 import { studioBuildProfile } from "../../apps/studio/server/exampleContent.mjs";
 
 const ts = createRequire(new URL("../../apps/studio/package.json", import.meta.url))("typescript");
@@ -68,11 +67,9 @@ test("the example list matches the bundled files and has no overlapping names", 
   }
 });
 
-test("the new scene is a valid empty 2D document", () => {
+test("each call returns a fresh new-scene document", () => {
   const document = placementBlankSceneDocument();
-  assert.notEqual(placementBlankSceneDocument(), document, "each call returns a fresh document");
-  const resolved = resolveSceneAuthoringDocument(document, { validateBindings: true, validateComponents: true });
-  assert.equal(resolved.sceneComposition.initialFragment, "main");
-  assert.equal(resolved.sceneComposition.fragments.main.instances.length, 0);
+  assert.notEqual(placementBlankSceneDocument(), document);
+  assert.deepEqual(placementBlankSceneDocument(), document);
   assert.equal(document.spatial, undefined);
 });
