@@ -26,7 +26,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Normal-map lighting](https://silbaram.github.io/ferrum2d/?example=lighting) | Move a point light and compare lighting with and without surface normals. |
 | [Post-processing](https://silbaram.github.io/ferrum2d/?example=postprocess) | Compare the original with bloom, CRT, and vignette. Change strength and count the applied passes. |
 | [Camera](https://silbaram.github.io/ferrum2d/?example=camera) | On a map larger than the screen, compare following and fixed cameras, follow time, zoom, and world bounds with a minimap. |
-| [9-slice borders](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | Compare ordinary image scaling against panels that preserve corner thickness. |
+| [Game UI and 9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) | Change the health HUD, resize both panels, and compare the corners. |
 | [Tile map](https://silbaram.github.io/ferrum2d/?example=tilemap) | Paint grass, path, water, and wall cells and watch the blocking cells and draw commands change. |
 | [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two cards at the same position. |
 | [Particles and VFX](https://silbaram.github.io/ferrum2d/?example=particles) | Compare shrinking sparks and expanding dust. Change the burst count and watch existing particles expire after stopping. |

@@ -90,8 +90,8 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '4', '0', '2', '2']);
-  assert.equal(await page.locator('.empty-row').count(), 1);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '4', '1', '2', '2']);
+  assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
   const studio = await studioRow.evaluate(a => a.href);
@@ -107,14 +107,14 @@ try {
 
   // First screen: cards per group, and one quiet line while examples arrive.
   assert.equal(await page.locator('.empty').count(), 0);
-  assert.deepEqual(await page.locator('.home-group h2').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 데모', '도구']);
+  assert.deepEqual(await page.locator('.home-group h2').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
   const spriteCard = page.locator('.card', {hasText: '스프라이트 그리기'});
   assert.equal(await spriteCard.getAttribute('href'), '?example=sprite');
   assert.equal(await spriteCard.getAttribute('target'), null);
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 19/);
+  assert.match(await page.locator('.sb').textContent(), /예제 20/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 19/);
+  assert.match(await page.locator('.sb').textContent(), /예제 20/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -974,6 +974,40 @@ try {
   assert.equal(await sourceDepth.inputValue(), '140');
   assert.equal(await audioToggle.getAttribute('aria-checked'), 'false');
 
+  await page.getByRole('button', {name: '다음 예제: 게임 UI'}).click();
+  await page.waitForURL(base + '?example=game-ui');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['창 너비', '창 높이', '체력']);
+  const hudMeter = page.getByRole('progressbar', {name: '체력'});
+  assert.equal(await hudMeter.getAttribute('aria-valuenow'), '75');
+  await statusShows(/체력 75%.*일반 \/ 9-slice 1 \/ 9.*모서리 8 × 8/);
+  const initialPanels = await page.locator('.stage').screenshot();
+  const gameUiSize = label => page.locator('.field', {hasText: label}).locator('input[type=number]');
+  for (const [label, size] of [['창 너비', '272'], ['창 높이', '176'], ['체력', '35']]) {
+    await gameUiSize(label).fill(size); await gameUiSize(label).press('Enter');
+  }
+  await statusShows(/체력 35%.*일반 \/ 9-slice 1 \/ 9.*모서리 8 × 8/);
+  assert.equal(await hudMeter.getAttribute('aria-valuenow'), '35');
+  assert(!initialPanels.equals(await page.locator('.stage').screenshot()), 'the HUD and panels respond to the controls');
+  await page.locator('.tb-language').selectOption('en');
+  assert.equal(await page.getByRole('progressbar', {name: 'Health'}).getAttribute('aria-valuenow'), '35');
+  await page.locator('.tb-language').selectOption('ko');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const gameUiScene = page.locator('.dock-scene pre');
+  assertSceneFit(await gameUiScene.textContent());
+  const uiDocument = JSON.parse(await gameUiScene.textContent());
+  assert.equal(uiDocument.variables[0].default, 35);
+  const uiPanels = uiDocument.sceneComposition.fragments.main.instances.slice(1).map(item => item.props.components.visual);
+  assert.deepEqual(uiPanels.map(panel => [panel.width, panel.height]), [[272, 176], [272, 176]]);
+  assert.equal(uiPanels[0].nineSlice, undefined);
+  assert.equal(uiPanels[1].nineSlice.borderScale, 2);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/체력 75%.*모서리 8 × 8/);
+  assert.equal(await hudMeter.getAttribute('aria-valuenow'), '75');
+  assert.equal(await gameUiSize('창 너비').inputValue(), '216');
+  assert.equal(await gameUiSize('창 높이').inputValue(), '128');
+
   // With the paddle left alone, the same fixed-step launch breaks the same brick and then misses.
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
@@ -1152,10 +1186,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'game-ui', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), game UI (health HUD, stretch, 9-slice, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
