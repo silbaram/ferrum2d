@@ -1,0 +1,156 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "observatory",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "observatory",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "beacon",
+            "prefab": "object",
+            "x": 320,
+            "y": 230,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "beaconSheet",
+                  "width": 180,
+                  "height": 180,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0,
+                            "v0": 0,
+                            "u1": 0.16666666666666666,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.16666666666666666,
+                            "v0": 0,
+                            "u1": 0.3333333333333333,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.3333333333333333,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.6666666666666666,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.6666666666666666,
+                            "v0": 0,
+                            "u1": 0.8333333333333334,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.8333333333333334,
+                            "v0": 0,
+                            "u1": 1,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 6,
+                        "loop": true,
+                        "emitEvents": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0,
+                            "v0": 0.5,
+                            "u1": 0.16666666666666666,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.16666666666666666,
+                            "v0": 0.5,
+                            "u1": 0.3333333333333333,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.3333333333333333,
+                            "v0": 0.5,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.5,
+                            "u1": 0.6666666666666666,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.6666666666666666,
+                            "v0": 0.5,
+                            "u1": 0.8333333333333334,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.8333333333333334,
+                            "v0": 0.5,
+                            "u1": 1,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 6,
+                        "loop": true,
+                        "emitEvents": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

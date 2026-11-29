@@ -7,6 +7,7 @@ import { movementCopy } from "./examples/movement/messages";
 import { platformerCopy } from "./examples/platformer/messages";
 import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
+import { animationCopy } from "./examples/animation/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -80,6 +81,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/tilemap/index").then(module => module.default),
     code: () => import("./examples/tilemap/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "animation",
+    group: "drawing",
+    ...animationCopy,
+    thumbnail: "thumbs/example-animation.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/animation/index.ts",
+      "examples/site/src/examples/animation/scene.json",
+      "examples/site/src/examples/animation/messages.ts",
+      "scripts/assets/build-example-animation.mjs",
+    ],
+    load: () => import("./examples/animation/index").then(module => module.default),
+    code: () => import("./examples/animation/index.ts?raw").then(module => module.default),
   },
   {
     id: "input",

@@ -19,7 +19,7 @@
 
 | 실험 | 바로 열기 | 바꿔볼 설정 |
 | --- | --- | --- |
-| 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=animation) | 재생 설정, 이동/대기, 프레임 소리·표식, 단발 완료 |
+| 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/?example=animation) | 대기·신호 클립, 초당 프레임, 반복, 별 점등 표식과 단발 완료 |
 | 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=navigation) | 벽 반대편 목적지, 포인터·키보드 이동 |
 | 물리 재질 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics) | 고무/점토, 동일한 초기 힘 |
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
