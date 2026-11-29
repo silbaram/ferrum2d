@@ -876,7 +876,8 @@ try {
   await page.keyboard.press('Space');
   await platformerX(851, 920);
   await page.keyboard.up('ArrowRight');
-  await statusShows(/상태 발판.*카메라 X 8\d\d/);
+  // The lift spans X 830–936; braking can leave the robot either side of X 900.
+  await statusShows(/상태 발판.*카메라 X (8[3-9]\d|9[0-3]\d)/);
   await logged('발판 탑승robot ↔ lift');
   const platformerPause = page.getByRole('button', {name: '일시정지'});
   await platformerPause.click();
