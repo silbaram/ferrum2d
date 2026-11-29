@@ -25,6 +25,33 @@ test("public game-file session roundtrips Blob, complete native/SDK state and si
  }finally{await session.dispose();initial.destroy();}
 });
 
+test("comparison capture zeroes every build identity, keeps the game data and never restores", async () => {
+  const binary = await wasm(), initial = await source();
+  const session = await createNativeGameFileSession(initial, { wasm: binary });
+  try {
+    const time = initial.time(), saved = await session.capture(), comparison = await session.captureForComparison();
+    equal(initial.time(), time);
+    equal(comparison.length, saved.length);
+    // File header Engine and SDK builds; the save carries real ones.
+    deepEqual([...comparison.subarray(32, 48)], new Array(16).fill(0));
+    ok(saved.subarray(32, 48).some(byte => byte !== 0));
+    const engineBuild = saved.subarray(32, 40), sdkBuild = saved.subarray(40, 48);
+    const occurrences = (bytes: Uint8Array, needle: Uint8Array) => {
+      let count = 0;
+      for (let i = 0; i + needle.length <= bytes.length; i++) if (needle.every((byte, j) => bytes[i + j] === byte)) count++;
+      return count;
+    };
+    // The Engine checkpoint and its physics snapshot repeat the Core build.
+    ok(occurrences(saved, engineBuild) >= 3);
+    equal(occurrences(comparison, engineBuild), 0);
+    equal(occurrences(comparison, sdkBuild), 0);
+    deepEqual(await session.captureForComparison(), comparison);
+    deepEqual(await session.capture(), saved);
+    await rejected(session.prepare(comparison), "DATA", "prepare");
+    equal(session.current(), initial);
+  } finally { await session.dispose(); initial.destroy(); }
+});
+
 test("public game-file capture and restore work when synchronous Wasm compilation is disallowed", async () => {
   const binary = await wasm(), initial = await source();
   const session = await createNativeGameFileSession(initial, { wasm: binary });

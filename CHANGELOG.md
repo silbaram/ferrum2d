@@ -14,6 +14,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   `runtime.dataScene.view`는 씬을 다시 적용하거나 전환한 뒤에도 현재 카메라와 배율로 좌표를 변환한다.
 - Ferrum2D Studio의 게임 미리보기와 실행에서 씬의 `display.fit`을 적용한다. 2D로 돌아오면 편집 카메라와 배율을 복원한다.
 - `createFerrumRuntime({ releaseCanvasContext: true })`는 런타임 전용 캔버스의 GPU 컨텍스트를 종료하거나 시작에 실패할 때 해제한다.
+- Native 게임 파일 세션에 `captureForComparison()`을 추가했다. `capture()`와 같은 상태를 빌드 식별값 없이 기록한 비교용 바이트를
+  반환하므로, 게임 상태가 같으면 SDK·엔진 빌드가 바뀌어도 해시가 같다. 저장 파일이 아니며 `prepare`가 거부한다.
 
 ### Changed
 
@@ -31,6 +33,9 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   캐릭터끼리는 표면을 따라 미끄러지고, `crowdAvoidance` 없이도 길찾기가 길을 막는 정지 동료를 우회한다.
 - 통합 투사체는 타깃의 틱 시작·끝 자세를 보간해 명중을 검사한다. 틱 안에서 방향을 바꾼 물체의
   투사체 명중 결과와 리플레이 해시가 달라질 수 있다.
+- create-game 템플릿의 runtime replay는 `captureForComparison()`의 해시를 비교한다(`ferrum2d.native-game-file.comparison-sha256`).
+  SDK를 올려도 게임 상태가 같으면 기준값이 그대로다. 이전 형식의 기준값은 맞지 않으므로, 새 스크립트로 갱신한 프로젝트는
+  `npm run ferrum:update-runtime-replay-fixture`를 한 번 실행한다.
 
 ### Fixed
 

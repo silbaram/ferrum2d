@@ -17,6 +17,35 @@ pub(crate) const fn build_fingerprint() -> u64 {
     BUILD
 }
 
+thread_local! {
+    /// Set only while capturing build-neutral comparison bytes.
+    static NEUTRAL_IDENTITY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The build identity a capture writes: the real fingerprint, or zero inside
+/// [`with_neutral_identity`]. Readers always compare against the fingerprint.
+pub(crate) fn written_identity() -> u64 {
+    if NEUTRAL_IDENTITY.with(std::cell::Cell::get) {
+        0
+    } else {
+        BUILD
+    }
+}
+
+/// Runs `capture` with every nested checkpoint and physics snapshot header
+/// writing a zero build identity, so equal game state gives equal bytes on
+/// any build. No reader accepts such bytes; they are for comparison only.
+pub(crate) fn with_neutral_identity<T>(capture: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            NEUTRAL_IDENTITY.with(|neutral| neutral.set(self.0));
+        }
+    }
+    let _restore = Restore(NEUTRAL_IDENTITY.with(|neutral| neutral.replace(true)));
+    capture()
+}
+
 fn checksum(bytes: &[u8]) -> u32 {
     let mut value = !0u32;
     for byte in bytes {
@@ -89,7 +118,7 @@ pub(crate) fn encode_with_limit<T: serde::Serialize>(
     let crc = checksum(&bytes[HEADER..]);
     bytes[..8].copy_from_slice(MAGIC);
     bytes[8..12].copy_from_slice(&VERSION.to_le_bytes());
-    bytes[12..20].copy_from_slice(&BUILD.to_le_bytes());
+    bytes[12..20].copy_from_slice(&written_identity().to_le_bytes());
     bytes[20..24].copy_from_slice(&length.to_le_bytes());
     bytes[24..28].copy_from_slice(&crc.to_le_bytes());
     bytes[28..32].copy_from_slice(&usize::BITS.to_le_bytes());

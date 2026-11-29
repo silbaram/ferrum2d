@@ -338,17 +338,35 @@ impl Engine {
             self,
             sdk_sections,
             lengths,
-            u64::from(sdk_lo) | (u64::from(sdk_hi) << 32),
+            Some(u64::from(sdk_lo) | (u64::from(sdk_hi) << 32)),
             &limits,
         )
         .map_err(Error::js)
     }
+    /// The same capture with every build identity zero: the file header's
+    /// Engine and SDK builds and the nested Engine checkpoint and physics
+    /// snapshot headers. Equal game state gives equal bytes on any build, for
+    /// replay comparison. No reader accepts these bytes; they never restore.
+    pub fn capture_native_comparison_file(
+        &self,
+        sdk_sections: &[u8],
+        lengths: &[u32],
+        limits: &[u32],
+    ) -> Result<Vec<u8>, JsValue> {
+        let limits = Limits::parse(limits).map_err(Error::js)?;
+        crate::checkpoint_codec::with_neutral_identity(|| {
+            capture(self, sdk_sections, lengths, None, &limits)
+        })
+        .map_err(Error::js)
+    }
 }
+/// `sdk_build` is the SDK identity, or `None` for a build-neutral comparison
+/// capture (which the caller runs inside `with_neutral_identity`).
 fn capture(
     source: &Engine,
     sdk: &[u8],
     lengths: &[u32],
-    build: u64,
+    sdk_build: Option<u64>,
     limits: &Limits,
 ) -> Result<Vec<u8>, Error> {
     let sections = split_sdk(sdk, lengths, limits.native.framing.max_file_bytes)?;
@@ -369,8 +387,12 @@ fn capture(
     {
         return Err(Error::Output);
     }
+    let profile = match sdk_build {
+        Some(sdk) => candidate::profile(sdk),
+        None => candidate::neutral_profile(),
+    };
     framing::encode(
-        &candidate::profile(build),
+        &profile,
         &framing::Sections {
             engine: &engine,
             variables: sections[0],

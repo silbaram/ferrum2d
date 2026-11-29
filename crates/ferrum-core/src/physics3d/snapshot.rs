@@ -247,7 +247,7 @@ impl PhysicsWorld3d {
                 })?;
         bytes[..8].copy_from_slice(MAGIC);
         bytes[8..12].copy_from_slice(&PHYSICS_SNAPSHOT_VERSION.to_le_bytes());
-        bytes[12..20].copy_from_slice(&BUILD.to_le_bytes());
+        bytes[12..20].copy_from_slice(&crate::checkpoint_codec::written_identity().to_le_bytes());
         let length = (bytes.len() - HEADER) as u32;
         let checksum = crc(&bytes[HEADER..]);
         bytes[20..24].copy_from_slice(&length.to_le_bytes());

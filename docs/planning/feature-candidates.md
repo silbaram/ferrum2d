@@ -114,7 +114,6 @@ CI 정책과 로컬 브라우저 검사는 [Smoke Check](../development/quality/
 | Aseprite HD-2D 이어하기 대기 초과 | 로컬 `aseprite-assets-smoke.mjs`가 HD-2D 새 페이지의 `/resume.html` 보고서를 30초 안에 받지 못한다(2026-11-29 재현, S2b 이전 빌드에서도 발생). 원인을 찾아 고치거나 smoke를 현재 동작에 맞춘다 |
 | 설치판 Studio의 새 장면 저장 | 제품 빌드는 빈 새 2D 장면으로 시작하며 파일이 없어 내보내기만 할 수 있다. "다른 이름으로 저장"으로 새 파일을 만들지, 프로젝트 폴더를 먼저 열게 할지 제품 결정 후 데스크톱 저장 권한과 함께 구현한다 |
 | CI Rust 1.100 전환 | CI는 `CI_RUST_TOOLCHAIN` 1.97.1로 고정돼 있다. 1.100의 Core Clippy(`--all-targets -D warnings`)가 `chunks_exact_to_as_chunks`, bool을 반환하는 if guard, 폐기된 `fetch_update`, `needless_range_loop`를 보고한다. 이를 정리하고 새 버전으로 형식·Clippy·Wasm 검사를 통과한 뒤 버전을 올린다 |
-| 템플릿 replay 픽스처의 SDK 식별자 | create-game 템플릿의 runtime replay 픽스처는 Native 저장 파일 전체의 해시를 비교하고, 이 파일에 SDK 빌드 식별자가 들어 있다. 게임 상태가 같아도 SDK를 바꾸는 PR마다 픽스처를 다시 만들어야 한다. 비교 해시에서 빌드 식별자를 분리해 게임 상태만 비교할지 정한다(우선 중간) |
 | 소프트웨어 렌더링에서 기준 미달인 기본 smoke 2개 | 기본 `smoke:hd2d-combat`은 SwiftShader에서 프레임 수 기준(10프레임)에 못 미친다. 기본 캔버스의 `smoke:spatial-webgpu`는 SwiftShader가 WebGPU 캔버스 텍스처를 만들지 못해 멈춘다(`--offscreen-target`은 통과). 기준을 바꾸지 않고 실제 GPU에서 같은 화면 조합으로 다시 실행해 기록한다 |
 
 ## 추가 시각 효과와 제품 경계

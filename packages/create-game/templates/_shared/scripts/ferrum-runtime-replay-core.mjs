@@ -187,7 +187,8 @@ export async function captureDeterministicRuntimeSnapshots({
       if (custom !== undefined && (custom === null || typeof custom !== "object" || Array.isArray(custom) || Object.hasOwn(custom, "nativeRuntime"))) {
         throw new Error("Runtime replay custom state must be an object without the reserved nativeRuntime field.");
       }
-      const native = await files.capture();
+      // Build-neutral bytes: equal game state hashes equal on any SDK/Core build.
+      const native = await files.captureForComparison();
       if (engine.time() !== time) throw new Error("Native replay capture advanced the simulation clock.");
       const snapshot = captureGameStateSnapshot(engine, {
         frame,
@@ -195,7 +196,7 @@ export async function captureDeterministicRuntimeSnapshots({
         customState: {
           ...custom,
           nativeRuntime: {
-            format: "ferrum2d.native-game-file.sha256",
+            format: "ferrum2d.native-game-file.comparison-sha256",
             byteLength: native.length,
             sha256: createHash("sha256").update(native).digest("hex"),
           },
