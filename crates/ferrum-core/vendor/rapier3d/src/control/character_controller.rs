@@ -774,13 +774,24 @@ impl KinematicCharacterController {
             return false;
         };
 
+        // Ferrum2D: a character stopped against a fixed stair rests within
+        // `offset` of its face, so an upward cast keeping `offset` reports the
+        // face it slides along. For fixed stairs, rising is blocked only by
+        // actual contact.
+        let fixed_stair = queries
+            .colliders
+            .get(stair_handle)
+            .and_then(|co| co.parent)
+            .and_then(|p| queries.bodies.get(p.handle))
+            .is_none_or(|b| b.is_fixed());
+
         if queries
             .cast_shape(
                 character_pos,
                 self.up,
                 character_shape,
                 ShapeCastOptions {
-                    target_distance: offset,
+                    target_distance: if fixed_stair { 0.0 } else { offset },
                     stop_at_penetration: false,
                     max_time_of_impact: max_height,
                     compute_impact_geometry_on_penetration: true,
@@ -843,12 +854,17 @@ impl KinematicCharacterController {
             }
         }
 
-        // We can step, we need to find the actual step height.
-        let step_height = max_height
-            - queries
+        // Ferrum2D: on a fixed stair, land where a rounded character actually
+        // stands. Advancing only this step's remaining motion leaves it on the
+        // stair edge, whose steep contact normal is not ground, so it slides
+        // back down unless it moves fast. Moving stairs, such as other
+        // characters, keep the upstream behavior.
+        let consumed = horizontal_dir.dot(*translation_remaining).min(min_width);
+        let landing_hit = |distance: Real| {
+            queries
                 .cast_shape(
                     &Pose::from_parts(
-                        shifted_character_pos.translation + horizontal_dir * min_width,
+                        shifted_character_pos.translation + horizontal_dir * distance,
                         shifted_character_pos.rotation,
                     ),
                     -self.up,
@@ -860,8 +876,48 @@ impl KinematicCharacterController {
                         compute_impact_geometry_on_penetration: true,
                     },
                 )
-                .map(|hit| hit.1.time_of_impact)
-                .unwrap_or(max_height);
+                .map(|hit| hit.1)
+        };
+        let landing = if fixed_stair {
+            stair_landing(
+                character_shape,
+                character_pos,
+                hit.toi.witness1,
+                horizontal_dir,
+                consumed,
+                min_width,
+                self.max_slope_climb_angle,
+            )
+        } else {
+            min_width
+        };
+
+        // We can step, we need to find the actual step height. A shorter
+        // fixed-stair landing must rest on walkable support; otherwise land on
+        // the checked `min_width` spot.
+        #[cfg(feature = "dim2")]
+        let walkable = |hit: &ShapeCastHit| self.up.angle_to(hit.normal1).abs() <= self.max_slope_climb_angle;
+        #[cfg(feature = "dim3")]
+        let walkable = |hit: &ShapeCastHit| self.up.angle_between(hit.normal1) <= self.max_slope_climb_angle;
+        let (landing, landed_on) = match landing_hit(landing) {
+            Some(hit) if landing >= min_width || walkable(&hit) => (landing, Some(hit)),
+            _ if landing < min_width => (min_width, landing_hit(min_width)),
+            other => (landing, other),
+        };
+        let step_height = landed_on.map_or(0.0, |hit| max_height - hit.time_of_impact);
+        // Ferrum2D: a rounded character resting on a stair edge rises less
+        // than the stair is tall. Hold the limit to the stair itself: the
+        // landing contact's height above the character's lowest point.
+        if fixed_stair {
+            let bottom = character_shape
+                .as_support_map()
+                .map(|support| support.support_point(character_pos, -self.up));
+            if let (Some(bottom), Some(hit)) = (bottom, landed_on) {
+                if (hit.witness1 - bottom).dot(self.up) > max_height {
+                    return false;
+                }
+            }
+        }
 
         // Remove the step height from the vertical part of the self.
         let step = self.up * step_height;
@@ -869,11 +925,15 @@ impl KinematicCharacterController {
 
         // Advance the collider on the step horizontally, to make sure further
         // movement won’t just get stuck on its edge.
-        let horizontal_nudge =
-            horizontal_dir * horizontal_dir.dot(*translation_remaining).min(min_width);
+        let horizontal_nudge = horizontal_dir * consumed;
         *translation_remaining -= horizontal_nudge;
+        let advance = if fixed_stair {
+            horizontal_dir * landing
+        } else {
+            horizontal_nudge
+        };
 
-        result.translation += step + horizontal_nudge;
+        result.translation += step + advance;
         true
     }
 
@@ -1498,4 +1558,29 @@ mod test {
         assert!(bodies[box_ahead].linvel().x > 0.0);
         assert_eq!(bodies[box_beside].linvel(), Vector::ZERO);
     }
+}
+
+/// Ferrum2D: how far a character advances onto a fixed stair. A capsule or
+/// ball stands on the stair edge once the edge is within its walkable cone:
+/// closer to its axis than `radius * sin(max_slope)` (with a 10% margin on the
+/// angle). The advance is at least this step's remaining motion and at most the
+/// checked `min_width`; other shapes use `min_width`.
+fn stair_landing(
+    character_shape: &dyn Shape,
+    character_pos: &Pose,
+    edge: Vector,
+    horizontal_dir: Vector,
+    consumed: Real,
+    min_width: Real,
+    max_slope: Real,
+) -> Real {
+    let radius = character_shape
+        .as_capsule()
+        .map(|capsule| capsule.radius)
+        .or_else(|| character_shape.as_ball().map(|ball| ball.radius));
+    let Some(radius) = radius else {
+        return min_width;
+    };
+    let reach = (edge - character_pos.translation).dot(horizontal_dir);
+    (reach - radius * (max_slope * 0.9).sin()).clamp(consumed, min_width)
 }

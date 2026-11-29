@@ -307,6 +307,301 @@ fn jump_is_consumed_once_and_ceiling_blocks_upward_motion() {
     assert!((position(&world, body)[1] - 0.91).abs() < 0.02);
 }
 
+/// Walks a capsule into a fixed step and reports how far it got and how high.
+fn walk_into_step(height: f32, speed: f32, config: CharacterConfig) -> ([f32; 3], f32) {
+    let mut world = PhysicsWorld3d::new(WorldConfig::default()).unwrap();
+    floor(&mut world);
+    block(
+        &mut world,
+        BodyKind::Fixed,
+        [3.0, height * 0.5, 0.0],
+        [1.0, height * 0.5, 2.0],
+    );
+    let body = actor(&mut world, [1.2, 0.91, 0.0], config);
+    checked_positive_steps(&mut world, 2);
+    world
+        .set_character_input(
+            body,
+            CharacterInput {
+                velocity: [speed, 0.0, 0.0],
+                ..CharacterInput::default()
+            },
+        )
+        .unwrap();
+    let mut max_y = 0.0_f32;
+    for _ in 0..(2.4 / speed * 60.) as usize {
+        checked_positive_steps(&mut world, 1);
+        max_y = max_y.max(position(&world, body)[1]);
+    }
+    (position(&world, body), max_y)
+}
+
+#[test]
+fn slow_walks_climb_steps_taller_than_the_capsule_radius() {
+    // A rounded capsule used to stop on the stair edge unless one tick's motion
+    // carried it past the edge, so slow walks never climbed tall steps.
+    for height in [0.35, 0.5, 0.7] {
+        for speed in [0.5, 2.0] {
+            for slope in [35.0_f32, 45.0] {
+                let config = CharacterConfig {
+                    max_slope_angle: slope.to_radians(),
+                    slide_angle: slope.to_radians(),
+                    step_height: height + 0.1,
+                    ..CharacterConfig::default()
+                };
+                let (pos, _) = walk_into_step(height, speed, config);
+                assert!(
+                    pos[0] > 2.4 && (pos[1] - 0.91 - height).abs() < 0.02,
+                    "height={height}, speed={speed}, slope={slope}, pos={pos:?}"
+                );
+            }
+        }
+    }
+    // The limit still holds for the same slow walk.
+    let config = CharacterConfig {
+        step_height: 0.3,
+        ..CharacterConfig::default()
+    };
+    let (pos, max_y) = walk_into_step(0.35, 0.5, config);
+    assert!(pos[0] < 1.61 && max_y < 1.0, "pos={pos:?}, max_y={max_y}");
+}
+
+#[test]
+fn planar_pixel_scale_steps_follow_the_step_limit() {
+    // The example site's side view: up is -Y, gravity +Y, lengths in pixels.
+    for (step, limit, crosses) in [
+        (16.0_f32, 12.0, false),
+        (16.0, 18.0, true),
+        (24.0, 20.0, false),
+        (24.0, 30.0, true),
+    ] {
+        let mut world = PhysicsWorld3d::new(WorldConfig {
+            space: Space::PlanarXy,
+            gravity: [0.0, 1600.0, 0.0],
+            length_unit: 32.0,
+            ..WorldConfig::default()
+        })
+        .unwrap();
+        block(
+            &mut world,
+            BodyKind::Fixed,
+            [400.0, 468.0, 0.0],
+            [440.0, 20.0, 16.0],
+        );
+        block(
+            &mut world,
+            BodyKind::Fixed,
+            [236.0, 448.0 - step / 2., 0.0],
+            [28.0, step / 2., 16.0],
+        );
+        let body = world
+            .create_body(
+                BodyDesc {
+                    kind: BodyKind::KinematicPosition,
+                    pose: Pose {
+                        position: [120.0, 423.9, 0.0],
+                        ..Pose::default()
+                    },
+                    ..BodyDesc::default()
+                },
+                ColliderDesc::new(Shape::Capsule {
+                    half_height: 11.0,
+                    radius: 13.0,
+                }),
+            )
+            .unwrap();
+        let config = CharacterConfig {
+            up: [0.0, -1.0, 0.0],
+            skin_width: 0.1,
+            max_slope_angle: 55f32.to_radians(),
+            slide_angle: 55f32.to_radians(),
+            step_height: limit,
+            step_min_width: 10.0,
+            snap_distance: 8.0,
+            max_vertical_speed: 1200.0,
+            ..CharacterConfig::default()
+        };
+        world.enable_character(body, config).unwrap();
+        checked_positive_steps(&mut world, 2);
+        world
+            .set_character_input(
+                body,
+                CharacterInput {
+                    velocity: [200.0, 0.0, 0.0],
+                    ..CharacterInput::default()
+                },
+            )
+            .unwrap();
+        let mut highest = f32::MAX;
+        for _ in 0..60 {
+            checked_positive_steps(&mut world, 1);
+            highest = highest.min(position(&world, body)[1]);
+        }
+        let pos = position(&world, body);
+        if crosses {
+            assert!(
+                pos[0] > 280.0 && highest < 424.0 - step + 1.0,
+                "step={step}, limit={limit}, pos={pos:?}, highest={highest}"
+            );
+        } else {
+            assert!(
+                (pos[0] - 195.0).abs() < 1.0 && pos[1] > 423.0,
+                "step={step}, limit={limit}, pos={pos:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_character_stopped_at_a_step_climbs_it_after_a_higher_limit() {
+    // Stopped against the step face, the capsule rests within its skin of it.
+    // An upward stair check that kept the skin reported that face and never
+    // let the capsule rise, depending on the rest position's last bits.
+    let config = |limit: f32| CharacterConfig {
+        up: [0.0, -1.0, 0.0],
+        skin_width: 0.1,
+        max_slope_angle: 55f32.to_radians(),
+        slide_angle: 55f32.to_radians(),
+        step_height: limit,
+        step_min_width: 10.0,
+        snap_distance: 8.0,
+        max_vertical_speed: 1200.0,
+        ..CharacterConfig::default()
+    };
+    let walk = CharacterInput {
+        velocity: [200.0, 0.0, 0.0],
+        ..CharacterInput::default()
+    };
+    for rest in 0..4 {
+        let mut world = PhysicsWorld3d::new(WorldConfig {
+            space: Space::PlanarXy,
+            gravity: [0.0, 1600.0, 0.0],
+            length_unit: 32.0,
+            ..WorldConfig::default()
+        })
+        .unwrap();
+        block(
+            &mut world,
+            BodyKind::Fixed,
+            [400.0, 468.0, 0.0],
+            [440.0, 20.0, 16.0],
+        );
+        block(
+            &mut world,
+            BodyKind::Fixed,
+            [332.0, 436.0, 0.0],
+            [28.0, 12.0, 16.0],
+        );
+        let body = world
+            .create_body(
+                BodyDesc {
+                    kind: BodyKind::KinematicPosition,
+                    pose: Pose {
+                        position: [240.0, 424.0, 0.0],
+                        ..Pose::default()
+                    },
+                    ..BodyDesc::default()
+                },
+                ColliderDesc::new(Shape::Capsule {
+                    half_height: 11.0,
+                    radius: 13.0,
+                }),
+            )
+            .unwrap();
+        world.enable_character(body, config(18.0)).unwrap();
+        checked_positive_steps(&mut world, 30);
+        world.set_character_input(body, walk.clone()).unwrap();
+        checked_positive_steps(&mut world, 40);
+        world
+            .set_character_input(body, CharacterInput::default())
+            .unwrap();
+        checked_positive_steps(&mut world, 20 + rest);
+        let stopped = position(&world, body);
+        assert!((stopped[0] - 290.9).abs() < 0.2, "{stopped:?}");
+        world.disable_character(body).unwrap();
+        world.enable_character(body, config(26.0)).unwrap();
+        checked_positive_steps(&mut world, rest % 2);
+        world.set_character_input(body, walk.clone()).unwrap();
+        let mut highest = f32::MAX;
+        for _ in 0..30 {
+            checked_positive_steps(&mut world, 1);
+            highest = highest.min(position(&world, body)[1]);
+        }
+        assert!(
+            highest < 401.0,
+            "rest={rest}, highest={highest}, at {:?}",
+            position(&world, body)
+        );
+    }
+}
+
+#[test]
+fn a_walkable_steep_slope_keeps_its_ground() {
+    // A 65° ramp is walkable at a 70° limit. Ground used to be looked for only
+    // twice the skin straight down, short of a steep face one skin away, so the
+    // capsule lost its ground at the foot and fell in place.
+    let mut world = PhysicsWorld3d::new(WorldConfig::default()).unwrap();
+    floor(&mut world);
+    let angle = 65f32.to_radians();
+    let length = 1.0 / angle.sin();
+    let (dx, dy) = (angle.cos(), angle.sin());
+    world
+        .create_body(
+            BodyDesc {
+                kind: BodyKind::Fixed,
+                pose: Pose {
+                    position: [
+                        3.0 + dx * length / 2. + dy * 0.5,
+                        dy * length / 2. - dx * 0.5,
+                        0.0,
+                    ],
+                    rotation: [0.0, 0.0, (angle / 2.).sin(), (angle / 2.).cos()],
+                },
+                ..BodyDesc::default()
+            },
+            ColliderDesc::new(Shape::Box {
+                half_extents: [length / 2., 0.5, 2.0],
+            }),
+        )
+        .unwrap();
+    block(
+        &mut world,
+        BodyKind::Fixed,
+        [3.0 + dx * length + 2.0, 0.5, 0.0],
+        [2.0, 0.5, 2.0],
+    );
+    let body = actor(
+        &mut world,
+        [2.0, 0.91, 0.0],
+        CharacterConfig {
+            max_slope_angle: 70f32.to_radians(),
+            slide_angle: 70f32.to_radians(),
+            ..CharacterConfig::default()
+        },
+    );
+    checked_positive_steps(&mut world, 2);
+    world
+        .set_character_input(
+            body,
+            CharacterInput {
+                velocity: [2.0, 0.0, 0.0],
+                ..CharacterInput::default()
+            },
+        )
+        .unwrap();
+    let mut lowest_speed = 0.0_f32;
+    for _ in 0..90 {
+        checked_positive_steps(&mut world, 1);
+        lowest_speed = lowest_speed.min(world.character_state(body).unwrap().vertical_speed);
+    }
+    let pos = position(&world, body);
+    assert!(pos[1] > 1.6, "the capsule climbs the ramp: {pos:?}");
+    assert!(
+        lowest_speed > -0.2,
+        "the capsule keeps its ground: {lowest_speed}"
+    );
+}
+
 #[test]
 fn stairs_obey_height_and_headroom_limits() {
     for (height, ceiling, crosses) in [(0.2, false, true), (0.6, false, false), (0.2, true, false)]
