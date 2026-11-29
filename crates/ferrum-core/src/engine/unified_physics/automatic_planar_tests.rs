@@ -506,7 +506,10 @@ fn automatic_planar_native_mover_keeps_periodic_timer_dispatch() {
 }
 
 #[test]
-fn automatic_planar_rejected_later_move_restores_earlier_mover_and_pending_impulse() {
+fn automatic_planar_out_of_range_mover_is_held_alone_and_the_tick_runs() {
+    // A mover whose sweep leaves the native range keeps its velocity as an
+    // intent. Rejecting the whole tick would repeat on every frame and stop
+    // every other body, so only that mover is held at its start.
     let (mut e, a) = scene();
     let bad = actor(&mut e, 999_999., 0.5);
     let dynamic = actor(&mut e, 10., 10.);
@@ -515,22 +518,79 @@ fn automatic_planar_rejected_later_move_restores_earlier_mover_and_pending_impul
     e.world.set_velocity(a, Velocity { vx: 2., vy: 0. });
     e.world.set_velocity(bad, Velocity { vx: 1000., vy: 0. });
     let initial = e.world.transform(a).unwrap();
+    let held = e.world.transform(bad).unwrap();
+    for ticks in 1..=2 {
+        e.update(0.01);
+        let runtime = e.unified_physics.as_ref().unwrap();
+        assert_eq!(runtime.frame_step_failure(), None);
+        assert_eq!(
+            e.take_unified_physics_error(),
+            Some(UnifiedPhysicsError::Physics(PhysicsError::InvalidBody))
+        );
+        assert!((pos(&e, a).x - initial.x - 0.02 * ticks as f32).abs() < 0.001);
+        assert_eq!(pos(&e, bad), held);
+        assert_eq!(
+            e.world.velocity(bad).unwrap(),
+            Velocity { vx: 1000., vy: 0. }
+        );
+        assert_eq!(
+            e.unified_body_state(bad).unwrap().linear_velocity,
+            [1000., 0., 0.]
+        );
+        assert!((e.world.velocity(dynamic).unwrap().vx - 3.).abs() < 0.001);
+        assert_eq!(
+            e.world.rigid_body(dynamic).unwrap().impulse,
+            Velocity::default()
+        );
+    }
+}
+
+#[test]
+fn automatic_planar_rejected_tick_restores_earlier_mover_and_pending_impulse() {
+    // An engine-side failure after the movers moved still rejects the tick
+    // and restores every mover; the next tick runs the same inputs once. A
+    // mover held in the rejected attempt leaves no saved diagnostic.
+    let (mut e, a) = scene();
+    let b = actor(&mut e, 20., 20.);
+    let bad = actor(&mut e, 999_999., 0.5);
+    let dynamic = actor(&mut e, 10., 10.);
+    e.world.set_rigid_body(dynamic, RigidBody::dynamic(1.));
+    e.world.apply_impulse(dynamic, Velocity { vx: 3., vy: 0. });
+    e.world.set_velocity(a, Velocity { vx: 2., vy: 0. });
+    e.world.set_velocity(b, Velocity { vx: 0., vy: 2. });
+    e.world.set_velocity(bad, Velocity { vx: 1000., vy: 0. });
+    let (start_a, start_b) = (e.world.transform(a).unwrap(), e.world.transform(b).unwrap());
+    super::inject_motion_phase_fault(UnifiedPhysicsError::StaleEntity);
     e.update(0.01);
+    let runtime = e.unified_physics.as_ref().unwrap();
     assert_eq!(
-        e.unified_physics_error(),
-        Some(UnifiedPhysicsError::Physics(PhysicsError::InvalidBody))
+        runtime.frame_step_failure(),
+        Some(UnifiedPhysicsError::StaleEntity)
     );
-    assert_eq!(pos(&e, a), initial);
+    assert_eq!(runtime.last_error.saved, None);
+    assert_eq!((pos(&e, a), pos(&e, b)), (start_a, start_b));
     assert_eq!(e.world.velocity(a).unwrap(), Velocity { vx: 2., vy: 0. });
+    assert_eq!(
+        e.unified_body_state(b).unwrap().linear_velocity,
+        [0., 2., 0.]
+    );
     assert_eq!(e.world.rigid_body(dynamic).unwrap().impulse.vx, 3.);
     assert_eq!(
         e.unified_body_state(dynamic).unwrap().linear_velocity,
         [0.; 3]
     );
     e.take_unified_physics_error();
-    e.world.set_velocity(bad, Velocity::default());
-    tick(&mut e, 1);
-    assert!((pos(&e, a).x - initial.x - 0.02).abs() < 0.001);
+    e.update(0.01);
+    assert_eq!(
+        e.unified_physics.as_ref().unwrap().frame_step_failure(),
+        None
+    );
+    assert_eq!(
+        e.take_unified_physics_error(),
+        Some(UnifiedPhysicsError::Physics(PhysicsError::InvalidBody))
+    );
+    assert!((pos(&e, a).x - start_a.x - 0.02).abs() < 0.001);
+    assert!((pos(&e, b).y - start_b.y - 0.02).abs() < 0.001);
     assert!((e.world.velocity(dynamic).unwrap().vx - 3.).abs() < 0.001);
     assert_eq!(
         e.world.rigid_body(dynamic).unwrap().impulse,

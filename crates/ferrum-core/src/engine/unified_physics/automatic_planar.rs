@@ -43,6 +43,9 @@ impl AutomaticPlanarMotion {
 }
 
 impl UnifiedPhysicsRuntime {
+    /// Moves every automatic planar mover for this tick. A mover that cannot
+    /// move is held at its start; the first such error is returned for the
+    /// caller to record once the tick commits.
     pub(super) fn begin_automatic_planar_motion(
         &mut self,
         world: &mut World,
@@ -50,10 +53,11 @@ impl UnifiedPhysicsRuntime {
         scene: &SpatialScene,
         counters: &mut PhysicsCounters,
         shooter: bool,
-    ) -> Result<(), UnifiedPhysicsError> {
+    ) -> Result<Option<UnifiedPhysicsError>, UnifiedPhysicsError> {
         self.automatic_planar.saved.clear();
+        let mut held = None;
         if self.physics.config().space != Space::PlanarXy {
-            return Ok(());
+            return Ok(held);
         }
         let dt = self.physics.config().step_seconds;
         for position in 0..world.alive_indices().len() {
@@ -141,26 +145,48 @@ impl UnifiedPhysicsRuntime {
                 position: state.pose.position,
                 span: world.height_span(entity),
             });
-            if recovery != [0.; 3] {
-                let position = std::array::from_fn(|i| state.pose.position[i] + recovery[i]);
-                self.physics
-                    .commit_planar_navigation_position(body, position)?;
+            let moved = (|| {
+                if recovery != [0.; 3] {
+                    let position = std::array::from_fn(|i| state.pose.position[i] + recovery[i]);
+                    self.physics
+                        .commit_planar_navigation_position(body, position)?;
+                    world.set_transform(
+                        entity,
+                        Transform2D {
+                            x: position[0],
+                            y: position[1],
+                        },
+                    );
+                    counters.kinematic_hits = counters.kinematic_hits.saturating_add(1);
+                }
+                self.move_hd2d_kinematic(world, tiles, entity, requested, config, counters)
+            })();
+            if let Err(error) = moved {
+                // Only this mover is held at its start (e.g. its sweep leaves
+                // the native range). Its velocity stays an intent, so rejecting
+                // the whole tick would repeat on every frame and stop every
+                // other body; the error becomes a diagnostic.
+                let motion = self
+                    .automatic_planar
+                    .saved
+                    .last()
+                    .ok_or(PhysicsError::InvalidBody)?;
+                restore_start(&mut self.physics, world, motion)?;
                 world.set_transform(
                     entity,
                     Transform2D {
-                        x: position[0],
-                        y: position[1],
+                        x: motion.position[0],
+                        y: motion.position[1],
                     },
                 );
-                counters.kinematic_hits = counters.kinematic_hits.saturating_add(1);
+                held.get_or_insert(error);
             }
-            self.move_hd2d_kinematic(world, tiles, entity, requested, config, counters)?;
             // The controller already applied this tick's translation. Rapier still
             // advances rotation, dynamics, contacts and every other body exactly once.
             self.physics
                 .set_velocity(body, [0.; 3], state.angular_velocity)?;
         }
-        Ok(())
+        Ok(held)
     }
 
     pub(super) fn finish_automatic_planar_motion(
@@ -173,23 +199,7 @@ impl UnifiedPhysicsRuntime {
         for motion in &saved {
             let restore = (|| {
                 if !succeeded {
-                    self.physics
-                        .commit_planar_navigation_position(motion.body, motion.position)?;
-                    self.physics.set_planar_collision_span(
-                        motion.body,
-                        motion
-                            .span
-                            .map(|span| crate::physics3d::PlanarCollisionSpan {
-                                floor: span.floor.0,
-                                elevation: span.elevation,
-                                height: span.height,
-                            }),
-                    )?;
-                    if let Some(span) = motion.span {
-                        world.set_height_span(motion.entity, span);
-                    } else {
-                        world.clear_height_span(motion.entity);
-                    }
+                    restore_start(&mut self.physics, world, motion)?;
                 }
                 let state = self.physics.body_state(motion.body)?;
                 self.physics
@@ -204,6 +214,31 @@ impl UnifiedPhysicsRuntime {
         self.automatic_planar.saved = saved;
         result
     }
+}
+
+/// Puts a mover's native position and height span back to the tick start.
+fn restore_start(
+    physics: &mut PhysicsWorld3d,
+    world: &mut World,
+    motion: &SavedMotion,
+) -> Result<(), UnifiedPhysicsError> {
+    physics.commit_planar_navigation_position(motion.body, motion.position)?;
+    physics.set_planar_collision_span(
+        motion.body,
+        motion
+            .span
+            .map(|span| crate::physics3d::PlanarCollisionSpan {
+                floor: span.floor.0,
+                elevation: span.elevation,
+                height: span.height,
+            }),
+    )?;
+    if let Some(span) = motion.span {
+        world.set_height_span(motion.entity, span);
+    } else {
+        world.clear_height_span(motion.entity);
+    }
+    Ok(())
 }
 
 mod file_payload_admission;

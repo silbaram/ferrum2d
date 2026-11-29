@@ -154,6 +154,30 @@ impl From<PhysicsError> for UnifiedPhysicsError {
     }
 }
 
+// Content can no longer reject the motion phase (a failing mover, dash or
+// input fails alone), so tests inject an engine-side failure there to cover
+// the whole-tick rollback.
+#[cfg(test)]
+thread_local! {
+    static MOTION_PHASE_FAULT: std::cell::Cell<Option<UnifiedPhysicsError>> =
+        const { std::cell::Cell::new(None) };
+}
+#[cfg(test)]
+pub(super) fn inject_motion_phase_fault(error: UnifiedPhysicsError) {
+    MOTION_PHASE_FAULT.with(|fault| fault.set(Some(error)));
+}
+#[cfg(test)]
+fn motion_phase_fault() -> Result<(), UnifiedPhysicsError> {
+    MOTION_PHASE_FAULT
+        .with(|fault| fault.take())
+        .map_or(Ok(()), Err)
+}
+#[cfg(not(test))]
+#[inline(always)]
+fn motion_phase_fault() -> Result<(), UnifiedPhysicsError> {
+    Ok(())
+}
+
 /// Keep a zero-progress rejection available to the caller without publishing
 /// it into the checkpoint of the last committed simulation state.
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -694,6 +718,7 @@ impl Engine {
         );
         let capture_state = runtime.physics.step_motion_capture_state();
         runtime.begin_projectile_step();
+        let mut held_mover = None;
         let motion = runtime
             .begin_automatic_planar_motion(
                 &mut self.world,
@@ -702,6 +727,10 @@ impl Engine {
                 &mut self.physics_counters,
                 shooter,
             )
+            .and_then(|held| {
+                held_mover = held;
+                motion_phase_fault()
+            })
             .and_then(|()| runtime.apply_planar_inputs(&self.world))
             .and_then(|()| runtime.step_native_platforms(&mut self.spatial_scene, &self.tilemap));
         // Inputs no tick consumed (failed admission) are restaged on retry.
@@ -723,6 +752,9 @@ impl Engine {
         }
         // From here the native step has committed: later failures are
         // diagnostics, and every remaining output is still synchronized.
+        if let Some(error) = held_mover {
+            runtime.last_error.record_after_step(error);
+        }
         if let Err(error) = restored {
             runtime.last_error.record_after_step(error);
         }

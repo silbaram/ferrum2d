@@ -318,8 +318,10 @@ TypeScript 시뮬레이션은 추가하지 않는다. 수동 HD-2D·XY 목적지
 목적지 route는 속도를0으로 설정하며, queued dash/projectile/attachment는 자동 sweep에서 제외한다. 지원하는 활성 solid
 source가 없는 body, 비볼록 source와 직접 생성한 native body는 기존 native 적분 계약을 유지한다.
 재사용 velocity scratch는 public checkpoint 경계에서 비어 있다.
-이동자도 같은 loop의 timer/action dispatch를 유지한다. 후순위 자동 이동 admission이 실패하면 앞 이동자의 pose/span/속도도
-복구하고 그 틱의 예약 force/impulse는 적용하지 않는다. 이 복구는 자동 이동 배치 범위이며 전체 시뮬레이션 트랜잭션은 아니다.
+이동자도 같은 loop의 timer/action dispatch를 유지한다. 이동할 수 없는 이동자(예: sweep 끝이 좌표 범위 ±1,000,000을 벗어남)는
+그 틱 동안 시작 pose/span에 머물고 속도는 이동 의도로 남는다. 첫 오류는 틱이 진행된 뒤 진단으로 남고, 다른 이동자와 물리는 진행한다.
+엔진 내부 오류로 틱을 거절하면 앞 이동자의 pose/span/속도도 복구하고 그 틱의 예약 force/impulse는 적용하지 않는다.
+이 복구는 자동 이동 배치 범위이며 전체 시뮬레이션 트랜잭션은 아니다.
 통합 world 안에서 legacy 공간 combat navigation을 실행하지 않는다. 미지원 조합은 설정 시 거절하며, 활성 legacy navigation이
 있으면 먼저 해제한 뒤 native world/navigation을 설정해야 한다. 이 변경은 일반 XY 목적지 grid를 제한하지 않는다.
 자동 sweep은 현재 위치에서의 병진 검색이며 상대 운동·회전 CCD·동적 밀기나 지지 결합은 하지 않는다.
