@@ -47,7 +47,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [HD-2D lights, shadows, and fog](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) | Compare point/sun/mixed lighting, sun direction, hard/PCF shadows, fog, bloom, AO, DOF, and ACES. |
 | [HD-2D shadow comparison](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) | Change camera, character height, and sun angle to compare shadow placement. |
 | [Destructible terrain](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=destructible-terrain) | Erase a mask, drop a ball through the opening, and observe collider chunk updates. |
-| [Area queries and shape casts](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) | Compare circle/AABB overlap and moving-circle casts using native hits. |
+| [Rays and area queries](https://silbaram.github.io/ferrum2d/?example=physics-queries) | Compare rays, circle and rectangle overlaps, and sweeping-circle hits. |
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
 | [Sprite appearance](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
 | [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare objects, commands, draw calls, and FPS when sprites share or alternate textures. |

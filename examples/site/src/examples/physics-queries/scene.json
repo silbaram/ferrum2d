@@ -1,0 +1,159 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "floor",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "block",
+            "prefab": "object",
+            "x": 254,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "block",
+                  "width": 48,
+                  "height": 56,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        24,
+                        28,
+                        12
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "disk",
+            "prefab": "object",
+            "x": 372,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "disk",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 24
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pillar",
+            "prefab": "object",
+            "x": 450,
+            "y": 114,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pillar",
+                  "width": 40,
+                  "height": 60,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        20,
+                        30,
+                        12
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      0,
+      0
+    ],
+    "lengthUnit": 32
+  },
+  "variables": [
+    {
+      "name": "query.kind",
+      "scope": "scene",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "query.radius",
+      "scope": "scene",
+      "type": "integer",
+      "default": 72
+    }
+  ]
+}

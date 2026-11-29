@@ -13,6 +13,7 @@ import { textCopy } from "./examples/text/messages";
 import { massDrawCopy } from "./examples/mass-draw/messages";
 import { pixelPerfectCopy } from "./examples/pixel-perfect/messages";
 import { rigidBodiesCopy } from "./examples/rigid-bodies/messages";
+import { physicsQueriesCopy } from "./examples/physics-queries/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -250,6 +251,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/rigid-bodies/index").then(module => module.default),
     code: () => import("./examples/rigid-bodies/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "physics-queries",
+    group: "physics",
+    ...physicsQueriesCopy,
+    thumbnail: "thumbs/example-physics-queries.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/physics-queries/index.ts",
+      "examples/site/src/examples/physics-queries/scene.json",
+      "examples/site/src/examples/physics-queries/messages.ts",
+      "scripts/assets/build-example-physics-queries.mjs",
+    ],
+    load: () => import("./examples/physics-queries/index").then(module => module.default),
+    code: () => import("./examples/physics-queries/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

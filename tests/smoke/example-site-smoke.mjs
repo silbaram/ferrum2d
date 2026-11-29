@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '3', '0', '0', '2', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '0', '0', '2', '2']);
   assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 14/);
+  assert.match(await page.locator('.sb').textContent(), /예제 15/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 14/);
+  assert.match(await page.locator('.sb').textContent(), /예제 15/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -787,6 +787,48 @@ try {
   assert.equal(await impulse.inputValue(), '2304');
   assert.equal(await page.getByRole('button', {name: '반발', exact: true}).getAttribute('aria-pressed'), 'true');
 
+  await page.getByRole('button', {name: '다음 예제: 광선과 영역 찾기'}).click();
+  await page.waitForURL(base + '?example=physics-queries');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['검색 모양', '검색 크기']);
+  await statusShows(/찾은 물체 2.*첫 거리 50\.0.*시작 위치 180, 192/);
+  await page.getByRole('button', {name: '원', exact: true}).click();
+  await statusShows(/찾은 물체 1.*첫 거리 —/);
+  await page.getByRole('button', {name: '사각형', exact: true}).click();
+  const queryCanvas = await page.locator('.ex-canvas').boundingBox();
+  await page.mouse.move(queryCanvas.x + queryCanvas.width * 0.15, queryCanvas.y + queryCanvas.height * 0.15);
+  await statusShows(/찾은 물체 0.*첫 거리 —/);
+  await page.mouse.move(queryCanvas.x + queryCanvas.width * 0.28125, queryCanvas.y + queryCanvas.height / 2);
+  await statusShows(/찾은 물체 1.*첫 거리 —.*시작 위치 180, 192/);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/찾은 물체 2.*첫 거리 50\.0.*시작 위치 180, 192/);
+  await page.getByRole('button', {name: '이동 원', exact: true}).click();
+  const querySize = page.locator('.field', {hasText: '검색 크기'}).locator('input[type=number]');
+  await querySize.fill('24'); await querySize.press('Enter');
+  await statusShows(/찾은 물체 2.*첫 거리 26\.0/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const queryScene = page.locator('.dock-scene pre');
+  assertSceneFit(await queryScene.textContent());
+  assert.deepEqual(JSON.parse(await queryScene.textContent()).variables.map(variable => variable.default), [3, 24]);
+  const queryWithMarks = await page.locator('.stage').screenshot();
+  await page.getByRole('button', {name: '표시'}).click();
+  const queryOverlay = page.getByRole('menuitemcheckbox', {name: '검색 표시'});
+  assert.equal(await queryOverlay.getAttribute('aria-checked'), 'true');
+  await queryOverlay.click();
+  // The overlay visibility is independent of the native query.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.ex-overlay canvas');
+    return canvas && !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value !== 0);
+  });
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), queryWithMarks);
+  await statusShows(/찾은 물체 2.*첫 거리 26\.0/);
+  await queryOverlay.click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/찾은 물체 2.*첫 거리 50\.0/);
+  assert.equal(await querySize.inputValue(), '72');
+
   // With the paddle left alone, the same fixed-step launch breaks the same brick and then misses.
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
@@ -965,10 +1007,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
