@@ -10,8 +10,8 @@ export const movementCopy = {
       en: "With a step limit of 12, the robot walks up the 8-unit step and stops at the 16 and 24 steps. Raise the limit and it walks up taller steps.",
     },
     {
-      ko: "경사 한도는 55°입니다. 30° 경사는 걸어서 오르지만 65° 경사 앞에서는 멈추므로, 그 위 턱에는 점프해서 올라가야 합니다.",
-      en: "The slope limit is 55°. The robot walks up the 30° slope but stops at the 65° one, so it has to jump to reach the ledge above.",
+      ko: "경사 한도 55°에서는 30° 경사는 걸어서 오르지만 65° 경사 앞에서는 멈춥니다. 한도를 65°보다 높이면 그 경사도 걸어서 오릅니다.",
+      en: "With a slope limit of 55°, the robot walks up the 30° slope but stops at the 65° one. Raise the limit above 65° and it walks up that one too.",
     },
     {
       ko: "움직이는 발판에 올라서면 로봇이 발판과 함께 옮겨지고, 상태 막대의 상태에 '발판'이 붙습니다.",
@@ -25,8 +25,8 @@ export const movementCopy = {
     },
     steps: [
       { ko: "실행 화면을 누른 뒤 A·D나 ←·→로 걷고, Space·W·↑로 점프하세요.", en: "Click the live view, walk with A and D or the arrow keys, and jump with Space, W, or ↑." },
-      { ko: "오른쪽으로 걸어 세 계단 중 어디서 멈추는지 보고, 계단 한도를 올린 뒤 조금 물러났다가 다시 걸어 보세요.", en: "Walk right, see which of the three steps stops the robot, then raise the step limit, back off a little, and walk again." },
-      { ko: "오른쪽 끝의 가파른 경사 앞에서 멈추는 것을 보고, 점프해서 위 턱으로 올라가 보세요.", en: "Watch the robot stop at the steep slope at the right end, then jump up to the ledge." },
+      { ko: "오른쪽으로 걸어 세 계단 중 어디서 멈추는지 보고, 계단 한도를 올려 다시 걸어 보세요.", en: "Walk right, see which of the three steps stops the robot, then raise the step limit and walk again." },
+      { ko: "오른쪽 끝의 가파른 경사 앞에서 경사 한도를 70°로 올려 보세요.", en: "At the steep slope on the right end, raise the slope limit to 70°." },
       { ko: "고원에서 발판으로 뛰어오른 뒤, 발판을 타고 가서 왼쪽 위 선반으로 건너가 보세요.", en: "Jump from the plateau onto the platform, ride it, and cross to the shelf at the top left." },
     ],
     reading: {
@@ -52,8 +52,8 @@ export const movementCopy = {
       en: "Reads the last tick's ground, sliding, ceiling, and carried flags and the vertical speed. The status bar and the Events tab use them.",
     } },
     { name: "configureUnifiedPhysicsCharacter", text: {
-      ko: "계단 한도를 바꾸면 컨트롤러를 새 값으로 다시 설정합니다.",
-      en: "Sets the controller again when the step limit changes.",
+      ko: "계단 한도나 경사 한도를 바꾸면 컨트롤러를 새 값으로 다시 설정합니다.",
+      en: "Sets the controller again when the step or slope limit changes.",
     } },
     { name: "setUnifiedPhysicsKinematicTargets", text: {
       ko: "발판이 다음 틱에 갈 위치입니다. 발판 위의 로봇은 엔진이 함께 옮깁니다.",
@@ -64,6 +64,7 @@ export const movementCopy = {
 
 export const movementControls = {
   step: { ko: "계단 한도", en: "Step Limit" },
+  slope: { ko: "경사 한도", en: "Slope Limit" },
   jump: { ko: "점프 높이", en: "Jump Height" },
   playHint: { ko: "실행 화면을 누른 뒤 A·D나 ←·→로 걷고 Space·W·↑로 점프합니다.", en: "Click the live view, walk with A and D or the arrow keys, and jump with Space, W, or ↑." },
   state: { ko: "상태", en: "State" },

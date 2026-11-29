@@ -15,11 +15,7 @@ import scene from "./scene.json";
 
 const GRAVITY = 1600;
 const SPEED = 200;
-const FIRST = { step: 12, jump: 112 };
-/** The slope limit stays at 55°, so the 30° slope is walkable and the 65° one is not. This capsule misbehaves
- * at other limits: at 45° or less it climbs no step taller than its radius (13), and at 70° or more it sticks
- * in the air at the foot of the 65° slope. */
-const SLOPE_LIMIT = 55;
+const FIRST = { step: 12, slope: 55, jump: 112 };
 /** The platform swings around its scene position: 115 units each way, once every 6 seconds. */
 const PLATFORM = { x: 445, y: 319, reach: 115, period: 6 };
 
@@ -30,10 +26,10 @@ const ACTIONS = resolveInputActionProfile({
   axes: { moveX: { negative: "moveLeft", positive: "moveRight" } },
 });
 
-interface Values { step: number; jump: number }
+interface Values { step: number; slope: number; jump: number }
 /** The robot's controller. up is screen-up, because planar Y grows down the screen. */
 const characterFor = (values: Values): UnifiedPhysicsCharacterOptions => ({
-  up: [0, -1, 0], skinWidth: 0.1, maxSlopeAngle: Math.round(SLOPE_LIMIT * Math.PI / 180 * 1e5) / 1e5,
+  up: [0, -1, 0], skinWidth: 0.1, maxSlopeAngle: Math.round(values.slope * Math.PI / 180 * 1e5) / 1e5,
   stepHeight: values.step, stepMinWidth: 10, snapDistance: 8, maxVerticalSpeed: 1200,
 });
 interface Instance { id: string; props: { components: { body?: { character?: UnifiedPhysicsCharacterOptions } } } }
@@ -152,7 +148,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     canvas.tabIndex = 0;
     canvas.addEventListener("pointerdown", () => canvas.focus({ preventScroll: true }), { signal });
 
-    // The step limit sets the controller again; the scene file shows the values the robot runs with.
+    // The limits set the controller again; the scene file shows the values the robot runs with.
     const configure = () => {
       if (!robot) return;
       engine.configureUnifiedPhysicsCharacter(robot, characterFor(values));
@@ -161,6 +157,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     };
     const stepLimit = controls.slider({ label: text.step, min: 0, max: 32, step: 2, value: FIRST.step,
       onInput: value => { values = { ...values, step: value }; configure(); } });
+    const slopeLimit = controls.slider({ label: text.slope, min: 20, max: 80, step: 5, value: FIRST.slope, unit: "°",
+      onInput: value => { values = { ...values, slope: value }; configure(); } });
     const jumpHeight = controls.slider({ label: text.jump, min: 0, max: 160, step: 8, value: FIRST.jump,
       onInput: value => { values = { ...values, jump: value }; } });
     controls.hint(text.playHint);
@@ -187,7 +185,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     return {
       reset() {
         values = { ...FIRST }; input.clear(); onScreen.releaseAll();
-        stepLimit.set(FIRST.step); jumpHeight.set(FIRST.jump);
+        stepLimit.set(FIRST.step); slopeLimit.set(FIRST.slope); jumpHeight.set(FIRST.jump);
         restart();
       },
       destroy: owner.destroy,
