@@ -12,6 +12,7 @@ import { layersCopy } from "./examples/layers/messages";
 import { textCopy } from "./examples/text/messages";
 import { massDrawCopy } from "./examples/mass-draw/messages";
 import { pixelPerfectCopy } from "./examples/pixel-perfect/messages";
+import { rigidBodiesCopy } from "./examples/rigid-bodies/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -233,6 +234,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/movement/index").then(module => module.default),
     code: () => import("./examples/movement/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "rigid-bodies",
+    group: "physics",
+    ...rigidBodiesCopy,
+    thumbnail: "thumbs/example-rigid-bodies.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/rigid-bodies/index.ts",
+      "examples/site/src/examples/rigid-bodies/scene.json",
+      "examples/site/src/examples/rigid-bodies/messages.ts",
+      "scripts/assets/build-example-rigid-bodies.mjs",
+    ],
+    load: () => import("./examples/rigid-bodies/index").then(module => module.default),
+    code: () => import("./examples/rigid-bodies/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

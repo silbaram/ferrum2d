@@ -1,0 +1,199 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "track",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "track",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "upper-floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 168,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "rail",
+                  "width": 600,
+                  "height": 16,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        300,
+                        8,
+                        8
+                      ]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "lower-floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 330,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "rail",
+                  "width": 600,
+                  "height": 16,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        300,
+                        8,
+                        8
+                      ]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "amber-crate",
+            "prefab": "object",
+            "x": 86,
+            "y": 80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "amber",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        15,
+                        15,
+                        8
+                      ]
+                    },
+                    "density": 0.001,
+                    "friction": 0.35,
+                    "restitution": 0.9
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "mint-crate",
+            "prefab": "object",
+            "x": 86,
+            "y": 242,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "mint",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        15,
+                        15,
+                        8
+                      ]
+                    },
+                    "density": 0.001,
+                    "friction": 0.35,
+                    "restitution": 0.15
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      520,
+      0
+    ],
+    "lengthUnit": 32
+  },
+  "variables": [
+    {
+      "name": "test.impulse",
+      "scope": "scene",
+      "type": "integer",
+      "default": 2304
+    }
+  ]
+}
