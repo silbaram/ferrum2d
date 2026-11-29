@@ -3,6 +3,7 @@ use super::*;
 use crate::physics3d::kinematic_motion::{
     accepted_collider_motion, is_moving_kinematic, motion_bounds,
 };
+use crate::physics3d::query_policy::{solid_target, ContactSource};
 use rapier3d::control::EffectiveCharacterMovement;
 use rapier3d::parry::{
     bounding_volume::BoundingVolume,
@@ -20,6 +21,18 @@ pub(in crate::physics3d) struct MovePlan {
     controller: KinematicCharacterController,
     translation: rp::Vector,
     drive_velocity: rp::Vector,
+}
+
+impl MovePlan {
+    /// This plan's capsule asking a contact query from `pose`.
+    fn source<'a>(&'a self, pose: &'a rp::Pose) -> ContactSource<'a> {
+        ContactSource {
+            body: Some(native_id(self.id)),
+            groups: self.groups,
+            shape: self.shape.as_ref(),
+            pose,
+        }
+    }
 }
 
 /// The slice's character move plans, held across the Rapier step.
@@ -458,8 +471,9 @@ impl PhysicsWorld3d {
         kind: KccQuery,
         query: impl FnOnce(rp::QueryPipeline<'_>) -> T,
     ) -> T {
+        let source = plan.source(&pose);
         let allowed = |handle, c: &rp::Collider| {
-            c.is_enabled()
+            solid_target(source.groups, c)
                 && c.parent().is_none_or(|parent| {
                     Some(parent) != ignore
                         && if self.kcc_peer(c) {
@@ -469,20 +483,12 @@ impl PhysicsWorld3d {
                                 || !is_moving_kinematic(&self.backend.bodies[parent])
                         }
                 })
-                && self
-                    .contact_policies
-                    .pair_allows(Some(native_id(plan.id)), c.parent())
-                && self
-                    .contact_policies
-                    .one_way_allows(handle, c, plan.shape.as_ref(), &pose)
+                && self.contact_policies.allows(&source, handle, c)
         };
-        query(self.backend.query_pipeline_with_filter(rp::QueryFilter {
-            flags: excluded | rp::QueryFilterFlags::EXCLUDE_SENSORS,
-            groups: Some(plan.groups),
-            exclude_rigid_body: Some(native_id(plan.id)),
-            predicate: Some(&allowed),
-            ..rp::QueryFilter::default()
-        }))
+        query(
+            self.backend
+                .query_pipeline_with_filter(source.query_filter(excluded, &allowed)),
+        )
     }
 
     fn kcc_move(
@@ -529,6 +535,9 @@ impl PhysicsWorld3d {
         if before.is_empty() {
             return;
         }
+        let source = plan.source(&plan.shape_pose);
+        // Only the dynamic bodies this move touched; the actor itself is
+        // kinematic, so ONLY_DYNAMIC already leaves it out.
         let filter = rp::QueryFilter {
             flags: rp::QueryFilterFlags::ONLY_DYNAMIC | rp::QueryFilterFlags::EXCLUDE_SENSORS,
             groups: Some(plan.groups),
@@ -536,15 +545,7 @@ impl PhysicsWorld3d {
                 collider
                     .parent()
                     .is_some_and(|id| before.contains_key(&id.into_raw_parts()))
-                    && self
-                        .contact_policies
-                        .pair_allows(Some(native_id(plan.id)), collider.parent())
-                    && self.contact_policies.one_way_allows(
-                        handle,
-                        collider,
-                        plan.shape.as_ref(),
-                        &plan.shape_pose,
-                    )
+                    && self.contact_policies.allows(&source, handle, collider)
             }),
             ..rp::QueryFilter::default()
         };

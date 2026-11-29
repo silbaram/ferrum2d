@@ -55,6 +55,7 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 | 틱 실행 순서 | `crates/ferrum-core/src/physics3d/tick_pipeline.rs` |
 | 캐릭터 KCC | `crates/ferrum-core/src/physics3d/character/kcc.rs` |
 | 지정 경로·발판 막힘 | `crates/ferrum-core/src/physics3d/kinematic_paths.rs`, `kinematic_paths/obstruction.rs` |
+| 접촉 조회 규칙 | `crates/ferrum-core/src/physics3d/query_policy.rs` (쌍 정책·한쪽 통과 자체는 `contact_policy.rs`, `one_way.rs`) |
 | 관절·비율 관절 | `crates/ferrum-core/src/physics3d/joints.rs`, `ratio_joints.rs` |
 | Native 물리 checkpoint | `crates/ferrum-core/src/physics3d/snapshot.rs` |
 | Engine 연결 | `crates/ferrum-core/src/engine/unified_physics/` |
@@ -65,6 +66,10 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 틱 하나는 `tick_pipeline.rs`의 한 함수가 순서대로 실행한다. 승인 검사 → 틱 시작 → 구간마다
 "발판 막힘 판정 → 캐릭터 이동 → Rapier 실행 → 캐릭터 접지" → 마무리다. 경로가 없는 틱은 구간이 하나이고,
 캐릭터도 없으면 Rapier만 실행한다. 캐릭터 KCC는 한 구간의 캐릭터 이동만 맡고 지정 경로를 알지 못한다.
+
+캐릭터·발판·관절의 접촉 조회는 `query_policy.rs`의 이름 붙은 규칙을 조합한다. `solid_target`(켜짐·센서 아님·충돌 그룹),
+`allows`(쌍 정책·한쪽 통과), `body_enabled`(부모 body 켜짐, 고정 body만 옵션), `query_filter`(Rapier 조회 필터)다.
+조회마다 필요한 규칙이 다르므로 하나로 합치지 않고, 각 조회가 쓰는 조합을 그대로 고른다.
 
 ### 책임 분담
 

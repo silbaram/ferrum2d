@@ -1,5 +1,6 @@
 use super::*;
 use crate::physics3d::kinematic_motion::is_moving_kinematic;
+use crate::physics3d::query_policy::solid_target;
 use rapier3d::parry::query::{ShapeCastHit, Unsupported};
 
 struct Push {
@@ -67,17 +68,11 @@ impl PhysicsWorld3d {
                     let body = &self.backend.bodies[other];
                     if body.colliders().iter().any(|&fixture| {
                         let collider = &self.backend.colliders[fixture];
-                        if !collider.is_enabled()
-                            || collider.is_sensor()
-                            || !plan.groups.test(collider.collision_groups())
-                            || !self
-                                .contact_policies
-                                .pair_allows(Some(native_id(plan.id)), Some(other))
-                            || !self.contact_policies.one_way_allows(
+                        if !solid_target(plan.groups, collider)
+                            || !self.contact_policies.allows(
+                                &plan.source(&plan.shape_pose),
                                 fixture,
                                 collider,
-                                plan.shape.as_ref(),
-                                &plan.shape_pose,
                             )
                         {
                             return false;
@@ -152,13 +147,10 @@ impl PhysicsWorld3d {
                     || runtime
                         .support_motion
                         .is_some_and(|(support, _, _)| support == body_id(mover))
-                    || !plan.groups.test(collider.collision_groups())
+                    || !solid_target(plan.groups, collider)
                     || !self
                         .contact_policies
-                        .pair_allows(Some(native_id(plan.id)), Some(mover))
-                    || !self
-                        .contact_policies
-                        .one_way_allows(fixture, collider, capsule, &start)
+                        .allows(&plan.source(&start), fixture, collider)
                     || !bounds.intersects(
                         &initial
                             .merged(&initial.translated(plan.translation))

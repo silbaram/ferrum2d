@@ -5,6 +5,7 @@ use super::KinematicPath;
 use crate::physics3d::kinematic_motion::{
     accepted_collider_motion, is_moving_kinematic, motion_bounds,
 };
+use crate::physics3d::query_policy::{solid_target, ContactSource};
 use crate::physics3d::world::native_id;
 use crate::physics3d::{BodyId, PhysicsWorld3d};
 use rapier3d::parry::{
@@ -88,12 +89,12 @@ impl PhysicsWorld3d {
                             )
                         };
                         let bounds = motion_bounds(collider.shape(), &motion);
+                        let source = ContactSource::of_collider(collider);
                         self.backend
                             .query_pipeline()
                             .intersect_aabb_conservative(bounds)
                             .any(|(other_id, other)| {
-                                if !other.is_enabled()
-                                    || other.is_sensor()
+                                if !solid_target(source.groups, other)
                                     || members.clone().any(|member| other.parent() == Some(member))
                                     || handle == native_id(id)
                                         && other.parent().is_some_and(|actor| {
@@ -101,16 +102,7 @@ impl PhysicsWorld3d {
                                             self.characters
                                                 .contains_key(&BodyId { slot, generation })
                                         })
-                                    || !collider.collision_groups().test(other.collision_groups())
-                                    || !self
-                                        .contact_policies
-                                        .pair_allows(Some(handle), other.parent())
-                                    || !self.contact_policies.one_way_allows(
-                                        other_id,
-                                        other,
-                                        collider.shape(),
-                                        collider.position(),
-                                    )
+                                    || !self.contact_policies.allows(&source, other_id, other)
                                 {
                                     return false;
                                 }

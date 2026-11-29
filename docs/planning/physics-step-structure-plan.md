@@ -65,7 +65,13 @@ PR #114~#124 코드 리뷰(2026-11-29)에서 찾은 구조 문제 중 동작을 
 - KCC는 `KinematicPath`를 모른다. 파이프라인이 "이번 구간에 지정 이동하는 body 목록"만 넘긴다. 순환 의존이 없어진다.
 - 확인: `cargo test`, 리플레이 해시 테스트, 템플릿 픽스처 변화 없음.
 
-### R2. 물리 조회 필터 통합 (F 남은 부분)
+### R2. 물리 조회 필터 통합 (F 남은 부분) — 완료
+
+결과: `query_policy.rs`에 `solid_target`·`allows`·`body_enabled`·`ContactSource::query_filter`와 평면 조회용
+`QueryFilter::solid_from`을 두고 15곳의 직접 조립을 바꿨다. 조회마다 부모 body 검사 여부 등이 달라 하나의 필터로
+합치면 결과가 바뀌므로, 규칙을 이름 붙은 함수로 나누고 각 조회가 지금 쓰는 조합을 그대로 고르게 했다.
+`contact_queries.rs`(센서 포함 옵션, 부모 없는 collider 제외)와 캐릭터끼리의 그룹 비교는 규칙이 달라 그대로 뒀다.
+다섯 장면의 물리 저장 바이트가 변경 전과 같았고, 규칙별 결과 표 테스트(`query_policy_tests.rs`)를 더했다.
 
 - `physics3d/query_policy.rs`에 필터 하나를 만든다. 호출하는 쪽은 "누가 묻는가(캐릭터, 발판, 투사체 등)와
   옵션(고정 body만, 센서 포함)"만 고른다.

@@ -2,6 +2,7 @@
 //! Queries share the controller's static response; they never predict moving-body
 //! trajectories, consume input, integrate gravity or apply impulses.
 use super::colliders::native_collider;
+use super::query_policy::{body_enabled, solid_target, ContactSource};
 use super::types::{valid_pose, valid_vector, validate_plane};
 use super::world::{native_id, native_pose};
 use super::{BodyId, CharacterConfig, PhysicsError, PhysicsWorld3d, Pose};
@@ -138,28 +139,20 @@ impl PhysicsWorld3d {
                 .position_wrt_parent()
                 .ok_or(PhysicsError::InvalidCharacter)?;
         let shape = collider.shape();
-        let allows = |handle: rp::ColliderHandle, c: &rp::Collider| {
-            c.is_enabled()
-                && c.parent().is_none_or(|p| {
-                    self.backend
-                        .bodies
-                        .get(p)
-                        .is_some_and(|b| b.is_enabled() && (!fixed_only || b.is_fixed()))
-                })
-                && self
-                    .contact_policies
-                    .one_way_allows(handle, c, shape, &shape_pose)
-                && self
-                    .contact_policies
-                    .pair_allows(Some(native_id(id)), c.parent())
+        let source = ContactSource {
+            body: Some(native_id(id)),
+            groups: collider.collision_groups(),
+            shape,
+            pose: &shape_pose,
         };
-        let queries = self.backend.query_pipeline_with_filter(rp::QueryFilter {
-            flags: rp::QueryFilterFlags::EXCLUDE_SENSORS,
-            groups: Some(collider.collision_groups()),
-            exclude_rigid_body: Some(native_id(id)),
-            predicate: Some(&allows),
-            ..Default::default()
-        });
+        let allows = |handle: rp::ColliderHandle, c: &rp::Collider| {
+            solid_target(source.groups, c)
+                && body_enabled(&self.backend.bodies, c, fixed_only)
+                && self.contact_policies.allows(&source, handle, c)
+        };
+        let queries = self.backend.query_pipeline_with_filter(
+            source.query_filter(rp::QueryFilterFlags::empty(), &allows),
+        );
         let up = rp::Vector::from(config.up);
         let desired = rp::Vector::from(translation);
         let mut controller = config.controller();

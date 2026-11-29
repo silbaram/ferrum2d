@@ -49,6 +49,9 @@ mod one_way;
 pub(crate) use one_way::TerrainOneWay;
 mod planar_angle;
 mod queries;
+mod query_policy;
+#[cfg(test)]
+mod query_policy_tests;
 mod ratio_joints;
 mod settings;
 pub(crate) mod snapshot;
