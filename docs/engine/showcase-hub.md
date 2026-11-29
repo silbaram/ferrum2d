@@ -29,7 +29,7 @@
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | 대화창·가방의 너비/높이 변경, 일반 확대와 모서리 비교, 원본 분할선·테두리 배율 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 풀·흙길·물·돌벽 붓으로 칸 칠하기, 막는 칸과 그리기 명령 수 |
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 같은 위치에 놓은 카드 두 장의 레이어와 정렬 순서 |
-| 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) | 불꽃/먼지 나란히·효과별 이미지와 기본값·방출/정지·잔상 |
+| 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/?example=particles) | 불꽃과 먼지, 방출량 변경, 정지 뒤 입자 수 |
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | 음원 좌우·거리·볼륨, 재생/정지 |
 | 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 키보드·게임패드·화면 조이스틱을 같은 액션으로, 누른 순간 표식, 입력 끄기 |
 | 씬 전환과 페이드 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) | A/B 왕복·씬/전역 카운터·전환 중 pause |

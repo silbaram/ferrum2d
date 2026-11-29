@@ -14,6 +14,7 @@ import { massDrawCopy } from "./examples/mass-draw/messages";
 import { pixelPerfectCopy } from "./examples/pixel-perfect/messages";
 import { rigidBodiesCopy } from "./examples/rigid-bodies/messages";
 import { physicsQueriesCopy } from "./examples/physics-queries/messages";
+import { particlesCopy } from "./examples/particles/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -267,6 +268,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/physics-queries/index").then(module => module.default),
     code: () => import("./examples/physics-queries/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "particles",
+    group: "effects",
+    ...particlesCopy,
+    thumbnail: "thumbs/example-particles.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/particles/index.ts",
+      "examples/site/src/examples/particles/scene.json",
+      "examples/site/src/examples/particles/messages.ts",
+      "scripts/assets/build-example-particles.mjs",
+    ],
+    load: () => import("./examples/particles/index").then(module => module.default),
+    code: () => import("./examples/particles/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",
