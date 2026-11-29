@@ -50,7 +50,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Area queries and shape casts](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) | Compare circle/AABB overlap and moving-circle casts using native hits. |
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
 | [Sprite appearance](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
-| [Rendering and GPU resources](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) | Compare command/draw counts and texture allocation/release; memory values are estimates. |
+| [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare objects, commands, draw calls, and FPS when sprites share or alternate textures. |
 | [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 
 Reset each experiment to compare again. For exact options, see the [shared references](../README.md#shared-detailed-references).

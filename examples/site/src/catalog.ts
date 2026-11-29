@@ -10,6 +10,7 @@ import { tilemapCopy } from "./examples/tilemap/messages";
 import { animationCopy } from "./examples/animation/messages";
 import { layersCopy } from "./examples/layers/messages";
 import { textCopy } from "./examples/text/messages";
+import { massDrawCopy } from "./examples/mass-draw/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -131,6 +132,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/text/index").then(module => module.default),
     code: () => import("./examples/text/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "mass-draw",
+    group: "drawing",
+    ...massDrawCopy,
+    thumbnail: "thumbs/example-mass-draw.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/mass-draw/index.ts",
+      "examples/site/src/examples/mass-draw/scene.json",
+      "examples/site/src/examples/mass-draw/messages.ts",
+      "scripts/assets/build-example-mass-draw.mjs",
+    ],
+    load: () => import("./examples/mass-draw/index").then(module => module.default),
+    code: () => import("./examples/mass-draw/index.ts?raw").then(module => module.default),
   },
   {
     id: "input",

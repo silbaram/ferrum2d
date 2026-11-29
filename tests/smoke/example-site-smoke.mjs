@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['5', '2', '2', '0', '0', '2', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '2', '2', '0', '0', '2', '2']);
   assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 11/);
+  assert.match(await page.locator('.sb').textContent(), /예제 12/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 11/);
+  assert.match(await page.locator('.sb').textContent(), /예제 12/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -489,6 +489,33 @@ try {
   await textVariables(0, 5, 1);
   await statusShows(/글리프 6.*정렬 가운데/);
   assert.equal(await textScale.inputValue(), '5');
+
+  await page.getByRole('button', {name: '다음 예제: 많이 그리기'}).click();
+  await page.waitForURL(base + '?example=mass-draw');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['오브젝트 수', '텍스처 섞기']);
+  await statusShows(/오브젝트 128.*그리기 명령 128.*드로우 콜 1.*텍스처 4.*사용 텍스처 1/);
+  const massCount = page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=number]');
+  const mixTextures = page.getByRole('switch', {name: '텍스처 섞기'});
+  await massCount.fill('256'); await massCount.press('Enter');
+  await statusShows(/오브젝트 256.*그리기 명령 256.*드로우 콜 1.*사용 텍스처 1/);
+  const massSameTexture = await page.locator('.stage').screenshot();
+  await mixTextures.click();
+  await statusShows(/오브젝트 256.*그리기 명령 256.*드로우 콜 256.*텍스처 4.*사용 텍스처 3/);
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), massSameTexture);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const massScene = page.locator('.dock-scene pre');
+  const massDocument = JSON.parse(await massScene.textContent());
+  const massInstances = massDocument.sceneComposition.fragments.main.instances;
+  assertSceneFit(await massScene.textContent());
+  assert.equal(massInstances.length, 256);
+  assert.deepEqual(massInstances.slice(0, 3).map(instance => instance.prefab), ['mint', 'amber', 'violet']);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/오브젝트 128.*그리기 명령 128.*드로우 콜 1.*사용 텍스처 1/);
+  assert.equal(await massCount.inputValue(), '128');
+  assert.equal(await mixTextures.getAttribute('aria-checked'), 'false');
+  assert.equal(JSON.parse(await massScene.textContent()).sceneComposition.fragments.main.instances.length, 128);
 
   await page.getByRole('button', {name: '다음 예제: 입력'}).click();
   await page.waitForURL(base + '?example=input');
@@ -863,10 +890,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'input', 'camera', 'collision', 'movement', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'collision', 'movement', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

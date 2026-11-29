@@ -1,0 +1,834 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "mint": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "mint",
+              "width": 10,
+              "height": 10
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "amber": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "amber",
+              "width": 10,
+              "height": 10
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "violet": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "violet",
+              "width": 10,
+              "height": 10
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      }
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "token-0",
+            "prefab": "mint",
+            "x": 5,
+            "y": 6
+          },
+          {
+            "id": "token-1",
+            "prefab": "mint",
+            "x": 415,
+            "y": 222
+          },
+          {
+            "id": "token-2",
+            "prefab": "mint",
+            "x": 185,
+            "y": 66
+          },
+          {
+            "id": "token-3",
+            "prefab": "mint",
+            "x": 595,
+            "y": 282
+          },
+          {
+            "id": "token-4",
+            "prefab": "mint",
+            "x": 365,
+            "y": 126
+          },
+          {
+            "id": "token-5",
+            "prefab": "mint",
+            "x": 135,
+            "y": 354
+          },
+          {
+            "id": "token-6",
+            "prefab": "mint",
+            "x": 545,
+            "y": 186
+          },
+          {
+            "id": "token-7",
+            "prefab": "mint",
+            "x": 315,
+            "y": 30
+          },
+          {
+            "id": "token-8",
+            "prefab": "mint",
+            "x": 85,
+            "y": 258
+          },
+          {
+            "id": "token-9",
+            "prefab": "mint",
+            "x": 495,
+            "y": 90
+          },
+          {
+            "id": "token-10",
+            "prefab": "mint",
+            "x": 265,
+            "y": 318
+          },
+          {
+            "id": "token-11",
+            "prefab": "mint",
+            "x": 35,
+            "y": 162
+          },
+          {
+            "id": "token-12",
+            "prefab": "mint",
+            "x": 445,
+            "y": 378
+          },
+          {
+            "id": "token-13",
+            "prefab": "mint",
+            "x": 215,
+            "y": 222
+          },
+          {
+            "id": "token-14",
+            "prefab": "mint",
+            "x": 625,
+            "y": 54
+          },
+          {
+            "id": "token-15",
+            "prefab": "mint",
+            "x": 395,
+            "y": 282
+          },
+          {
+            "id": "token-16",
+            "prefab": "mint",
+            "x": 165,
+            "y": 126
+          },
+          {
+            "id": "token-17",
+            "prefab": "mint",
+            "x": 575,
+            "y": 342
+          },
+          {
+            "id": "token-18",
+            "prefab": "mint",
+            "x": 345,
+            "y": 186
+          },
+          {
+            "id": "token-19",
+            "prefab": "mint",
+            "x": 115,
+            "y": 30
+          },
+          {
+            "id": "token-20",
+            "prefab": "mint",
+            "x": 525,
+            "y": 246
+          },
+          {
+            "id": "token-21",
+            "prefab": "mint",
+            "x": 295,
+            "y": 90
+          },
+          {
+            "id": "token-22",
+            "prefab": "mint",
+            "x": 65,
+            "y": 318
+          },
+          {
+            "id": "token-23",
+            "prefab": "mint",
+            "x": 475,
+            "y": 150
+          },
+          {
+            "id": "token-24",
+            "prefab": "mint",
+            "x": 245,
+            "y": 378
+          },
+          {
+            "id": "token-25",
+            "prefab": "mint",
+            "x": 15,
+            "y": 222
+          },
+          {
+            "id": "token-26",
+            "prefab": "mint",
+            "x": 425,
+            "y": 54
+          },
+          {
+            "id": "token-27",
+            "prefab": "mint",
+            "x": 195,
+            "y": 282
+          },
+          {
+            "id": "token-28",
+            "prefab": "mint",
+            "x": 605,
+            "y": 114
+          },
+          {
+            "id": "token-29",
+            "prefab": "mint",
+            "x": 375,
+            "y": 342
+          },
+          {
+            "id": "token-30",
+            "prefab": "mint",
+            "x": 145,
+            "y": 186
+          },
+          {
+            "id": "token-31",
+            "prefab": "mint",
+            "x": 555,
+            "y": 18
+          },
+          {
+            "id": "token-32",
+            "prefab": "mint",
+            "x": 325,
+            "y": 246
+          },
+          {
+            "id": "token-33",
+            "prefab": "mint",
+            "x": 95,
+            "y": 90
+          },
+          {
+            "id": "token-34",
+            "prefab": "mint",
+            "x": 505,
+            "y": 306
+          },
+          {
+            "id": "token-35",
+            "prefab": "mint",
+            "x": 275,
+            "y": 150
+          },
+          {
+            "id": "token-36",
+            "prefab": "mint",
+            "x": 45,
+            "y": 378
+          },
+          {
+            "id": "token-37",
+            "prefab": "mint",
+            "x": 455,
+            "y": 210
+          },
+          {
+            "id": "token-38",
+            "prefab": "mint",
+            "x": 225,
+            "y": 54
+          },
+          {
+            "id": "token-39",
+            "prefab": "mint",
+            "x": 635,
+            "y": 270
+          },
+          {
+            "id": "token-40",
+            "prefab": "mint",
+            "x": 405,
+            "y": 114
+          },
+          {
+            "id": "token-41",
+            "prefab": "mint",
+            "x": 175,
+            "y": 342
+          },
+          {
+            "id": "token-42",
+            "prefab": "mint",
+            "x": 585,
+            "y": 174
+          },
+          {
+            "id": "token-43",
+            "prefab": "mint",
+            "x": 355,
+            "y": 18
+          },
+          {
+            "id": "token-44",
+            "prefab": "mint",
+            "x": 125,
+            "y": 246
+          },
+          {
+            "id": "token-45",
+            "prefab": "mint",
+            "x": 535,
+            "y": 78
+          },
+          {
+            "id": "token-46",
+            "prefab": "mint",
+            "x": 305,
+            "y": 306
+          },
+          {
+            "id": "token-47",
+            "prefab": "mint",
+            "x": 75,
+            "y": 150
+          },
+          {
+            "id": "token-48",
+            "prefab": "mint",
+            "x": 485,
+            "y": 366
+          },
+          {
+            "id": "token-49",
+            "prefab": "mint",
+            "x": 255,
+            "y": 210
+          },
+          {
+            "id": "token-50",
+            "prefab": "mint",
+            "x": 25,
+            "y": 54
+          },
+          {
+            "id": "token-51",
+            "prefab": "mint",
+            "x": 435,
+            "y": 270
+          },
+          {
+            "id": "token-52",
+            "prefab": "mint",
+            "x": 205,
+            "y": 114
+          },
+          {
+            "id": "token-53",
+            "prefab": "mint",
+            "x": 615,
+            "y": 330
+          },
+          {
+            "id": "token-54",
+            "prefab": "mint",
+            "x": 385,
+            "y": 174
+          },
+          {
+            "id": "token-55",
+            "prefab": "mint",
+            "x": 155,
+            "y": 18
+          },
+          {
+            "id": "token-56",
+            "prefab": "mint",
+            "x": 565,
+            "y": 234
+          },
+          {
+            "id": "token-57",
+            "prefab": "mint",
+            "x": 335,
+            "y": 78
+          },
+          {
+            "id": "token-58",
+            "prefab": "mint",
+            "x": 105,
+            "y": 306
+          },
+          {
+            "id": "token-59",
+            "prefab": "mint",
+            "x": 515,
+            "y": 138
+          },
+          {
+            "id": "token-60",
+            "prefab": "mint",
+            "x": 285,
+            "y": 366
+          },
+          {
+            "id": "token-61",
+            "prefab": "mint",
+            "x": 55,
+            "y": 210
+          },
+          {
+            "id": "token-62",
+            "prefab": "mint",
+            "x": 465,
+            "y": 42
+          },
+          {
+            "id": "token-63",
+            "prefab": "mint",
+            "x": 235,
+            "y": 270
+          },
+          {
+            "id": "token-64",
+            "prefab": "mint",
+            "x": 5,
+            "y": 114
+          },
+          {
+            "id": "token-65",
+            "prefab": "mint",
+            "x": 415,
+            "y": 330
+          },
+          {
+            "id": "token-66",
+            "prefab": "mint",
+            "x": 185,
+            "y": 174
+          },
+          {
+            "id": "token-67",
+            "prefab": "mint",
+            "x": 595,
+            "y": 6
+          },
+          {
+            "id": "token-68",
+            "prefab": "mint",
+            "x": 365,
+            "y": 234
+          },
+          {
+            "id": "token-69",
+            "prefab": "mint",
+            "x": 135,
+            "y": 78
+          },
+          {
+            "id": "token-70",
+            "prefab": "mint",
+            "x": 545,
+            "y": 294
+          },
+          {
+            "id": "token-71",
+            "prefab": "mint",
+            "x": 315,
+            "y": 138
+          },
+          {
+            "id": "token-72",
+            "prefab": "mint",
+            "x": 85,
+            "y": 366
+          },
+          {
+            "id": "token-73",
+            "prefab": "mint",
+            "x": 495,
+            "y": 198
+          },
+          {
+            "id": "token-74",
+            "prefab": "mint",
+            "x": 265,
+            "y": 42
+          },
+          {
+            "id": "token-75",
+            "prefab": "mint",
+            "x": 35,
+            "y": 270
+          },
+          {
+            "id": "token-76",
+            "prefab": "mint",
+            "x": 445,
+            "y": 102
+          },
+          {
+            "id": "token-77",
+            "prefab": "mint",
+            "x": 215,
+            "y": 330
+          },
+          {
+            "id": "token-78",
+            "prefab": "mint",
+            "x": 625,
+            "y": 162
+          },
+          {
+            "id": "token-79",
+            "prefab": "mint",
+            "x": 395,
+            "y": 6
+          },
+          {
+            "id": "token-80",
+            "prefab": "mint",
+            "x": 165,
+            "y": 234
+          },
+          {
+            "id": "token-81",
+            "prefab": "mint",
+            "x": 575,
+            "y": 66
+          },
+          {
+            "id": "token-82",
+            "prefab": "mint",
+            "x": 345,
+            "y": 294
+          },
+          {
+            "id": "token-83",
+            "prefab": "mint",
+            "x": 115,
+            "y": 138
+          },
+          {
+            "id": "token-84",
+            "prefab": "mint",
+            "x": 525,
+            "y": 354
+          },
+          {
+            "id": "token-85",
+            "prefab": "mint",
+            "x": 295,
+            "y": 198
+          },
+          {
+            "id": "token-86",
+            "prefab": "mint",
+            "x": 65,
+            "y": 42
+          },
+          {
+            "id": "token-87",
+            "prefab": "mint",
+            "x": 475,
+            "y": 258
+          },
+          {
+            "id": "token-88",
+            "prefab": "mint",
+            "x": 245,
+            "y": 102
+          },
+          {
+            "id": "token-89",
+            "prefab": "mint",
+            "x": 15,
+            "y": 330
+          },
+          {
+            "id": "token-90",
+            "prefab": "mint",
+            "x": 425,
+            "y": 162
+          },
+          {
+            "id": "token-91",
+            "prefab": "mint",
+            "x": 195,
+            "y": 6
+          },
+          {
+            "id": "token-92",
+            "prefab": "mint",
+            "x": 605,
+            "y": 222
+          },
+          {
+            "id": "token-93",
+            "prefab": "mint",
+            "x": 375,
+            "y": 66
+          },
+          {
+            "id": "token-94",
+            "prefab": "mint",
+            "x": 145,
+            "y": 294
+          },
+          {
+            "id": "token-95",
+            "prefab": "mint",
+            "x": 555,
+            "y": 126
+          },
+          {
+            "id": "token-96",
+            "prefab": "mint",
+            "x": 325,
+            "y": 354
+          },
+          {
+            "id": "token-97",
+            "prefab": "mint",
+            "x": 95,
+            "y": 198
+          },
+          {
+            "id": "token-98",
+            "prefab": "mint",
+            "x": 505,
+            "y": 30
+          },
+          {
+            "id": "token-99",
+            "prefab": "mint",
+            "x": 275,
+            "y": 258
+          },
+          {
+            "id": "token-100",
+            "prefab": "mint",
+            "x": 45,
+            "y": 102
+          },
+          {
+            "id": "token-101",
+            "prefab": "mint",
+            "x": 455,
+            "y": 318
+          },
+          {
+            "id": "token-102",
+            "prefab": "mint",
+            "x": 225,
+            "y": 162
+          },
+          {
+            "id": "token-103",
+            "prefab": "mint",
+            "x": 635,
+            "y": 378
+          },
+          {
+            "id": "token-104",
+            "prefab": "mint",
+            "x": 405,
+            "y": 222
+          },
+          {
+            "id": "token-105",
+            "prefab": "mint",
+            "x": 175,
+            "y": 66
+          },
+          {
+            "id": "token-106",
+            "prefab": "mint",
+            "x": 585,
+            "y": 282
+          },
+          {
+            "id": "token-107",
+            "prefab": "mint",
+            "x": 355,
+            "y": 126
+          },
+          {
+            "id": "token-108",
+            "prefab": "mint",
+            "x": 125,
+            "y": 354
+          },
+          {
+            "id": "token-109",
+            "prefab": "mint",
+            "x": 535,
+            "y": 186
+          },
+          {
+            "id": "token-110",
+            "prefab": "mint",
+            "x": 305,
+            "y": 30
+          },
+          {
+            "id": "token-111",
+            "prefab": "mint",
+            "x": 75,
+            "y": 258
+          },
+          {
+            "id": "token-112",
+            "prefab": "mint",
+            "x": 485,
+            "y": 90
+          },
+          {
+            "id": "token-113",
+            "prefab": "mint",
+            "x": 255,
+            "y": 318
+          },
+          {
+            "id": "token-114",
+            "prefab": "mint",
+            "x": 25,
+            "y": 162
+          },
+          {
+            "id": "token-115",
+            "prefab": "mint",
+            "x": 435,
+            "y": 378
+          },
+          {
+            "id": "token-116",
+            "prefab": "mint",
+            "x": 205,
+            "y": 222
+          },
+          {
+            "id": "token-117",
+            "prefab": "mint",
+            "x": 615,
+            "y": 54
+          },
+          {
+            "id": "token-118",
+            "prefab": "mint",
+            "x": 385,
+            "y": 282
+          },
+          {
+            "id": "token-119",
+            "prefab": "mint",
+            "x": 155,
+            "y": 126
+          },
+          {
+            "id": "token-120",
+            "prefab": "mint",
+            "x": 565,
+            "y": 342
+          },
+          {
+            "id": "token-121",
+            "prefab": "mint",
+            "x": 335,
+            "y": 186
+          },
+          {
+            "id": "token-122",
+            "prefab": "mint",
+            "x": 105,
+            "y": 30
+          },
+          {
+            "id": "token-123",
+            "prefab": "mint",
+            "x": 515,
+            "y": 246
+          },
+          {
+            "id": "token-124",
+            "prefab": "mint",
+            "x": 285,
+            "y": 90
+          },
+          {
+            "id": "token-125",
+            "prefab": "mint",
+            "x": 55,
+            "y": 318
+          },
+          {
+            "id": "token-126",
+            "prefab": "mint",
+            "x": 465,
+            "y": 150
+          },
+          {
+            "id": "token-127",
+            "prefab": "mint",
+            "x": 235,
+            "y": 378
+          }
+        ]
+      }
+    }
+  }
+}

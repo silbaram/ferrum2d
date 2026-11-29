@@ -50,7 +50,7 @@
 | 영역 검색·형상 이동 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) | 원·사각형 영역과 이동 원의 실제 충돌 대상 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
 | 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
-| 렌더링·GPU 자원 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) | 오브젝트 수·명령/드로우 수, 텍스처 준비·해제·추정 메모리 |
+| 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 오브젝트 수, 그리기 명령, 텍스처를 섞을 때 드로우 콜과 FPS 비교 |
 | 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 
 각 실험은 초기화해 다시 비교할 수 있습니다. API와 설정값이 필요하면
