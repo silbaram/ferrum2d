@@ -1,4 +1,5 @@
 use super::*;
+use crate::physics3d::kinematic_motion::is_moving_kinematic;
 use rapier3d::parry::query::{ShapeCastHit, Unsupported};
 
 struct Push {
@@ -6,17 +7,6 @@ struct Push {
     time: f32,
     direction: rp::Vector,
     distance: f32,
-}
-
-pub(super) fn is_moving_kinematic(body: &rp::RigidBody) -> bool {
-    body.is_enabled()
-        && match body.body_type() {
-            rp::RigidBodyType::KinematicPositionBased => body.position() != body.next_position(),
-            rp::RigidBodyType::KinematicVelocityBased => {
-                body.linvel() != rp::Vector::ZERO || body.angvel() != rp::Vector::ZERO
-            }
-            _ => false,
-        }
 }
 
 impl PhysicsWorld3d {

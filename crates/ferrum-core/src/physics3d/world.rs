@@ -324,56 +324,6 @@ impl PhysicsWorld3d {
         }
     }
 
-    /// Advances exactly one configured timestep.
-    pub fn step(&mut self) {
-        let _ = self.step_checked();
-    }
-
-    /// Check tick admission before consuming any staged inputs.
-    pub(crate) fn step_checked(&mut self) -> Result<(), PhysicsError> {
-        if !self.characters.is_empty() {
-            return self.step_character_kcc();
-        }
-        self.begin_fixed_step()?;
-        self.step_with_joints();
-        self.finish_fixed_step();
-        Ok(())
-    }
-
-    pub(super) fn begin_fixed_step(&mut self) -> Result<(), PhysicsError> {
-        self.validate_rapier_step_seconds(self.backend.integration_parameters.dt)?;
-        self.prepare_rapier_ratio_tick()?;
-        self.apply_staged_tick_inputs();
-        if !self.characters.is_empty() {
-            for (_, body) in self
-                .backend
-                .bodies
-                .iter_mut()
-                .filter(|(_, body)| body.is_dynamic())
-            {
-                body.recompute_mass_properties_from_colliders(&self.backend.colliders);
-            }
-        }
-        self.begin_step_motion();
-        self.begin_statistics();
-        self.events
-            .1
-            .get_mut()
-            .unwrap_or_else(|p| p.into_inner())
-            .clear();
-        for runtime in self.joints.values_mut() {
-            runtime.state = super::JointState::default();
-        }
-        Ok(())
-    }
-
-    pub(super) fn finish_fixed_step(&mut self) {
-        self.record_interpolated_step_motion();
-        self.finish_interpolated_step_motion();
-        self.query_updates.clear();
-        self.finish_statistics();
-    }
-
     /// Reads an owned state without retaining a borrowed backend buffer.
     pub fn body_state(&self, id: BodyId) -> Result<BodyState, PhysicsError> {
         let body = self

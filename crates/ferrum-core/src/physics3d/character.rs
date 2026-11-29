@@ -131,6 +131,15 @@ pub(super) struct CharacterRuntime {
     pub support_motion: Option<(BodyId, rp::Vector, rp::Vector)>,
 }
 
+impl CharacterRuntime {
+    /// Grounded on `body` and not starting a jump: carried with it this slice.
+    pub(super) fn stays_on(&self, body: BodyId) -> bool {
+        self.state.grounded
+            && self.input.jump_speed == 0.
+            && self.state.ground.is_some_and(|ground| ground.body == body)
+    }
+}
+
 #[cfg(test)]
 impl CharacterRuntime {
     pub(super) fn input_velocity(&self) -> [f32; 3] {

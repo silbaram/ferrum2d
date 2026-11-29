@@ -38,6 +38,7 @@ mod kinematic_limit_tests;
 mod kinematic_motion;
 pub(crate) mod tick_inputs;
 mod tick_motion;
+mod tick_pipeline;
 pub(crate) use tick_motion::{TickMotion, TickMotionBackup};
 mod kinematic_paths;
 pub(crate) use kinematic_paths::{KinematicPath, MAX_PATH_KNOTS, MAX_TICK_PATHS};

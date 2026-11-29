@@ -80,3 +80,15 @@ pub(super) fn motion_bounds(shape: &dyn rp::Shape, motion: &NonlinearRigidMotion
     };
     start.merged(&start.translated(motion.linvel))
 }
+
+/// A kinematic body that moves this tick (position target or velocity).
+pub(super) fn is_moving_kinematic(body: &rp::RigidBody) -> bool {
+    body.is_enabled()
+        && match body.body_type() {
+            rp::RigidBodyType::KinematicPositionBased => body.position() != body.next_position(),
+            rp::RigidBodyType::KinematicVelocityBased => {
+                body.linvel() != rp::Vector::ZERO || body.angvel() != rp::Vector::ZERO
+            }
+            _ => false,
+        }
+}

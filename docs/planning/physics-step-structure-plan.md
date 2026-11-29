@@ -51,7 +51,12 @@ PR #114~#124 코드 리뷰(2026-11-29)에서 찾은 구조 문제 중 동작을 
 
 각 단계는 별도 PR이다. R1~R3은 동작을 바꾸지 않는다. 기존 테스트, 장면 테스트, 리플레이 해시가 그대로여야 한다.
 
-### R1. 틱 실행 순서 분리 (E)
+### R1. 틱 실행 순서 분리 (E) — 완료
+
+결과: `tick_pipeline.rs`가 틱을 실행하고 `kinematic_paths/obstruction.rs`가 발판 막힘을 판정한다. KCC는
+`begin_character_moves`·`finish_character_moves`만 제공하고 `KinematicPath`를 참조하지 않는다. `kcc.rs`는
+1156줄에서 859줄이 됐다. 캐릭터 군중·경로 발판·대시·경로만 있는 틱을 섞은 다섯 장면에서 물리 저장 바이트
+(빌드 식별값이 든 헤더 제외)가 변경 전과 같았다.
 
 - `physics3d/tick_pipeline.rs`(새 모듈)가 틱 하나를 실행한다. 시작 검사, 구간 목록(`tick_slice_cuts`),
   구간마다 "발판 막힘 판정 → 캐릭터 이동 → Rapier 실행", 마무리를 이 순서로 부른다.

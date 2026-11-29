@@ -3,6 +3,7 @@ use super::motion_time::Time;
 use super::types::{valid_pose, validate_plane};
 
 mod character_admission;
+mod obstruction;
 use super::world::{native_id, native_pose};
 use super::{BodyId, CharacterState, PhysicsError, PhysicsWorld3d, Pose};
 use rapier3d::prelude as rp;
@@ -49,12 +50,26 @@ fn tick_slice_cuts(paths: &[KinematicPath]) -> ([Time; MAX_TICK_SLICES], usize) 
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct PathScratch {
-    cuts: Vec<Time>,
+    /// Slice ends of the current tick, from `tick_slice_cuts`.
+    pub(super) cuts: Vec<Time>,
     ids: Vec<BodyId>,
     stopped: Vec<Option<Time>>,
     stopped_bodies: Vec<BodyId>,
     targets: Vec<(rp::RigidBodyHandle, rp::Pose, rp::Pose)>,
     characters: Vec<(BodyId, CharacterState)>,
+}
+
+impl PathScratch {
+    /// Records bodies stopped in the slice that started at `start`. Each
+    /// path holds the boundary it reached; later slices keep it there.
+    pub(super) fn record_slice_stops(&mut self, stopped: &mut Vec<BodyId>, start: Time) {
+        for body in stopped.drain(..) {
+            if let Some(index) = self.ids.iter().position(|&id| id == body) {
+                self.stopped[index] = Some(start);
+            }
+            self.stopped_bodies.push(body);
+        }
+    }
 }
 
 impl PhysicsWorld3d {
@@ -83,17 +98,6 @@ impl PhysicsWorld3d {
                     .is_some_and(|id| paths.iter().any(|p| p.body == id))
             })
             .count() as u32
-    }
-
-    pub(crate) fn step_with_kinematic_paths(
-        &mut self,
-        paths: &[KinematicPath],
-    ) -> Result<(), PhysicsError> {
-        if paths.is_empty() {
-            return self.step_checked();
-        }
-        self.validate_kinematic_paths(paths)?;
-        self.step_rapier_kinematic_tick(paths)
     }
 
     pub(super) fn validate_kinematic_paths(
@@ -154,43 +158,7 @@ impl PhysicsWorld3d {
         Ok(())
     }
 
-    fn step_rapier_kinematic_tick(&mut self, paths: &[KinematicPath]) -> Result<(), PhysicsError> {
-        let mut scratch = std::mem::take(&mut self.path_work);
-        self.prepare_path_scratch(paths, &mut scratch);
-        let native_dt = self.backend.integration_parameters.dt;
-        if let Err(error) = self.begin_fixed_step() {
-            self.path_work = scratch;
-            return Err(error);
-        }
-
-        let mut stopped = Vec::new();
-        let mut start = 0.;
-        for index in 0..scratch.cuts.len() {
-            let end = scratch.cuts[index];
-            // Checked before tick begin by validate_kinematic_paths.
-            self.backend.integration_parameters.dt = (Time::from(native_dt) * (end - start)) as f32;
-            self.set_path_targets(paths, &scratch, end);
-            self.step_kcc_interval(paths, &mut stopped);
-            self.accumulate_character_slice(&mut scratch);
-            // The stop applies to this slice. Earlier poses and contact results
-            // are already committed, and the path continues from this boundary.
-            for body in stopped.drain(..) {
-                if let Some(index) = scratch.ids.iter().position(|&id| id == body) {
-                    scratch.stopped[index] = Some(start);
-                }
-                scratch.stopped_bodies.push(body);
-            }
-            start = end;
-        }
-        self.backend.integration_parameters.dt = native_dt;
-        self.publish_character_slices(&scratch, native_dt);
-        self.finish_fixed_step();
-        std::mem::swap(&mut self.path_scratch, &mut scratch);
-        self.path_work = scratch;
-        Ok(())
-    }
-
-    fn prepare_path_scratch(&self, paths: &[KinematicPath], scratch: &mut PathScratch) {
+    pub(super) fn prepare_path_scratch(&self, paths: &[KinematicPath], scratch: &mut PathScratch) {
         let (cuts, count) = tick_slice_cuts(paths);
         scratch.cuts.clear();
         scratch.cuts.extend_from_slice(&cuts[..count]);
@@ -215,7 +183,7 @@ impl PhysicsWorld3d {
                 .map(|&id| (id, CharacterState::default())),
         );
     }
-    fn accumulate_character_slice(&self, scratch: &mut PathScratch) {
+    pub(super) fn accumulate_character_slice(&self, scratch: &mut PathScratch) {
         for (id, total) in &mut scratch.characters {
             if let Some(runtime) = self.characters.get(id) {
                 let current = &runtime.state;
@@ -236,7 +204,7 @@ impl PhysicsWorld3d {
             }
         }
     }
-    fn publish_character_slices(&mut self, scratch: &PathScratch, native_dt: f32) {
+    pub(super) fn publish_character_slices(&mut self, scratch: &PathScratch, native_dt: f32) {
         for (id, total) in &scratch.characters {
             if let Some(runtime) = self.characters.get_mut(id) {
                 runtime.state.translation = total.translation;
@@ -266,7 +234,12 @@ impl PhysicsWorld3d {
             }
         }
     }
-    fn set_path_targets(&mut self, paths: &[KinematicPath], scratch: &PathScratch, time: Time) {
+    pub(super) fn set_path_targets(
+        &mut self,
+        paths: &[KinematicPath],
+        scratch: &PathScratch,
+        time: Time,
+    ) {
         for &(id, original, target) in &scratch.targets {
             let (slot, generation) = id.into_raw_parts();
             let path_index = paths
