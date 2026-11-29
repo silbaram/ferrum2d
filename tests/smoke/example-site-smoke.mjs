@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '2', '2', '0', '0', '2', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '2', '0', '0', '2', '2']);
   assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 12/);
+  assert.match(await page.locator('.sb').textContent(), /예제 13/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 12/);
+  assert.match(await page.locator('.sb').textContent(), /예제 13/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -611,6 +611,41 @@ try {
 
   // Collisions and triggers: opened with the camera example's "next" button. The robot moves by key; walls
   // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
+  await page.getByRole('button', {name: '다음 예제: 픽셀 퍼펙트'}).click();
+  await page.waitForURL(base + '?example=pixel-perfect');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['가상 해상도', '좌표 정렬', '가로 이동']);
+  await statusShows(/가상 해상도 320 × 192.*월드 X 320\.50.*좌표 정렬 켜짐/);
+  const pixelShift = page.locator('.field', {hasText: '가로 이동'}).locator('input[type=number]');
+  const pixelSnap = page.getByRole('switch', {name: '좌표 정렬'});
+  await pixelShift.fill('0.25'); await pixelShift.press('Enter');
+  await statusShows(/월드 X 320\.25.*명령 X 265\.25.*좌표 정렬 켜짐/);
+  const snappedPixels = await page.locator('.stage').screenshot();
+  await pixelSnap.click();
+  await statusShows(/월드 X 320\.25.*명령 X 265\.25.*좌표 정렬 꺼짐/);
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), snappedPixels, 'snap changes drawn pixels while keeping the command position');
+  const virtualScale = async () => Number((await page.locator('.sb').textContent()).match(/확대 배율 ([\d.]+)×/)?.[1]);
+  const firstScale = await virtualScale();
+  await page.getByRole('button', {name: '160 × 96', exact: true}).click();
+  await statusShows(/가상 해상도 160 × 96.*월드 X 320\.25/);
+  assert((await virtualScale()) > firstScale, 'the smaller virtual frame has a higher scale');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const pixelScene = page.locator('.dock-scene pre');
+  let pixelDocument = JSON.parse(await pixelScene.textContent());
+  assert.deepEqual(pixelDocument.display, {fit: false, pixelPerfect: {width: 160, height: 96, snap: false, background: [0.025, 0.045, 0.071]}});
+  assert.equal(pixelDocument.sceneComposition.fragments.main.instances[2].x, 320.25);
+  await page.getByRole('button', {name: '화면 맞춤', exact: true}).click();
+  await statusShows(/가상 해상도 화면 맞춤/);
+  assertSceneFit(await pixelScene.textContent());
+  assert.equal(JSON.parse(await pixelScene.textContent()).display.pixelPerfect, false);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/가상 해상도 320 × 192.*월드 X 320\.50.*좌표 정렬 켜짐/);
+  pixelDocument = JSON.parse(await pixelScene.textContent());
+  assert.equal(pixelDocument.display.fit, false);
+  assert.equal(pixelDocument.display.pixelPerfect.snap, true);
+  assert.equal(Number(await pixelShift.inputValue()), 0.5);
+
   await page.getByRole('button', {name: '다음 예제: 충돌과 트리거'}).click();
   await page.waitForURL(base + '?example=collision');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
@@ -890,10 +925,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'collision', 'movement', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), breakout (launch, bricks, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

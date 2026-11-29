@@ -11,6 +11,7 @@ import { animationCopy } from "./examples/animation/messages";
 import { layersCopy } from "./examples/layers/messages";
 import { textCopy } from "./examples/text/messages";
 import { massDrawCopy } from "./examples/mass-draw/messages";
+import { pixelPerfectCopy } from "./examples/pixel-perfect/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -182,6 +183,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/camera/index").then(module => module.default),
     code: () => import("./examples/camera/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "pixel-perfect",
+    group: "motion",
+    ...pixelPerfectCopy,
+    thumbnail: "thumbs/example-pixel-perfect.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/pixel-perfect/index.ts",
+      "examples/site/src/examples/pixel-perfect/scene.json",
+      "examples/site/src/examples/pixel-perfect/messages.ts",
+      "scripts/assets/build-example-pixel-perfect.mjs",
+    ],
+    load: () => import("./examples/pixel-perfect/index").then(module => module.default),
+    code: () => import("./examples/pixel-perfect/index.ts?raw").then(module => module.default),
   },
   {
     id: "collision",
