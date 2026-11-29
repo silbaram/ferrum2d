@@ -93,7 +93,7 @@ a.crumb:hover { color: var(--fg-1); }
 .group-row svg.i:not(.chev) { color: var(--fg-3); }
 .group-row .chev { width: 12px; height: 12px; color: var(--fg-3); transition: transform var(--dur-base) var(--ease-out); }
 .group-row[aria-expanded=false] .chev { transform: rotate(-90deg); }
-.item-row { padding-left: 44px; }
+.item-row { position: relative; padding-left: 44px; }
 .item-row .ext { width: 12px; height: 12px; margin-left: auto; color: var(--fg-4); }
 .item-row[aria-current] { border-left-color: var(--accent); background: var(--accent-soft); color: var(--fg-0); }
 .empty-row { padding-left: 44px; color: var(--fg-4); cursor: default; }
