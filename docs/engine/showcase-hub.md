@@ -24,7 +24,7 @@
 | 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 같은 충격으로 반발·마찰·질량 비교 |
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 노멀 적용, 광원 위치, 원본 색상 |
-| 후처리 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | 원본, Bloom·CRT·vignette·glitch·pixelArt·fade와 강도 |
+| 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 원본과 Bloom·CRT·Vignette, 강도와 후처리 패스 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면보다 큰 지도에서 추적/고정, 따라가는 시간, 확대, 월드 경계, 미니맵 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | 대화창·가방의 너비/높이 변경, 일반 확대와 모서리 비교, 원본 분할선·테두리 배율 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 풀·흙길·물·돌벽 붓으로 칸 칠하기, 막는 칸과 그리기 명령 수 |
