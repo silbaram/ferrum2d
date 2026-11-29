@@ -15,6 +15,7 @@ import { pixelPerfectCopy } from "./examples/pixel-perfect/messages";
 import { rigidBodiesCopy } from "./examples/rigid-bodies/messages";
 import { physicsQueriesCopy } from "./examples/physics-queries/messages";
 import { particlesCopy } from "./examples/particles/messages";
+import { lightingCopy } from "./examples/lighting/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -284,6 +285,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/particles/index").then(module => module.default),
     code: () => import("./examples/particles/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "lighting",
+    group: "effects",
+    ...lightingCopy,
+    thumbnail: "thumbs/example-lighting.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/lighting/index.ts",
+      "examples/site/src/examples/lighting/scene.json",
+      "examples/site/src/examples/lighting/messages.ts",
+      "scripts/assets/build-example-lighting.mjs",
+    ],
+    load: () => import("./examples/lighting/index").then(module => module.default),
+    code: () => import("./examples/lighting/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

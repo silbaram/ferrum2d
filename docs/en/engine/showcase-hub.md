@@ -23,7 +23,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Navigation and obstacles](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=navigation) | Select a destination across a wall and observe the native route around it. |
 | [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass. |
 | [Character movement](https://silbaram.github.io/ferrum2d/?example=movement) | In a side view, change the step limit and jump height, compare 30° and 65° slopes, and ride a moving platform. |
-| [Normal-map lighting](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=lighting) | Move a point light and compare lighting with and without surface normals. |
+| [Normal-map lighting](https://silbaram.github.io/ferrum2d/?example=lighting) | Move a point light and compare lighting with and without surface normals. |
 | [Post-processing](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) | Compare the original with bloom, CRT, vignette, glitch, pixel-art color, and fade, including intensity. |
 | [Camera](https://silbaram.github.io/ferrum2d/?example=camera) | On a map larger than the screen, compare following and fixed cameras, follow time, zoom, and world bounds with a minimap. |
 | [9-slice borders](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=nine-slice) | Compare ordinary image scaling against panels that preserve corner thickness. |

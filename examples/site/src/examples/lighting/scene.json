@@ -1,0 +1,87 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "room",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "ceramic",
+            "prefab": "object",
+            "x": 320,
+            "y": 174,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ceramic",
+                  "width": 272,
+                  "height": 272,
+                  "layer": 1,
+                  "normalTexture": "normal"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "lighting": {
+    "enabled": true,
+    "ambient": [
+      0.08,
+      0.09,
+      0.14,
+      0.75
+    ],
+    "pointLights": [
+      {
+        "x": 230,
+        "y": 118,
+        "height": 62,
+        "radius": 225,
+        "color": [
+          1,
+          0.63,
+          0.27
+        ],
+        "intensity": 1.2
+      }
+    ]
+  }
+}
