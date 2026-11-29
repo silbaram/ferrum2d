@@ -1239,6 +1239,14 @@ try {
     await page.screenshot({path: resolve(run, `home-${width}.png`), fullPage: true});
   }
 
+  // Breakout combines the pause and display controls in one play bar.
+  await page.setViewportSize({width: 320, height: 844});
+  await page.goto(base + '?example=breakout');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await overflow(page), false, 'Breakout fits at 320px with pause and display controls');
+  const narrowFullscreen = await page.getByRole('button', {name: '전체 화면', exact: true}).boundingBox();
+  assert(narrowFullscreen && narrowFullscreen.x + narrowFullscreen.width <= 320, 'the fullscreen control fits');
+
   assert.deepEqual(errors, []);
   const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'game-ui', 'scene-transition', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');

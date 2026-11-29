@@ -406,6 +406,8 @@ a.crumb:hover { color: var(--fg-1); }
 }
 @media (max-width: 360px) {
   .brand b { display: none; }
+  .pb-tab { margin-left: 0; padding-inline: var(--sp-1); }
+  .pb-sep { margin-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
