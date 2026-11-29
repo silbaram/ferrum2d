@@ -281,6 +281,10 @@ jobs:
         timeout-minutes: 10
         run: node tests/smoke/browser-render-smoke.mjs --budget --mode=topdown-tilemap-budget examples/topdown-shooter/dist
 
+      # A runtime physics scene profile on the real Wasm Engine (Node, under a second).
+      - name: Physics scene profile on the real Wasm engine
+        run: node tests/smoke/physics-scene-smoke.mjs
+
       # Packs the package built above for limits, rotation, and terrain acceptance.
       - name: Native physics SDK file acceptance
         timeout-minutes: 10
