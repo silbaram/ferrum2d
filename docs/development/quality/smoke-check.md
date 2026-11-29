@@ -70,11 +70,13 @@ frame pipeline/manual step 회귀는 checked entry를 한 번만 호출하고 �
 30ms RAF에서 속도 한도를 넘게 해 사전 거절을 검증한다. 자세·시간·직전 CCD 진단·Native 저장 바이트 보존,
 새 Rust 질의, 체크포인트 복원, RAF 재시작과 중복 destroy를 확인한다. 실행은
 `smoke:unified-physics-web`에 연결한다. Core의
-`path_and_dash_preflight_preserves_diagnostics_checkpoint_and_native_file`은 경로·대시 합계 한도
-초과 시 이전 관측값과 체크포인트·Native 저장 바이트가 보존되는지 검사한다.
-`clock_preflight_preserves_legacy_planar_inputs_for_the_next_tick`과
-`rejected_path_frame_retry_advances_tween_and_physics_once`는 사전 거절 후 성공한 첫 틱에서
-힘·충격·tween·게임 입력이 한 번만 적용되는지 확인한다.
+`dash_without_a_path_slot_fails_alone_and_the_tick_still_runs`는 경로 자리(16개)가 모자라면 남는 대시만
+실패하고 틱은 진행하는지, `full_path_frame_runs_once_and_fails_only_the_extra_dash`는 그 프레임에서도
+tween·물리가 한 번만 진행하는지 검사한다. `automatic_planar_out_of_range_mover_is_held_alone_and_the_tick_runs`는
+좌표 범위를 벗어나려는 평면 자동 이동자만 제자리에 두는지 검사한다.
+`clock_preflight_preserves_legacy_planar_inputs_for_the_next_tick`은 사전 거절 후 성공한 첫 틱에서
+힘·충격이 한 번만 적용되는지, `automatic_planar_rejected_tick_restores_earlier_mover_and_pending_impulse`는
+엔진 내부 오류(테스트 전용 주입)로 틱을 거절할 때 앞 이동자와 예약 충격이 복구되는지 확인한다.
 같은 통합 물리 스모크의 캐릭터 충격 검사는 초속 200 단위의 CCD 상자가 부딪힐 때 일반 Rapier
 캡슐과 캐릭터의 겹침을 32틱 동안 매 틱 비교한다. 일반 캡슐의 겹침이 그 구간 안에 0.005 이하로
 회복하는지, 캐릭터의 겹침이 일반 캡슐보다 0.000001 넘게 크지 않은지, 통과 방지와 고체 충돌
@@ -202,7 +204,7 @@ route handoff·pause/remainder·checkpoint byte replay·이동 중 주기 공격
 | --- | --- | --- |
 | profile·gate 정합 | `pnpm smoke:runtime-budgets`, `pnpm validate:runtime-budget-product` | profile/mode mapping·CI 연결·문서·artifact 경로 누락 거절 |
 | Rust 대량 오브젝트 | `pnpm smoke:mass-objects` | 실제 scenario seed/frame/suite hash와 구조적 budget |
-| 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash |
+| 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash. `smoke:physics-replay`는 지금 native 검증에서 거절된다([후속 후보](../../planning/feature-candidates.md#검사배포-후속-후보)) |
 | WebGL2 기본 경로 | `pnpm smoke:starter-runtime`, `pnpm smoke:browser-budget` | 실제 렌더 frame의 metric·픽셀·입력·오디오와 budget report |
 | 게임별 budget | `pnpm smoke:topdown-budget`, `pnpm smoke:topdown-mass-objects`, `pnpm smoke:topdown-tilemap-budget`, `pnpm smoke:breakout-budget`, `pnpm smoke:platformer-budget`, `pnpm smoke:physics-sandbox-budget` | 해당 시나리오의 native 상태·command·draw·프레임 측정 |
 | WebGPU optional | `pnpm smoke:lighting-webgpu`, `pnpm smoke:material-webgpu` | capability-aware 결과. 미지원/fallback과 실제 WebGPU 통과를 구분 |
