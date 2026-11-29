@@ -90,8 +90,8 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '0', '1', '0', '0', '1', '2']);
-  assert.equal(await page.locator('.empty-row').count(), 3);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['2', '1', '1', '0', '0', '1', '2']);
+  assert.equal(await page.locator('.empty-row').count(), 2);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
   const studio = await studioRow.evaluate(a => a.href);
@@ -107,14 +107,14 @@ try {
 
   // First screen: cards per group, and one quiet line while examples arrive.
   assert.equal(await page.locator('.empty').count(), 0);
-  assert.deepEqual(await page.locator('.home-group h2').allTextContents(), ['그리기', '충돌과 물리', '게임 데모', '도구']);
+  assert.deepEqual(await page.locator('.home-group h2').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '게임 데모', '도구']);
   const spriteCard = page.locator('.card', {hasText: '스프라이트 그리기'});
   assert.equal(await spriteCard.getAttribute('href'), '?example=sprite');
   assert.equal(await spriteCard.getAttribute('target'), null);
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 4/);
+  assert.match(await page.locator('.sb').textContent(), /예제 5/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 4/);
+  assert.match(await page.locator('.sb').textContent(), /예제 5/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -395,7 +395,51 @@ try {
   await statusShows(/그리기 명령 240.*칠한 칸 240 \/ 240.*막는 칸 37/);
   assert.equal(await page.getByRole('button', {name: '흙길', exact: true}).getAttribute('aria-pressed'), 'true');
 
-  // Collisions and triggers: opened with the tile map's "next" button. The robot moves by key; walls
+  // Input: opened with the tile map's "next" button. Keys and the on-screen joystick feed the same actions and
+  // axes; each press of Space leaves one mark; turning input off clears it while keys stay held.
+  await page.getByRole('button', {name: '다음 예제: 입력'}).click();
+  await page.waitForURL(base + '?example=input');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '입력']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['입력 받기', '화면 조작', '속도']);
+  await statusShows(/오브젝트 1.*축 0, 0.*누른 액션 —.*표식 0/);
+  const live = await page.locator('.ex-canvas').boundingBox();
+  // Pressing the live view takes the keyboard back from the inspector's controls.
+  const focusGame = () => page.mouse.click(live.x + live.width * 0.6, live.y + live.height * 0.85);
+  await focusGame();
+  await page.keyboard.down('ArrowRight'); await page.keyboard.down('KeyS');
+  await statusShows(/축 1, 1.*누른 액션 moveDown, moveRight/);
+  assert.equal(await page.locator('.input-key[data-action=moveRight]').getAttribute('data-held'), 'true');
+  await page.getByRole('switch', {name: '입력 받기'}).click();
+  await statusShows(/축 0, 0.*누른 액션 —/);
+  assert.equal(await page.locator('.input-key[data-held=true]').count(), 0);
+  await page.keyboard.up('KeyS'); await page.keyboard.up('ArrowRight');
+  await page.getByRole('switch', {name: '입력 받기'}).click();
+  await focusGame();
+  // Presses within one frame count once, so leave a few frames between them.
+  for (let tap = 0; tap < 5; tap++) { await page.keyboard.press('Space'); await page.waitForTimeout(120); }
+  await statusShows(/표식 5/);
+  assert.equal(await page.locator('.input-mark').count(), 5);
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.event-log tbody tr')].filter(row => row.textContent.replace(/^[\d.]+/, '') === '뗌mark').length === 5);
+  assert.match(await page.locator('.event-log').textContent(), /입력 끔input/);
+  // The on-screen joystick drives the same axis as the keys.
+  await page.getByRole('switch', {name: '화면 조작'}).click();
+  const stick = await page.locator('[data-ferrum-virtual-joystick]').boundingBox();
+  await page.mouse.move(stick.x + stick.width / 2, stick.y + stick.height / 2); await page.mouse.down();
+  await page.mouse.move(stick.x + stick.width / 2, stick.y - 30, {steps: 3});
+  await statusShows(/축 0, -1.*누른 액션 moveUp/);
+  await page.mouse.up();
+  await statusShows(/축 0, 0/);
+  await page.screenshot({path: resolve(run, 'input-1440.png')});
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/표식 0/);
+  assert.equal(await page.locator('.input-mark').count(), 0);
+  assert.equal(await page.getByRole('switch', {name: '화면 조작'}).getAttribute('aria-checked'), 'false');
+  assert.equal(await page.locator('[data-ferrum-virtual-joystick]').isHidden(), true);
+
+  // Collisions and triggers: opened with the input example's "next" button. The robot moves by key; walls
   // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
   await page.getByRole('button', {name: '다음 예제: 충돌과 트리거'}).click();
   await page.waitForURL(base + '?example=collision');
@@ -544,10 +588,10 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'tilemap', 'input', 'collision', 'breakout'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), tile map (painting, erasing, scene rows, grid, reset), input (keys, axes, marks, input off, joystick, reset), collision example (blocking, triggers, pickup, events, display menu), breakout (launch, bricks, pause, miss, new game), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

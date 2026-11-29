@@ -30,7 +30,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Drawing layers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=layers) | Change overlapping objects' drawing order without moving them. |
 | [Particles and VFX](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) | Compare sharp sparks and expanding dust side by side; switch distinct textures/defaults, emission, count, lifetime, and speed. |
 | [Spatial audio](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | Move a sound source and compare stereo position, distance, and volume. |
-| [Input switching](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=input) | Compare keyboard, gamepad, virtual controls, and modal input blocking. |
+| [Input](https://silbaram.github.io/ferrum2d/?example=input) | Map keyboard, gamepad, and on-screen controls to the same actions, leave a mark on each press, and turn input off. |
 | [Scene transitions](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) | Switch scenes, inspect local/global counters, and pause during a fade. |
 | [Interaction and triggers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=interaction) | Try distance and switch conditions, door interaction, and region entry/exit. |
 | [Save and load](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | Save and restore movement and collection progress, then delete the demo slot. |

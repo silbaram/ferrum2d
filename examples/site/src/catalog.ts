@@ -1,6 +1,7 @@
 import type { ExampleStart } from "./example";
 import { breakoutCopy } from "./examples/breakout/messages";
 import { collisionCopy } from "./examples/collision/messages";
+import { inputCopy } from "./examples/input/messages";
 import { spriteCopy } from "./examples/sprite/messages";
 import { tilemapCopy } from "./examples/tilemap/messages";
 import type { LocalizedText } from "./locale";
@@ -76,6 +77,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/tilemap/index").then(module => module.default),
     code: () => import("./examples/tilemap/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "input",
+    group: "motion",
+    ...inputCopy,
+    // Captured from this example at 402 × 241 (the robot walking right with marks behind it).
+    thumbnail: "thumbs/example-input.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/input/index.ts",
+      "examples/site/src/examples/input/scene.json",
+      "examples/site/src/examples/input/messages.ts",
+      "scripts/assets/build-example-input.mjs",
+    ],
+    load: () => import("./examples/input/index").then(module => module.default),
+    code: () => import("./examples/input/index.ts?raw").then(module => module.default),
   },
   {
     id: "collision",

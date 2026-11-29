@@ -211,6 +211,21 @@ a.crumb:hover { color: var(--fg-1); }
   linear-gradient(to bottom, rgba(255, 255, 255, .22) 1px, transparent 1px); box-shadow: inset -1px -1px 0 rgba(255, 255, 255, .22); }
 .tile-cursor { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
 .tile-grid[hidden], .tile-cursor[hidden] { display: none; }
+/* Input: the held-action pad, marks left by presses, and the on-screen controls (hidden until turned on). */
+.input-pad { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 22px); gap: 3px;
+  padding: 6px; border-radius: var(--radius-1); background: rgba(7, 10, 15, .62); }
+.input-key { display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; color: var(--fg-3);
+  font: 600 var(--fs-12) var(--ff-mono); transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.input-key[data-action=moveUp] { grid-area: 1 / 2; }
+.input-key[data-action=moveLeft] { grid-area: 2 / 1; }
+.input-key[data-action=moveDown] { grid-area: 2 / 2; }
+.input-key[data-action=moveRight] { grid-area: 2 / 3; }
+.input-key[data-action=mark] { grid-area: 1 / 3; border-radius: 999px; }
+.input-key[data-held=true] { border-color: var(--accent); background: var(--accent); color: #0b0f14; }
+.input-marks { position: absolute; inset: 0; }
+.input-mark { position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg); background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.input-virtual[hidden] { display: none; }
 /* Game HUD drawn over the picture: score, lives and a centered message. */
 .game-score, .game-lives { position: absolute; transform: translateY(-50%); color: var(--fg-0); font: var(--fs-12) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8); white-space: nowrap; }
 .game-score { color: var(--fg-2); }

@@ -30,7 +30,7 @@
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=layers) | 같은 위치에서 로봇의 앞뒤 순서 |
 | 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) | 불꽃/먼지 나란히·효과별 이미지와 기본값·방출/정지·잔상 |
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) | 음원 좌우·거리·볼륨, 재생/정지 |
-| 입력 전환 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=input) | 키보드/게임패드/가상 조이스틱, 모달 입력 차단 |
+| 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 키보드·게임패드·화면 조이스틱을 같은 액션으로, 누른 순간 표식, 입력 끄기 |
 | 씬 전환과 페이드 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) | A/B 왕복·씬/전역 카운터·전환 중 pause |
 | 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=interaction) | 거리·스위치 조건·문 사용·구역 출입 |
 | 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | 위치·수집 진행 저장/복원·전용 슬롯 삭제 |
