@@ -69,6 +69,8 @@ PNG extrusion의 현재 계약과 검증 명령은
 | Aseprite 가져오기의 trim·태그·slice | `importAsepriteAtlas`는 프레임 이름, UV, 표시 크기를 반환한다. trim 복원, frameTags·duration, slice 피벗 처리는 Studio에 있다. [외부 에셋 가져오기 확인](example-site-rebuild-plan.md#외부-에셋-가져오기-확인)에 재현을 기록했다. | Studio와 예제 사이트에서 함께 쓸 수 있는 공개 가져오기 형태 |
 | 공간 캐릭터의 키 방향 | `spatial.actor`의 WASD는 지면 축을 따라 S를 +y로 옮긴다. 렌더 축이 `(x, elevation, -y)`라서 +x가 화면 오른쪽인 카메라에서는 S가 화면 위로 움직인다. 카메라를 돌려도 입력 방향은 그대로다. 공간과 이동 예제는 `inputTransform`으로 W와 S를 바꾼다. | 카메라 기준 이동 입력을 엔진 옵션으로 둘지 |
 | 통합 공간 캐릭터의 층과 발 높이 | 통합 3D 형상 바디는 `getPhysicsEntity`에 나오지 않는다. 통합 상태 버퍼에서 바디 중심과 접지 핸들은 읽을 수 있다. [공간과 이동 검증](example-site-rebuild-plan.md#공간과-이동-검증)에 재현을 기록했다. | 통합 공간 캐릭터의 발 높이와 지지면 층을 공개 관측에 연결할지 |
+| 공간 부모의 초기 바디 회전 | 레거시 높이 구간 바디는 씬 인스턴스의 `rotationRadians`만 적용하면 바디 회전이 0이다. 부모·자식 연결 예제는 씬 적용 뒤 `setPhysicsBodyRotation`으로 바디와 자식의 위치를 갱신한다. [재현](example-site-rebuild-plan.md#부모자식-연결-검증) | 인스턴스 회전을 높이 구간 바디의 초기 회전으로 사용하고 연결 pose 검증에 반영할지 |
+| 런타임 시작 시 공간 모델 등록 | 시작 에셋 manifest에는 공간 모델이 없다. 부모·자식 연결 예제는 카메라와 지형을 먼저 적용하고 런타임의 엔진에 모델을 등록한 뒤 전체 씬을 적용한다. | 초기 Data Scene 적용 전에 공간 모델을 등록할 수 있는 시작 옵션 |
 
 장치 손실 처리의 플랫폼 기준은 [GPUDevice.lost](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)다.
 현재 명시적 복구와 terminal destroy를 구분한다. 자동 재시도 UI 정책·실물 GPU loss 검증은 앱 필요에 따라 별도 범위를 정한다.

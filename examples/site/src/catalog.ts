@@ -35,6 +35,7 @@ import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
 import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
 import { assetLoadingCopy } from "./examples/asset-loading/messages";
 import { levelStreamingCopy } from "./examples/level-streaming/messages";
+import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import type { LocalizedText } from "./locale";
 
@@ -626,6 +627,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/hd2d-movement/index").then(module => module.default),
     code: () => import("./examples/hd2d-movement/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "attachments",
+    group: "hd2d",
+    ...attachmentsCopy,
+    thumbnail: "thumbs/example-attachments.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/attachments/index.ts",
+      "examples/site/src/examples/attachments/scene.json",
+      "examples/site/src/examples/attachments/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "scripts/assets/build-example-attachments.mjs",
+    ],
+    load: () => import("./examples/attachments/index").then(module => module.default),
+    code: () => import("./examples/attachments/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

@@ -44,7 +44,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Level streaming](https://silbaram.github.io/ferrum2d/?example=level-streaming) | Change zones and inspect unique textures being released while shared ground remains. |
 | [HD-2D movement](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | Traverse slopes and floors and ride vertical/horizontal platforms. |
 | [AI pursuit and combat](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | Observe obstacle avoidance, melee damage, and ranged projectiles. |
-| [Parent/child attachments](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=attachments) | Move or rotate a cart and detach/reattach a child object. |
+| [Parent/child attachments](https://silbaram.github.io/ferrum2d/?example=attachments) | Move or rotate a cart and detach/reattach a child object. |
 | [HD-2D lights, shadows, and fog](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) | Compare point/sun/mixed lighting, sun direction, hard/PCF shadows, fog, bloom, AO, DOF, and ACES. |
 | [HD-2D shadow comparison](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) | Change camera, character height, and sun angle to compare shadow placement. |
 | [Destructible terrain](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | Erase a mask, drop a ball through the opening, and observe collider chunk updates. |

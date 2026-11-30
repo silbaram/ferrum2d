@@ -1,0 +1,66 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "sceneComposition": {
+    "initialFragment": "dock",
+    "prefabs": { "object": {} },
+    "fragments": {
+      "dock": {
+        "instances": [
+          {
+            "id": "cart",
+            "prefab": "object",
+            "x": 0,
+            "y": 0,
+            "rotationRadians": 0,
+            "props": {
+              "components": {
+                "visual": { "kind": "sprite", "texture": "cargo", "width": 1, "height": 1, "color": "#ffffff00" },
+                "collider": { "type": "aabb", "halfWidth": 28, "halfHeight": 12, "isTrigger": false },
+                "layer": "wall",
+                "body": { "type": "kinematic", "heightSpan": { "floorId": 0, "elevation": 0, "height": 14 } }
+              }
+            }
+          },
+          {
+            "id": "cargo",
+            "prefab": "object",
+            "x": -18,
+            "y": 0,
+            "props": {
+              "components": {
+                "visual": { "kind": "sprite", "texture": "cargo", "width": 24, "height": 24, "originY": 1 },
+                "collider": { "type": "aabb", "halfWidth": 5, "halfHeight": 5, "isTrigger": false },
+                "layer": "wall",
+                "body": { "type": "static", "heightSpan": { "floorId": 0, "elevation": 14, "height": 24 } }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "behaviorRecipes": { "entities": {} },
+  "gameplay": {},
+  "spatial": {
+    "camera": {
+      "projection": "orthographic",
+      "position": { "x": 70, "y": -270, "elevation": 240 },
+      "target": { "x": 0, "y": 0, "elevation": 14 },
+      "height": 126,
+      "near": 0.1,
+      "far": 1000
+    },
+    "terrain": [
+      { "id": "dock", "x": -115, "y": -44, "width": 230, "depth": 88, "elevation": 0, "baseElevation": -9, "color": [0.23, 0.36, 0.43, 1] },
+      { "id": "back-curb", "floorId": 1, "x": -115, "y": 38, "width": 230, "depth": 6, "elevation": 4, "baseElevation": 0, "color": [0.25, 0.51, 0.57, 1] },
+      { "id": "dock-edge", "floorId": 1, "x": -115, "y": -44, "width": 230, "depth": 3, "elevation": 0.5, "baseElevation": 0, "color": [0.37, 0.63, 0.64, 1] },
+      { "id": "dash-left", "floorId": 1, "x": -76, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] },
+      { "id": "dash-center", "floorId": 1, "x": -10, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] },
+      { "id": "dash-right", "floorId": 1, "x": 56, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] }
+    ],
+    "models": { "cart": { "asset": "cart", "contentId": "ed2128d60cae998a9bc8efd415290d4d66062b8eba0300430449bdf554978664" } },
+    "billboards": { "cargo": {} },
+    "attachments": { "cargo": { "parent": "cart", "x": -18, "elevation": 14 } }
+  }
+}
