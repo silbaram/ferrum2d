@@ -58,7 +58,7 @@
 | 게임플레이 | 길 찾기 (완료) | 벽 반대편을 누르면 장애물을 돌아가는 경로. 벽 칸을 칠하면 경로를 다시 찾음 | 경로 점 수, 경로 길이, 다시 찾은 횟수 | 실험실 `navigation`(`featureNavigation.ts`) |
 | 게임플레이 | 대화와 퀘스트 (완료) | 수락·거절 선택지, 플래그 조건, 퀘스트 목표 완료 | 대화 노드, 퀘스트 단계와 목표 | 실험실 `dialogue`(`featureContent.ts`) |
 | 게임플레이 | 컷신 (완료) | 재생·건너뛰기·자막·효과음, 동작 감소 | 진행 시간, 현재 단계 | 실험실 `cutscene`(`featureCutscene.ts`) |
-| 게임플레이 | 사격과 발사체 (완료) | 같은 속도로 일반·벽 관통·반사 탄 비교 | 살아 있는 탄 수, 반사 횟수, 명중 수 | 실험실 `projectiles`(`featureProjectiles.ts`, `featureExtras.ts`) |
+| 게임플레이 | 사격과 발사체 (완료) | 같은 속도로 일반·벽 관통·반사 탄 비교 | 화면 내 탄 수, 반사 횟수, 명중 수 | 실험실 `projectiles`(`featureProjectiles.ts`, `featureExtras.ts`) |
 | 게임플레이 | 적 AI와 전투 (보류) | 장애물을 돌아 쫓아오는 적, 근접 피해와 원거리 발사 | 적 상태(순찰·추적·공격), 체력 | 실험실 `ai-combat`(`featureSpatialLab.ts`, HD-2D 장면이었음, 평면으로 옮김) |
 | 게임플레이 | 행동 레시피와 상태 머신 (완료) | 씬 문서의 Behavior Recipe·FSM으로 순찰과 추적이 바뀜. 조건값 조절 | 현재 상태, 전환 횟수 | 새로 작성([Authoring API](../engine/public-api/authoring.md)) |
 | 충돌과 물리 | 관절 | distance·rope·spring·revolute·prismatic·weld 중 고르고 끌어서 흔들기 | 관절 종류와 수, 연결 거리나 각도 | `physics-sandbox` 관절 시나리오, 씬 문서 `physics.joints` |
@@ -96,7 +96,8 @@
 ### 평면 적 AI와 전투 확인
 
 적이 장애물을 돌아 추적하는 전투 예제는 보류한다. 평면 Data Scene의 `navigation`은 주 조작 캐릭터의 길 찾기에 쓴다.
-전투에서 일반 Chase는 표적을 직접 향한다. 적의 장애물 우회는 공간 씬의 `gameplay.combatNavigation`과 지형·카메라가 필요하다.
+전투에서 일반 Chase는 표적을 직접 향한다. 엔진이 적의 장애물 우회를 맡는 길은 공간 씬의 `gameplay.combatNavigation`뿐이고, 지형·카메라가 필요하다.
+평면에서도 `queryTilemapNavigationPath`로 경로를 구한 뒤 예제 코드가 적의 목표 지점을 몇 번씩 옮겨 줄 수는 있다. 다만 경로 따라가기를 TypeScript가 맡게 된다.
 
 재현은 SDK 빌드가 있는 저장소 루트에서 실행한다. 기존 평면 씬의 장애물 격자와 주 조작 캐릭터를 유지한 채 전투 길 찾기를 켜면,
 씬을 실행하기 전에 `sceneAuthoring.gameplay.combatNavigation`에서 `requires spatial terrain and camera`로 거절한다.
@@ -104,7 +105,7 @@
 ```sh
 node --input-type=module <<'JS'
 import {readFileSync} from 'node:fs';
-import {resolveSceneAuthoringDocument} from './packages/ferrum-web/dist/sceneAuthoringDocument.js';
+import {resolveSceneAuthoringDocument} from './packages/ferrum-web/dist/authoring.js';
 const scene = JSON.parse(readFileSync('examples/site/src/examples/navigation/scene.json', 'utf8'));
 scene.gameplay = {...scene.gameplay, combat: true, combatNavigation: {}};
 resolveSceneAuthoringDocument(scene);

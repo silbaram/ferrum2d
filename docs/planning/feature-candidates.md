@@ -53,8 +53,9 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
 | HUD 갱신의 live region | `UiOverlay.update`는 영역을 비우고 패널을 새로 만든다. `ariaLive` 패널도 갱신마다 새 live region이 되어 화면 읽기 프로그램이 바뀐 값을 읽지 않을 수 있다(HUD·다국어·접근성 예제). | 같은 패널은 DOM을 유지하고 글자만 바꿀지 |
 | 대화 선택지 초점 유지 | 프레임마다 `uiState`를 넘기면 `UiOverlay.update`가 같은 선택지도 교체한다. 대화 예제는 노드·언어가 바뀔 때만 갱신한다. | 동등한 상태의 갱신 생략 또는 선택지 DOM 재사용 |
-| FSM 상태별 레시피 적용 | `installBehaviorStateMachineRuntime`은 전환과 초기 상태를 설치한다. 각 상태의 레시피를 적용하려면 초기화와 전환 이벤트에서 별도 호출이 필요하다. | Data Scene 적용 시 상태별 바인딩과 실행을 한 번에 선언할지 |
-| 기본 슈터의 살아 있는 탄 수 조회 | 사격 예제는 레거시 Shooter 스냅샷을 읽어 살아 있는 탄 수를 확인한다. native 경로의 진행 조회는 웨이브 번호·시간·출현 수를 제공한다. | native 기본 슈터에서 저빈도 발사체 수 진단 추가 |
+| FSM 상태별 레시피 적용 | `installBehaviorStateMachineRuntime`은 전환과 초기 상태를 설치한다. 각 상태의 레시피를 적용하려면 초기화와 전환 이벤트에서 별도 호출이 필요하다. 이전 상태를 지우는 `applyBehaviorStateMachineStateCommands(..., { mode: "replaceSupported" })`는 상태 기계 대상의 handle만 넘겨, 다른 인스턴스를 향하는 `seekTarget`(순찰 지점 등)을 적용하지 못한다. 그래서 행동 레시피와 상태 머신 예제는 일반 적용을 쓰고, 추적 상태에도 순찰 타이머가 남는다. | Data Scene 적용 시 상태별 바인딩과 실행을 한 번에 선언할지, `replaceSupported`가 씬 handle 맵을 받을지 |
+| 기본 슈터의 살아 있는 탄 수 조회 | 기본 물리 백엔드에서는 `captureShooterStateSnapshot`을 쓸 수 없다(호환 백엔드 전용). native 경로의 진행 조회는 웨이브 번호·시간·출현 수만 준다. 사격 예제는 렌더 명령에서 탄 텍스처를 세므로 화면을 벗어난 탄은 세지 못한다. | native 기본 슈터에서 저빈도 발사체 수 진단 추가 |
+| 기본 슈터 일시정지 중 그리기 | 기본 슈터는 Data Scene처럼 시뮬레이션만 멈추는 경로가 없어 `runtime.pause()`로 루프를 멈춘다. 멈춘 동안 창 크기나 전체 화면이 바뀌면 `renderer.resize()`가 캔버스 크기를 다시 정해 그림이 지워지고, 계속할 때까지 빈 화면이다(탑다운 슈터 예제). | 기본 슈터의 시뮬레이션 일시정지, 또는 멈춘 루프에서 크기 변경 뒤 한 번 다시 그리기 |
 | 이동 중인 경로 읽기 | `queryTilemapNavigationPath`는 별도 조회다. 실제 이동의 경로 점과 자동 재탐색 횟수는 `dataSceneMoveStatus`에서 읽을 수 없다. | 이동 요청이 채택한 경로와 재탐색 신호를 저빈도 진단으로 제공할지 |
 | 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |
 | 이동 실패 이유 | `moveHd2dKinematicBodyWithTilemap`은 actor가 조건(단일 solid AABB kinematic, 높이 정보)에 맞지 않으면 이유 없이 `undefined`를 돌려준다. | 거절 이유를 돌려주거나 개발 모드 진단 |

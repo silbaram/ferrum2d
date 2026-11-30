@@ -99,7 +99,10 @@ export interface ExampleHost {
 export interface ExampleSession {
   /** The play bar's reset: back to the first values. */
   reset(): void;
-  /** Games: when given, the play bar shows pause and resume. The picture keeps drawing while paused. */
+  /**
+   * Games: when given, the play bar shows pause and resume. The picture keeps drawing while paused.
+   * Exception: the built-in Shooter has no simulation-only pause, so the top-down shooter stops its loop.
+   */
   setPaused?(paused: boolean): void;
   /** Releases everything the example made. Safe to call more than once. */
   destroy(): void;

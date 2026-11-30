@@ -67,6 +67,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     }
     function applyState(): void {
       const current = engine.createBehaviorStateMachineCurrentStateCommandPlan(machine, recipes, plan, guard, { entity: "guard" });
+      // applyBehaviorStateMachineStateCommands(..., { mode: "replaceSupported" }) would clear the previous state first,
+      // but it only knows the guard's handle, so the patrol's seek toward the west and east markers cannot resolve.
+      // Plain apply overwrites movement; the patrol timer stays installed in chase, where no transition listens to it.
       engine.applyGameplayBehaviorCommands(current.commands, runtime.dataScene!.result.entityHandles, options);
       state = current.state as State;
     }

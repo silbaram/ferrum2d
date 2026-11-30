@@ -11,13 +11,13 @@ export const projectilesCopy = {
     steps: [
       { ko: "한 발 발사를 누르거나 실행 화면을 누릅니다.", en: "Choose Fire One or tap the live view." },
       { ko: "벽 반응을 바꾸고 같은 위치에서 다시 쏩니다.", en: "Change the wall response and fire again from the same spot." },
-      { ko: "살아 있는 탄, 벽 명중과 반사 횟수를 비교합니다.", en: "Compare live projectiles, wall hits, and bounces." },
+      { ko: "화면 내 탄, 벽 명중과 반사 횟수를 비교합니다.", en: "Compare shots in view, wall hits, and bounces." },
     ],
-    reading: { ko: "탄의 수와 X는 엔진 상태에서, 명중과 반사는 벽 충돌 이벤트에서 읽습니다.", en: "Projectile count and X come from engine state. Wall hits and bounces come from tile-impact events." },
+    reading: { ko: "탄의 수와 X는 엔진이 그린 렌더 명령에서, 명중과 반사는 벽 충돌 이벤트에서 읽습니다. 화면을 벗어난 탄은 세지 않습니다.", en: "Shot count and X come from the engine's render commands, so a shot that leaves the view is not counted. Wall hits and bounces come from tile-impact events." },
   },
   api: [
     { name: "compileWeaponProfiles", text: { ko: "속도는 그대로 두고 벽 반응을 정합니다.", en: "Authors wall response with a common projectile speed." } },
-    { name: "engine.captureShooterStateSnapshot", text: { ko: "현재 살아 있는 발사체를 읽습니다.", en: "Reads the current live projectiles." } },
+    { name: "engine.createRenderCommandAccessor", text: { ko: "화면에 그려지는 탄을 엔진 렌더 명령에서 셉니다.", en: "Counts visible shots in the engine render commands." } },
     { name: "frame.gameplayEvents", text: { ko: "타일 명중과 반사를 구분합니다.", en: "Distinguishes wall impacts from bounces." } },
   ],
 };
@@ -26,6 +26,6 @@ export const projectilesControls = {
   despawn: { ko: "일반", en: "Ordinary" }, passThrough: { ko: "관통", en: "Penetrate" }, bounce: { ko: "반사", en: "Bounce" },
   action: { ko: "발사", en: "Firing" }, fire: { ko: "한 발 발사", en: "Fire One" },
   hint: { ko: "실행 화면을 누르거나 화면에 초점을 둔 채 Space를 누르세요.", en: "Tap the view or press Space while it has focus." },
-  speed: { ko: "탄 속도", en: "Shot Speed" }, alive: { ko: "살아 있는 탄", en: "Live Shots" },
+  speed: { ko: "탄 속도", en: "Shot Speed" }, alive: { ko: "화면 내 탄", en: "Shots in View" },
   x: { ko: "탄 X", en: "Shot X" }, hits: { ko: "벽 명중", en: "Wall Hits" }, bounces: { ko: "반사 수", en: "Bounces" },
 };

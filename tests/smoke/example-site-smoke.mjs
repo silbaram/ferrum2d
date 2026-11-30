@@ -738,9 +738,13 @@ try {
     await page.waitForTimeout(900);
   }
   await statusShows(/상태 땅 · 발판/);
-  const carried = await page.locator('.sb').textContent();
-  await page.waitForTimeout(600);
-  assert.notEqual((await page.locator('.sb').textContent()).match(/위치 \d+/)[0], carried.match(/위치 \d+/)[0], 'the platform carries the robot');
+  const carried = (await page.locator('.sb').textContent()).match(/위치 \d+/)[0];
+  // The platform swings on a sine and slows at each end, so one fixed wait can land on the same rounded x.
+  // Wait up to half a swing for the riding robot to move.
+  await page.waitForFunction(x => {
+    const status = document.querySelector('.sb').textContent;
+    return /발판/.test(status) && status.match(/위치 \d+/)?.[0] !== x;
+  }, carried, {timeout: 3000}).catch(() => assert.fail('the platform carries the robot'));
   assert.match(await page.locator('.event-log').textContent(), /점프robot/);
   assert.match(await page.locator('.event-log').textContent(), /발판에 탐robot ↔ platform/);
   await page.screenshot({path: resolve(run, 'movement-1440.png')});
@@ -1095,25 +1099,30 @@ try {
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['벽 반응', '발사']);
   const launchShot = page.getByRole('button', {name: '한 발 발사', exact: true});
-  await statusShows(/벽 반응 일반.*탄 속도 220.*살아 있는 탄 0.*벽 명중 0.*반사 수 0/);
+  await statusShows(/벽 반응 일반.*탄 속도 220.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
   await launchShot.click();
-  await statusShows(/살아 있는 탄 1.*벽 명중 0/);
-  await statusShows(/살아 있는 탄 0.*벽 명중 1.*반사 수 0/);
+  await statusShows(/화면 내 탄 1.*벽 명중 0/);
+  await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
   await page.getByRole('button', {name: '관통', exact: true}).click();
-  await statusShows(/벽 반응 관통.*탄 속도 220.*살아 있는 탄 0/);
+  await statusShows(/벽 반응 관통.*탄 속도 220.*화면 내 탄 0/);
   await page.locator('.ex-canvas').click();
-  await statusShows(/살아 있는 탄 1.*탄 X (?:3[6-9]\d|4\d\d).*벽 명중 0.*반사 수 0/);
+  await statusShows(/화면 내 탄 1.*탄 X (?:3[6-9]\d|4\d\d).*벽 명중 0.*반사 수 0/);
   await page.getByRole('button', {name: '반사', exact: true}).click();
-  await statusShows(/벽 반응 반사.*탄 속도 220.*살아 있는 탄 0/);
+  await statusShows(/벽 반응 반사.*탄 속도 220.*화면 내 탄 0/);
   await launchShot.click();
-  await statusShows(/살아 있는 탄 1.*탄 X [12]\d\d.*벽 명중 1.*반사 수 1/);
+  await statusShows(/화면 내 탄 1.*탄 X [12]\d\d.*벽 명중 1.*반사 수 1/);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const shotScene = await page.locator('.dock-scene pre').textContent();
   assertSceneFit(shotScene);
   assert.equal(JSON.parse(shotScene).shot.tileImpact, 'bounce');
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/벽 반응 일반.*살아 있는 탄 0.*벽 명중 0.*반사 수 0/);
+  await statusShows(/벽 반응 일반.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
   assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).shot.tileImpact, 'despawn');
+  // Space fires too while the view has focus.
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.press('Space');
+  await statusShows(/화면 내 탄 1.*벽 명중 0/);
+  await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
 
   await page.getByRole('button', {name: '다음 예제: 행동 레시피와 상태 머신'}).click();
   await page.waitForURL(base + '?example=behavior-fsm');
@@ -1136,7 +1145,9 @@ try {
   await alarm.fill('49'); await alarm.press('Enter');
   await statusShows(/경보 49.*경비 상태 왼쪽 순찰.*전환 수 3/);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0/);
+  // Reset puts the guard back on its patrol line and reinstalls the machine, so the patrol timer turns it again.
+  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0.*경비 위치 (?:1[1-9]\d|2[0-4]\d), 264/);
+  await statusShows(/경보 0.*경비 상태 오른쪽 순찰.*전환 수 1/);
   assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).variables[0].default, 0);
 
   await page.getByRole('button', {name: '다음 예제: 게임 UI'}).click();

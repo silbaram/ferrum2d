@@ -17,7 +17,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const url = (name: string) => new URL(`examples/projectiles/${name}.png`, document.baseURI).href;
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
-      engine: { physicsBackend: "legacy", includeGameplayEvents: true },
+      engine: { includeGameplayEvents: true },
       assets: { textures: Object.fromEntries(["floor", "lane", "wall", "launcher", "pulse"].map(name => [name, url(name)])) },
       inputTransform(input) {
         const viewport = runtime.renderer.viewportSize();
@@ -37,14 +37,12 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         const now = performance.now();
         if (renderer === "custom" || now - last < 200) return;
         last = now;
-        const snapshot = engine.captureShooterStateSnapshot();
+        // Count the shots the engine drew this frame; a shot that left the view is not drawn.
         let count = 0, x: number | undefined;
-        if (snapshot) {
-          shots.bind(snapshot);
-          for (let i = 0; i < snapshot.entityCount; i++) {
-            shots.select(i);
-            if (shots.kind === "bullet") { count++; x = shots.x; }
-          }
+        commands.bind(frame.renderCommandBuffer);
+        for (let i = 0; i < frame.renderCommandBuffer.commandCount; i++) {
+          commands.select(i);
+          if (commands.textureId === pulseTexture) { count++; x = commands.x; }
         }
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount, drawCalls: rendererStats.drawCalls,
@@ -59,7 +57,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     owner.own(() => runtime.destroy());
     signal.throwIfAborted();
     const { engine, rendererBackend: renderer } = runtime;
-    const shots = engine.createBuiltInShooterStateAccessor();
+    const commands = engine.createRenderCommandAccessor();
+    const pulseTexture = engine.textureId("pulse");
     const fit = () => {
       const zoom = Math.min(canvas.clientWidth / scene.display.fit.width, canvas.clientHeight / scene.display.fit.height);
       if (zoom > 0) runtime.renderer.setViewportZoom?.(zoom);

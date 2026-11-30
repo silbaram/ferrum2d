@@ -142,7 +142,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | 필드 | 뜻 |
 | --- | --- |
 | `reset()` | 재생 막대의 리셋. 처음 값으로 돌린다. |
-| `setPaused(paused)` | 선택. 게임처럼 멈출 수 있는 예제가 준다. 있으면 재생 막대에 일시정지·계속 버튼이 생긴다. 멈춘 동안에도 그림은 계속 그린다. |
+| `setPaused(paused)` | 선택. 게임처럼 멈출 수 있는 예제가 준다. 있으면 재생 막대에 일시정지·계속 버튼이 생긴다. 멈춘 동안에도 그림은 계속 그린다. 예외: 탑다운 슈터의 기본 슈터는 시뮬레이션만 멈추는 길이 없어 루프를 멈춘다. 멈춘 동안 화면 크기가 바뀌면 계속할 때까지 그림이 빈다([SDK 후보](../../docs/planning/feature-candidates.md#예제-작성에서-찾은-sdk-후보)). |
 | `destroy()` | 예제가 만든 것을 모두 정리한다. 여러 번 불러도 안전해야 한다. |
 
 리셋을 누르면 틀이 멈춘 게임을 먼저 다시 진행시킨 뒤 `reset()`을 부른다.
@@ -200,4 +200,5 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `pnpm smoke:example-site` | 빌드한 Pages를 중첩 경로로 띄워 틀·목록·검색·언어·서랍과 예제마다 화면·조작·리셋·렌더러 전환·자원 해제 | 로컬(브라우저 필요) |
 
 `pnpm smoke:example-site`는 `pnpm test:pages-build`, 웹 데모 Studio 빌드, `pnpm build:pages`를 먼저 실행한다.
+사이트 자체는 다시 빌드하지 않고 `examples/site/dist`를 복사한다. 예제를 고친 뒤에는 `pnpm --filter @ferrum2d/example-site build`(또는 `pnpm build`)를 먼저 실행한다.
 `pnpm smoke:browser-local --only "example site"`로도 실행할 수 있다. 검사 항목의 자세한 목록은 [Smoke Check](../../docs/development/quality/smoke-check.md#예제package-consumer배포)에 있다.

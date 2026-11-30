@@ -136,6 +136,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       setPaused(next) {
         paused = next; last = -Infinity;
         runtime.input.clear();
+        // The built-in Shooter has no simulation-only pause (Data Scenes have one), so the whole loop stops.
+        // A resize while paused clears the canvas until resume; see the SDK candidates in docs/planning.
         if (paused) runtime.pause();
         else runtime.resume();
         showBanner();
