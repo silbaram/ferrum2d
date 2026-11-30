@@ -13,7 +13,10 @@ export const hd2dMovementCopy = {
       { ko: "승강 발판이나 수평 발판을 고릅니다. 캐릭터는 발판 위에서 시작합니다.", en: "Select the lift or moving platform. The character starts aboard." },
       { ko: "카메라를 돌리거나 키·화면 조이스틱으로 이동합니다.", en: "Orbit the camera or move with the keyboard or on-screen joystick." },
     ],
-    reading: { ko: "상태 막대는 엔진의 층 번호, 발 높이, 발판에 운반된 물체 수를 읽습니다.", en: "The status bar reads the engine's floor, foot elevation, and number of carried bodies." },
+    reading: {
+      ko: "상태 막대는 엔진의 층 번호, 발 높이, 발판에 운반된 물체 수를 읽습니다. 지형과 빌보드는 공간 패스가 그리므로 평면 그리기 명령은 0입니다.",
+      en: "The status bar reads the engine's floor, foot elevation, and number of carried bodies. The spatial pass draws the terrain and billboards, so the planar render command count stays 0.",
+    },
   },
   api: [
     { name: "spatial.terrain / connections", text: { ko: "층과 경사, 층을 잇는 길을 작성합니다.", en: "Author floors, slopes, and links between floors." } },

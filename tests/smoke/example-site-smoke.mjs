@@ -1599,29 +1599,43 @@ try {
   const spatialStart = /층 0.*발 높이 0\.0.*발판 탑승 0.*위치 0\.0, -64\.0.*보이는 지형 3.*빌보드 3/;
   await statusShows(spatialStart);
   await page.getByRole('tab', {name: '엔진'}).click();
-  assert.match(await page.locator('.dock-engine').textContent(), /화면 비율\s*16 : 9/);
-  await spatialButton('위층으로 이동').click();
-  await statusShows(/층 0.*발 높이 [1-9]\d?\.\d.*발판 탑승 0/);
-  const upperPose = /층 1.*발 높이 44\.0.*발판 탑승 0.*위치 0\.0, 68\.0/;
-  await statusShows(upperPose);
+  const spatialEngine = await page.locator('.dock-engine').textContent();
+  assert.match(spatialEngine, /화면 비율\s*16 : 9/);
+  assert.doesNotMatch(spatialEngine, /월드\s*\d/, 'a spatial camera has no planar world size');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const spatialSource = page.locator('.dock-scene pre');
   const readSpatial = async () => JSON.parse(await spatialSource.textContent());
   const rampDocument = await readSpatial();
   assert.equal(rampDocument.display?.fit, undefined);
   assert.equal(rampDocument.spatial.terrain.find(surface => surface.id === 'upper').floorId, 1);
-  const rampView = await spatialStage.screenshot();
+  // Orbit while the actor climbs: the route goes on and still ends on the upper floor.
+  await spatialButton('위층으로 이동').click();
+  await statusShows(/층 0.*발 높이 [1-9]\d?\.\d.*발판 탑승 0/);
   const spatialAngle = page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=number]');
   await spatialAngle.fill('-27'); await spatialAngle.press('Enter');
-  assert.notDeepEqual((await readSpatial()).spatial.camera.position, rampDocument.spatial.camera.position);
-  assert.deepEqual((await readSpatial()).spatial.camera.target, rampDocument.spatial.camera.target);
+  const orbited = await readSpatial();
+  assert.notDeepEqual(orbited.spatial.camera.position, rampDocument.spatial.camera.position);
+  assert.deepEqual(orbited.spatial.camera.target, rampDocument.spatial.camera.target);
+  const upperPose = /층 1.*발 높이 44\.0.*발판 탑승 0.*위치 0\.0, 68\.0/;
   await statusShows(upperPose);
-  assert(!(await spatialStage.screenshot()).equals(rampView), 'orbit changes the native view');
+  const orbitView = await spatialStage.screenshot();
+  await spatialAngle.fill('0'); await spatialAngle.press('Enter');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert(!(await spatialStage.screenshot()).equals(orbitView), 'orbit changes the native view');
+  assert.deepEqual(await readSpatial(), rampDocument, 'orbit 0 shows the authored camera again');
   await spatialButton('아래층으로 이동').click();
   await statusShows(spatialStart);
   await spatialButton('승강 발판').click();
   await statusShows(/층 0.*발 높이 (?:2[0-9]|3[0-6])\.\d.*발판 탑승 1.*위치 0\.0, 0\.0/);
   assert.deepEqual((await readSpatial()).spatial.movingPlatforms, [{surfaceId: 'deck', durationSeconds: 2, offsetElevation: 36}]);
+  // Holding right walks to the deck edge; once the lift reaches the top, the actor steps onto the east surface.
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.down('ArrowRight');
+  try {
+    await statusShows(/층 0.*발 높이 36\.0.*발판 탑승 0.*위치 (?:[3-8]\d)\.\d, 0\.0/);
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
   await spatialButton('수평 발판').click();
   await statusShows(/층 0.*발 높이 0\.0.*발판 탑승 1.*위치 [2-7]\d\.\d, 0\.0/);
   assert.deepEqual((await readSpatial()).spatial.movingPlatforms, [{surfaceId: 'deck', durationSeconds: 2, offsetX: 76}]);
@@ -1629,12 +1643,13 @@ try {
   await statusShows(spatialStart);
   assert.equal(await spatialAngle.inputValue(), '0');
   assert.deepEqual(await readSpatial(), rampDocument);
+  // Up on screen walks toward the ramp (+y) for this camera.
   await page.locator('.ex-canvas').focus();
-  await page.keyboard.down('ArrowDown');
+  await page.keyboard.down('ArrowUp');
   try {
-    await statusShows(/층 0.*발 높이 0\.0.*위치 0\.0, -(?:5|4)\d\.\d/);
+    await statusShows(/층 0.*위치 0\.0, -(?:6[0-3]|[1-5]\d|\d)\.\d/);
   } finally {
-    await page.keyboard.up('ArrowDown');
+    await page.keyboard.up('ArrowUp');
   }
 
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
@@ -1821,8 +1836,8 @@ try {
       const centerY = stickBox.y + stickBox.height / 2;
       try {
         await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: touchAt(centerY)});
-        await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: touchAt(centerY + 26)});
-        await touchPage.waitForFunction(() => /층 0.*위치 0\.0, -(?:5|4)\d\.\d/.test(document.querySelector('.sb').textContent));
+        await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: touchAt(centerY - 26)});
+        await touchPage.waitForFunction(() => /층 0.*위치 0\.0, -(?:6[0-3]|[1-5]\d|\d)\.\d/.test(document.querySelector('.sb').textContent));
       } finally {
         await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
         await spatialTouch.detach();
@@ -1910,7 +1925,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'breakout', 'platformer', 'topdown-shooter'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, platforms, camera, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

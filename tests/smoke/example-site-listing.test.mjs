@@ -98,8 +98,9 @@ test("catalog entries carry the data the frame and list need", () => {
       assert(example.observe.every(text => text[locale]?.trim()), `${example.id} ${locale} observe`);
     }
     assert(example.observe.length >= 2 && example.observe.length <= 3, `${example.id} observe count`);
-    assert(example.world.width > 0 && example.world.height > 0, `${example.id} world`);
-    if (example.viewport) assert(example.viewport.width > 0 && example.viewport.height > 0, `${example.id} viewport`);
+    const size = example.world ?? example.viewport;
+    assert(!example.world !== !example.viewport, `${example.id} has either a world or a viewport`);
+    assert(size.width > 0 && size.height > 0, `${example.id} size`);
     assert(example.api.length > 0 && example.about.steps.length > 0, `${example.id} tabs`);
     for (const path of example.sources) assert(existsSync(new URL(`../../${path}`, import.meta.url)), `${example.id} source ${path}`);
     if (example.thumbnail) assert(existsSync(new URL(`../../examples/site/public/${example.thumbnail}`, import.meta.url)), `${example.id} thumbnail`);

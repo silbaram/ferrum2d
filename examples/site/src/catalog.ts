@@ -54,19 +54,20 @@ export const groups = [
 
 export type GroupId = (typeof groups)[number]["id"];
 
+type Size = { width: number; height: number };
+/** A planar example shows a world and keeps its ratio. A spatial example has a camera instead of planar
+ * world bounds, so it gives only the display ratio. */
+type Presentation = { world: Size; viewport?: never } | { viewport: Size; world?: never };
+
 /** An example that runs inside the site, opened with `?example=<id>`. Everything here is data the frame
  * shows; the module behind `load` runs the engine. */
-export interface SiteExample {
+export type SiteExample = Presentation & {
   id: string;
   group: Exclude<GroupId, "tools">;
   title: LocalizedText;
   /** One sentence: what this example shows. */
   summary: LocalizedText;
   thumbnail?: string;
-  /** World dimensions, also the default presentation ratio. */
-  world: { width: number; height: number };
-  /** Optional display ratio independent of world bounds, for example a spatial camera. */
-  viewport?: { width: number; height: number };
   /** "볼 것": two or three short sentences. */
   observe: readonly LocalizedText[];
   /** The "설명" tab. */
@@ -82,7 +83,7 @@ export interface SiteExample {
   load(): Promise<ExampleStart>;
   /** The main source file, shown in the "소스" tab. */
   code(): Promise<string>;
-}
+};
 
 export const examples: readonly SiteExample[] = [
   {
@@ -615,7 +616,6 @@ export const examples: readonly SiteExample[] = [
     ...hd2dMovementCopy,
     thumbnail: "thumbs/example-hd2d-movement.jpg",
     events: false,
-    world: { width: 270, height: 192 },
     viewport: { width: 16, height: 9 },
     sources: [
       "examples/site/src/examples/hd2d-movement/index.ts",

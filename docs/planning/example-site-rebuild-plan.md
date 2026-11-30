@@ -1,7 +1,7 @@
 # 예제 사이트 다시 만들기
 
 상태: 승인 목록 22개 중 예제 21개를 마쳤다(PR #127, 2026-11-29 Pages 배포). 저장과 불러오기는 SDK 연결 API가 준비될 때까지 보류한다(2026-11-29 사용자 결정).
-[2차 예제 목록](#2차-예제-목록-2026-11-30-승인) 21개를 승인했다(2026-11-30). 2차 예제 16개 구현(전체 37개). 묶음이나 예제 하나 단위로 진행하고, 결과를 보며 목록을 고친다.
+[2차 예제 목록](#2차-예제-목록-2026-11-30-승인) 21개를 승인했다(2026-11-30). 2차 예제 16개 완료(전체 37개). 묶음이나 예제 하나 단위로 진행하고, 결과를 보며 목록을 고친다.
 지금 동작하는 틀·화면·예제 모듈 계약과 새 예제를 넣는 방법은 [예제 사이트 안내](https://github.com/silbaram/ferrum2d/blob/main/examples/site/README.md)가 기준이다.
 이 문서에는 남은 일과 그 일을 제약하는 결정만 둔다.
 
@@ -70,7 +70,7 @@
 | 게임 구성 | 에셋 로딩: 취소와 재시도 (완료) | 느린 응답 중 취소, 실패 뒤 재시도. 첫 로딩과 재사용은 씬 전환 예제에 있으므로 뺌 | 진행 n / m, 실패 수, 다시 시도 수 | 실험실 `asset-loading`(`featureLoading.ts`) |
 | 게임 구성 | 레벨 스트리밍 (완료) | 구역을 옮기면 그 구역만의 텍스처를 해제하고 공통 바닥은 유지 | 불러온 구역, 텍스처 수와 바이트 | 실험실 `streaming`(`featureStreaming.ts`) |
 | 게임 구성 | 외부 에셋 가져오기 (보류) | Aseprite 애니메이션(trim·slice)과 Tiled·LDtk 맵을 같은 화면에 | 가져온 프레임·타일·엔티티 수 | 새로 작성. 원본 파일도 에셋 스크립트가 코드로 만든다 |
-| HD-2D(새 분류) | 공간과 이동 (구현 완료·실물 GPU 확인 대기) | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
+| HD-2D(새 분류) | 공간과 이동 (완료) | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
 | HD-2D | 부모·자식 연결 | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`), 공간 씬의 `spatial.attachments`. 1묶음에서 옮김(2026-11-30) |
 | HD-2D | 조명과 그림자 | 점광원·태양·혼합, 태양 방위와 고도, hard·PCF, 그림자 비교 | 광원 수, 그림자 패스 | 실험실 `hd2d-environment`, `hd2d-shadow-proxy`(`featureSpatialEnvironment.ts`, `featureSpatialShadows.ts`) |
 | HD-2D | 화면 효과 | 안개·Bloom·AO·DOF·톤매핑을 켜고 끄기 | 켠 효과, 패스 수 | 실험실 `hd2d-environment` |
@@ -95,14 +95,18 @@
 
 ### 공간과 이동 검증
 
-- 공간 씬은 기존 렌더러를 소유하는 `createFerrumRuntime`에 넘긴다. 샘플은 실험실과 같은 레거시 높이 구간 경로를 쓴다.
+- 공간 씬은 기존 렌더러를 소유하는 `createFerrumRuntime`에 넘긴다. `spatial.actor`가 있는 문서는 SDK가 실험실과 같은 레거시 높이 구간 경로를 고른다.
+  예제는 `physicsBackend: "legacy"`로 그 경로를 명시해 고정한다.
   이동·층 전환·발판 운반은 엔진이 처리하며, 층과 발 높이는 `getPhysicsEntity(...).heightSpan`에서 읽는다.
 - 카탈로그의 `viewport`로 16:9 화면을 정하고, 공간 카메라만 바꿀 때는 이동 상태를 유지한다.
   평면용 `display.fit`과 공간 카메라를 함께 쓰면 런타임 초기 검증에서 거절된다.
+- 승강 코스의 동쪽 지면은 발판과 같은 0층이다. 층을 바꾸려면 연결을 작성해야 하며, 이 코스는 발판 운반과 내리기를 보인다(실험실과 같음).
+- 엔진의 공간 캐릭터는 S를 +y로 옮기고, 이 카메라에서 +y는 화면 안쪽이다. 예제는 `inputTransform`으로 W와 S를 바꾼다.
+  카메라를 돌려도 입력은 지면 축 기준이다. [예제 작성에서 찾은 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)에 기록했다.
 - 기본 Chromium에서 WebGL2 화면과 WebGPU 요청의 WebGL2 전환을 확인했다. Chromium 148.0.7778.96에
   `--enable-unsafe-webgpu --use-vulkan=swiftshader`를 주면 소프트웨어 어댑터는 열리지만 장치가 `destroyed: Device was destroyed.`로 종료되고
   예제의 드로우 콜은 0이다. 같은 실행 옵션에서 SDK 없이 64×64 WebGPU 캔버스를 빨간색으로 clear 해도 장치가 종료됐고 픽셀은 `[0, 0, 0, 0]`이었다.
-  실제 GPU에서 WebGPU 화면을 확인하는 검증은 남아 있다.
+  2026-11-30 사용자가 GPU가 있는 브라우저에서 WebGPU 화면과 경사로·발판·카메라 회전 조작을 확인했다.
 
 통합 3D 캡슐로 같이 보여 주려면 실제 층과 발 높이를 읽는 공개 관측이 필요하다. 저장소 루트에서 기존 Wasm으로 아래를 실행하면
 `getPhysicsEntity(actor)`는 `undefined`이고, 통합 바디 상태에는 위치 `[0, 2, 0]`이 나온다. 그 위치는 바디 중심이다.

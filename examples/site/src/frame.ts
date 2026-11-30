@@ -52,7 +52,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   let renderer: RendererChoice = params.get("renderer") === "webgpu" ? "webgpu" : "webgl2";
 
   const root = el("div", "ex");
-  const aspect = example.viewport ?? example.world;
+  const aspect = example.viewport ? example.viewport : example.world;
   root.style.setProperty("--ex-aspect", `${aspect.width} / ${aspect.height}`);
   applyPanelSize(root, "inspector");
   applyPanelSize(root, "dock");
@@ -371,8 +371,8 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         [translate(text.textures), numbers?.textures === undefined ? "—" : translate(text.textureCount(numbers.textures))
           + (numbers.textureBytes === undefined ? "" : ` · ${(numbers.textureBytes / 1024).toFixed(1)} KiB`)],
         ...(numbers?.extra ?? []).map(item => [translate(item.label), extraValue(item.value)] as [string, string]),
-        [translate(text.world), `${example.world.width} × ${example.world.height}`],
-        ...(example.viewport ? [[translate(text.aspect), `${aspect.width} : ${aspect.height}`] as [string, string]] : []),
+        example.viewport ? [translate(text.aspect), `${aspect.width} : ${aspect.height}`]
+          : [translate(text.world), `${example.world.width} × ${example.world.height}`],
         [translate(text.canvas), canvas ? `${canvas.clientWidth} × ${canvas.clientHeight} CSS px · ${canvas.width} × ${canvas.height} px` : "—"],
       ];
       for (const [key, value] of rows) list.append(el("dt", undefined, key), el("dd", undefined, value));

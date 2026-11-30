@@ -20,12 +20,14 @@ const keys = {
 function documentFor(course: Course): SpatialSceneDocument {
   if (course === "ramp") return rampScene;
   const lift = course === "lift";
-  const instances = rampScene.sceneComposition.fragments!.main!.instances!.map((instance, index) => ({
-    ...instance, x: [0, -64, lift ? 62 : 134][index]!, y: index === 0 ? 0 : 18,
-  }));
+  // The actor starts aboard the deck; each beacon stands on the side surface it marks.
+  const places: Record<string, { x: number; y: number }> = {
+    actor: { x: 0, y: 0 }, "low-beacon": { x: -64, y: 18 }, "high-beacon": { x: lift ? 62 : 134, y: 18 },
+  };
+  const instances = rampScene.sceneComposition.fragments!.main!.instances!.map(instance => ({ ...instance, ...(instance.id ? places[instance.id] : {}) }));
   return {
     ...rampScene,
-    sceneComposition: { ...scene.sceneComposition, fragments: { main: { instances } } },
+    sceneComposition: { ...rampScene.sceneComposition, fragments: { main: { instances } } },
     spatial: {
       ...rampScene.spatial, connections: [],
       camera: {
@@ -36,8 +38,9 @@ function documentFor(course: Course): SpatialSceneDocument {
       terrain: [
         { id: "west", x: -104, y: -36, width: 78, depth: 72, elevation: 0, baseElevation: -12, color: [.24, .44, .45, 1] },
         { id: "deck", x: -26, y: -36, width: 52, depth: 72, elevation: 0, baseElevation: -9, color: [.74, .50, .29, 1] },
+        // Same floor as the deck: a floor change needs an authored connection, and this course shows riding.
         { id: "east", x: lift ? 26 : 102, y: -36, width: 64, depth: 72, elevation: lift ? 36 : 0,
-          baseElevation: lift ? 23 : -12, floorId: lift ? 1 : 0, color: [.38, .49, .58, 1] },
+          baseElevation: lift ? 23 : -12, color: [.38, .49, .58, 1] },
       ],
       billboards: { ...rampScene.spatial.billboards, "high-beacon": { elevation: lift ? 36 : 0 } },
       movingPlatforms: [{ surfaceId: "deck", durationSeconds: 2, ...(lift ? { offsetElevation: 36 } : { offsetX: 76 }) }],
@@ -60,8 +63,13 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const url = (id: string) => new URL(`examples/hd2d-movement/${id}.png`, document.baseURI).href;
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
+      // A spatial.actor document already selects this path; pinning it keeps heightSpan readable
+      // because unified spatial bodies do not report floor and foot elevation yet.
       dataScene: rampScene, engine: { physicsBackend: "legacy" },
       inputOptions: { keyBindings: keys, virtualControls: touch },
+      // The engine moves the actor toward +y on S, and +y points away from this camera.
+      // Swap W and S, for the keyboard and the joystick alike, so up on screen walks up the ramp.
+      inputTransform: input => ({ ...input, w: input.s, s: input.w }),
       webgl2: { clearColor }, webgpu: { clearColor },
       assets: { textures: { explorer: url("explorer"), "beacon-low": url("beacon-low"), "beacon-high": url("beacon-high") } },
       onFrame({ frame, fps, rendererStats }) {
