@@ -8,7 +8,7 @@ Pages 첫 화면은 새 예제 사이트(`site/`)다. Pixelforge 편집기형 �
 - 움직임과 화면 · 입력 (`?example=input`), 카메라 (`?example=camera`), 픽셀 퍼펙트 (`?example=pixel-perfect`)
 - 충돌과 물리 · 충돌과 트리거 (`?example=collision`), 캐릭터 이동 (`?example=movement`), 강체 물리 (`?example=rigid-bodies`), 광선과 영역 찾기 (`?example=physics-queries`)
 - 효과와 소리 · 파티클 (`?example=particles`), 조명 (`?example=lighting`), 화면 후처리 (`?example=postprocess`), 소리 (`?example=audio`)
-- 게임플레이 · 상호작용과 트리거 (`?example=interaction`)
+- 게임플레이 · 상호작용과 트리거 (`?example=interaction`), 길 찾기 (`?example=navigation`)
 - 게임 구성 · 게임 UI (`?example=game-ui`), 씬 전환과 로딩 (`?example=scene-transition`)
 - 게임 데모 · 벽돌 깨기 (`?example=breakout`), 플랫포머 (`?example=platformer`)
 예제 화면은 재생 막대·실행 화면·아래 패널(설명·씬 파일·API·소스·엔진, 이벤트를 보내는 예제는 이벤트 탭도)·오른쪽 인스펙터(해 보기·볼 것)와 상태 막대의 엔진 수치로 이뤄진다.

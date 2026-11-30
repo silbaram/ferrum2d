@@ -21,6 +21,7 @@ import { audioCopy } from "./examples/audio/messages";
 import { gameUiCopy } from "./examples/game-ui/messages";
 import { sceneTransitionCopy } from "./examples/scene-transition/messages";
 import { interactionCopy } from "./examples/interaction/messages";
+import { navigationCopy } from "./examples/navigation/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -355,6 +356,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/interaction/index").then(module => module.default),
     code: () => import("./examples/interaction/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "navigation",
+    group: "gameplay",
+    ...navigationCopy,
+    thumbnail: "thumbs/example-navigation.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/navigation/index.ts",
+      "examples/site/src/examples/navigation/scene.json",
+      "examples/site/src/examples/navigation/messages.ts",
+      "scripts/assets/build-example-navigation.mjs",
+    ],
+    load: () => import("./examples/navigation/index").then(module => module.default),
+    code: () => import("./examples/navigation/index.ts?raw").then(module => module.default),
   },
   {
     id: "game-ui",

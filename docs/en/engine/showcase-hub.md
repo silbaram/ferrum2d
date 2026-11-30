@@ -20,7 +20,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | Experiment | What to try and observe |
 | --- | --- |
 | [Sprite animation](https://silbaram.github.io/ferrum2d/?example=animation) | Switch the idle and signal clips, change their frame rate and looping, and see the star marker and one-shot completion. |
-| [Navigation and obstacles](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=navigation) | Select a destination across a wall and observe the native route around it. |
+| [Navigation and obstacles](https://silbaram.github.io/ferrum2d/?example=navigation) | Pick a destination across a wall and edit cells to see the new native route. |
 | [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass. |
 | [Character movement](https://silbaram.github.io/ferrum2d/?example=movement) | In a side view, change the step limit and jump height, compare 30° and 65° slopes, and ride a moving platform. |
 | [Normal-map lighting](https://silbaram.github.io/ferrum2d/?example=lighting) | Move a point light and compare lighting with and without surface normals. |
