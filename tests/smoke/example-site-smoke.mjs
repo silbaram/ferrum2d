@@ -1391,12 +1391,13 @@ try {
   assert.equal(await gameUiSize('창 너비').inputValue(), '216');
   assert.equal(await gameUiSize('창 높이').inputValue(), '128');
 
-  const gardenTexture = '**/examples/scene-transition/garden.png';
+  const gardenTexture = base + 'examples/scene-transition/garden.png';
   let releaseGarden;
   let gardenRequests = 0;
+  const countGardenRequest = request => { if (request.url() === gardenTexture) gardenRequests++; };
+  page.on('request', countGardenRequest);
   const gardenGate = new Promise(resolve => { releaseGarden = resolve; });
   await page.route(gardenTexture, async route => {
-    gardenRequests++;
     await gardenGate;
     await route.continue();
   });
@@ -1411,7 +1412,9 @@ try {
     const yardStage = await page.locator('.stage').screenshot();
     const gardenChoice = page.getByRole('button', {name: '정원', exact: true});
     const yardChoice = page.getByRole('button', {name: '마당', exact: true});
+    const firstGardenRequest = page.waitForRequest(gardenTexture);
     await gardenChoice.click();
+    await firstGardenRequest;
     await statusShows(/현재 씬 마당.*상태 불러오는 중.*페이드 패스 1.*파일 0 \/ 1/);
     assert.equal(gardenRequests, 1);
     const loadPanel = page.locator('[data-ferrum-ui-panel=scene-load]');
@@ -1449,6 +1452,7 @@ try {
   } finally {
     releaseGarden();
     await page.unroute(gardenTexture);
+    page.off('request', countGardenRequest);
   }
 
   await page.getByRole('button', {name: '다음 예제: HUD·다국어·접근성'}).click();
