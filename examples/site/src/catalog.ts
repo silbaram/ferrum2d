@@ -25,6 +25,7 @@ import { navigationCopy } from "./examples/navigation/messages";
 import { dialogueCopy } from "./examples/dialogue/messages";
 import { cutsceneCopy } from "./examples/cutscene/messages";
 import { hudCopy } from "./examples/hud/messages";
+import { projectilesCopy } from "./examples/projectiles/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -407,6 +408,21 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/cutscene/index").then(module => module.default),
     code: () => import("./examples/cutscene/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "projectiles",
+    group: "gameplay",
+    ...projectilesCopy,
+    thumbnail: "thumbs/example-projectiles.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/projectiles/index.ts",
+      "examples/site/src/examples/projectiles/scene.json",
+      "examples/site/src/examples/projectiles/messages.ts",
+      "scripts/assets/build-example-projectiles.mjs",
+    ],
+    load: () => import("./examples/projectiles/index").then(module => module.default),
+    code: () => import("./examples/projectiles/index.ts?raw").then(module => module.default),
   },
   {
     id: "game-ui",
