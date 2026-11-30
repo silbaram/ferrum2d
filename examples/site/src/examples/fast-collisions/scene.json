@@ -1,0 +1,188 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "range",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "range",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "wall",
+            "prefab": "object",
+            "x": 336,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "wall",
+                  "width": 6,
+                  "height": 256,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        3,
+                        128,
+                        8
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ball-1",
+            "prefab": "object",
+            "x": 146,
+            "y": 112,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 12,
+                  "height": 12,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "player",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 6
+                    },
+                    "restitution": 0
+                  },
+                  "ccd": false,
+                  "canSleep": false
+                }
+              }
+            }
+          },
+          {
+            "id": "ball-2",
+            "prefab": "object",
+            "x": 146,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 12,
+                  "height": 12,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "player",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 6
+                    },
+                    "restitution": 0
+                  },
+                  "ccd": false,
+                  "canSleep": false
+                }
+              }
+            }
+          },
+          {
+            "id": "ball-3",
+            "prefab": "object",
+            "x": 146,
+            "y": 272,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 12,
+                  "height": 12,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "player",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 6
+                    },
+                    "restitution": 0
+                  },
+                  "ccd": false,
+                  "canSleep": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      0,
+      0
+    ],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666,
+    "continuous": false
+  },
+  "variables": [
+    {
+      "name": "launch.speed",
+      "scope": "scene",
+      "type": "integer",
+      "default": 9600
+    }
+  ]
+}

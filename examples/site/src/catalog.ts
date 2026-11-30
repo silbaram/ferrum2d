@@ -29,6 +29,7 @@ import { projectilesCopy } from "./examples/projectiles/messages";
 import { behaviorFsmCopy } from "./examples/behavior-fsm/messages";
 import { topdownShooterCopy } from "./examples/topdown-shooter/messages";
 import { jointsCopy } from "./examples/joints/messages";
+import { fastCollisionsCopy } from "./examples/fast-collisions/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -300,6 +301,21 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/joints/index").then(module => module.default),
     code: () => import("./examples/joints/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "fast-collisions",
+    group: "physics",
+    ...fastCollisionsCopy,
+    thumbnail: "thumbs/example-fast-collisions.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/fast-collisions/index.ts",
+      "examples/site/src/examples/fast-collisions/scene.json",
+      "examples/site/src/examples/fast-collisions/messages.ts",
+      "scripts/assets/build-example-fast-collisions.mjs",
+    ],
+    load: () => import("./examples/fast-collisions/index").then(module => module.default),
+    code: () => import("./examples/fast-collisions/index.ts?raw").then(module => module.default),
   },
   {
     id: "particles",
