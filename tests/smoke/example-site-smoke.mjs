@@ -1494,6 +1494,8 @@ try {
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['요청 조작']);
   await statusShows(/텍스처 3.*요청 상태 대기.*파일 0 \/ 2.*실패 수 0.*다시 시도 수 0/);
+  const cargoStage = page.locator('.stage');
+  const emptySlots = await cargoStage.screenshot();
   const cargoButton = name => page.getByRole('button', {name, exact: true});
   const cargoUrl = base + 'examples/asset-loading/cargo-b.png';
   let heldCargo;
@@ -1517,6 +1519,7 @@ try {
   await statusShows(/텍스처 3.*요청 상태 실패.*파일 1 \/ 2.*실패 수 1/);
   await cargoButton('다시 시도').click();
   await statusShows(/텍스처 5.*요청 상태 완료.*파일 2 \/ 2.*실패 수 1.*다시 시도 수 1/);
+  assert.notDeepEqual(await cargoStage.screenshot(), emptySlots, 'the loaded cargo is drawn in the slots');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const cargoScene = page.locator('.dock-scene pre');
   assertSceneFit(await cargoScene.textContent());
@@ -1526,6 +1529,11 @@ try {
   await cargoButton('처음 값으로').click();
   await statusShows(/텍스처 3.*요청 상태 대기.*파일 0 \/ 2.*실패 수 0.*다시 시도 수 0/);
   assert.deepEqual(await cargoTextures(), ['slot', 'slot']);
+  // Close the dock again so the stage has its first size, wait for the redraw, then compare.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => document.querySelector('.dock').dataset.open === 'false');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.deepEqual(await cargoStage.screenshot(), emptySlots, 'reset draws the empty slots again');
   await cargoButton('불러오기').click();
   await statusShows(/텍스처 4.*요청 상태 불러오는 중.*파일 1 \/ 2/);
 

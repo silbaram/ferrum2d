@@ -13,7 +13,7 @@ export const assetLoadingCopy = {
       { ko: "실패 체험으로 없는 파일을 요청합니다.", en: "Use Missing File to make a request fail." },
       { ko: "다시 시도로 두 화물을 받은 뒤 초기화합니다.", en: "Retry to fetch both crates, then reset the example." },
     ],
-    reading: { ko: "취소를 눌러 볼 수 있도록 두 요청 사이에 간격을 둡니다.", en: "The requests are spaced apart to give you time to cancel." },
+    reading: { ko: "취소를 눌러 볼 수 있도록 두 요청 사이에 간격을 둡니다. 파일 수는 한 파일씩 부른 loadAssets의 진행 콜백을 예제가 더한 값입니다.", en: "The requests are spaced apart to give you time to cancel. The file count adds up the progress callbacks of one loadAssets call per file." },
   },
   api: [
     { name: "engine.loadAssets", text: { ko: "파일을 불러오며 진행 콜백과 중단 신호를 받습니다.", en: "Loads files with a progress callback and an abort signal." } },

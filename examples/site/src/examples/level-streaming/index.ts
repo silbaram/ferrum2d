@@ -103,6 +103,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           for (const entry of staged) resident.set(entry.name, entry);
           streamer.markUnloaded(plan.unloadChunkIds);
           streamer.markLoaded(plan.loadChunkIds);
+          // The map is only reached by reset, which returns to the first state: nothing released yet.
           releasedBytes = id === "overview" ? 0 : freed;
           current = id;
           phase = "ready";
@@ -132,7 +133,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       else void switchZone();
     }
     const choice = controls.choice({ label: text.zone, value: "", options: zones.map(value => ({ value, text: text[value] })),
-      onChange(value) { if (value !== current || pending) select(value as Zone); },
+      // A second click on the zone that is still loading would abort and fetch it again.
+      onChange(value) { if (value !== (pending ? target : current)) select(value as Zone); },
     });
     host.showScene(documentFor(current), "overview");
     runtime.start();

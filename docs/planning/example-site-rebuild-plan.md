@@ -67,7 +67,7 @@
 | 그리기 | 스프라이트 표현 (완료) | 원본·팔레트 교체·피격 색·외곽선 | 쓰는 재질, 드로우 콜 | 실험실 `sprite-materials`(`featureDisplay.ts`) |
 | 그리기 | 도트 후처리 (완료) | 팔레트 스왑·색 양자화·디더·스캔라인 | 후처리 패스, 팔레트 색 수 | `pixel-art`의 비교 화면, [도트 후처리](../engine/public-api/core.md#도트-후처리) |
 | 게임 구성 | HUD·다국어·접근성 (완료) | 한국어·영어, 글자 크기, 고대비, 동작 감소 | 언어, 글자 배율, 대비 | 실험실 `hud`(`featureContent.ts`) |
-| 게임 구성 | 에셋 로딩: 취소와 재시도 (완료) | 느린 응답 중 취소, 실패 뒤 재시도. 첫 로딩과 재사용은 씬 전환 예제에 있으므로 뺌 | 진행 n / m, 실패 수, 다시 쓴 수 | 실험실 `asset-loading`(`featureLoading.ts`) |
+| 게임 구성 | 에셋 로딩: 취소와 재시도 (완료) | 느린 응답 중 취소, 실패 뒤 재시도. 첫 로딩과 재사용은 씬 전환 예제에 있으므로 뺌 | 진행 n / m, 실패 수, 다시 시도 수 | 실험실 `asset-loading`(`featureLoading.ts`) |
 | 게임 구성 | 레벨 스트리밍 (완료) | 구역을 옮기면 그 구역만의 텍스처를 해제하고 공통 바닥은 유지 | 불러온 구역, 텍스처 수와 바이트 | 실험실 `streaming`(`featureStreaming.ts`) |
 | 게임 구성 | 외부 에셋 가져오기 (보류) | Aseprite 애니메이션(trim·slice)과 Tiled·LDtk 맵을 같은 화면에 | 가져온 프레임·타일·엔티티 수 | 새로 작성. 원본 파일도 에셋 스크립트가 코드로 만든다 |
 | HD-2D(새 분류) | 공간과 이동 | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
@@ -94,6 +94,8 @@
   - 저장과 불러오기(SDK API 이후)
 
 ### 외부 에셋 가져오기 확인
+
+2026-11-30 사용자 결정: 공개 API가 마련될 때까지 보류한다. Tiled·LDtk와 trim 없는 Aseprite만 담는 축소 예제는 만들지 않는다.
 
 4묶음의 에셋 로딩과 레벨 스트리밍을 완료했다. 외부 에셋 가져오기는 Aseprite의 잘린 프레임 복원·태그 애니메이션·slice를
 예제에서 함께 쓸 수 있는 공개 API가 마련될 때까지 보류한다. Tiled와 LDtk의 가져오기 함수는 `@ferrum2d/ferrum-web/starter-scenes`에 있다.
