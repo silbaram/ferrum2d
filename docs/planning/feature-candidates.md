@@ -51,6 +51,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 고정 속도 body | 벽돌 깨기 공처럼 속도를 일정하게 유지하려면 매 프레임 코드로 맞춘다. | dynamic body의 최대·고정 속도 옵션 |
 | 전투 모드 없는 충돌 제거 | `collisionDespawn` 레시피는 씬의 HD-2D 전투 모드(`gameplay.combat`)가 있어야 쓸 수 있다. | 탐험 모드에서도 쓸 수 있게 할지 |
 | 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
+| HUD 갱신의 live region | `UiOverlay.update`는 영역을 비우고 패널을 새로 만든다. `ariaLive` 패널도 갱신마다 새 live region이 되어 화면 읽기 프로그램이 바뀐 값을 읽지 않을 수 있다(HUD·다국어·접근성 예제). | 같은 패널은 DOM을 유지하고 글자만 바꿀지 |
 | 대화 선택지 초점 유지 | 프레임마다 `uiState`를 넘기면 `UiOverlay.update`가 같은 선택지도 교체한다. 대화 예제는 노드·언어가 바뀔 때만 갱신한다. | 동등한 상태의 갱신 생략 또는 선택지 DOM 재사용 |
 | 이동 중인 경로 읽기 | `queryTilemapNavigationPath`는 별도 조회다. 실제 이동의 경로 점과 자동 재탐색 횟수는 `dataSceneMoveStatus`에서 읽을 수 없다. | 이동 요청이 채택한 경로와 재탐색 신호를 저빈도 진단으로 제공할지 |
 | 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |

@@ -56,7 +56,6 @@
 | --- | --- | --- | --- | --- |
 | 게임플레이(새 분류) | 상호작용과 트리거 (완료) | 다가가면 뜨는 안내, 스위치로 문 열기, 구역 출입 | 가까운 대상과 거리, 문 상태, 구역 안 개수 | 실험실 `interaction`(`featureGameplay.ts`) |
 | 게임플레이 | 길 찾기 (완료) | 벽 반대편을 누르면 장애물을 돌아가는 경로. 벽 칸을 칠하면 경로를 다시 찾음 | 경로 점 수, 경로 길이, 다시 찾은 횟수 | 실험실 `navigation`(`featureNavigation.ts`) |
-| 게임플레이 | 부모·자식 연결 (보류) | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`, HD-2D 장면이었음, 평면으로 옮김) |
 | 게임플레이 | 대화와 퀘스트 (완료) | 수락·거절 선택지, 플래그 조건, 퀘스트 목표 완료 | 대화 노드, 퀘스트 단계와 목표 | 실험실 `dialogue`(`featureContent.ts`) |
 | 게임플레이 | 컷신 (완료) | 재생·건너뛰기·자막·효과음, 동작 감소 | 진행 시간, 현재 단계 | 실험실 `cutscene`(`featureCutscene.ts`) |
 | 게임플레이 | 사격과 발사체 | 같은 속도로 일반·벽 관통·반사 탄 비교 | 살아 있는 탄 수, 반사 횟수, 명중 수 | 실험실 `projectiles`(`featureProjectiles.ts`, `featureExtras.ts`) |
@@ -72,6 +71,7 @@
 | 게임 구성 | 레벨 스트리밍 | 구역을 옮기면 그 구역만의 텍스처를 해제하고 공통 바닥은 유지 | 불러온 구역, 텍스처 수와 바이트 | 실험실 `streaming`(`featureStreaming.ts`) |
 | 게임 구성 | 외부 에셋 가져오기 | Aseprite 애니메이션(trim·slice)과 Tiled·LDtk 맵을 같은 화면에 | 가져온 프레임·타일·엔티티 수 | 새로 작성. 원본 파일도 에셋 스크립트가 코드로 만든다 |
 | HD-2D(새 분류) | 공간과 이동 | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
+| HD-2D | 부모·자식 연결 | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`), 공간 씬의 `spatial.attachments`. 1묶음에서 옮김(2026-11-30) |
 | HD-2D | 조명과 그림자 | 점광원·태양·혼합, 태양 방위와 고도, hard·PCF, 그림자 비교 | 광원 수, 그림자 패스 | 실험실 `hd2d-environment`, `hd2d-shadow-proxy`(`featureSpatialEnvironment.ts`, `featureSpatialShadows.ts`) |
 | HD-2D | 화면 효과 | 안개·Bloom·AO·DOF·톤매핑을 켜고 끄기 | 켠 효과, 패스 수 | 실험실 `hd2d-environment` |
 | 게임 데모 | 탑다운 슈터 | 이동·조준·발사, 적 웨이브 | 점수, 웨이브, 적 수 | `topdown-shooter` Game Spec |
@@ -79,11 +79,11 @@
 - 넣은 순서(2차): 상호작용과 트리거 → 길 찾기 → 대화와 퀘스트 → 컷신 → HUD·다국어·접근성.
 - 합계 21개다. 다 넣으면 사이트 예제는 42개가 되고, 저장과 불러오기는 그대로 보류한다.
 - 진행 묶음은 다섯이다. 공개 링크가 끊긴 게임플레이를 먼저 하고, 새 틀 작업이 큰 HD-2D를 마지막에 둔다.
-  1. 게임플레이 기초: 상호작용과 트리거 → 길 찾기 → 부모·자식 연결 → 대화와 퀘스트 → 컷신 → HUD·다국어·접근성
+  1. 게임플레이 기초: 상호작용과 트리거 → 길 찾기 → 대화와 퀘스트 → 컷신 → HUD·다국어·접근성
   2. 전투: 사격과 발사체 → 적 AI와 전투 → 행동 레시피와 상태 머신 → 탑다운 슈터
   3. 물리와 표현: 관절 → 고속 충돌 → 지형 파괴 → 스프라이트 표현 → 도트 후처리
   4. 자원: 에셋 로딩 → 레벨 스트리밍 → 외부 에셋 가져오기
-  5. HD-2D: 공간과 이동 → 조명과 그림자 → 화면 효과
+  5. HD-2D: 공간과 이동 → 부모·자식 연결 → 조명과 그림자 → 화면 효과
 - 3차 후보(2차 승인에 들지 않음):
   - 군중 회피
   - 2D 고급 조명: 표면 조명(lit), 2D HDR, 빛 패턴(cookie), 다각형 차폐, 건물 지면 그림자
@@ -95,7 +95,9 @@
 
 ### 평면 부모·자식 연결 확인
 
-평면 예제는 보류한다. [공간 씬의 attachment](../engine/data-scene-spatial.md#모델-고도화-재질-batch움직이는-묶음청크lod)는
+2026-11-30 사용자 결정: 아래 1번. 부모·자식 연결은 5묶음(HD-2D)의 공간 예제로 만든다.
+
+[공간 씬의 attachment](../engine/data-scene-spatial.md#모델-고도화-재질-batch움직이는-묶음청크lod)는
 `spatial.attachments`에 기록하며 루트 부모가 공간 모델이나 빌보드여야 한다.
 
 재현은 길 찾기 씬의 `scout`과 `floor`를 보통 2D 스프라이트로 두고, `floor`에 부모
@@ -104,12 +106,21 @@
 전달하면 해석 결과에 연결이 생기지 않는다. 기존 실험의 `spatial.camera`·`spatial.terrain`을
 가져오고 모델과 빌보드를 비운 뒤 동일한 연결을 `spatial.attachments`에 두면
 `root parent must reference an authored model or billboard`로 거절한다.
-공간 예제로 다룰지 평면 API를 설계할지 결정이 남아 있다.
+검토한 선택지는 세 가지였다.
+
+1. **5묶음(HD-2D)의 공간 예제로 옮긴다.** `spatial.attachments`를 계약대로 쓴다. 공간 씬 틀이 생긴 뒤에 만든다.
+2. **평면에서 고정 관절로 보인다.** 씬 문서 `physics.joints`의 `kind: { type: "fixed" }`는 planar에서도 돈다
+   (`crates/ferrum-core/src/physics3d/joint_tests.rs`). 수레를 `kinematic-position`, 짐을 고정 관절로 묶은 동적 body로 두면
+   짐이 이동·회전을 따라온다. 해제와 복귀는 `removeUnifiedPhysicsJoint`·`createUnifiedPhysicsJoint`, 연결 수는
+   `queryUnifiedPhysicsJointStates`로 읽는다. 다만 정확한 변환 계층이 아니라 물리 구속이고, 양쪽 모두 물리 body여야 한다.
+   3묶음의 '관절' 예제와 겹친다.
+3. **평면 변환 계층 API를 새로 설계한다.** 엔진 작업이며 예제 목록 밖의 결정이다.
 
 ### 2차 목록 진행 결정 (2026-11-30 승인)
 
 - **목록 분류:** '게임플레이'와 'HD-2D' 두 분류를 새로 둔다. 분류 수가 바뀌므로 목록 테스트와 smoke의 수치를 함께 고친다.
 - **옛 HD-2D 장면:** 실험실의 AI 전투와 부모·자식 연결은 HD-2D 장면이었다. 새 사이트에서는 평면 장면으로 옮겨 기능 하나만 보인다. 평면에서 안 되는 기능이 있으면 그 예제를 멈추고 다시 정한다.
+  부모·자식 연결은 평면에서 쓸 수 없어 5묶음으로 옮겼다(2026-11-30, 위 '평면 부모·자식 연결 확인').
 - **HD-2D 묶음:** 새 틀에는 아직 공간 씬 경로가 없다. 첫 HD-2D 예제와 함께 공간 씬 적용, 카메라 조작, 실행 화면 비율을 틀에 더한다.
   이 묶음은 GPU가 있는 브라우저에서 WebGPU 화면을 확인하는 것을 완료 조건에 넣는다. 로컬 Chromium에는 WebGPU 어댑터가 없다.
 - **탑다운 슈터:** Game Spec은 테스트의 골든 데이터라 원본을 바꾸지 않고 읽어 쓴다. 아래 '아직 쓰는 예제가 없는 화면 요소'의 Game Spec 탭을 이 예제와 함께 만든다.
