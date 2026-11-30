@@ -33,6 +33,7 @@ import { fastCollisionsCopy } from "./examples/fast-collisions/messages";
 import { destructibleTerrainCopy } from "./examples/destructible-terrain/messages";
 import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
 import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
+import { assetLoadingCopy } from "./examples/asset-loading/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -570,6 +571,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/hud/index").then(module => module.default),
     code: () => import("./examples/hud/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "asset-loading",
+    group: "systems",
+    ...assetLoadingCopy,
+    thumbnail: "thumbs/example-asset-loading.jpg",
+    events: false,
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/asset-loading/index.ts",
+      "examples/site/src/examples/asset-loading/scene.json",
+      "examples/site/src/examples/asset-loading/messages.ts",
+      "scripts/assets/build-example-asset-loading.mjs",
+    ],
+    load: () => import("./examples/asset-loading/index").then(module => module.default),
+    code: () => import("./examples/asset-loading/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

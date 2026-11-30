@@ -40,7 +40,7 @@
 | 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 동일 속도 일반·벽 관통·반사 |
 | 행동 레시피와 상태 머신 | [열기](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | 순찰 타이머, 경보에 따른 추적, 상태 전환 횟수 |
 | 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
-| 에셋 로딩과 캐시 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | fetch·세션 메모리 캐시·취소·실패 후 재시도 |
+| 에셋 로딩: 취소와 재시도 | [열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) | 화물 이미지 요청 취소·파일 누락·재시도·텍스처 해제 |
 | 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |
 | HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) | 경사로·층 전환·승강/수평 발판 탑승 |
 | AI 추적과 전투 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | 장애물 우회·근접 피해·원거리 발사체 |
