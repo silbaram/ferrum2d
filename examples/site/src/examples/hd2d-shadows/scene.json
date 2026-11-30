@@ -1,0 +1,179 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "sceneComposition": {
+    "initialFragment": "court",
+    "prefabs": {
+      "prop": {}
+    },
+    "fragments": {
+      "court": {
+        "instances": [
+          {
+            "id": "lamp",
+            "prefab": "prop",
+            "x": -15,
+            "y": 10,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lamp",
+                  "width": 24,
+                  "height": 54,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "volume",
+            "prefab": "prop",
+            "x": -15,
+            "y": 10,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lamp",
+                  "width": 1,
+                  "height": 1,
+                  "originY": 1,
+                  "color": "#ffffff00"
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "gameplay": {},
+  "spatial": {
+    "camera": {
+      "projection": "orthographic",
+      "position": {
+        "x": 105,
+        "y": -232,
+        "elevation": 180
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "elevation": 16
+      },
+      "height": 150,
+      "near": 0.1,
+      "far": 1000
+    },
+    "terrain": [
+      {
+        "id": "court",
+        "x": -118,
+        "y": -75,
+        "width": 236,
+        "depth": 150,
+        "elevation": 0,
+        "baseElevation": -10,
+        "color": [
+          0.45,
+          0.53,
+          0.52,
+          1
+        ],
+        "floorId": 0,
+        "castShadow": true
+      },
+      {
+        "id": "steps",
+        "x": 33,
+        "y": 22,
+        "width": 35,
+        "depth": 25,
+        "elevation": 13,
+        "baseElevation": 0,
+        "color": [
+          0.56,
+          0.42,
+          0.31,
+          1
+        ],
+        "floorId": 1,
+        "castShadow": true
+      },
+      {
+        "id": "cap",
+        "x": 39,
+        "y": 27,
+        "width": 23,
+        "depth": 16,
+        "elevation": 24,
+        "baseElevation": 13,
+        "color": [
+          0.82,
+          0.65,
+          0.43,
+          1
+        ],
+        "floorId": 2,
+        "castShadow": true
+      }
+    ],
+    "billboards": {
+      "lamp": {
+        "castShadow": false
+      }
+    },
+    "models": {
+      "volume": {
+        "asset": "lantern",
+        "contentId": "6a7d23776a6afede6cf673c4d9250b285ffe56ad3d20ed7ac10ad4e9e173517a",
+        "shadowOnly": true,
+        "scale": 0.59,
+        "castShadow": true
+      }
+    },
+    "environment": {
+      "lighting": {
+        "ambient": [
+          0.23,
+          0.25,
+          0.28
+        ],
+        "lights": [],
+        "shadowFilter": "hard",
+        "directional": {
+          "direction": {
+            "x": -0.5792279653395691,
+            "y": -0.5792279653395692,
+            "elevation": 0.573576436351046
+          },
+          "color": [
+            1,
+            0.9,
+            0.72
+          ],
+          "intensity": 1.3,
+          "shadows": {
+            "resolution": 512,
+            "distance": 450,
+            "extent": 160,
+            "bias": 0.1,
+            "normalBias": 0.05
+          }
+        }
+      }
+    }
+  }
+}

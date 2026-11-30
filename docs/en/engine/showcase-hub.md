@@ -46,7 +46,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [AI pursuit and combat](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | Observe obstacle avoidance, melee damage, and ranged projectiles. |
 | [Parent/child attachments](https://silbaram.github.io/ferrum2d/?example=attachments) | Move or rotate a cart and detach/reattach a child object. |
 | [HD-2D lights, shadows, and fog](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) | Compare point/sun/mixed lighting, sun direction, hard/PCF shadows, fog, bloom, AO, DOF, and ACES. |
-| [HD-2D shadow comparison](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) | Change camera, character height, and sun angle to compare shadow placement. |
+| [HD-2D lights and shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | Compare point and sun lighting, billboard and volume shadows, and hard and PCF edges. |
 | [Destructible terrain](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | Erase a mask, drop a ball through the opening, and observe collider chunk updates. |
 | [Rays and area queries](https://silbaram.github.io/ferrum2d/?example=physics-queries) | Compare rays, circle and rectangle overlaps, and sweeping-circle hits. |
 | [Joints](https://silbaram.github.io/ferrum2d/?example=joints) | Drag the weight or anchor and compare six joint types. |

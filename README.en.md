@@ -29,7 +29,7 @@ Each experiment connects controls and visible results with implementation APIs.
 
 | Topic | Experiments | Try it |
 | --- | --- | --- |
-| Lighting and shadows | Point lights, normals, directional sun, sprite versus volume shadows, offscreen casters and fixed coverage | [Environment](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) · [Shadows](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) |
+| Lighting and shadows | Point and directional lights, billboard and volume shadows | [Lights and Shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) |
 | Physics and collision | Materials, colliders, joints, CCD, overlap/shape queries | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
 | Cameras and screen effects | Tracking, zoom, shake, bounds, post-processing, pixel snapping | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
 | Sprites and animation | Clips, events, layers, palettes, outlines | [Open](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |

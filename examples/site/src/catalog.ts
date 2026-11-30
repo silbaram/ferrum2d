@@ -35,6 +35,7 @@ import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
 import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
 import { assetLoadingCopy } from "./examples/asset-loading/messages";
 import { levelStreamingCopy } from "./examples/level-streaming/messages";
+import { shadowsCopy } from "./examples/hd2d-shadows/messages";
 import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import type { LocalizedText } from "./locale";
@@ -644,6 +645,24 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/attachments/index").then(module => module.default),
     code: () => import("./examples/attachments/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hd2d-shadows",
+    group: "hd2d",
+    ...shadowsCopy,
+    thumbnail: "thumbs/example-hd2d-shadows.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/hd2d-shadows/index.ts",
+      "examples/site/src/examples/hd2d-shadows/scene.json",
+      "examples/site/src/examples/hd2d-shadows/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "examples/site/src/spatialEnvironmentExample.ts",
+      "scripts/assets/build-example-hd2d-shadows.mjs",
+    ],
+    load: () => import("./examples/hd2d-shadows/index").then(module => module.default),
+    code: () => import("./examples/hd2d-shadows/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",
