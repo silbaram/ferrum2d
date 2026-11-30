@@ -61,7 +61,7 @@
 
 | 예제 | 바로 열기 | 해볼 일 |
 | --- | --- | --- |
-| 탑다운 슈터 | [게임 열기](https://silbaram.github.io/ferrum2d/topdown-shooter/) | 이동·조준·발사와 적 웨이브 플레이 |
+| 탑다운 슈터 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=topdown-shooter) | 이동·조준·발사와 적 웨이브 플레이 |
 | 플랫포머 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=platformer) | 골짜기를 점프로 건너고 승강기를 타 관측소에 도착하기 |
 | 벽돌 깨기 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=breakout) | 패들로 공을 받아 벽돌을 깨고 충돌 파티클과 점수 보기 |
 | 물리 실험실 | [실험 열기](https://silbaram.github.io/ferrum2d/physics-sandbox/) | 시나리오를 선택해 충돌·재질·관절 비교 |

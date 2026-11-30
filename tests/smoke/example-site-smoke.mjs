@@ -90,7 +90,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임플레이', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '4', '6', '3', '2', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '4', '6', '3', '3', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -114,7 +114,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 28/);
+  assert.match(await page.locator('.sb').textContent(), /예제 29/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -312,7 +312,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 28/);
+  assert.match(await page.locator('.sb').textContent(), /예제 29/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -1372,8 +1372,58 @@ try {
   await logged('도착robot ↔ beacon');
   await resetPlatformer();
   await statusShows(/상태 땅.*위치 80, 296.*진행 6%.*낙하 0/);
+  await page.getByRole('button', {name: '다음 예제: 탑다운 슈터'}).click();
+  await page.waitForURL(base + '?example=topdown-shooter');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving the platformer releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'Game Spec', 'API', '소스', '엔진']);
+  await statusShows(/게임 상태 대기.*점수 0.*웨이브 1.*웨이브 시간 0.0 s.*화면 내 적 0.*화면 내 탄 0.*플레이어 위치 800, 480/);
+  const shooterSceneTab = page.getByRole('tab', {name: '씬 파일'});
+  await shooterSceneTab.click();
+  const shooterScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assert.deepEqual(shooterScene.display.fit, {width: 960, height: 576});
+  assert.equal(shooterScene.gameSpec, 'examples/topdown-shooter/public/game.json');
+  const gameSpecTab = page.getByRole('tab', {name: 'Game Spec', exact: true});
+  await gameSpecTab.click();
+  const originalGameSpec = JSON.parse(await readFile('examples/topdown-shooter/public/game.json', 'utf8'));
+  const activeGameSpec = () => page.locator('.dock-scene pre').textContent().then(JSON.parse);
+  assert.deepEqual(await activeGameSpec(), originalGameSpec);
+  await page.locator('.tb-language').selectOption('en');
+  await page.getByText('This is the Game Spec used by the current game.', {exact: true}).waitFor();
+  assert.deepEqual(await activeGameSpec(), originalGameSpec);
+  await page.locator('.tb-language').selectOption('ko');
+  await gameSpecTab.click();
+
+  const shooterCanvas = page.locator('.ex-canvas');
+  await shooterCanvas.click();
+  await statusShows(/게임 상태 진행 중.*웨이브 1/);
+  await page.keyboard.down('ArrowRight');
+  try { await statusShows(/플레이어 위치 8[3-9]\d, 480/); }
+  finally { await page.keyboard.up('ArrowRight'); }
+  const range = await shooterCanvas.boundingBox();
+  await page.mouse.move(range.x + range.width * .52, range.y + range.height * .94);
+  await page.mouse.down();
+  try {
+    await statusShows(/웨이브 1.*화면 내 탄 [1-9]\d*/);
+    await statusShows(/웨이브 1.*화면 내 적 [1-9]\d*/);
+    await statusShows(/점수 [1-9]\d*.*웨이브 1/);
+  } finally { await page.mouse.up(); }
+
+  await page.getByRole('button', {name: '일시정지', exact: true}).click();
+  await page.getByText('일시정지', {exact: true}).waitFor();
+  const shooterPaused = await page.locator('.sb').textContent();
+  const drawsBeforePause = await page.evaluate(() => window.__draws);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.sb').textContent(), shooterPaused, 'pausing holds the native wave clock');
+  assert.equal(await page.evaluate(() => window.__draws), drawsBeforePause);
+  await page.getByRole('button', {name: '계속', exact: true}).click();
+  await page.waitForFunction(status => document.querySelector('.sb').textContent !== status, shooterPaused);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/게임 상태 대기.*점수 0.*웨이브 1.*웨이브 시간 0.0 s.*화면 내 적 0.*화면 내 탄 0.*플레이어 위치 800, 480/);
+  await gameSpecTab.click();
+  assert.deepEqual(await activeGameSpec(), originalGameSpec);
   await page.locator('.brand').click(); await page.waitForSelector('.home');
-  await released(page, 'leaving the platformer example');
+  await released(page, 'leaving the top-down shooter');
 
   // Touch controls must work within both narrow viewport widths.
   const platformerTouch = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, locale: 'ko-KR'});
@@ -1387,6 +1437,21 @@ try {
       await touchPage.waitForFunction(() => /상태 땅/.test(document.querySelector('.sb').textContent));
       await touchPage.getByRole('button', {name: 'Jump'}).tap();
       await touchPage.waitForFunction(() => /상태 공중/.test(document.querySelector('.sb').textContent));
+
+      await touchPage.goto(base + '?example=topdown-shooter');
+      await touchPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+      assert.equal(await overflow(touchPage), false, `shooter overflow at ${width}`);
+      await touchPage.locator('.ex-canvas').tap();
+      await touchPage.waitForFunction(() => /게임 상태 진행 중/.test(document.querySelector('.sb').textContent));
+      const fire = await touchPage.getByRole('button', {name: '발사', exact: true}).boundingBox();
+      const touch = await platformerTouch.newCDPSession(touchPage);
+      try {
+        await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: fire.x + fire.width / 2, y: fire.y + fire.height / 2}]});
+        await touchPage.waitForFunction(() => /화면 내 탄 [1-9]/.test(document.querySelector('.sb').textContent));
+      } finally {
+        await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await touch.detach();
+      }
     }
   } finally {
     await platformerTouch.close();
@@ -1452,10 +1517,10 @@ try {
   assert(narrowFullscreen && narrowFullscreen.x + narrowFullscreen.width <= 320, 'the fullscreen control fits');
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 8, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 8, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'breakout', 'platformer', 'topdown-shooter'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

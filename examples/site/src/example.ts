@@ -86,6 +86,8 @@ export interface ExampleHost {
   controls: ExampleControls;
   /** The scene document as it runs now, shown in the "씬 파일" tab; `focus` marks one instance. */
   showScene(document: unknown, focus?: string): void;
+  /** Read-only Game Spec of a game; its catalog entry must opt in to the tab. */
+  showGameSpec(document: unknown): void;
   /** Call at a low rate (a few times a second), not every frame. */
   report(numbers: EngineNumbers): void;
   /** Fills the play bar's "표시" menu. Call once while starting. */

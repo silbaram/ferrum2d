@@ -27,6 +27,7 @@ import { cutsceneCopy } from "./examples/cutscene/messages";
 import { hudCopy } from "./examples/hud/messages";
 import { projectilesCopy } from "./examples/projectiles/messages";
 import { behaviorFsmCopy } from "./examples/behavior-fsm/messages";
+import { topdownShooterCopy } from "./examples/topdown-shooter/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -63,6 +64,8 @@ export interface SiteExample {
   api: readonly { name: string; text: LocalizedText }[];
   /** Adds the "이벤트" tab for lines the example reports with `host.event`. */
   events?: boolean;
+  /** Adds a Game Spec tab for the document shown by the example. */
+  gameSpec?: boolean;
   /** Repository paths of this example's files. */
   sources: readonly string[];
   load(): Promise<ExampleStart>;
@@ -520,6 +523,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/platformer/index").then(module => module.default),
     code: () => import("./examples/platformer/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "topdown-shooter",
+    group: "games",
+    ...topdownShooterCopy,
+    thumbnail: "thumbs/example-topdown-shooter.jpg",
+    world: { width: 960, height: 576 },
+    gameSpec: true,
+    sources: [
+      "examples/site/src/examples/topdown-shooter/index.ts",
+      "examples/site/src/examples/topdown-shooter/scene.json",
+      "examples/site/src/examples/topdown-shooter/messages.ts",
+      "scripts/assets/build-example-topdown-shooter.mjs",
+      "examples/topdown-shooter/public/game.json",
+    ],
+    load: () => import("./examples/topdown-shooter/index").then(module => module.default),
+    code: () => import("./examples/topdown-shooter/index.ts?raw").then(module => module.default),
   },
 ];
 

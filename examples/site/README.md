@@ -106,6 +106,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `about` | 설명 탭의 `useCase`(쓰는 상황), `steps`(해 보는 순서), `reading`(화면 읽는 법) |
 | `api` | API 탭에 보일 호출 이름(`name`)과 설명(`text`) |
 | `events` | 선택. `true`면 이벤트 탭이 생긴다. |
+| `gameSpec` | 선택. `true`면 읽기 전용 Game Spec 탭이 생긴다. |
 | `sources` | 이 예제 파일의 저장소 경로. 소스 탭이 GitHub 링크로 보인다. |
 | `load()` | 예제 모듈을 불러온다(`import("./examples/<id>/index")`). 예제마다 코드를 나눠 받는다. |
 | `code()` | 소스 탭에 보일 주 소스 파일 원문(`index.ts?raw`) |
@@ -125,6 +126,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `signal` | 수명 신호(`AbortSignal`). 예제를 떠나거나 렌더러를 바꾸면 중단된다. |
 | `controls` | '해 보기' 설정 행을 만든다. `slider`·`choice`·`toggle`은 값을 다시 맞추는 `set`을 돌려주고, `hint`는 캔버스 조작 힌트 한 줄을 단다. |
 | `showScene(document, focus?)` | 씬 파일 탭에 지금 문서를 보인다. `focus`는 표시할 인스턴스 id다. 숫자만 든 배열은 한 줄로, 옆에 정수 `columns`가 있는 배열(타일 격자)은 한 행씩 줄을 바꿔 보인다(`src/sceneText.ts`). 표시한 글은 그대로 올바른 JSON이다. |
+| `showGameSpec(document)` | `gameSpec: true`인 예제가 실제로 적용한 Game Spec을 읽기 전용 탭에 보인다. 틀에서는 JSON을 복사할 수 있다. |
 | `report(numbers)` | 엔진 수치를 넘긴다. 상태 막대와 엔진 탭이 같은 값을 쓴다. 매 프레임이 아니라 1초에 몇 번만 부른다. |
 | `display(options)` | 재생 막대 '표시' 메뉴의 체크 항목(이름·처음 값·바뀔 때 함수). 시작할 때 한 번 부른다. 넘기지 않으면 메뉴가 없고, 다시 시작하면 비운다. |
 | `event(entry)` | 이벤트 탭에 한 줄을 더한다. 카탈로그에 `events: true`가 있어야 한다. 매 프레임 상태가 아니라 바뀐 순간만 넘긴다. |

@@ -1,0 +1,9 @@
+{
+  "display": {
+    "fit": {
+      "width": 960,
+      "height": 576
+    }
+  },
+  "gameSpec": "examples/topdown-shooter/public/game.json"
+}
