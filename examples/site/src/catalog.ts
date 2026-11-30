@@ -34,6 +34,7 @@ import { destructibleTerrainCopy } from "./examples/destructible-terrain/message
 import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
 import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
 import { assetLoadingCopy } from "./examples/asset-loading/messages";
+import { levelStreamingCopy } from "./examples/level-streaming/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -587,6 +588,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/asset-loading/index").then(module => module.default),
     code: () => import("./examples/asset-loading/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "level-streaming",
+    group: "systems",
+    ...levelStreamingCopy,
+    thumbnail: "thumbs/example-level-streaming.jpg",
+    events: false,
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/level-streaming/index.ts",
+      "examples/site/src/examples/level-streaming/scene.json",
+      "examples/site/src/examples/level-streaming/messages.ts",
+      "scripts/assets/build-example-level-streaming.mjs",
+    ],
+    load: () => import("./examples/level-streaming/index").then(module => module.default),
+    code: () => import("./examples/level-streaming/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

@@ -92,7 +92,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임플레이', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '7', '4', '6', '4', '3', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '7', '4', '6', '5', '3', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -116,7 +116,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 35/);
+  assert.match(await page.locator('.sb').textContent(), /예제 36/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -314,7 +314,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 35/);
+  assert.match(await page.locator('.sb').textContent(), /예제 36/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -1525,10 +1525,58 @@ try {
   await cargoButton('불러오기').click();
   await statusShows(/텍스처 4.*요청 상태 불러오는 중.*파일 1 \/ 2/);
 
+  await page.getByRole('button', {name: '다음 예제: 레벨 스트리밍'}).click();
+  await page.waitForURL(base + '?example=level-streaming');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving asset loading releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['구역']);
+  await statusShows(/텍스처 2.*구역 지도.*로드 구역 0.*텍스처 바이트 262144.*최근 해제 바이트 0/);
+  const zoneButton = name => page.getByRole('button', {name, exact: true});
+  const groundUrl = base + 'examples/level-streaming/ground.png';
+  const eastUrl = base + 'examples/level-streaming/east.png';
+  let groundRequests = 0, heldZone;
+  const countGround = request => { if (request.url() === groundUrl) groundRequests++; };
+  page.on('request', countGround);
+  await zoneButton('서쪽').click();
+  await statusShows(/텍스처 4.*구역 서쪽.*로드 구역 1.*텍스처 바이트 514816.*최근 해제 바이트 0/);
+  const westZone = await page.locator('.stage').screenshot();
+  await zoneButton('중앙').click();
+  await statusShows(/텍스처 4.*구역 중앙.*로드 구역 1.*텍스처 바이트 520192.*최근 해제 바이트 6912/);
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), westZone);
+  await page.route(eastUrl, route => { heldZone = route; });
+  try {
+    const askedEast = page.waitForRequest(eastUrl);
+    await zoneButton('동쪽').click();
+    await askedEast;
+    await statusShows(/구역 중앙.*로드 구역 1.*전환 상태 불러오는 중/);
+    const cancelledEast = page.waitForEvent('requestfailed', req => req.url() === eastUrl);
+    await zoneButton('서쪽').click();
+    assert.equal((await cancelledEast).failure()?.errorText, 'net::ERR_ABORTED');
+    await statusShows(/텍스처 4.*구역 서쪽.*로드 구역 1.*텍스처 바이트 514816.*최근 해제 바이트 12288/);
+  } finally {
+    await heldZone?.abort().catch(() => {});
+    await page.unroute(eastUrl);
+  }
+  await zoneButton('동쪽').click();
+  await statusShows(/텍스처 4.*구역 동쪽.*로드 구역 1.*텍스처 바이트 535552.*최근 해제 바이트 6912/);
+  assert.equal(groundRequests, 1, 'the common ground remains loaded across zones');
+  page.off('request', countGround);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const zoneScene = page.locator('.dock-scene pre');
+  assertSceneFit(await zoneScene.textContent());
+  const eastScene = JSON.parse(await zoneScene.textContent()).sceneComposition;
+  assert.equal(eastScene.initialFragment, 'east');
+  assert.deepEqual(eastScene.fragments.east.instances.map(instance => [instance.id, instance.x]),
+    [['ground', 1600], ['east', 1600]]);
+  await zoneButton('처음 값으로').click();
+  await statusShows(/텍스처 2.*구역 지도.*로드 구역 0.*텍스처 바이트 262144.*최근 해제 바이트 0/);
+  assert.equal(JSON.parse(await zoneScene.textContent()).sceneComposition.initialFragment, 'main');
+
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
-  assert.equal(await liveContexts(page), 1, 'leaving asset loading releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving level streaming releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '게임 데모', '벽돌 깨기']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['공 속도', '패들 너비', '벽돌 줄']);
   assert.equal(await page.locator('.game-banner').textContent(), '클릭하거나 Space를 눌러 발사');
@@ -1776,10 +1824,10 @@ try {
   assert(narrowFullscreen && narrowFullscreen.x + narrowFullscreen.width <= 320, 'the fullscreen control fits');
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 8, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'breakout', 'platformer', 'topdown-shooter'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 8, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'breakout', 'platformer', 'topdown-shooter'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
