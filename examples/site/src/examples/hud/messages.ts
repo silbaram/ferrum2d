@@ -18,7 +18,7 @@ export const hudCopy = {
   api: [
     { name: "LocalizationBundle", text: { ko: "게임 안의 문자열을 번역합니다.", en: "Localizes in-game strings." } },
     { name: "resolveAccessibilityOptions", text: { ko: "대비 팔레트와 동작 감소를 해석합니다.", en: "Resolves the contrast palette and motion preference." } },
-    { name: "createHudOverlayState", text: { ko: "게임 화면에 접근 가능한 상태판을 그립니다.", en: "Renders an accessible status panel over the game view." } },
+    { name: "createHudOverlayState", text: { ko: "게임 화면에 이름(aria-label)이 붙은 상태판을 그립니다.", en: "Renders a status panel with an accessible name (aria-label) over the game view." } },
   ],
 };
 export const hudControls = {

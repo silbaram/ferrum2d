@@ -36,7 +36,7 @@ Each experiment connects controls and visible results with implementation APIs.
 | Maps and movement | Tiles, routes, slopes, floors, platforms, attachments | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) |
 | Particles and VFX | Sparks, dust, trails and particle lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
 | Gameplay and scenes | Transitions, combat, saves, dialogue, cutscenes | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
-| UI and input | HUD, accessibility, 9-slice, input devices | [Open](https://silbaram.github.io/ferrum2d/?example=hud) |
+| UI and input | HUD, accessibility, 9-slice, input devices | [HUD and languages](https://silbaram.github.io/ferrum2d/?example=hud) · [9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) · [Input](https://silbaram.github.io/ferrum2d/?example=input) |
 | Audio | Spatial position and distance attenuation | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) |
 | Assets and runtime | Loading, cache, streaming, GPU resource lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) |
 

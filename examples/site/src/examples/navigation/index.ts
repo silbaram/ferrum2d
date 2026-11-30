@@ -39,7 +39,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         last = now;
         const renderer = runtime.rendererBackend;
         if (renderer === "custom") return;
-        const status = goal && !points.length ? "blocked" : runtime.engine.dataSceneMoveStatus() ?? "idle";
+        // No route is the example's own query result; "blocked" is the engine's status for a move stopped by an obstacle.
+        const status = goal && !points.length ? "noPath" : runtime.engine.dataSceneMoveStatus() ?? "idle";
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount, drawCalls: rendererStats.drawCalls,
           extra: [

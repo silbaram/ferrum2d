@@ -1016,9 +1016,13 @@ try {
   await statusShows(/경로 점 0.*경로 길이 0.0.*다시 찾기 0.*이동 대기/);
   await tapStage(528, 192);
   await statusShows(/경로 점 [1-9]\d*.*경로 길이 [1-9].*다시 찾기 0/);
+  const pathLength = async () => Number((await page.locator('.sb').textContent()).match(/경로 길이 ([\d.]+)/)[1]);
+  const openRoute = await pathLength();
   await page.getByRole('button', {name: '벽 칠하기', exact: true}).click();
   await tapStage(304, 288);
   await statusShows(/경로 점 [1-9]\d*.*경로 길이 [1-9].*다시 찾기 1/);
+  // The painted cell sat on the shortest route, so the engine's new route around it is longer.
+  assert(await pathLength() > openRoute, 'the wall edit changes the engine route');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const navigationScene = await page.locator('.dock-scene pre').textContent();
   assertSceneFit(navigationScene);
@@ -1073,7 +1077,7 @@ try {
   const reduceTour = page.getByRole('switch', {name: '동작 감소'});
   await reduceTour.click();
   await tour.click();
-  await statusShows(/단계 2 \/ 4.*카메라 X 452/);
+  await statusShows(/진행 시간 (?:0\.9\d|1\.\d\d|2\.[0-2]\d) s.*단계 2 \/ 4.*카메라 X 452/);
   await page.getByRole('button', {name: '건너뛰기', exact: true}).click();
   await statusShows(/컷신 상태 건너뜀.*진행 시간 4.00 s.*단계 4 \/ 4.*카메라 X 452/);
   await page.getByText('두 관측소를 모두 둘러봤습니다.', {exact: true}).waitFor();

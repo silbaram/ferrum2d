@@ -34,5 +34,6 @@ export const navigationControls = {
   moving: { ko: "이동 중", en: "Moving" },
   arrived: { ko: "도착", en: "Arrived" },
   blocked: { ko: "막힘", en: "Blocked" },
+  noPath: { ko: "경로 없음", en: "No path" },
   cancelled: { ko: "취소", en: "Cancelled" },
 };
