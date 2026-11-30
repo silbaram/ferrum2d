@@ -33,7 +33,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Spatial audio](https://silbaram.github.io/ferrum2d/?example=audio) | Move a sound source and compare stereo position, distance, and volume. |
 | [Input](https://silbaram.github.io/ferrum2d/?example=input) | Map keyboard, gamepad, and on-screen controls to the same actions, leave a mark on each press, and turn input off. |
 | [Scene transitions](https://silbaram.github.io/ferrum2d/?example=scene-transition) | Fade between the yard and garden, load the garden on its first visit, and reuse it on return. |
-| [Interaction and triggers](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=interaction) | Try distance and switch conditions, door interaction, and region entry/exit. |
+| [Interaction and triggers](https://silbaram.github.io/ferrum2d/?example=interaction) | Try distance and switch conditions, door interaction, and region entry/exit. |
 | [Save and load](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | Save and restore movement and collection progress, then delete the demo slot. |
 | [Dialogue and quests](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=dialogue) | Accept or refuse a quest and complete its delivery conditions. |
 | [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) | Change health, text size, contrast, and the HUD language. |
