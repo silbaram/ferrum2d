@@ -23,6 +23,7 @@ import { sceneTransitionCopy } from "./examples/scene-transition/messages";
 import { interactionCopy } from "./examples/interaction/messages";
 import { navigationCopy } from "./examples/navigation/messages";
 import { dialogueCopy } from "./examples/dialogue/messages";
+import { cutsceneCopy } from "./examples/cutscene/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -389,6 +390,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/dialogue/index").then(module => module.default),
     code: () => import("./examples/dialogue/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "cutscene",
+    group: "gameplay",
+    ...cutsceneCopy,
+    thumbnail: "thumbs/example-cutscene.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/cutscene/index.ts",
+      "examples/site/src/examples/cutscene/scene.json",
+      "examples/site/src/examples/cutscene/messages.ts",
+      "scripts/assets/build-example-cutscene.mjs",
+    ],
+    load: () => import("./examples/cutscene/index").then(module => module.default),
+    code: () => import("./examples/cutscene/index.ts?raw").then(module => module.default),
   },
   {
     id: "game-ui",

@@ -38,7 +38,7 @@
 | 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 수락/거절·소포 조건·목표 완료 |
 | HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) | 체력·한국어/영어·글자 크기·대비 |
 | 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=projectiles) | 동일 속도 일반·벽 관통·반사 |
-| 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
+| 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
 | 에셋 로딩과 캐시 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | fetch·세션 메모리 캐시·취소·실패 후 재시도 |
 | 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |
 | HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) | 경사로·층 전환·승강/수평 발판 탑승 |
