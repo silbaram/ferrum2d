@@ -173,6 +173,10 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
   코스 교체에는 같은 도구의 `reapply`를 사용해 카메라와 씬 파일을 함께 갱신한다. 리셋 호출에서 카메라 회전을 0도로 되돌릴 수 있다.
 - 공간 캐릭터의 WASD는 지면 축을 따른다. S가 +y로 옮기는데, 렌더 축이 `(x, elevation, -y)`라서 +x가 화면 오른쪽인 카메라에서 +y는 화면 안쪽이다.
   공간과 이동은 `inputTransform`으로 W와 S를 바꿔 화면 위 방향이 경사로 쪽이 되게 한다(키보드와 조이스틱 모두).
+- GLB 공간 모델은 `loadSpatialGlb`로 읽고 `engine.registerDataSceneSpatialModel`로 등록한 뒤, 렌더러에 `preloadSpatialModels`가 있으면 기다린다.
+  WebGPU는 미리 올린 모델만 그리고, 빠뜨리면 첫 공간 프레임에서 루프가 멈춘다(WebGL2는 첫 그리기에서 올리므로 드러나지 않는다).
+  런타임의 첫 씬 적용은 등록보다 먼저라서, 시작 문서에서는 모델과 그 모델을 부모로 둔 연결을 빼고 등록 뒤 전체 씬을 적용한다(부모·자식 연결 참고).
+  `bindSpatialExample`의 `reapply`는 렌더러를 `spatialModelPreparer`로 넘겨 다시 적용하는 동안 모델 자원을 유지한다.
 - 다시 적용하면 엔티티 핸들이 새로 생긴다. 이벤트의 이름은 적용할 때마다 `dataScene.result.entityHandles`로 다시 찾는다.
   새 엔티티는 시작 이벤트를 다시 보내고, 옛 쌍은 옛 엔티티와 함께 끝난다.
 - 지금 닿거나 겹친 쌍의 수는 충돌 이벤트(`frame.collisionEvents`)의 시작·끝으로 센다. `frame.physics.collisionSolidPairs`·`collisionTriggerPairs`는

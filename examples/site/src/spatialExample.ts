@@ -21,6 +21,9 @@ function orbit(camera: SpatialCameraSpec, degrees: number): SpatialCameraSpec {
 export function bindSpatialExample(host: ExampleHost, runtime: FerrumRuntime, initial: SpatialSceneDocument, focus: string) {
   const { dataScene, engine, renderer } = runtime;
   if (!dataScene) throw new Error("Expected a running spatial Data Scene.");
+  // Each apply leases the scene's registered models from the renderer, so a model stays alive across reapplies.
+  const prepare = renderer.prepareSpatialModels?.bind(renderer);
+  const models = prepare ? { spatialModelPreparer: { prepareSpatialModels: prepare } } : undefined;
 
   let source = initial, angle = 0;
   const rotation = host.controls.slider({ label: orbitLabel, min: -60, max: 60, step: 1, unit: "°", value: angle,
@@ -39,7 +42,7 @@ export function bindSpatialExample(host: ExampleHost, runtime: FerrumRuntime, in
     reapply(document: SpatialSceneDocument, resetCamera: boolean) {
       const nextAngle = resetCamera ? 0 : angle;
       const next = { ...document, spatial: { ...document.spatial, camera: orbit(document.spatial.camera, nextAngle) } };
-      const result = dataScene.reapply(next);
+      const result = dataScene.reapply(next, models);
       source = document;
       angle = nextAngle;
       rotation.set(angle);
