@@ -37,7 +37,7 @@ AI agent가 데이터와 코드를 수정하고, **Ferrum2D Studio**에서 씬·
 | 맵·공간·이동 | 타일맵·길 찾기·경사·층·발판·부모 연결 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) |
 | 파티클·VFX | 불꽃·먼지·잔상과 방출·수명 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
 | 게임 로직·씬 | 씬 전환·사격·AI·저장·대화·컷신 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
-| UI·입력 | HUD·다국어·접근성·9-slice·입력 전환 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) |
+| UI·입력 | HUD·다국어·접근성·9-slice·입력 전환 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=hud) |
 | 오디오 | 음원 위치·거리 감쇠·볼륨 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) |
 | 에셋·실행 환경 | 로딩·캐시·스트리밍·렌더링 자원 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) |
 

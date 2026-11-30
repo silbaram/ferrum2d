@@ -36,7 +36,7 @@
 | 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=interaction) | 거리·스위치 조건·문 사용·구역 출입 |
 | 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | 위치·수집 진행 저장/복원·전용 슬롯 삭제 |
 | 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 수락/거절·소포 조건·목표 완료 |
-| HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) | 체력·한국어/영어·글자 크기·대비 |
+| HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소 |
 | 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=projectiles) | 동일 속도 일반·벽 관통·반사 |
 | 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
 | 에셋 로딩과 캐시 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | fetch·세션 메모리 캐시·취소·실패 후 재시도 |

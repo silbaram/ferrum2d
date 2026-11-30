@@ -24,6 +24,7 @@ import { interactionCopy } from "./examples/interaction/messages";
 import { navigationCopy } from "./examples/navigation/messages";
 import { dialogueCopy } from "./examples/dialogue/messages";
 import { cutsceneCopy } from "./examples/cutscene/messages";
+import { hudCopy } from "./examples/hud/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -438,6 +439,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/scene-transition/index").then(module => module.default),
     code: () => import("./examples/scene-transition/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hud",
+    group: "systems",
+    ...hudCopy,
+    thumbnail: "thumbs/example-hud.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/hud/index.ts",
+      "examples/site/src/examples/hud/scene.json",
+      "examples/site/src/examples/hud/messages.ts",
+      "scripts/assets/build-example-hud.mjs",
+    ],
+    load: () => import("./examples/hud/index").then(module => module.default),
+    code: () => import("./examples/hud/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

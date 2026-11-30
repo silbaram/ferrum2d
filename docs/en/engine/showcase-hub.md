@@ -36,7 +36,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Interaction and triggers](https://silbaram.github.io/ferrum2d/?example=interaction) | Try distance and switch conditions, door interaction, and region entry/exit. |
 | [Save and load](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | Save and restore movement and collection progress, then delete the demo slot. |
 | [Dialogue and quests](https://silbaram.github.io/ferrum2d/?example=dialogue) | Accept or refuse a quest and complete its delivery conditions. |
-| [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) | Change health, text size, contrast, and the HUD language. |
+| [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/?example=hud) | Change the game language independently of the site, then adjust text size, contrast, and marker motion. |
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=projectiles) | Compare ordinary, penetrating, and bouncing projectiles at the same speed. |
 | [Cutscenes and reduced motion](https://silbaram.github.io/ferrum2d/?example=cutscene) | Play or skip a sequence and compare subtitles, audio, and reduced motion. |
 | [Asset loading and caching](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | Compare fetching and session cache reuse, cancel a load, and retry after failure. |
