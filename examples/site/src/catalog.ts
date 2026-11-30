@@ -26,6 +26,7 @@ import { dialogueCopy } from "./examples/dialogue/messages";
 import { cutsceneCopy } from "./examples/cutscene/messages";
 import { hudCopy } from "./examples/hud/messages";
 import { projectilesCopy } from "./examples/projectiles/messages";
+import { behaviorFsmCopy } from "./examples/behavior-fsm/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -423,6 +424,21 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/projectiles/index").then(module => module.default),
     code: () => import("./examples/projectiles/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "behavior-fsm",
+    group: "gameplay",
+    ...behaviorFsmCopy,
+    thumbnail: "thumbs/example-behavior-fsm.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/behavior-fsm/index.ts",
+      "examples/site/src/examples/behavior-fsm/scene.json",
+      "examples/site/src/examples/behavior-fsm/messages.ts",
+      "scripts/assets/build-example-behavior-fsm.mjs",
+    ],
+    load: () => import("./examples/behavior-fsm/index").then(module => module.default),
+    code: () => import("./examples/behavior-fsm/index.ts?raw").then(module => module.default),
   },
   {
     id: "game-ui",

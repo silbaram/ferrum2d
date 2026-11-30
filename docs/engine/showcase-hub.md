@@ -38,6 +38,7 @@
 | 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 수락/거절·소포 조건·목표 완료 |
 | HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소 |
 | 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 동일 속도 일반·벽 관통·반사 |
+| 행동 레시피와 상태 머신 | [열기](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | 순찰 타이머, 경보에 따른 추적, 상태 전환 횟수 |
 | 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
 | 에셋 로딩과 캐시 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | fetch·세션 메모리 캐시·취소·실패 후 재시도 |
 | 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |

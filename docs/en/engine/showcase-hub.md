@@ -38,6 +38,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Dialogue and quests](https://silbaram.github.io/ferrum2d/?example=dialogue) | Accept or refuse a quest and complete its delivery conditions. |
 | [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/?example=hud) | Change the game language independently of the site, then adjust text size, contrast, and marker motion. |
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/?example=projectiles) | Compare ordinary, penetrating, and bouncing projectiles at the same speed. |
+| [Behavior recipes and state machines](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | Patrol timers, an alarm condition for pursuit, and transition counts. |
 | [Cutscenes and reduced motion](https://silbaram.github.io/ferrum2d/?example=cutscene) | Play or skip a sequence and compare subtitles, audio, and reduced motion. |
 | [Asset loading and caching](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | Compare fetching and session cache reuse, cancel a load, and retry after failure. |
 | [Level streaming](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=streaming) | Change zones and inspect unique textures being released while shared ground remains. |
