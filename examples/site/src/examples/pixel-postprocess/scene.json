@@ -1,0 +1,95 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "horizon",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "horizon",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "beacon",
+            "prefab": "object",
+            "x": 314,
+            "y": 212,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "beacon",
+                  "width": 200,
+                  "height": 184,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "variables": [
+    {
+      "name": "pixelPass",
+      "type": "bool",
+      "default": false,
+      "scope": "scene"
+    },
+    {
+      "name": "levels",
+      "type": "integer",
+      "default": 6,
+      "scope": "scene"
+    },
+    {
+      "name": "dither",
+      "type": "integer",
+      "default": 65,
+      "scope": "scene"
+    },
+    {
+      "name": "scanline",
+      "type": "integer",
+      "default": 22,
+      "scope": "scene"
+    },
+    {
+      "name": "paletteSwap",
+      "type": "bool",
+      "default": false,
+      "scope": "scene"
+    }
+  ]
+}
