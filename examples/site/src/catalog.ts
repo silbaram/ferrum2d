@@ -36,6 +36,7 @@ import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
 import { assetLoadingCopy } from "./examples/asset-loading/messages";
 import { levelStreamingCopy } from "./examples/level-streaming/messages";
 import { shadowsCopy } from "./examples/hd2d-shadows/messages";
+import { effectsCopy } from "./examples/hd2d-effects/messages";
 import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import type { LocalizedText } from "./locale";
@@ -663,6 +664,24 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/hd2d-shadows/index").then(module => module.default),
     code: () => import("./examples/hd2d-shadows/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hd2d-effects",
+    group: "hd2d",
+    ...effectsCopy,
+    thumbnail: "thumbs/example-hd2d-effects.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/hd2d-effects/index.ts",
+      "examples/site/src/examples/hd2d-effects/scene.json",
+      "examples/site/src/examples/hd2d-effects/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "examples/site/src/spatialEnvironmentExample.ts",
+      "scripts/assets/build-example-hd2d-effects.mjs",
+    ],
+    load: () => import("./examples/hd2d-effects/index").then(module => module.default),
+    code: () => import("./examples/hd2d-effects/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

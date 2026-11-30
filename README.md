@@ -31,6 +31,7 @@ AI agent가 데이터와 코드를 수정하고, **Ferrum2D Studio**에서 씬·
 | 기능 주제 | 실험 내용 | 바로 체험 |
 | --- | --- | --- |
 | 조명·그림자 | 점광원과 태양, 표시 평면과 부피 그림자 비교 | [조명과 그림자](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) |
+| HD-2D 화면 효과 | 거리 안개, Bloom, AO, DOF와 톤매핑 | [화면 효과](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) |
 | 물리·충돌 | 재질·충돌체·관절·CCD·공간 질의·지형 파괴 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
 | 카메라·화면 효과 | 추적·확대·흔들림·월드 경계, 후처리·픽셀 정렬 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
 | 스프라이트·애니메이션 | 시트·프레임 이벤트·레이어·팔레트·외곽선 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |
