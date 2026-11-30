@@ -33,7 +33,7 @@ Each experiment connects controls and visible results with implementation APIs.
 | Physics and collision | Materials, colliders, joints, CCD, overlap/shape queries | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
 | Cameras and screen effects | Tracking, zoom, shake, bounds, post-processing, pixel snapping | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
 | Sprites and animation | Clips, events, layers, palettes, outlines | [Open](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |
-| Maps and movement | Tiles, routes, slopes, floors, platforms, attachments | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) |
+| Maps and movement | Tiles, routes, slopes, floors, platforms, attachments | [Open](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) |
 | Particles and VFX | Sparks, dust, trails and particle lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
 | Gameplay and scenes | Transitions, combat, saves, dialogue, cutscenes | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
 | UI and input | HUD, accessibility, 9-slice, input devices | [HUD and languages](https://silbaram.github.io/ferrum2d/?example=hud) · [9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) · [Input](https://silbaram.github.io/ferrum2d/?example=input) |

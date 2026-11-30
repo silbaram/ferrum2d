@@ -1,0 +1,50 @@
+import type { DataSceneSpatialSpec, FerrumRuntime, SpatialCameraSpec } from "@ferrum2d/ferrum-web/core";
+import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import type { ExampleHost } from "./example";
+
+export type SpatialSceneDocument = SceneAuthoringDocumentSpec & { spatial: DataSceneSpatialSpec };
+
+const orbitLabel = { ko: "카메라 회전", en: "Camera Orbit" };
+
+function orbit(camera: SpatialCameraSpec, degrees: number): SpatialCameraSpec {
+  if (degrees === 0) return camera;
+  const angle = degrees * Math.PI / 180;
+  const { position, target } = camera;
+  const x = position.x - target.x, y = position.y - target.y;
+  return { ...camera, position: { ...position,
+    x: target.x + Math.cos(angle) * x - Math.sin(angle) * y,
+    y: target.y + Math.sin(angle) * x + Math.cos(angle) * y,
+  } };
+}
+
+/** Binds the shared spatial inspector control to the scene and its live camera. */
+export function bindSpatialExample(host: ExampleHost, runtime: FerrumRuntime, initial: SpatialSceneDocument, focus: string) {
+  const { dataScene, engine, renderer } = runtime;
+  if (!dataScene) throw new Error("Expected a running spatial Data Scene.");
+
+  let source = initial, angle = 0;
+  const rotation = host.controls.slider({ label: orbitLabel, min: -60, max: 60, step: 1, unit: "°", value: angle,
+    onInput(next) {
+      const camera = orbit(source.spatial.camera, next);
+      if (!engine.setDataSceneSpatialCamera(camera, renderer.viewportSize())) {
+        rotation.set(angle);
+        return;
+      }
+      angle = next;
+      host.showScene({ ...source, spatial: { ...source.spatial, camera } }, focus);
+    },
+  });
+  host.showScene(initial, focus);
+  return {
+    reapply(document: SpatialSceneDocument, resetCamera: boolean) {
+      const nextAngle = resetCamera ? 0 : angle;
+      const next = { ...document, spatial: { ...document.spatial, camera: orbit(document.spatial.camera, nextAngle) } };
+      const result = dataScene.reapply(next);
+      source = document;
+      angle = nextAngle;
+      rotation.set(angle);
+      host.showScene(next, focus);
+      return result;
+    },
+  };
+}

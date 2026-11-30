@@ -52,7 +52,8 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   let renderer: RendererChoice = params.get("renderer") === "webgpu" ? "webgpu" : "webgl2";
 
   const root = el("div", "ex");
-  root.style.setProperty("--ex-aspect", `${example.world.width} / ${example.world.height}`);
+  const aspect = example.viewport ?? example.world;
+  root.style.setProperty("--ex-aspect", `${aspect.width} / ${aspect.height}`);
   applyPanelSize(root, "inspector");
   applyPanelSize(root, "dock");
 
@@ -371,6 +372,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
           + (numbers.textureBytes === undefined ? "" : ` · ${(numbers.textureBytes / 1024).toFixed(1)} KiB`)],
         ...(numbers?.extra ?? []).map(item => [translate(item.label), extraValue(item.value)] as [string, string]),
         [translate(text.world), `${example.world.width} × ${example.world.height}`],
+        ...(example.viewport ? [[translate(text.aspect), `${aspect.width} : ${aspect.height}`] as [string, string]] : []),
         [translate(text.canvas), canvas ? `${canvas.clientWidth} × ${canvas.clientHeight} CSS px · ${canvas.width} × ${canvas.height} px` : "—"],
       ];
       for (const [key, value] of rows) list.append(el("dt", undefined, key), el("dd", undefined, value));
@@ -405,14 +407,14 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   }
   toggle.addEventListener("click", () => setTab(current ? undefined : "about"));
 
-  // Fit the canvas into the viewport at the world's aspect ratio.
+  // Fit the canvas at the example's presentation ratio.
   const fit = () => {
     const pad = innerWidth <= 900 && !document.fullscreenElement ? 8 : 16;
     const width = viewport.clientWidth - pad * 2, height = viewport.clientHeight - pad * 2;
     if (width <= 0 || height <= 0) return;
-    const scale = Math.min(width / example.world.width, height / example.world.height);
-    stage.style.width = `${Math.floor(example.world.width * scale)}px`;
-    stage.style.height = `${Math.floor(example.world.height * scale)}px`;
+    const scale = Math.min(width / aspect.width, height / aspect.height);
+    stage.style.width = `${Math.floor(aspect.width * scale)}px`;
+    stage.style.height = `${Math.floor(aspect.height * scale)}px`;
   };
   const resize = new ResizeObserver(fit);
   resize.observe(viewport);

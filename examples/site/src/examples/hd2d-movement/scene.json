@@ -1,0 +1,183 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "actor",
+            "prefab": "object",
+            "x": 0,
+            "y": -64,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "explorer",
+                  "width": 26,
+                  "height": 36,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 4,
+                  "halfHeight": 4,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "kinematic",
+                  "heightSpan": {
+                    "floorId": 0,
+                    "elevation": 0,
+                    "height": 24
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "low-beacon",
+            "prefab": "object",
+            "x": -51,
+            "y": -68,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "beacon-low",
+                  "width": 16,
+                  "height": 25,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "high-beacon",
+            "prefab": "object",
+            "x": 49,
+            "y": 65,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "beacon-high",
+                  "width": 16,
+                  "height": 25,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gameplay": {
+    "primaryActor": "actor"
+  },
+  "spatial": {
+    "camera": {
+      "projection": "orthographic",
+      "position": {
+        "x": 150,
+        "y": -212,
+        "elevation": 245
+      },
+      "target": {
+        "x": 0,
+        "y": 2,
+        "elevation": 12
+      },
+      "height": 190,
+      "near": 0.1,
+      "far": 1500
+    },
+    "terrain": [
+      {
+        "id": "lower",
+        "x": -72,
+        "y": -96,
+        "width": 144,
+        "depth": 64,
+        "elevation": 0,
+        "baseElevation": -12,
+        "color": [
+          0.24,
+          0.44,
+          0.45,
+          1
+        ]
+      },
+      {
+        "id": "ramp",
+        "x": -72,
+        "y": -32,
+        "width": 144,
+        "depth": 64,
+        "elevation": 0,
+        "endElevation": 44,
+        "baseElevation": -12,
+        "kind": "ramp",
+        "color": [
+          0.33,
+          0.5,
+          0.5,
+          1
+        ]
+      },
+      {
+        "id": "upper",
+        "x": -72,
+        "y": 32,
+        "width": 144,
+        "depth": 64,
+        "elevation": 44,
+        "baseElevation": 28,
+        "floorId": 1,
+        "kind": "bridge",
+        "color": [
+          0.62,
+          0.49,
+          0.34,
+          1
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "from": "ramp",
+        "to": "upper"
+      }
+    ],
+    "billboards": {
+      "actor": {},
+      "low-beacon": {},
+      "high-beacon": {
+        "elevation": 44
+      }
+    },
+    "actor": {
+      "instanceId": "actor",
+      "speed": 80,
+      "maxStepHeight": 10,
+      "maxDropHeight": 48
+    }
+  }
+}

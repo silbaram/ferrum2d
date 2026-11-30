@@ -35,6 +35,7 @@ import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
 import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
 import { assetLoadingCopy } from "./examples/asset-loading/messages";
 import { levelStreamingCopy } from "./examples/level-streaming/messages";
+import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -46,6 +47,7 @@ export const groups = [
   { id: "effects", title: { ko: "효과와 소리", en: "Effects & Audio" }, icon: "sparkles" },
   { id: "gameplay", title: { ko: "게임플레이", en: "Gameplay" }, icon: "mouse-pointer-click" },
   { id: "systems", title: { ko: "게임 구성", en: "Game Systems" }, icon: "puzzle" },
+  { id: "hd2d", title: { ko: "HD-2D", en: "HD-2D" }, icon: "layout-grid" },
   { id: "games", title: { ko: "게임 데모", en: "Game Demos" }, icon: "gamepad-2" },
   { id: "tools", title: { ko: "도구", en: "Tools" }, icon: "wrench" },
 ] as const;
@@ -61,8 +63,10 @@ export interface SiteExample {
   /** One sentence: what this example shows. */
   summary: LocalizedText;
   thumbnail?: string;
-  /** The world the canvas shows; the frame keeps this aspect ratio. */
+  /** World dimensions, also the default presentation ratio. */
   world: { width: number; height: number };
+  /** Optional display ratio independent of world bounds, for example a spatial camera. */
+  viewport?: { width: number; height: number };
   /** "볼 것": two or three short sentences. */
   observe: readonly LocalizedText[];
   /** The "설명" tab. */
@@ -604,6 +608,24 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/level-streaming/index").then(module => module.default),
     code: () => import("./examples/level-streaming/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hd2d-movement",
+    group: "hd2d",
+    ...hd2dMovementCopy,
+    thumbnail: "thumbs/example-hd2d-movement.jpg",
+    events: false,
+    world: { width: 270, height: 192 },
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/hd2d-movement/index.ts",
+      "examples/site/src/examples/hd2d-movement/scene.json",
+      "examples/site/src/examples/hd2d-movement/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "scripts/assets/build-example-hd2d-movement.mjs",
+    ],
+    load: () => import("./examples/hd2d-movement/index").then(module => module.default),
+    code: () => import("./examples/hd2d-movement/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",

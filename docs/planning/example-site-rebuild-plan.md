@@ -1,7 +1,7 @@
 # 예제 사이트 다시 만들기
 
 상태: 승인 목록 22개 중 예제 21개를 마쳤다(PR #127, 2026-11-29 Pages 배포). 저장과 불러오기는 SDK 연결 API가 준비될 때까지 보류한다(2026-11-29 사용자 결정).
-[2차 예제 목록](#2차-예제-목록-2026-11-30-승인) 21개를 승인했다(2026-11-30). 2차 예제 15개 완료(전체 36개). 묶음이나 예제 하나 단위로 진행하고, 결과를 보며 목록을 고친다.
+[2차 예제 목록](#2차-예제-목록-2026-11-30-승인) 21개를 승인했다(2026-11-30). 2차 예제 16개 구현(전체 37개). 묶음이나 예제 하나 단위로 진행하고, 결과를 보며 목록을 고친다.
 지금 동작하는 틀·화면·예제 모듈 계약과 새 예제를 넣는 방법은 [예제 사이트 안내](https://github.com/silbaram/ferrum2d/blob/main/examples/site/README.md)가 기준이다.
 이 문서에는 남은 일과 그 일을 제약하는 결정만 둔다.
 
@@ -70,13 +70,13 @@
 | 게임 구성 | 에셋 로딩: 취소와 재시도 (완료) | 느린 응답 중 취소, 실패 뒤 재시도. 첫 로딩과 재사용은 씬 전환 예제에 있으므로 뺌 | 진행 n / m, 실패 수, 다시 시도 수 | 실험실 `asset-loading`(`featureLoading.ts`) |
 | 게임 구성 | 레벨 스트리밍 (완료) | 구역을 옮기면 그 구역만의 텍스처를 해제하고 공통 바닥은 유지 | 불러온 구역, 텍스처 수와 바이트 | 실험실 `streaming`(`featureStreaming.ts`) |
 | 게임 구성 | 외부 에셋 가져오기 (보류) | Aseprite 애니메이션(trim·slice)과 Tiled·LDtk 맵을 같은 화면에 | 가져온 프레임·타일·엔티티 수 | 새로 작성. 원본 파일도 에셋 스크립트가 코드로 만든다 |
-| HD-2D(새 분류) | 공간과 이동 | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
+| HD-2D(새 분류) | 공간과 이동 (구현 완료·실물 GPU 확인 대기) | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
 | HD-2D | 부모·자식 연결 | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`), 공간 씬의 `spatial.attachments`. 1묶음에서 옮김(2026-11-30) |
 | HD-2D | 조명과 그림자 | 점광원·태양·혼합, 태양 방위와 고도, hard·PCF, 그림자 비교 | 광원 수, 그림자 패스 | 실험실 `hd2d-environment`, `hd2d-shadow-proxy`(`featureSpatialEnvironment.ts`, `featureSpatialShadows.ts`) |
 | HD-2D | 화면 효과 | 안개·Bloom·AO·DOF·톤매핑을 켜고 끄기 | 켠 효과, 패스 수 | 실험실 `hd2d-environment` |
 | 게임 데모 | 탑다운 슈터 (완료) | 이동·조준·발사, 적 웨이브 | 점수, 웨이브, 적 수 | `topdown-shooter` Game Spec |
 
-- 넣은 순서(2차): 상호작용과 트리거 → 길 찾기 → 대화와 퀘스트 → 컷신 → HUD·다국어·접근성 → 사격과 발사체 → 행동 레시피와 상태 머신 → 탑다운 슈터 → 관절 → 고속 충돌 → 지형 파괴 → 스프라이트 표현 → 도트 후처리 → 에셋 로딩: 취소와 재시도 → 레벨 스트리밍.
+- 넣은 순서(2차): 상호작용과 트리거 → 길 찾기 → 대화와 퀘스트 → 컷신 → HUD·다국어·접근성 → 사격과 발사체 → 행동 레시피와 상태 머신 → 탑다운 슈터 → 관절 → 고속 충돌 → 지형 파괴 → 스프라이트 표현 → 도트 후처리 → 에셋 로딩: 취소와 재시도 → 레벨 스트리밍 → 공간과 이동.
 - 합계 21개다. 다 넣으면 사이트 예제는 42개가 되고, 저장과 불러오기는 그대로 보류한다.
 - 진행 묶음은 다섯이다. 공개 링크가 끊긴 게임플레이를 먼저 하고, 새 틀 작업이 큰 HD-2D를 마지막에 둔다.
   1. 게임플레이 기초: 상호작용과 트리거 → 길 찾기 → 대화와 퀘스트 → 컷신 → HUD·다국어·접근성
@@ -92,6 +92,40 @@
   - 진단: 프로파일러, 프레임 기록
   - '작은 빛의 정원' 데모
   - 저장과 불러오기(SDK API 이후)
+
+### 공간과 이동 검증
+
+- 공간 씬은 기존 렌더러를 소유하는 `createFerrumRuntime`에 넘긴다. 샘플은 실험실과 같은 레거시 높이 구간 경로를 쓴다.
+  이동·층 전환·발판 운반은 엔진이 처리하며, 층과 발 높이는 `getPhysicsEntity(...).heightSpan`에서 읽는다.
+- 카탈로그의 `viewport`로 16:9 화면을 정하고, 공간 카메라만 바꿀 때는 이동 상태를 유지한다.
+  평면용 `display.fit`과 공간 카메라를 함께 쓰면 런타임 초기 검증에서 거절된다.
+- 기본 Chromium에서 WebGL2 화면과 WebGPU 요청의 WebGL2 전환을 확인했다. Chromium 148.0.7778.96에
+  `--enable-unsafe-webgpu --use-vulkan=swiftshader`를 주면 소프트웨어 어댑터는 열리지만 장치가 `destroyed: Device was destroyed.`로 종료되고
+  예제의 드로우 콜은 0이다. 같은 실행 옵션에서 SDK 없이 64×64 WebGPU 캔버스를 빨간색으로 clear 해도 장치가 종료됐고 픽셀은 `[0, 0, 0, 0]`이었다.
+  실제 GPU에서 WebGPU 화면을 확인하는 검증은 남아 있다.
+
+통합 3D 캡슐로 같이 보여 주려면 실제 층과 발 높이를 읽는 공개 관측이 필요하다. 저장소 루트에서 기존 Wasm으로 아래를 실행하면
+`getPhysicsEntity(actor)`는 `undefined`이고, 통합 바디 상태에는 위치 `[0, 2, 0]`이 나온다. 그 위치는 바디 중심이다.
+[예제 작성에서 찾은 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)에 기록했다.
+
+```sh
+node --input-type=module <<'JS'
+import { readFile } from 'node:fs/promises';
+import { createEngine, initializeFerrumWasm, UNIFIED_PHYSICS_STATE_LAYOUT as body }
+  from './packages/ferrum-web/dist/core.js';
+import { applyDataSceneAuthoringDocument } from './packages/ferrum-web/dist/authoring.js';
+await initializeFerrumWasm(await readFile('packages/ferrum-web/pkg/ferrum_core_bg.wasm'));
+const engine = await createEngine();
+try {
+  const scene = JSON.parse(await readFile('docs/engine/samples/data-scene-constraints.scene-authoring.json', 'utf8'));
+  const { actor } = applyDataSceneAuthoringDocument(engine, scene, { textureId: () => 11 }).entityHandles;
+  const row = engine.queryUnifiedPhysicsBodyStates(new Uint32Array([actor.entityId, actor.entityGeneration]));
+  console.log(engine.getPhysicsEntity(actor), Array.from(row.floats.slice(body.position, body.position + 3)));
+} finally {
+  engine.destroy();
+}
+JS
+```
 
 ### 외부 에셋 가져오기 확인
 
@@ -179,7 +213,7 @@ JS
 - **목록 분류:** '게임플레이'와 'HD-2D' 두 분류를 새로 둔다. 분류 수가 바뀌므로 목록 테스트와 smoke의 수치를 함께 고친다.
 - **옛 HD-2D 장면:** 실험실의 AI 전투와 부모·자식 연결은 HD-2D 장면이었다. 새 사이트에서는 평면 장면으로 옮겨 기능 하나만 보인다. 평면에서 안 되는 기능이 있으면 그 예제를 멈추고 다시 정한다.
   부모·자식 연결은 평면에서 쓸 수 없어 5묶음으로 옮겼다(2026-11-30, 위 '평면 부모·자식 연결 확인').
-- **HD-2D 묶음:** 새 틀에는 아직 공간 씬 경로가 없다. 첫 HD-2D 예제와 함께 공간 씬 적용, 카메라 조작, 실행 화면 비율을 틀에 더한다.
+- **HD-2D 묶음:** 첫 예제에서 공간 씬 적용, 카메라 회전, 실행 화면 비율을 틀에 추가했다.
   이 묶음은 GPU가 있는 브라우저에서 WebGPU 화면을 확인하는 것을 완료 조건에 넣는다. 로컬 Chromium에는 WebGPU 어댑터가 없다.
 - **탑다운 슈터:** 테스트의 골든 데이터인 원본 Game Spec을 읽기 전용 탭에서 확인할 수 있다.
 - **관절과 고속 충돌:** Physics Spec 탭이나 '선택한 물체' 구역을 쓸 수 있다. 쓰게 되면 그 화면 요소도 함께 만든다.

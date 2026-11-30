@@ -115,6 +115,7 @@ export const frameText = {
   textures: { ko: "텍스처", en: "Textures" },
   textureCount: (count: number) => ({ ko: `${count}개`, en: `${count}` }),
   world: { ko: "월드", en: "World" },
+  aspect: { ko: "화면 비율", en: "Aspect Ratio" },
   canvas: { ko: "캔버스", en: "Canvas" },
   liveView: (title: LocalizedText) => ({ ko: `${title.ko} 실행 화면`, en: `${title.en} Live View` }),
   numberValue: (label: LocalizedText) => ({ ko: `${label.ko} 값`, en: `${label.en} Value` }),

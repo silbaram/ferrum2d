@@ -101,7 +101,8 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `group` | 분류 id. 도구(`tools`)는 고를 수 없다. |
 | `title`, `summary` | 이름과 한 문장 설명 |
 | `thumbnail` | 선택. 카드 그림. `public/` 기준 경로(`thumbs/example-<id>.jpg`) |
-| `world` | 캔버스가 보이는 월드 크기. 틀이 이 비율을 지킨다. |
+| `world` | 월드 크기. `viewport`가 없으면 틀이 이 비율을 지킨다. |
+| `viewport` | 선택. 월드와 다른 실행 화면 비율의 가로·세로 값. 공간과 이동은 16:9를 쓰며 엔진 탭에 함께 표시한다. |
 | `observe` | '볼 것' 문장 2~3개 |
 | `about` | 설명 탭의 `useCase`(쓰는 상황), `steps`(해 보는 순서), `reading`(화면 읽는 법) |
 | `api` | API 탭에 보일 호출 이름(`name`)과 설명(`text`) |
@@ -162,11 +163,14 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 
 - 한 예제에 기능 하나를 담는다. 조작하면 화면이 바로 바뀌고, 엔진이 한 일은 상태 막대 수치로 확인할 수 있어야 한다.
 - 런타임은 `createFerrumRuntime`에 `signal`, `rendererPreference: host.renderer`, `releaseCanvasContext: true`와 시작 에셋(`assets`)을 넘겨 만든다.
-  렌더러·에셋 준비와 시작 취소는 런타임이 맡는다. 화면 맞춤은 씬 문서의 `display.fit`에 월드 크기를 적어 맡긴다.
+  렌더러·에셋 준비와 시작 취소는 런타임이 맡는다. 평면 화면 맞춤은 씬 문서의 `display.fit`에 월드 크기를 적어 맡긴다.
 - 설정을 바꾸면 씬 문서를 고쳐 `runtime.dataScene.reapply`로 다시 적용한다. 한 프레임에 한 번만 적용하고, 바꾼 문서를 `showScene`으로 보인다.
 - 엔진 HUD(`hud`, `uiParent: host.overlay`)로 글자를 보이는 예제는 `ui: siteUi`도 넘긴다. 엔진 HUD 기본 글꼴은 시스템 글꼴이라
   한글 글꼴이 없는 기기에서 □로 보이므로, 사이트가 싣는 UI 글꼴(`--ff-ui`)을 쓰게 한다.
-- 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
+- 평면 씬은 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
+- 공간 씬은 `spatial.camera`를 갖춘 문서를 `createFerrumRuntime({ dataScene })`에 넘기고, 카탈로그의 `viewport`로 실행 화면 비율을 정한다.
+  `bindSpatialExample`(`src/spatialExample.ts`)은 카메라 회전 조작을 달고 `engine.setDataSceneSpatialCamera`로 현재 위치에서 화면만 돌린다.
+  코스 교체에는 같은 도구의 `reapply`를 사용해 카메라와 씬 파일을 함께 갱신한다. 리셋 호출에서 카메라 회전을 0도로 되돌릴 수 있다.
 - 다시 적용하면 엔티티 핸들이 새로 생긴다. 이벤트의 이름은 적용할 때마다 `dataScene.result.entityHandles`로 다시 찾는다.
   새 엔티티는 시작 이벤트를 다시 보내고, 옛 쌍은 옛 엔티티와 함께 끝난다.
 - 지금 닿거나 겹친 쌍의 수는 충돌 이벤트(`frame.collisionEvents`)의 시작·끝으로 센다. `frame.physics.collisionSolidPairs`·`collisionTriggerPairs`는
