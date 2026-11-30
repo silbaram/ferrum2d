@@ -69,7 +69,7 @@
 | 게임 구성 | HUD·다국어·접근성 (완료) | 한국어·영어, 글자 크기, 고대비, 동작 감소 | 언어, 글자 배율, 대비 | 실험실 `hud`(`featureContent.ts`) |
 | 게임 구성 | 에셋 로딩: 취소와 재시도 (완료) | 느린 응답 중 취소, 실패 뒤 재시도. 첫 로딩과 재사용은 씬 전환 예제에 있으므로 뺌 | 진행 n / m, 실패 수, 다시 쓴 수 | 실험실 `asset-loading`(`featureLoading.ts`) |
 | 게임 구성 | 레벨 스트리밍 (완료) | 구역을 옮기면 그 구역만의 텍스처를 해제하고 공통 바닥은 유지 | 불러온 구역, 텍스처 수와 바이트 | 실험실 `streaming`(`featureStreaming.ts`) |
-| 게임 구성 | 외부 에셋 가져오기 | Aseprite 애니메이션(trim·slice)과 Tiled·LDtk 맵을 같은 화면에 | 가져온 프레임·타일·엔티티 수 | 새로 작성. 원본 파일도 에셋 스크립트가 코드로 만든다 |
+| 게임 구성 | 외부 에셋 가져오기 (보류) | Aseprite 애니메이션(trim·slice)과 Tiled·LDtk 맵을 같은 화면에 | 가져온 프레임·타일·엔티티 수 | 새로 작성. 원본 파일도 에셋 스크립트가 코드로 만든다 |
 | HD-2D(새 분류) | 공간과 이동 | 경사로, 층 전환, 승강·수평 발판 | 층, 높이, 발판 탑승 | 실험실 `hd2d-movement`(`featureSpatialLab.ts`, `featureSpatialScenes.ts`) |
 | HD-2D | 부모·자식 연결 | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`), 공간 씬의 `spatial.attachments`. 1묶음에서 옮김(2026-11-30) |
 | HD-2D | 조명과 그림자 | 점광원·태양·혼합, 태양 방위와 고도, hard·PCF, 그림자 비교 | 광원 수, 그림자 패스 | 실험실 `hd2d-environment`, `hd2d-shadow-proxy`(`featureSpatialEnvironment.ts`, `featureSpatialShadows.ts`) |
@@ -92,6 +92,41 @@
   - 진단: 프로파일러, 프레임 기록
   - '작은 빛의 정원' 데모
   - 저장과 불러오기(SDK API 이후)
+
+### 외부 에셋 가져오기 확인
+
+4묶음의 에셋 로딩과 레벨 스트리밍을 완료했다. 외부 에셋 가져오기는 Aseprite의 잘린 프레임 복원·태그 애니메이션·slice를
+예제에서 함께 쓸 수 있는 공개 API가 마련될 때까지 보류한다. Tiled와 LDtk의 가져오기 함수는 `@ferrum2d/ferrum-web/starter-scenes`에 있다.
+
+SDK를 빌드한 저장소 루트에서 Aseprite JSON 두 프레임을 넣어 재현한다.
+
+```sh
+node --input-type=module <<'JS'
+import { importAsepriteAtlas } from './packages/ferrum-web/dist/authoring.js';
+const frame = (filename, x, offsetX, offsetY, duration) => ({
+  filename, frame: { x, y: 0, w: 8, h: 10 }, trimmed: true,
+  spriteSourceSize: { x: offsetX, y: offsetY, w: 8, h: 10 },
+  sourceSize: { w: 16, h: 16 }, duration,
+});
+const raw = {
+  frames: [frame('idle.png', 0, 3, 4, 150), frame('signal.png', 8, 1, 2, 225)],
+  meta: {
+    size: { w: 16, h: 10 },
+    frameTags: [{ name: 'pulse', from: 0, to: 1, direction: 'forward' }],
+    slices: [{ name: 'anchor', keys: [
+      { frame: 0, bounds: { x: 3, y: 4, w: 8, h: 10 }, pivot: { x: 2, y: 5 } },
+    ] }],
+  },
+};
+console.log(JSON.stringify(importAsepriteAtlas(raw, { texture: 'beacon', sizeSource: 'source' }), null, 2));
+JS
+```
+
+기대 결과는 원래 16×16 프레임 안의 오프셋 (3, 4)·(1, 2), `pulse`의 프레임 시간 150·225ms, `anchor`의 피벗 정보다.
+실제로는 두 atlas 프레임의 UV, 16×16 표시 크기와 프레임 이름만 반환한다. 원본 크기 옵션은 표시 크기를 지정하며 trim 복원, 태그 및 slice 정보는
+[공개 atlas 가져오기 API](../engine/public-api/authoring.md#aseprite-atlas-import)의 반환값에 없다.
+이 처리는 현재 Studio의 `placementAsepriteTrim.ts`, `placementAsepriteAnimation.ts`, `placementAsepriteSlices.ts`에 있다.
+공개로 재사용할 수 있는 형태는 [SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)에 기록했다.
 
 ### 평면 적 AI와 전투 확인
 

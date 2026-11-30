@@ -66,6 +66,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 조명 사전 검증의 재계산 | 적용 경로는 해석한 문서를 조명 사전 검증에 넘기지만, 사전 검증은 바인딩과 컴포넌트를 다시 계산한다. 큰 `lit` 문서에서 적용마다 수 ms가 든다. | 적용 경로의 바인딩 결과 재사용(우선 낮음, 큰 문서를 자주 `reapply`할 때) |
 | 프레임보다 짧은 키 입력 | `InputManager.snapshot()`과 `inputTransform`이 받는 입력은 프레임이 읽는 순간 눌려 있는 키만 담는다. 두 프레임 사이에 눌렀다 뗀 키는 엔진의 `"pressed"` 바인딩에 닿지 않는다(`actionSnapshot()`의 `justPressedActions`는 이 눌림을 기억한다). 사격 예제는 keydown을 직접 받아 보완한다. | 기본 스냅샷 경로에서도 프레임 사이 눌림을 한 프레임 동안 유지할지 |
 | 픽셀 마스크 지형의 충돌 이벤트 | `createPixelMaskTerrainRuntime`은 마스크의 경계를 일반 정적 충돌체로 갱신한다. `TERRAIN_IMPACT_LAYOUT`의 지형 충격량은 엔진의 타일·공간 지형에 등록된 충돌체에서 읽는다. | 픽셀 마스크에 충돌 반응으로 파괴 효과를 붙일 때 지형 충격 이벤트를 연결할지 |
+| Aseprite 가져오기의 trim·태그·slice | `importAsepriteAtlas`는 프레임 이름, UV, 표시 크기를 반환한다. trim 복원, frameTags·duration, slice 피벗 처리는 Studio에 있다. [외부 에셋 가져오기 확인](example-site-rebuild-plan.md#외부-에셋-가져오기-확인)에 재현을 기록했다. | Studio와 예제 사이트에서 함께 쓸 수 있는 공개 가져오기 형태 |
 
 장치 손실 처리의 플랫폼 기준은 [GPUDevice.lost](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)다.
 현재 명시적 복구와 terminal destroy를 구분한다. 자동 재시도 UI 정책·실물 GPU loss 검증은 앱 필요에 따라 별도 범위를 정한다.
