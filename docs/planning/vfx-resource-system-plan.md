@@ -47,7 +47,7 @@ WebGPU 렌더러 지원만으로 기존 Rust 입자 계산이 GPU 시뮬레이�
 | 입자 설정 등록·일괄 방출·전체 정리·seed·수용량 조회 | `packages/ferrum-web/src/engineTypes/api.ts`, `particlePreset.ts` | 공용 리소스의 등록·검증과 개별 효과의 소유권을 정한다. |
 | burst·loop·trail 방출기, start·stop·reset, 설정 범위 검증 | `packages/ferrum-web/src/particleVfx.ts`, `/labs` export | 기존 API를 재사용하고 제품용 리소스·인스턴스 계약을 정비한다. |
 | 기본 프리셋 hit-spark·dust-loop·motion-trail | `particleVfx.ts` | 기존 기본값을 사용하는 게임의 호환성을 유지한다. |
-| 예제 전용 이미지·개선된 기본값·나란히 비교 | `examples/starter-runtime/src/featureParticles.ts`, `public/playground/particle-*.png` | 게임 프로젝트가 예제 내부 파일에 의존하지 않고 사용할 수 있게 한다. |
+| 예제 전용 이미지와 기본 프리셋을 고친 설정 | 예제 사이트 '파티클'(`examples/site/src/examples/particles/`, `public/examples/particles/*.png`) | 게임 프로젝트가 예제 내부 파일에 의존하지 않고 사용할 수 있게 한다. |
 | 효과 이름과 숫자 id 연결, audio/particle/camera/custom dispatch | `presentationEffects.ts`, `effectEventRuntime.ts`, `effectEventAdapters.ts` | 기존 이벤트 파이프라인과 공용 VFX 리소스의 연결·수명을 보강한다. |
 
 현재 `ParticlePresetConfig`에는 이미지/UV·수량·수명·속도·시작/종료 크기·색·가속도·감쇠가 있다.
