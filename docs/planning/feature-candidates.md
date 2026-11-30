@@ -53,6 +53,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
 | HUD 갱신의 live region | `UiOverlay.update`는 영역을 비우고 패널을 새로 만든다. `ariaLive` 패널도 갱신마다 새 live region이 되어 화면 읽기 프로그램이 바뀐 값을 읽지 않을 수 있다(HUD·다국어·접근성 예제). | 같은 패널은 DOM을 유지하고 글자만 바꿀지 |
 | 대화 선택지 초점 유지 | 프레임마다 `uiState`를 넘기면 `UiOverlay.update`가 같은 선택지도 교체한다. 대화 예제는 노드·언어가 바뀔 때만 갱신한다. | 동등한 상태의 갱신 생략 또는 선택지 DOM 재사용 |
+| 기본 슈터의 살아 있는 탄 수 조회 | 사격 예제는 레거시 Shooter 스냅샷을 읽어 살아 있는 탄 수를 확인한다. native 경로의 진행 조회는 웨이브 번호·시간·출현 수를 제공한다. | native 기본 슈터에서 저빈도 발사체 수 진단 추가 |
 | 이동 중인 경로 읽기 | `queryTilemapNavigationPath`는 별도 조회다. 실제 이동의 경로 점과 자동 재탐색 횟수는 `dataSceneMoveStatus`에서 읽을 수 없다. | 이동 요청이 채택한 경로와 재탐색 신호를 저빈도 진단으로 제공할지 |
 | 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |
 | 이동 실패 이유 | `moveHd2dKinematicBodyWithTilemap`은 actor가 조건(단일 solid AABB kinematic, 높이 정보)에 맞지 않으면 이유 없이 `undefined`를 돌려준다. | 거절 이유를 돌려주거나 개발 모드 진단 |
