@@ -943,6 +943,26 @@ try {
   } finally {
     await page.mouse.up();
   }
+  const dragLoad = async (pattern) => {
+    await page.mouse.move(jointsCanvas.x + jointsCanvas.width / 2, jointsCanvas.y + jointsCanvas.height * 232 / 384);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(jointsCanvas.x + jointsCanvas.width * 480 / 640, jointsCanvas.y + jointsCanvas.height * 170 / 384, {steps: 8});
+      await statusShows(pattern);
+    } finally {
+      await page.mouse.up();
+    }
+  };
+  // The slider moves the weight along its horizontal rail only.
+  await page.getByRole('button', {name: '슬라이더', exact: true}).click();
+  await statusShows(/관절 종류 슬라이더.*추 위치 320, 232/);
+  await dragLoad(/관절 종류 슬라이더.*추 위치 (?:3[6-9]\d|4\d\d), 23[12]/);
+  // The weld keeps the weight at its offset from the anchor.
+  await page.getByRole('button', {name: '용접', exact: true}).click();
+  await statusShows(/관절 종류 용접.*추 위치 320, 232/);
+  await dragLoad(/관절 종류 용접.*중심 간 거리 12[78]\.\d.*추 위치 3[12]\d, 23[0-4]/);
+  await page.getByRole('button', {name: '회전', exact: true}).click();
+  await statusShows(/관절 종류 회전.*관절 수 1/);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const jointsScene = await page.locator('.dock-scene pre').textContent();
   assertSceneFit(jointsScene);
@@ -972,6 +992,14 @@ try {
   assert.equal(JSON.parse(ccdScene).variables[0].default, 8400);
   assert.equal(JSON.parse(ccdScene).physics.continuous, true);
   assert.equal(JSON.parse(ccdScene).sceneComposition.fragments.main.instances.find(item => item.id === 'ball-1').props.components.body.ccd, true);
+  // At 300 a step moves 5, so the overlap starts before the ball center passes the wall center and the
+  // contact pushes it back. (At 600 the center lands on the wall center and is pushed out the far side.)
+  await ccdToggle.click();
+  await ccdSpeed.fill('300'); await ccdSpeed.press('Enter');
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0/);
+  await ccdLaunch.click();
+  await statusShows(/비교 완료.*통과한 공 0.*막힌 공 3/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).physics.continuous, false);
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*공 X 146/);
   assert.equal(await ccdSpeed.inputValue(), '9600');
@@ -987,9 +1015,14 @@ try {
   const terrainStage = page.locator('.stage');
   const beforeCarving = await terrainStage.screenshot();
   const terrainCanvas = await page.locator('.ex-canvas').boundingBox();
+  // A patch around the first carve, away from the ball, to compare the terrain texture itself.
+  const carveSpot = {x: terrainCanvas.x + terrainCanvas.width * 176 / 640, y: terrainCanvas.y + terrainCanvas.height * 186 / 384,
+    width: terrainCanvas.width * 48 / 640, height: terrainCanvas.height * 40 / 384};
+  const spotBeforeCarving = await page.screenshot({clip: carveSpot});
   await page.mouse.click(terrainCanvas.x + terrainCanvas.width * 200 / 640, terrainCanvas.y + terrainCanvas.height * 206 / 384);
   await statusShows(/깎인 픽셀 [1-9]\d+.*갱신 청크 [1-8].*공 Y 12[34]\.\d/);
   assert.notDeepEqual(await terrainStage.screenshot(), beforeCarving, 'the texture shows the excavated pixels');
+  assert.notDeepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'the patch covers the carved pixels');
   await page.getByRole('button', {name: '중앙 구멍', exact: true}).click();
   await statusShows(/깎인 픽셀 [1-9]\d{3}.*갱신 청크 [1-8].*공 Y 3[5-7]\d\.\d/);
   const terrainBrush = page.locator('.field', {hasText: '깎기 반경'}).locator('input[type=number]');
@@ -1001,6 +1034,7 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/깎인 픽셀 0.*갱신 청크 0.*공 Y 12[34]\.\d/);
   assert.equal(await terrainBrush.inputValue(), '12');
+  assert.deepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'reset restores the carved texture');
 
   await page.getByRole('button', {name: '다음 예제: 파티클'}).click();
   await page.waitForURL(base + '?example=particles');
@@ -1288,14 +1322,10 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/벽 반응 일반.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
   assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).shot.tileImpact, 'despawn');
-  // Keep Space held until the frame loop samples it and reports the shot.
+  // A tap shorter than one frame still fires: the example catches the keydown itself.
   await page.locator('.ex-canvas').focus();
-  await page.keyboard.down('Space');
-  try {
-    await statusShows(/화면 내 탄 1.*벽 명중 0/);
-  } finally {
-    await page.keyboard.up('Space');
-  }
+  await page.keyboard.press('Space');
+  await statusShows(/화면 내 탄 1.*벽 명중 0/);
   await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
 
   await page.getByRole('button', {name: '다음 예제: 행동 레시피와 상태 머신'}).click();

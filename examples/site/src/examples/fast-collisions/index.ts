@@ -38,7 +38,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           through = positions.filter(x => x - BALL_RADIUS > wall.x + WALL_HALF).length;
           blocked = positions.filter((x, i) => x < wall.x && x > wall.x - 20
             && Math.abs(bodies.floats[i * bodies.stride + BODY.linearVelocity]!) < 1).length;
-          if (through + blocked === balls.length || simulated >= .2) {
+          // Slow launches need longer to reach the wall; stop well after any ball could have arrived.
+          if (through + blocked === balls.length || simulated >= Math.max(.2, 1.5 * (wall.x - balls[0]!.x) / speed)) {
             runtime.dataScene!.pause();
             phase = "done";
             last = -Infinity;
@@ -81,7 +82,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       });
     }
     const continuous = controls.toggle({ label: text.ccd, value: ccd, onChange(value) { ccd = value; apply(false); } });
-    const velocity = controls.slider({ label: text.speed, min: 6000, max: 12000, step: 1200, value: speed,
+    const velocity = controls.slider({ label: text.speed, min: 300, max: 12000, step: 300, value: speed,
       onInput(value) { speed = value; apply(false); },
     });
     const trigger = controls.choice({ label: text.run, value: "", options: [{ value: "launch", text: text.launch }],

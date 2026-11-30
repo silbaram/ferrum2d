@@ -104,6 +104,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     controls.hint(text.hint);
     canvas.tabIndex = 0;
     canvas.addEventListener("pointerdown", () => { canvas.focus({ preventScroll: true }); fire = true; }, { signal });
+    // The input snapshot holds keys that are down when a frame samples it, so a tap between two frames is lost.
+    canvas.addEventListener("keydown", event => { if (event.code === "Space" && !event.repeat) fire = true; }, { signal });
     apply();
     runtime.start();
     return { reset() { mode = "despawn"; select.set(mode); queueApply(); }, destroy: owner.destroy };

@@ -68,10 +68,12 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         const now = performance.now();
         if (renderer === "custom" || now - last < 200) return;
         last = now;
+        // Count every live joint before the handle query; each read replaces the previous view.
+        const live = engine.queryUnifiedPhysicsJointStates().count;
         const joints = engine.queryUnifiedPhysicsJointStates(link);
         const current = names[joints.words[JOINT.code]!];
         host.report({ renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount, drawCalls: rendererStats.drawCalls,
-          extra: [{ label: text.joint, value: current ? text[current] : "—" }, { label: text.count, value: joints.count },
+          extra: [{ label: text.joint, value: current ? text[current] : "—" }, { label: text.count, value: live },
           { label: text.gap, value: Math.hypot(load.x - anchor.x, load.y - anchor.y).toFixed(1) },
           { label: text.offset, value: `${Math.round(load.x)}, ${Math.round(load.y)}` }],
         });

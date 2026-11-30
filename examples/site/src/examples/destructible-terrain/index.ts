@@ -56,6 +56,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           physics: { engine, baseSpec: { mode: "rigid", gravity: [0, gravity], continuous: true, solver },
             chunkWidth: 32, chunkHeight: 24, maxDirtyChunksPerSync: 8, boundary } });
       } catch (error) { mask.destroy(); throw error; }
+      removed = carvedPixels();
+      rebuilt = 0;
       engine.configureFixedTimestep({ enabled: true, stepSeconds: step });
       engine.configureAutoRigidBodyStep({ gravityX: 0, gravityY: gravity, continuous: true, ...solver });
       if (!engine.setPhysicsBodyMaterial(runtime.dataScene!.result.entityHandles.ball!, { restitution: 0, friction: .5 })) {
@@ -73,7 +75,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           releaseTerrain();
           runtime.dataScene!.reapply(next);
           installTerrain();
-          removed = rebuilt = 0;
           runtime.dataScene!.resume();
         } else {
           // Updating the brush does not replace the carved mask or active bodies.
@@ -83,13 +84,16 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         last = -Infinity;
       });
     }
+    /** Empty pixels in the engine's mask, so reset shows the fresh mask instead of a zeroed counter. */
+    function carvedPixels(): number {
+      return terrain ? width * height - terrain.terrain.solidData().reduce((count, pixel) => count + pixel, 0) : 0;
+    }
     function carve(x: number, y: number, size: number): void {
       if (!terrain || x < 0 || y < 0 || x >= width || y >= height) return;
       const previous = terrain.terrain.version;
       const result = terrain.carveCircle(x, y, size);
       if (result.terrainVersion === previous) return;
-      const solid = terrain.terrain.solidData().reduce((count, pixel) => count + pixel, 0);
-      removed = width * height - solid;
+      removed = carvedPixels();
       rebuilt = result.colliderChunksRebuilt;
       last = -Infinity;
     }

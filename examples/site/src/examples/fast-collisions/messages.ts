@@ -11,7 +11,7 @@ export const fastCollisionsCopy = {
     steps: [
       { ko: "발사하고 통과 수를 확인합니다.", en: "Launch the balls and check how many pass through." },
       { ko: "연속 충돌을 켜고 같은 속도로 다시 발사합니다.", en: "Enable continuous collision and launch at the same speed." },
-      { ko: "속도도 바꿔 두 결과를 비교합니다.", en: "Adjust the speed and compare both outcomes again." },
+      { ko: "연속 충돌을 끄고 속도를 300으로 낮춰 발사합니다. 한 스텝에 5만 움직여 벽 중심에 닿기 전에 겹침이 잡히므로 벽에 막힙니다.", en: "Turn continuous collision off and launch at 300. Each step moves only 5, so the overlap is caught before the ball reaches the wall's center and the wall stops it." },
     ],
     reading: { ko: "공의 위치와 속도는 물리 엔진의 결과입니다. 발사할 때마다 처음 위치에서 시작합니다.", en: "The engine supplies the ball positions and velocities. Every launch starts from the same positions." },
   },
