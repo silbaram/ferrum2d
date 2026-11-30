@@ -1173,10 +1173,14 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/벽 반응 일반.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
   assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).shot.tileImpact, 'despawn');
-  // Space fires too while the view has focus.
+  // Keep Space held until the frame loop samples it and reports the shot.
   await page.locator('.ex-canvas').focus();
-  await page.keyboard.press('Space');
-  await statusShows(/화면 내 탄 1.*벽 명중 0/);
+  await page.keyboard.down('Space');
+  try {
+    await statusShows(/화면 내 탄 1.*벽 명중 0/);
+  } finally {
+    await page.keyboard.up('Space');
+  }
   await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
 
   await page.getByRole('button', {name: '다음 예제: 행동 레시피와 상태 머신'}).click();
