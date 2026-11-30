@@ -33,8 +33,8 @@
           {
             "id": "far-pine",
             "prefab": "prop",
-            "x": 52,
-            "y": 48,
+            "x": 77,
+            "y": 42,
             "props": {
               "components": {
                 "visual": {
@@ -85,8 +85,8 @@
     "camera": {
       "projection": "orthographic",
       "position": {
-        "x": 105,
-        "y": -232,
+        "x": 0,
+        "y": -255,
         "elevation": 180
       },
       "target": {
@@ -94,7 +94,7 @@
         "y": 0,
         "elevation": 16
       },
-      "height": 150,
+      "height": 175,
       "near": 0.1,
       "far": 1000
     },

@@ -33,8 +33,8 @@ export default function start(host: ExampleHost) {
         reset() { enabled.clear(); for (const toggle of toggles) toggle.set(false); apply(); },
       };
     },
-    metrics(stats, document) {
-      const active = effects.filter(key => document.spatial.environment?.[key]);
+    metrics(stats, environment) {
+      const active = effects.filter(key => environment?.[key]);
       const list = active.length ? {
         ko: active.map(key => text[key].ko).join(" + "), en: active.map(key => text[key].en).join(" + "),
       } : text.none;

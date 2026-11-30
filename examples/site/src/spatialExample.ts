@@ -26,19 +26,22 @@ export function bindSpatialExample(host: ExampleHost, runtime: FerrumRuntime, in
   const models = prepare ? { spatialModelPreparer: { prepareSpatialModels: prepare } } : undefined;
 
   let source = initial, angle = 0;
+  function setOrbit(next: number): void {
+    const camera = orbit(source.spatial.camera, next);
+    if (!engine.setDataSceneSpatialCamera(camera, renderer.viewportSize())) {
+      rotation.set(angle);
+      return;
+    }
+    angle = next;
+    rotation.set(angle);
+    host.showScene({ ...source, spatial: { ...source.spatial, camera } }, focus);
+  }
   const rotation = host.controls.slider({ label: orbitLabel, min: -60, max: 60, step: 1, unit: "°", value: angle,
-    onInput(next) {
-      const camera = orbit(source.spatial.camera, next);
-      if (!engine.setDataSceneSpatialCamera(camera, renderer.viewportSize())) {
-        rotation.set(angle);
-        return;
-      }
-      angle = next;
-      host.showScene({ ...source, spatial: { ...source.spatial, camera } }, focus);
-    },
+    onInput: setOrbit,
   });
   host.showScene(initial, focus);
   return {
+    resetOrbit() { setOrbit(0); },
     reapply(document: SpatialSceneDocument, resetCamera: boolean) {
       const nextAngle = resetCamera ? 0 : angle;
       const next = { ...document, spatial: { ...document.spatial, camera: orbit(document.spatial.camera, nextAngle) } };

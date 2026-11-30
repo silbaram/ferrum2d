@@ -16,6 +16,8 @@ export const shadowsCopy = {
     reading: {ko: "최대 그림자 패스는 설정을 적용한 뒤 한 프레임에서 그림자 맵을 가장 많이 그린 횟수입니다. 지형과 등불은 공간 패스가 그리므로 평면 그리기 명령은 0입니다.", en: "Peak Shadow Passes is the most shadow-map passes in a frame since the last edit. The spatial pass draws the terrain and lantern, so planar render commands stay at zero."},
   },
   api: [
+    {name: "runtime.dataScene.reapply", text: {ko: "바꾼 환경 설정을 씬에 적용합니다.", en: "Applies the new environment settings to the scene."}},
+    {name: "engine.setDataSceneSpatialCamera", text: {ko: "장면 중심을 기준으로 카메라를 돌립니다.", en: "Orbits the camera around the scene center."}},
     {name: "spatial.environment.lighting", text: {ko: "점광원과 태양의 방향·그림자를 정합니다.", en: "Configures point and directional lighting and their shadows."}},
     {name: "spatial.models / billboards", text: {ko: "그림자를 만드는 부피나 평면을 고릅니다.", en: "Chooses a volume or billboard as the shadow caster."}},
   ],

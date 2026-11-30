@@ -16,6 +16,8 @@ export const effectsCopy = {
     reading: {ko: "켜진 효과는 적용된 씬에서 읽습니다. 효과 드로우 콜은 렌더러에서 읽으며 여러 효과가 한 패스를 공유할 수 있습니다. 공간 패스가 장면을 그리므로 평면 그리기 명령은 0입니다.", en: "Active Effects lists the settings in the applied scene. Effect Draw Calls comes from the renderer. Several effects can share a pass. The spatial pass draws the scene, so planar render commands stay at zero."},
   },
   api: [
+    {name: "runtime.dataScene.reapply", text: {ko: "바꾼 환경 설정을 씬에 적용합니다.", en: "Applies the new environment settings to the scene."}},
+    {name: "engine.setDataSceneSpatialCamera", text: {ko: "장면 중심을 기준으로 카메라를 돌립니다.", en: "Orbits the camera around the scene center."}},
     {name: "spatial.environment", text: {ko: "안개, Bloom, AO, DOF와 색 보정을 조합합니다.", en: "Combines fog, bloom, ambient occlusion, depth of field, and color grading."}},
     {name: "rendererStats.spatial", text: {ko: "효과 드로우 콜과 DOF 샘플 예산을 읽습니다.", en: "Reports effect draw calls and the DOF sample budget."}},
   ],

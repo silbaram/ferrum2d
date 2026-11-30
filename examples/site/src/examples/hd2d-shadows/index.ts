@@ -46,7 +46,7 @@ export default function start(host: ExampleHost) {
           bearing.set(azimuth = -135); height.set(elevation = 35); apply(); },
       };
     },
-    metrics(stats, _scene, peak) {
+    metrics(stats, _environment, peak) {
       return [{ label: text.point, value: stats.lightCount }, { label: text.sun, value: stats.directionalLightCount },
         { label: text.passes, value: peak }, { label: text.drawn, value: stats.billboardCount }];
     },

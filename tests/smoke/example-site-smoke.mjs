@@ -10,7 +10,7 @@ import {installSpatialGpuTarget} from './spatial-webgpu-capture.mjs';
 // Run `pnpm build:pages` first; `pnpm smoke:example-site` does.
 const root = resolve('dist-pages'), prefix = '/ferrum2d/';
 const spriteTexture = prefix + 'examples/sprite/robot.png';
-let holdSpriteTexture = false;
+let heldAssetPath;
 const formerRoutes = ['starter-runtime', 'physics-sandbox', 'breakout', 'platformer', 'topdown-shooter', 'pixel-art'];
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.wav': 'audio/wav', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm'};
@@ -18,7 +18,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   if (!url.pathname.startsWith(prefix)) { res.writeHead(404).end(); return; }
   // Leave the request pending so the smoke can leave during runtime asset loading.
-  if (holdSpriteTexture && url.pathname === spriteTexture) return;
+  if (url.pathname === heldAssetPath) return;
   let file = resolve(root, decodeURIComponent(url.pathname.slice(prefix.length)));
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   if (url.pathname.endsWith('/')) file = resolve(file, 'index.html');
@@ -329,7 +329,7 @@ try {
   // Disable the browser cache and leave while a named texture fetch is still pending.
   const textureUrl = new URL(spriteTexture, base).href;
   await page.route(textureUrl, route => route.continue());
-  holdSpriteTexture = true;
+  heldAssetPath = spriteTexture;
   try {
     await Promise.all([
       page.waitForRequest(textureUrl),
@@ -346,7 +346,7 @@ try {
     await page.waitForFunction(() => window.__webgl2Contexts.every(context => context.isContextLost()));
     await released(page, 'leaving during runtime asset loading');
   } finally {
-    holdSpriteTexture = false;
+    heldAssetPath = undefined;
     await page.unroute(textureUrl);
   }
 
@@ -1712,33 +1712,43 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving attachments releases its context');
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['광원', '태양 방위', '태양 고도', '그림자 원본', '그림자 경계', '카메라 회전']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  const sunOnly = /점광원 0.*태양 1.*최대 그림자 패스 1.*빌보드 1/;
+  const sunOnly = /점광원 0태양 1최대 그림자 패스 1빌보드 1/;
   await statusShows(sunOnly);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const shadowScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
   const startShadowScene = await shadowScene();
   const lightOption = name => page.getByRole('button', {name, exact: true}).click();
   await lightOption('점광원');
-  await statusShows(/점광원 1.*태양 0.*최대 그림자 패스 [1-9]/);
+  await statusShows(/점광원 1태양 0최대 그림자 패스 6빌보드 1/);
   await lightOption('혼합');
-  await statusShows(/점광원 1.*태양 1.*최대 그림자 패스 [1-9]/);
+  await statusShows(/점광원 1태양 1최대 그림자 패스 7빌보드 1/);
   const editShadow = async (name, value) => {
     const field = page.locator('.field', {hasText: name}).locator('input[type=number]');
     await field.fill(value); await field.press('Enter');
   };
-  await editShadow('태양 방위', '90');
-  await editShadow('태양 고도', '60');
-  await lightOption('PCF');
-  await lightOption('표시 평면');
+  // The scene is static. Capture only the stage after each individual setting reaches the renderer.
+  const renderedStage = async () => {
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    return picture();
+  };
+  const changeAndCompare = async (description, action) => {
+    const before = await renderedStage();
+    await action();
+    assert(!(await renderedStage()).equals(before), description + ' must change the rendered scene');
+  };
+  await changeAndCompare('sun azimuth', () => editShadow('태양 방위', '45'));
+  await changeAndCompare('sun elevation', () => editShadow('태양 고도', '20'));
+  await changeAndCompare('PCF shadow edge', () => lightOption('PCF'));
+  await changeAndCompare('billboard caster', () => lightOption('표시 평면'));
   await page.waitForFunction(() => {
     const s = JSON.parse(document.querySelector('.dock-scene pre').textContent).spatial;
     return s.billboards.lamp.castShadow && s.environment.lighting.shadowFilter === 'pcf3';
   });
   const configured = (await shadowScene()).spatial;
   assert.equal(configured.models.volume.castShadow, false);
-  assert(Math.abs(configured.environment.lighting.directional.direction.elevation - Math.sin(Math.PI / 3)) < 1e-6);
-  assert(Math.abs(configured.environment.lighting.directional.direction.y - 0.5) < 1e-6);
-  await lightOption('끄기');
+  assert(Math.abs(configured.environment.lighting.directional.direction.elevation - Math.sin(20 * Math.PI / 180)) < 1e-6);
+  assert(Math.abs(configured.environment.lighting.directional.direction.y - Math.SQRT1_2 * Math.cos(20 * Math.PI / 180)) < 1e-6);
+  await changeAndCompare('disable shadows', () => lightOption('끄기'));
   await statusShows(/점광원 1.*태양 1.*최대 그림자 패스 0.*빌보드 1/);
   assert.equal((await shadowScene()).spatial.environment.lighting.directional.shadows, undefined);
   await editShadow('카메라 회전', '30');
@@ -1746,7 +1756,12 @@ try {
   await lightOption('처음 값으로');
   await statusShows(sunOnly);
   assert.deepEqual(await shadowScene(), startShadowScene);
-  assert.equal(await page.getByRole('button', {name: '부피', exact: true}).getAttribute('aria-pressed'), 'true');
+  for (const name of ['태양', '부피', '선명하게']) {
+    assert.equal(await page.getByRole('button', {name, exact: true}).getAttribute('aria-pressed'), 'true');
+  }
+  for (const [name, value] of [['태양 방위', '-135'], ['태양 고도', '35'], ['카메라 회전', '0']]) {
+    assert.equal(await page.locator('.field', {hasText: name}).locator('input[type=number]').inputValue(), value);
+  }
 
   await page.getByRole('button', {name: '다음 예제: 화면 효과'}).click();
   await page.waitForURL(base + '?example=hd2d-effects');
@@ -1761,12 +1776,22 @@ try {
   const originalEffects = await effectSource();
   const switches = ['안개', 'Bloom', 'AO', 'DOF', 'ACES'];
   const environmentKeys = ['fog', 'bloom', 'ambientOcclusion', 'depthOfField', 'colorGrading'];
+  const cleanImage = await renderedStage();
+  for (const name of switches) {
+    const toggle = page.getByRole('switch', {name, exact: true});
+    await toggle.click();
+    await statusShows(new RegExp('켜진 효과 ' + name + '효과 드로우 콜'));
+    assert(!(await renderedStage()).equals(cleanImage), name + ' alone must change the rendered scene');
+    await toggle.click();
+    await statusShows(cleanEffects);
+    assert((await renderedStage()).equals(cleanImage), name + ' must restore the clean scene when disabled');
+  }
   for (const [i, name] of switches.entries()) {
     await page.getByRole('switch', {name, exact: true}).click();
     await statusShows(new RegExp('켜진 효과 ' + switches.slice(0, i + 1).join(' \\+ ') + '효과 드로우 콜'));
     assert((await effectSource()).spatial.environment[environmentKeys[i]], name + ' is present in the applied scene');
   }
-  await statusShows(/효과 드로우 콜 [1-9].*DOF 샘플 예산 [1-9].*보이는 모델 1/);
+  await statusShows(/효과 드로우 콜 1DOF 샘플 예산 13보이는 모델 1/);
   const effectAngle = page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=number]');
   await effectAngle.fill('-25'); await effectAngle.press('Enter');
   await page.getByRole('switch', {name: 'DOF', exact: true}).click();
@@ -1776,6 +1801,24 @@ try {
   await statusShows(cleanEffects);
   assert.deepEqual(await effectSource(), originalEffects);
   for (const name of switches) assert.equal(await page.getByRole('switch', {name, exact: true}).getAttribute('aria-checked'), 'false');
+  assert.equal(await effectAngle.inputValue(), '0');
+
+  // Dispatch both actions in one task, before the queued scene apply runs.
+  const resetControl = await page.getByRole('button', {name: '처음 값으로', exact: true}).elementHandle();
+  const orbitControl = await page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=range]').elementHandle();
+  for (const resetFirst of [true, false]) {
+    await page.evaluate(([reset, slider, first]) => {
+      if (first) reset.click();
+      slider.value = '45';
+      slider.dispatchEvent(new Event('input', {bubbles: true}));
+      if (!first) reset.click();
+      return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, [resetControl, orbitControl, resetFirst]);
+    assert.equal(await effectAngle.inputValue(), resetFirst ? '45' : '0');
+    const camera = (await effectSource()).spatial.camera;
+    if (resetFirst) assert.notDeepEqual(camera, originalEffects.spatial.camera);
+    else assert.deepEqual(camera, originalEffects.spatial.camera);
+  }
 
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
@@ -1936,6 +1979,26 @@ try {
   await page.locator('.brand').click(); await page.waitForSelector('.home');
   await released(page, 'leaving the top-down shooter');
 
+  for (const [id, model] of [['hd2d-shadows', 'lantern'], ['hd2d-effects', 'window']]) {
+    heldAssetPath = prefix + 'examples/' + id + '/' + model + '.glb';
+    const modelUrl = new URL(heldAssetPath, base).href;
+    await page.route(modelUrl, route => route.continue());
+    try {
+      await Promise.all([page.waitForRequest(modelUrl), page.locator('.card[href="?example=' + id + '"]').click()]);
+      assert.equal(await page.locator('.dot').getAttribute('data-state'), 'loading');
+      const [failure] = await Promise.all([
+        page.waitForEvent('requestfailed', request => request.url() === modelUrl),
+        page.locator('.brand').click(),
+      ]);
+      assert.equal(failure.failure()?.errorText, 'net::ERR_ABORTED');
+      await page.waitForSelector('.home');
+      await released(page, 'leaving while the ' + id + ' model loads');
+    } finally {
+      heldAssetPath = undefined;
+      await page.unroute(modelUrl);
+    }
+  }
+
   // Touch controls must work within both narrow viewport widths.
   const platformerTouch = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, locale: 'ko-KR'});
   try {
@@ -2060,10 +2123,14 @@ try {
         return getContext.call(this, type, ...rest);
       };
     });
-    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 3/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /빌보드 1/], ['hd2d-effects', /보이는 모델 1/]]) {
+    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 3/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /점광원 0태양 1최대 그림자 패스 1빌보드 1/], ['hd2d-effects', /효과 드로우 콜 1DOF 샘플 예산 0보이는 모델 1/]]) {
       await gpuPage.goto(`${base}?example=${id}&renderer=webgpu`);
       await gpuPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
       await gpuPage.waitForFunction(source => new RegExp(source).test(document.querySelector('.sb').textContent), `^WebGPU\\d.*드로우 콜 [1-9].*${drawn.source}`);
+      if (id === 'hd2d-effects') {
+        await gpuPage.getByRole('switch', {name: 'DOF', exact: true}).click();
+        await gpuPage.waitForFunction(() => /켜진 효과 DOF효과 드로우 콜 1DOF 샘플 예산 13보이는 모델 1/.test(document.querySelector('.sb').textContent));
+      }
     }
   } finally {
     await gpuBrowser.close();
