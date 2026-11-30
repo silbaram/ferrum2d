@@ -56,7 +56,7 @@
 | --- | --- | --- | --- | --- |
 | 게임플레이(새 분류) | 상호작용과 트리거 (완료) | 다가가면 뜨는 안내, 스위치로 문 열기, 구역 출입 | 가까운 대상과 거리, 문 상태, 구역 안 개수 | 실험실 `interaction`(`featureGameplay.ts`) |
 | 게임플레이 | 길 찾기 (완료) | 벽 반대편을 누르면 장애물을 돌아가는 경로. 벽 칸을 칠하면 경로를 다시 찾음 | 경로 점 수, 경로 길이, 다시 찾은 횟수 | 실험실 `navigation`(`featureNavigation.ts`) |
-| 게임플레이 | 부모·자식 연결 | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`, HD-2D 장면이었음, 평면으로 옮김) |
+| 게임플레이 | 부모·자식 연결 (보류) | 수레를 옮기고 돌리면 짐이 따라감. 연결 해제와 복귀 | 연결 수, 자식의 월드 위치 | 실험실 `attachments`(`featureSpatialLab.ts`, HD-2D 장면이었음, 평면으로 옮김) |
 | 게임플레이 | 대화와 퀘스트 | 수락·거절 선택지, 플래그 조건, 퀘스트 목표 완료 | 대화 노드, 퀘스트 단계와 목표 | 실험실 `dialogue`(`featureContent.ts`) |
 | 게임플레이 | 컷신 | 재생·건너뛰기·자막·효과음, 동작 감소 | 진행 시간, 현재 단계 | 실험실 `cutscene`(`featureCutscene.ts`) |
 | 게임플레이 | 사격과 발사체 | 같은 속도로 일반·벽 관통·반사 탄 비교 | 살아 있는 탄 수, 반사 횟수, 명중 수 | 실험실 `projectiles`(`featureProjectiles.ts`, `featureExtras.ts`) |
@@ -92,6 +92,19 @@
   - 진단: 프로파일러, 프레임 기록
   - '작은 빛의 정원' 데모
   - 저장과 불러오기(SDK API 이후)
+
+### 평면 부모·자식 연결 확인
+
+평면 예제는 보류한다. [공간 씬의 attachment](../engine/data-scene-spatial.md#모델-고도화-재질-batch움직이는-묶음청크lod)는
+`spatial.attachments`에 기록하며 루트 부모가 공간 모델이나 빌보드여야 한다.
+
+재현은 길 찾기 씬의 `scout`과 `floor`를 보통 2D 스프라이트로 두고, `floor`에 부모
+`scout`을 지정한다. 기대 결과는 부모 이동·회전에 따라 자식 위치가 바뀌는 것이다.
+`resolveSceneAuthoringDocument`에 최상위 `attachments: { floor: { parent: "scout" } }`을
+전달하면 해석 결과에 연결이 생기지 않는다. 기존 실험의 `spatial.camera`·`spatial.terrain`을
+가져오고 모델과 빌보드를 비운 뒤 동일한 연결을 `spatial.attachments`에 두면
+`root parent must reference an authored model or billboard`로 거절한다.
+공간 예제로 다룰지 평면 API를 설계할지 결정이 남아 있다.
 
 ### 2차 목록 진행 결정 (2026-11-30 승인)
 
