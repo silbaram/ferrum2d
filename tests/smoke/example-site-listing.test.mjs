@@ -46,6 +46,7 @@ const { examples, groups, tools } = await import(await siteModule("catalog.ts", 
   ["./examples/joints/messages", await copy("joints")],
   ["./examples/fast-collisions/messages", await copy("fast-collisions")],
   ["./examples/destructible-terrain/messages", await copy("destructible-terrain")],
+  ["./examples/sprite-materials/messages", await copy("sprite-materials")],
   ["./examples/hud/messages", await copy("hud")],
   ["./examples/scene-transition/messages", await copy("scene-transition")],
 ]));
@@ -59,11 +60,11 @@ const homeTitles = (query, locale) => homeGroups(groups, entries, searchQuery(qu
 test("the list keeps every group in order with its full count, and the home shows only filled groups", () => {
   const tree = treeGroups(groups, entries, "");
   assert.deepEqual(tree.map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "효과와 소리", "게임플레이", "게임 구성", "게임 데모", "도구"]);
-  assert.deepEqual(tree.map(row => row.items.length), [6, 3, 7, 4, 6, 3, 3, 2]);
+  assert.deepEqual(tree.map(row => row.items.length), [7, 3, 7, 4, 6, 3, 3, 2]);
   assert.equal(tree.filter(row => !row.items.length).length, 0, "empty groups stay listed as coming soon");
   assert.deepEqual(homeGroups(groups, entries, "").map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "효과와 소리", "게임플레이", "게임 구성", "게임 데모", "도구"]);
   assert.deepEqual(groups.map(group => group.title.en), ["Rendering", "Movement & View", "Collision & Physics", "Effects & Audio", "Gameplay", "Game Systems", "Game Demos", "Tools"]);
-  assert.equal(siteText.exampleCount(examples.length).ko, "예제 32");
+  assert.equal(siteText.exampleCount(examples.length).ko, "예제 33");
   assert.equal(siteText.groupCount(groups.length - 1, tools.length).en, "Categories 7 · Tools 2");
 });
 
@@ -73,10 +74,10 @@ test("search matches titles and summaries in either language and hides groups wi
   assert.deepEqual(homeTitles("studio"), ["Ferrum2D Studio"]);
   assert.deepEqual(treeTitles("없는 예제 이름"), []);
   assert.deepEqual(homeTitles("없는 예제 이름"), []);
-  assert.deepEqual(treeTitles("스프라이트"), ["스프라이트 그리기", "스프라이트 애니메이션"]);
+  assert.deepEqual(treeTitles("스프라이트"), ["스프라이트 그리기", "스프라이트 애니메이션", "스프라이트 표현"]);
   assert.deepEqual(homeTitles("tile map"), ["타일맵"], "the English title finds the tile map example");
   assert.deepEqual(homeTitles("drawing a sprite"), ["스프라이트 그리기"], "an English query finds the Korean page entry");
-  assert.deepEqual(homeTitles("스프라이트", "en"), ["Drawing a Sprite", "Sprite Animation"], "a Korean query finds the English page entry");
+  assert.deepEqual(homeTitles("스프라이트", "en"), ["Drawing a Sprite", "Sprite Animation", "Sprite Materials"], "a Korean query finds the English page entry");
   assert.equal(treeGroups(groups, entries, searchQuery("")).length, 8, "clearing the search restores every group");
 });
 

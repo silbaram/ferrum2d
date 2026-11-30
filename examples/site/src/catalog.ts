@@ -31,6 +31,7 @@ import { topdownShooterCopy } from "./examples/topdown-shooter/messages";
 import { jointsCopy } from "./examples/joints/messages";
 import { fastCollisionsCopy } from "./examples/fast-collisions/messages";
 import { destructibleTerrainCopy } from "./examples/destructible-terrain/messages";
+import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -171,6 +172,21 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/mass-draw/index").then(module => module.default),
     code: () => import("./examples/mass-draw/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "sprite-materials",
+    group: "drawing",
+    ...spriteMaterialsCopy,
+    thumbnail: "thumbs/example-sprite-materials.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/sprite-materials/index.ts",
+      "examples/site/src/examples/sprite-materials/scene.json",
+      "examples/site/src/examples/sprite-materials/messages.ts",
+      "scripts/assets/build-example-sprite-materials.mjs",
+    ],
+    load: () => import("./examples/sprite-materials/index").then(module => module.default),
+    code: () => import("./examples/sprite-materials/index.ts?raw").then(module => module.default),
   },
   {
     id: "input",

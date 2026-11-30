@@ -52,7 +52,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Joints](https://silbaram.github.io/ferrum2d/?example=joints) | Drag the weight or anchor and compare six joint types. |
 | [High-speed Collision](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | Toggle continuous collision detection and compare how many balls pass through a thin wall. |
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
-| [Sprite appearance](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
+| [Sprite appearance](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
 | [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare objects, commands, draw calls, and FPS when sprites share or alternate textures. |
 | [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 

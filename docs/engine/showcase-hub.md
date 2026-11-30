@@ -52,7 +52,7 @@
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 추나 고정점을 끌어 여섯 가지 관절의 움직임 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
-| 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
+| 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
 | 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 오브젝트 수, 그리기 명령, 텍스처를 섞을 때 드로우 콜과 FPS 비교 |
 | 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 

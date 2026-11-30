@@ -1,0 +1,24 @@
+import {exampleFolder, image} from './site-art-kit.mjs';
+
+const root = await exampleFolder('sprite-materials');
+const scout = image(root, 80, 72);
+scout.rect(19, 58, 42, 8, [5, 14, 25, 90]);
+scout.rect(16, 26, 48, 33, '142938');
+scout.rect(24, 20, 32, 42, '142938');
+scout.rect(21, 26, 38, 31, '46768b');
+scout.rect(26, 23, 28, 6, '6a9da9');
+scout.rect(28, 31, 24, 18, '1f394c');
+scout.rect(32, 35, 5, 7, 'c0f7e9');
+scout.rect(44, 35, 5, 7, 'c0f7e9');
+scout.rect(35, 48, 10, 4, 'b6c3bd');
+scout.rect(10, 35, 12, 14, '142938');
+scout.rect(13, 36, 9, 8, 'b6c3bd');
+scout.rect(59, 35, 12, 14, '142938');
+scout.rect(59, 36, 9, 8, 'b6c3bd');
+scout.rect(38, 12, 4, 12, '6a9da9');
+scout.rect(35, 9, 10, 5, 'efbb77');
+scout.rect(23, 56, 13, 6, '17262f');
+scout.rect(44, 56, 13, 6, '17262f');
+scout.rect(25, 56, 9, 3, '46768b');
+scout.rect(46, 56, 9, 3, '46768b');
+await scout.save('scout');
