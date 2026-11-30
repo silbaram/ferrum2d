@@ -28,6 +28,7 @@ import { hudCopy } from "./examples/hud/messages";
 import { projectilesCopy } from "./examples/projectiles/messages";
 import { behaviorFsmCopy } from "./examples/behavior-fsm/messages";
 import { topdownShooterCopy } from "./examples/topdown-shooter/messages";
+import { jointsCopy } from "./examples/joints/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -284,6 +285,21 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/physics-queries/index").then(module => module.default),
     code: () => import("./examples/physics-queries/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "joints",
+    group: "physics",
+    ...jointsCopy,
+    thumbnail: "thumbs/example-joints.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/joints/index.ts",
+      "examples/site/src/examples/joints/scene.json",
+      "examples/site/src/examples/joints/messages.ts",
+      "scripts/assets/build-example-joints.mjs",
+    ],
+    load: () => import("./examples/joints/index").then(module => module.default),
+    code: () => import("./examples/joints/index.ts?raw").then(module => module.default),
   },
   {
     id: "particles",
