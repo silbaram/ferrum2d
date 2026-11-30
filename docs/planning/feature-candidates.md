@@ -64,6 +64,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 캐릭터 설정만 바꾸기 | `configureUnifiedPhysicsCharacter`로 다시 설정하면 이전 입력과 상태가 처음 값으로 돌아간다(문서화된 동작). 계단·경사 한도만 바꿔도 접지와 수직 속도가 초기화된다. | 상태를 유지한 채 한도만 바꾸는 경로 |
 | HUD 기본 글꼴 | `HUD_THEME_PRESETS`의 글꼴은 시스템 글꼴 목록뿐이다. 한글 글꼴이 없는 기기(Linux 기본 설치, headless 캡처)에서 HUD 한글이 □로 보인다. 예제 사이트는 `ui.theme.font`로 사이트 글꼴을 넘긴다. | 기본 목록에 한글 fallback 이름을 더할지, 글꼴 지정을 문서로 안내할지 |
 | 조명 사전 검증의 재계산 | 적용 경로는 해석한 문서를 조명 사전 검증에 넘기지만, 사전 검증은 바인딩과 컴포넌트를 다시 계산한다. 큰 `lit` 문서에서 적용마다 수 ms가 든다. | 적용 경로의 바인딩 결과 재사용(우선 낮음, 큰 문서를 자주 `reapply`할 때) |
+| 픽셀 마스크 지형의 충돌 이벤트 | `createPixelMaskTerrainRuntime`은 마스크의 경계를 일반 정적 충돌체로 갱신한다. `TERRAIN_IMPACT_LAYOUT`의 지형 충격량은 엔진의 타일·공간 지형에 등록된 충돌체에서 읽는다. | 픽셀 마스크에 충돌 반응으로 파괴 효과를 붙일 때 지형 충격 이벤트를 연결할지 |
 
 장치 손실 처리의 플랫폼 기준은 [GPUDevice.lost](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)다.
 현재 명시적 복구와 terminal destroy를 구분한다. 자동 재시도 UI 정책·실물 GPU loss 검증은 앱 필요에 따라 별도 범위를 정한다.

@@ -30,6 +30,7 @@ import { behaviorFsmCopy } from "./examples/behavior-fsm/messages";
 import { topdownShooterCopy } from "./examples/topdown-shooter/messages";
 import { jointsCopy } from "./examples/joints/messages";
 import { fastCollisionsCopy } from "./examples/fast-collisions/messages";
+import { destructibleTerrainCopy } from "./examples/destructible-terrain/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -316,6 +317,21 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/fast-collisions/index").then(module => module.default),
     code: () => import("./examples/fast-collisions/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "destructible-terrain",
+    group: "physics",
+    ...destructibleTerrainCopy,
+    thumbnail: "thumbs/example-destructible-terrain.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/destructible-terrain/index.ts",
+      "examples/site/src/examples/destructible-terrain/scene.json",
+      "examples/site/src/examples/destructible-terrain/messages.ts",
+      "scripts/assets/build-example-destructible-terrain.mjs",
+    ],
+    load: () => import("./examples/destructible-terrain/index").then(module => module.default),
+    code: () => import("./examples/destructible-terrain/index.ts?raw").then(module => module.default),
   },
   {
     id: "particles",

@@ -47,7 +47,7 @@
 | 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=attachments) | 수레 위치/회전·자식 연결 해제/복귀 |
 | HD-2D 조명·그림자·안개 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) | 점광원·태양·혼합, 태양 방위/고도, hard/PCF, 안개·Bloom·AO·DOF·ACES |
 | HD-2D 그림자 비교 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) | 카메라·캐릭터 높이·태양 각도를 바꾸며 그림자 위치 비교 |
-| 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
+| 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
 | 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 광선·원·사각형·이동 원으로 충돌체 찾기 |
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 추나 고정점을 끌어 여섯 가지 관절의 움직임 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
