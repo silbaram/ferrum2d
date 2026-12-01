@@ -205,6 +205,35 @@ fn controller_disable_removal_and_planar_input_constraints_preserve_ownership() 
 }
 
 #[test]
+fn legacy_character_input_replaces_a_pending_jump_and_reconfiguration_resets_state() {
+    let mut e = engine(1);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    let actor = capsule(&mut e, 0.);
+    let handles = [actor.id, actor.generation];
+    tick(&mut e, 2);
+    let jump = [1., 0., 0., 4.];
+    e.set_unified_physics_character_inputs(&handles, &jump)
+        .unwrap();
+    e.set_unified_physics_character_inputs(&handles, &[0.; 4])
+        .unwrap();
+    tick(&mut e, 1);
+    assert!(e.unified_character_state(actor).unwrap().grounded);
+
+    e.set_unified_physics_character_inputs(&handles, &jump)
+        .unwrap();
+    e.configure_unified_physics_character(actor.id, actor.generation, &CHARACTER)
+        .unwrap();
+    assert_eq!(
+        e.unified_character_state(actor).unwrap(),
+        &Default::default()
+    );
+    tick(&mut e, 2);
+    let state = e.unified_character_state(actor).unwrap();
+    assert!(state.grounded);
+    assert_eq!(state.translation[0], 0.);
+}
+
+#[test]
 fn velocity_batch_preserves_one_jump_and_rejects_invalid_last_row_atomically() {
     let mut e = engine(1);
     spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);

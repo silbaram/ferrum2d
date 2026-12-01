@@ -77,7 +77,7 @@ type Native = Pick<Engine, "unified_physics_character_version" | "configure_unif
     unified_physics_character_force_version?(): number;
     command_unified_physics_character_forces?(code: number, handles: Uint32Array, values: Float32Array): void;
   };
-const EMPTY_FORCES = new Float32Array();
+const EMPTY_VALUES = new Float32Array();
 
 /** Positive virtual mass uses the finite-mass coupling implemented with force capability v1. */
 export function assertUnifiedPhysicsCharacterCoupling(native: Pick<Native, "unified_physics_character_force_version">,
@@ -123,7 +123,7 @@ export function encodeUnifiedPhysicsCharacter(options: UnifiedPhysicsCharacterOp
 export function createUnifiedPhysicsCharacterApi(native: Native,
   bridge: Pick<WasmBridge, "queryUnifiedPhysicsCharacterStates" | "copyUnifiedPhysicsInputAliases">,
   requireAlive: () => void): FerrumUnifiedPhysicsCharacterApi {
-  const forceCommand = (code: number, handles: Uint32Array, values: Float32Array = EMPTY_FORCES): void => {
+  const forceCommand = (code: number, handles: Uint32Array, values: Float32Array = EMPTY_VALUES): void => {
     requireAlive();
     if (native.unified_physics_character_force_version?.() !== 1 || typeof native.command_unified_physics_character_forces !== "function")
       throw new Error("This Wasm core does not support unified physics character force version 1.");
@@ -177,9 +177,10 @@ export function createUnifiedPhysicsCharacterApi(native: Native,
       if (native.unified_physics_character_support_version?.() !== 1 || typeof native.query_unified_physics_character_support !== "function")
         throw new Error("This Wasm core does not support unified physics character support version 1.");
       handlesValid(handles);
-      const data = bridge.copyUnifiedPhysicsInputAliases(handles, EMPTY_FORCES);
+      const expectedLength = handles.length / 2 * UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT.stride;
+      const data = bridge.copyUnifiedPhysicsInputAliases(handles, EMPTY_VALUES);
       const rows = native.query_unified_physics_character_support(data.handles);
-      if (!(rows instanceof Float32Array) || rows.length !== handles.length / 2 * UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT.stride)
+      if (!(rows instanceof Float32Array) || rows.length !== expectedLength)
         throw new Error("Invalid character support buffer.");
       return rows;
     },
