@@ -200,10 +200,18 @@ fn stored_ccd_thickness_with_only_edited_shapes_keeps_the_authored_size_bound() 
         .collect();
     assert_eq!(locations.len(), 1);
     let offset = locations[0];
-    file.bytes[offset..offset + 4].copy_from_slice(&10000.0_f32.next_up().to_le_bytes());
-    reseal(&mut file.bytes);
-    assert_eq!(
-        w.restore_snapshot(&file),
-        Err(PhysicsSnapshotError::InvalidState)
-    );
+    let before = w.capture_snapshot().unwrap();
+    for thickness in [0.0, -0.0, 10000.0_f32.next_up()] {
+        file.bytes[offset..offset + 4].copy_from_slice(&thickness.to_le_bytes());
+        reseal(&mut file.bytes);
+        assert_eq!(
+            w.restore_snapshot(&file),
+            Err(PhysicsSnapshotError::InvalidState),
+            "historical CCD thickness {thickness:?}"
+        );
+        assert_eq!(
+            w.capture_snapshot().unwrap().encoded_bytes(),
+            before.encoded_bytes()
+        );
+    }
 }

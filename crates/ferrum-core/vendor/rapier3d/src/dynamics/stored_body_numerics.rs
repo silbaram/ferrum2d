@@ -58,7 +58,8 @@ impl super::RigidBody {
     /// The initial sentinel survives until the first swept shape is attached.
     #[doc(hidden)]
     pub fn stored_ccd_thickness_in_domain(&self, largest_shape_thickness: f32) -> bool {
-        self.ccd.ccd_thickness == f32::MAX || self.ccd.ccd_thickness <= largest_shape_thickness
+        let thickness = self.ccd.ccd_thickness;
+        thickness == f32::MAX || (thickness > 0.0 && thickness <= largest_shape_thickness)
     }
 
     /// Cold check for an attachment whose original shape is still known.
