@@ -2,7 +2,7 @@ import { deepEqual, equal, ok, throws } from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { createEngine, initializeFerrumWasm, UNIFIED_PHYSICS_STATE_LAYOUT as B,
-  UNIFIED_PHYSICS_CHARACTER_LAYOUT as C } from "../src/core.js";
+  UNIFIED_PHYSICS_CHARACTER_LAYOUT as C, UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT as S } from "../src/core.js";
 import { applyDataSceneAuthoringDocument, resolveSceneAuthoringDocument,
   type SceneAuthoringDocumentSpec } from "../src/authoring.js";
 
@@ -64,5 +64,39 @@ test("invalid native actor configuration is rejected before replacing the live s
       equal(e.entityCount(), 3);
       deepEqual([...e.queryUnifiedPhysicsBodyStates(ids).floats], before);
     }
+  } finally { e.destroy(); }
+});
+
+test("constraints scene reports the capsule foot and the authored support floor", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const e = await createEngine();
+  try {
+    const {entityHandles:{actor}} = applyDataSceneAuthoringDocument(e, await fixture(), {textureId:()=>11});
+    const handles = new Uint32Array([actor.entityId,actor.entityGeneration]);
+    const airborne = e.queryUnifiedPhysicsCharacterSupport(handles);
+    deepEqual(Array.from(airborne), [1.25,S.airborne,S.noFloor,0]);
+    for (let i=0;i<120;i++) e.stepRigidBodies(Math.fround(.01));
+    const support = e.queryUnifiedPhysicsCharacterSupport(handles);
+    const centerY = e.queryUnifiedPhysicsBodyStates(handles).floats[B.position+1];
+    ok(Math.abs(support[S.footElevation] - (centerY-.75)) < 1e-5);
+    deepEqual(Array.from(support.slice(1)), [S.spatialTerrain,0,0]);
+    equal(airborne[S.kind], S.airborne);
+  } finally { e.destroy(); }
+});
+
+test("overlapping spatial floors report the upper support's own ID and height", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const e = await createEngine();
+  try {
+    const doc = await fixture(), floor = doc.spatial!.terrain![0];
+    doc.spatial!.terrain = [floor,{...floor,id:"upper",floorId:17,baseElevation:.8,elevation:1}];
+    const {entityHandles:{actor}} = applyDataSceneAuthoringDocument(e,doc,{textureId:()=>11});
+    const handles = new Uint32Array([actor.entityId,actor.entityGeneration]);
+    for(let i=0;i<100;i++) e.stepRigidBodies(Math.fround(.01));
+    const row = e.queryUnifiedPhysicsCharacterSupport(handles);
+    equal(row[S.kind], S.spatialTerrain);
+    equal(row[S.floorId], 17);
+    equal(row[S.surfaceElevation], 1);
+    ok(Math.abs(row[S.footElevation]-1) < .035);
   } finally { e.destroy(); }
 });

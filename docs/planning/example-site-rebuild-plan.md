@@ -119,9 +119,7 @@
   예제의 드로우 콜은 0이다. 같은 실행 옵션에서 SDK 없이 64×64 WebGPU 캔버스를 빨간색으로 clear 해도 장치가 종료됐고 픽셀은 `[0, 0, 0, 0]`이었다.
   2026-11-30 사용자가 GPU가 있는 브라우저에서 WebGPU 화면과 경사로·발판·카메라 회전 조작을 확인했다.
 
-통합 3D 캡슐로 같이 보여 주려면 실제 층과 발 높이를 읽는 공개 관측이 필요하다. 저장소 루트에서 기존 Wasm으로 아래를 실행하면
-`getPhysicsEntity(actor)`는 `undefined`이고, 통합 바디 상태에는 위치 `[0, 2, 0]`이 나온다. 그 위치는 바디 중심이다.
-[예제 작성에서 찾은 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)에 기록했다.
+통합 공간 캐릭터는 `queryUnifiedPhysicsCharacterSupport`로 발 높이와 실제 지지 층을 읽는다. 아래 장면의 캡슐 중심 Y는 2, 발 높이는 1.25이며 착지 후 층은 0이다. [Core API](../engine/public-api/core.md#공간-바디형상캐릭터)
 
 ```sh
 node --input-type=module <<'JS'
@@ -135,7 +133,11 @@ try {
   const scene = JSON.parse(await readFile('docs/engine/samples/data-scene-constraints.scene-authoring.json', 'utf8'));
   const { actor } = applyDataSceneAuthoringDocument(engine, scene, { textureId: () => 11 }).entityHandles;
   const row = engine.queryUnifiedPhysicsBodyStates(new Uint32Array([actor.entityId, actor.entityGeneration]));
-  console.log(engine.getPhysicsEntity(actor), Array.from(row.floats.slice(body.position, body.position + 3)));
+  console.log(Array.from(row.floats.slice(body.position, body.position + 3)));
+  const handles = new Uint32Array([actor.entityId, actor.entityGeneration]);
+  console.log(engine.queryUnifiedPhysicsCharacterSupport(handles));
+  for (let i = 0; i < 120; i++) engine.stepRigidBodies(Math.fround(.01));
+  console.log(engine.queryUnifiedPhysicsCharacterSupport(handles));
 } finally {
   engine.destroy();
 }

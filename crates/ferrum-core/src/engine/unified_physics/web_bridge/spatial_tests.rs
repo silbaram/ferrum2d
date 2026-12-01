@@ -305,3 +305,28 @@ fn editing_limits_preserves_state_and_rejects_incompatible_last_row() {
         .update_unified_physics_character_limits(&h, &config)
         .is_err());
 }
+
+#[test]
+fn support_rows_distinguish_air_and_ordinary_support_and_leave_state_unchanged() {
+    let mut e = engine(1);
+    let c = capsule(&mut e, 0.);
+    let h = [c.id, c.generation];
+    let air = e.query_unified_physics_character_support(&h).unwrap();
+    assert!((air[0] - 0.01).abs() < 0.00001);
+    assert_eq!(&air[1..], &[0., -1., 0.]);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    tick(&mut e, 3);
+    let state = e.unified_character_state(c).unwrap().clone();
+    let rows = e
+        .query_unified_physics_character_support(&h.repeat(2))
+        .unwrap();
+    assert_eq!(&rows[1..4], &[1., -1., 0.]);
+    assert_eq!(&rows[..4], &rows[4..]);
+    assert!(e
+        .query_unified_physics_character_support(&[c.id, c.generation, c.id, c.generation + 1])
+        .is_err());
+    assert_eq!(e.unified_character_state(c).unwrap(), &state);
+    assert!(engine(0)
+        .query_unified_physics_character_support(&[])
+        .is_err());
+}

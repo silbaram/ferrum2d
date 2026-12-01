@@ -152,6 +152,8 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 
 ### 캐릭터
 
+- 속도 전용 batch는 대기 점프를 보존하고, 한도 변경 batch는 기존 controller의 설정 필드만 바꾼다. 두 명령 모두 모든 행을 먼저 검사한다. 공간 지지면 조회는 원래 캡슐의 지지점과 접지 collider → 공간 지형 ID → 층을 읽는다. 세 기능은 별도 v1 capability이며 기존 입력·상태 배열과 저장 형식을 유지한다.
+
 - 캐릭터는 Rapier KCC로 움직인다. Body는 position-kinematic이고 solid capsule 하나를 가진다. 센서는 더 붙일 수 있다.
   Capsule 장축은 `up`과 나란해야 한다.
 - Controller가 있는 동안 속도·kinematic target을 직접 바꾸면 `CharacterControlled`로 거절한다.

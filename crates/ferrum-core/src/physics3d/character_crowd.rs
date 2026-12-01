@@ -37,13 +37,34 @@ impl PhysicsWorld3d {
         if !valid_pose(pose) || !valid_vector(&normal) || (n.length_squared() - 1.).abs() > 1e-5 {
             return Err(PhysicsError::InvalidQuery);
         }
+        self.capsule_plane_support(id, native_pose(pose), n)
+    }
+
+    pub(crate) fn character_foot(&self, id: BodyId) -> Result<[f32; 3], PhysicsError> {
+        let body = self
+            .backend
+            .bodies
+            .get(native_id(id))
+            .ok_or(PhysicsError::StaleBody)?;
+        let up = self.character_config(id)?.up;
+        Ok(self
+            .capsule_plane_support(id, *body.position(), up.into())?
+            .1)
+    }
+
+    fn capsule_plane_support(
+        &self,
+        id: BodyId,
+        pose: rp::Pose,
+        n: rp::Vector,
+    ) -> Result<([f32; 3], [f32; 3]), PhysicsError> {
         self.character_state(id)?;
         let c = &self.backend.colliders[native_collider(self.characters[&id].collider)];
         let capsule = c
             .shape()
             .as_capsule()
             .ok_or(PhysicsError::InvalidCharacter)?;
-        let at = native_pose(pose)
+        let at = pose
             * c.position_wrt_parent()
                 .ok_or(PhysicsError::InvalidCharacter)?;
         let a = at * capsule.segment.a;

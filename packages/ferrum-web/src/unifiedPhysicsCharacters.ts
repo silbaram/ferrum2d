@@ -34,6 +34,11 @@ export const UNIFIED_PHYSICS_CHARACTER_LAYOUT = {
 export interface UnifiedPhysicsCharacterStateBufferView {
   count: number; stride: 28; words: Uint32Array; floats: Float32Array;
 }
+/** Owned spatial support rows. Heights use native world Y, and floor IDs fit exactly in f32. */
+export const UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT = {
+  stride: 4, footElevation: 0, kind: 1, floorId: 2, surfaceElevation: 3,
+  airborne: 0, unclassified: 1, spatialTerrain: 2, noFloor: -1,
+} as const;
 export interface FerrumUnifiedPhysicsCharacterApi {
   /** Setup/reset of a position-kinematic capsule controller. False disables it without removing the body. */
   configureUnifiedPhysicsCharacter(handle: PhysicsEntityHandle, options: UnifiedPhysicsCharacterOptions | false): void;
@@ -55,6 +60,8 @@ export interface FerrumUnifiedPhysicsCharacterApi {
    * Requires positive pushMass. The next accepted character interval consumes them.
    */
   applyUnifiedPhysicsCharacterImpulses(handles: Uint32Array, impulses: Float32Array): void;
+  /** Owned rows in request order. Spatial worlds only. See UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT. */
+  queryUnifiedPhysicsCharacterSupport(handles: Uint32Array): Float32Array;
   /** Rows expire on the next character query, Wasm memory growth or engine destruction. Copy to retain. */
   queryUnifiedPhysicsCharacterStates(handles: Uint32Array): UnifiedPhysicsCharacterStateBufferView;
 }
@@ -65,6 +72,8 @@ type Native = Pick<Engine, "unified_physics_character_version" | "configure_unif
     set_unified_physics_character_velocities?(handles: Uint32Array, values: Float32Array): void;
     unified_physics_character_limits_version?(): number;
     update_unified_physics_character_limits?(handles: Uint32Array, values: Float32Array): void;
+    unified_physics_character_support_version?(): number;
+    query_unified_physics_character_support?(handles: Uint32Array): Float32Array;
     unified_physics_character_force_version?(): number;
     command_unified_physics_character_forces?(code: number, handles: Uint32Array, values: Float32Array): void;
   };
@@ -163,6 +172,17 @@ export function createUnifiedPhysicsCharacterApi(native: Native,
     addUnifiedPhysicsCharacterForces(handles, forces) { forceCommand(0, handles, forces); },
     clearUnifiedPhysicsCharacterForces(handles) { forceCommand(1, handles); },
     applyUnifiedPhysicsCharacterImpulses(handles, impulses) { forceCommand(2, handles, impulses); },
+    queryUnifiedPhysicsCharacterSupport(handles) {
+      requireAlive();
+      if (native.unified_physics_character_support_version?.() !== 1 || typeof native.query_unified_physics_character_support !== "function")
+        throw new Error("This Wasm core does not support unified physics character support version 1.");
+      handlesValid(handles);
+      const data = bridge.copyUnifiedPhysicsInputAliases(handles, EMPTY_FORCES);
+      const rows = native.query_unified_physics_character_support(data.handles);
+      if (!(rows instanceof Float32Array) || rows.length !== handles.length / 2 * UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT.stride)
+        throw new Error("Invalid character support buffer.");
+      return rows;
+    },
     queryUnifiedPhysicsCharacterStates(handles) { requireAlive(); return bridge.queryUnifiedPhysicsCharacterStates(handles); },
   };
 }

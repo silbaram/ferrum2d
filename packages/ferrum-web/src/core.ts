@@ -527,7 +527,7 @@ export type { FerrumUnifiedPhysicsApi, UnifiedPhysicsOptions, UnifiedPhysicsBody
 
 export type { UnifiedPhysicsVector3, UnifiedPhysicsPose, UnifiedPhysicsConvexShape, UnifiedPhysicsShape,
   UnifiedPhysicsContactCorrection, UnifiedPhysicsCollider, UnifiedPhysicsBodyOptions, FerrumUnifiedPhysicsAuthoringApi } from "./unifiedPhysicsAuthoring.js";
-export { UNIFIED_PHYSICS_CHARACTER_LAYOUT } from "./unifiedPhysicsCharacters.js";
+export { UNIFIED_PHYSICS_CHARACTER_LAYOUT, UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT } from "./unifiedPhysicsCharacters.js";
 export type { FerrumUnifiedPhysicsCommandApi } from "./unifiedPhysicsCommands.js";
 export { createUnifiedPhysicsQueryBatch, UNIFIED_PHYSICS_QUERY_LAYOUT } from "./unifiedPhysicsQueries.js";
 export type { FerrumUnifiedPhysicsQueryApi, UnifiedPhysicsQuery, UnifiedPhysicsQueryFilter,
