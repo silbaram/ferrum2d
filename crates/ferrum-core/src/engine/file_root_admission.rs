@@ -109,13 +109,9 @@ pub(in crate::engine) fn validate(engine: &Engine, limits: Limits) -> Result<Usa
     validate_clock(engine)?;
     if engine.unified_physics.is_some() {
         budget.charge(1)?;
-        if engine.fixed_timestep.config().step_seconds
-            != engine.unified_physics_clock_step_seconds()
-        {
+        if !engine.stored_native_clock_valid() {
             return Err(Error::NativeClock);
         }
-        // Native default installation can retain a previous legacy frame/step
-        // budget. Do not impose configure_unified_physics_clock's newer caps here.
     }
     if let Some(default) = &engine.default_unified_physics {
         budget.charge(1)?;

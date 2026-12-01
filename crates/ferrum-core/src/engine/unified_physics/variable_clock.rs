@@ -10,6 +10,11 @@ const MAX_INTERVAL: f32 = crate::physics3d::MAX_STEP_SECONDS;
 const MAX_VARIABLE_INTERVALS: u32 = 1024;
 const MAX_FRAME_SECONDS: f32 = MAX_INTERVAL * MAX_VARIABLE_INTERVALS as f32;
 
+fn valid_frame_budget(seconds: f32, steps: u32) -> bool {
+    (MIN_INTERVAL..=MAX_FRAME_SECONDS).contains(&seconds)
+        && (1..=MAX_VARIABLE_INTERVALS).contains(&steps)
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(in crate::engine) struct VariableFramePlan {
     pub steps: u32,
@@ -18,6 +23,21 @@ pub(in crate::engine) struct VariableFramePlan {
 }
 
 impl Engine {
+    pub(in crate::engine) fn stored_native_clock_valid(&self) -> bool {
+        let Some(runtime) = &self.unified_physics else {
+            return true;
+        };
+        let config = self.fixed_timestep.config();
+        // Both planar default installation and planar Physics Spec setup copy
+        // the previous fixed frame budget. Spatial installation resets it.
+        let inherits_legacy = self.fixed_timestep_enabled
+            && runtime.physics.config().space == crate::physics3d::Space::PlanarXy;
+        config.step_seconds == runtime.physics.nominal_step_seconds()
+            && (MIN_INTERVAL..=MAX_INTERVAL).contains(&config.step_seconds)
+            && (inherits_legacy
+                || valid_frame_budget(config.max_frame_seconds, config.max_steps_per_update))
+    }
+
     pub(in crate::engine) fn apply_fixed_timestep_config(
         &mut self,
         enabled: bool,
@@ -229,9 +249,7 @@ impl Engine {
                 && step_seconds.is_finite()
                 && (MIN_INTERVAL..=MAX_INTERVAL).contains(&step_seconds)
                 && step_seconds == runtime.physics.nominal_step_seconds()
-                && max_frame_seconds.is_finite()
-                && (MIN_INTERVAL..=MAX_FRAME_SECONDS).contains(&max_frame_seconds)
-                && (1..=MAX_VARIABLE_INTERVALS).contains(&max_steps_per_update)
+                && valid_frame_budget(max_frame_seconds, max_steps_per_update)
         });
         if !admitted {
             self.reject_unified_frame_admission(UnifiedPhysicsError::ClockMismatch);
