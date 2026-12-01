@@ -1228,7 +1228,7 @@ skinWidth가 캡슐 반지름의 절반 이상이거나 새 수직 속도 한도
 `queryUnifiedPhysicsCharacterSupport(handles)`는 통합 공간 world에서 요청 순서대로 독립적인 `Float32Array`를 반환한다.
 `UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT`의 4개 값은 캡슐 발의 월드 Y, 지지 종류(0 공중·1 층 미분류 지지체·2 공간 지형), floor ID, 발을 받치는 지형 표면의 월드 Y다.
 로컬 배치와 회전을 적용한 캡슐에서 up 반대쪽 끝을 사용한다.
-층이 없거나 지형 편집이 물리에 반영되기 전에는 floor ID가 −1이고 표면 높이 칸은 0이다.
+층이 없거나 지형 편집이 물리에 반영되기 전에는 floor ID가 -1이고 표면 높이 칸은 0이다.
 이동 발판은 물리 틱에서 확정한 자세를 쓴다. 발을 지나는 `-up` 방향으로 표면을 찾으므로 똑바로 선 캐릭터는 발의 수평 위치에서 잰 경사면 높이를, 거꾸로 천장에 선 캐릭터는 천장 아랫면 높이를 얻는다. 발이 가장자리 밖으로 나가도 캡슐이 걸쳐 있으면 발 쪽 반구의 중심에서 가장 가까운 지형 표면의 높이를 쓴다.
 
 캐릭터 상태의 `couplingVisits`, `couplingLimitFlag`, `obstacleLimitFlag`, `failedPairCasts`,
