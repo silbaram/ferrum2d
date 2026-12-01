@@ -59,7 +59,6 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |
 | 이동 실패 이유 | `moveHd2dKinematicBodyWithTilemap`은 actor가 조건(단일 solid AABB kinematic, 높이 정보)에 맞지 않으면 이유 없이 `undefined`를 돌려준다. | 거절 이유를 돌려주거나 개발 모드 진단 |
 | 런타임 결과 타입 | `dataScene`을 넘겨도 `runtime.dataScene`은 선택 타입이고, 런타임이 만든 렌더러여도 `rendererBackend` 타입에 `"custom"`이 들어 있다. 예제마다 같은 확인 줄을 반복한다. | 옵션에 따라 반환 타입을 좁힐지(우선 낮음) |
-| 캐릭터 설정만 바꾸기 | `configureUnifiedPhysicsCharacter`로 다시 설정하면 이전 입력과 상태가 처음 값으로 돌아간다(문서화된 동작). 계단·경사 한도만 바꿔도 접지와 수직 속도가 초기화된다. | 상태를 유지한 채 한도만 바꾸는 경로 |
 | HUD 기본 글꼴 | `HUD_THEME_PRESETS`의 글꼴은 시스템 글꼴 목록뿐이다. 한글 글꼴이 없는 기기(Linux 기본 설치, headless 캡처)에서 HUD 한글이 □로 보인다. 예제 사이트는 `ui.theme.font`로 사이트 글꼴을 넘긴다. | 기본 목록에 한글 fallback 이름을 더할지, 글꼴 지정을 문서로 안내할지 |
 | 조명 사전 검증의 재계산 | 적용 경로는 해석한 문서를 조명 사전 검증에 넘기지만, 사전 검증은 바인딩과 컴포넌트를 다시 계산한다. 큰 `lit` 문서에서 적용마다 수 ms가 든다. | 적용 경로의 바인딩 결과 재사용(우선 낮음, 큰 문서를 자주 `reapply`할 때) |
 | 프레임보다 짧은 키 입력 | `InputManager.snapshot()`과 `inputTransform`이 받는 입력은 프레임이 읽는 순간 눌려 있는 키만 담는다. 두 프레임 사이에 눌렀다 뗀 키는 엔진의 `"pressed"` 바인딩에 닿지 않는다(`actionSnapshot()`의 `justPressedActions`는 이 눌림을 기억한다). 사격 예제는 keydown을 직접 받아 보완한다. | 기본 스냅샷 경로에서도 프레임 사이 눌림을 한 프레임 동안 유지할지 |

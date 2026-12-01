@@ -79,6 +79,8 @@ declare module "../pkg/ferrum_core.js" {
     unified_physics_character_version(): number;
     unified_physics_character_velocity_version(): number;
     set_unified_physics_character_velocities(handles: Uint32Array, values: Float32Array): void;
+    unified_physics_character_limits_version(): number;
+    update_unified_physics_character_limits(handles: Uint32Array, values: Float32Array): void;
     unified_physics_character_force_version(): number;
     command_unified_physics_character_forces(code: number, handles: Uint32Array, values: Float32Array): void;
     unified_physics_command_version(): number;

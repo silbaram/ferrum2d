@@ -81,6 +81,20 @@ fn input(v: &[f32]) -> CharacterInput {
     }
 }
 
+fn configuration(values: &[f32]) -> CharacterConfig {
+    CharacterConfig {
+        up: [values[0], values[1], values[2]],
+        skin_width: values[3],
+        max_slope_angle: values[4],
+        slide_angle: values[5],
+        step_height: values[6],
+        step_min_width: values[7],
+        snap_distance: values[8],
+        max_vertical_speed: values[9],
+        push_mass: values[10],
+    }
+}
+
 #[wasm_bindgen]
 impl Engine {
     /// Character setup/input/state capability, independent of the world/body bridge version.
@@ -110,21 +124,8 @@ impl Engine {
         if values.len() != 11 {
             return Err("Character configuration requires eleven f32 values".into());
         }
-        self.enable_unified_character(
-            e,
-            CharacterConfig {
-                up: [values[0], values[1], values[2]],
-                skin_width: values[3],
-                max_slope_angle: values[4],
-                slide_angle: values[5],
-                step_height: values[6],
-                step_min_width: values[7],
-                snap_distance: values[8],
-                max_vertical_speed: values[9],
-                push_mass: values[10],
-            },
-        )
-        .map_err(|e| e.to_string())
+        self.enable_unified_character(e, configuration(values))
+            .map_err(|e| e.to_string())
     }
 
     /// Atomic batch input admission. Four f32s per entity: ground velocity XYZ, jump speed.
@@ -197,6 +198,37 @@ impl Engine {
                 .map_err(|e| e.to_string())?;
         }
         Ok(())
+    }
+
+    pub fn unified_physics_character_limits_version(&self) -> u32 {
+        1
+    }
+
+    /// Same configuration row as setup. Only the seven controller limits may differ.
+    pub fn update_unified_physics_character_limits(
+        &mut self,
+        handles: &[u32],
+        values: &[f32],
+    ) -> Result<(), String> {
+        validate_handles(handles)?;
+        if values.len() != handles.len() / 2 * 11 {
+            return Err("Character limits require eleven f32 values per handle".into());
+        }
+        let updates = handles
+            .chunks_exact(2)
+            .zip(values.chunks_exact(11))
+            .map(|(h, v)| {
+                self.unified_body_id(entity(h))
+                    .map(|id| (id, configuration(v)))
+                    .map_err(|e| e.to_string())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        self.unified_physics
+            .as_mut()
+            .ok_or_else(|| UnifiedPhysicsError::NotConfigured.to_string())?
+            .physics
+            .update_character_limits(updates)
+            .map_err(|e| e.to_string())
     }
 
     /// Last completed fixed-tick controller state, in request order. Failure clears output.

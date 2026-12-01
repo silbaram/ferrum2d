@@ -246,3 +246,62 @@ fn velocity_batch_preserves_one_jump_and_rejects_invalid_last_row_atomically() {
     tick(&mut e, 150);
     assert!(e.unified_character_state(c).unwrap().grounded);
 }
+
+#[test]
+fn editing_limits_preserves_state_and_rejects_incompatible_last_row() {
+    let mut e = engine(1);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    let c = capsule(&mut e, 0.);
+    let h = [c.id, c.generation];
+    let mut config = CHARACTER;
+    config[10] = 2.;
+    e.configure_unified_physics_character(c.id, c.generation, &config)
+        .unwrap();
+    tick(&mut e, 3);
+    e.set_unified_physics_character_inputs(&h, &[1., 0., 0., 4.])
+        .unwrap();
+    e.command_unified_physics_character_forces(2, &h, &[2., 0., 0.])
+        .unwrap();
+    let grounded = e.unified_character_state(c).unwrap().clone();
+    assert!(grounded.grounded);
+    config[4] = 0.3;
+    config[9] = 7.;
+    e.update_unified_physics_character_limits(&h, &config)
+        .unwrap();
+    assert_eq!(e.unified_character_state(c).unwrap(), &grounded);
+    let snapshot = |e: &Engine| {
+        e.unified_physics
+            .as_ref()
+            .unwrap()
+            .physics
+            .capture_snapshot()
+            .unwrap()
+            .encoded_bytes()
+            .to_vec()
+    };
+    let before = snapshot(&e);
+    let mut first = config;
+    first[6] = 1.5;
+    for (index, invalid) in [
+        (0, 1.),
+        (10, 0.),
+        (10, 3.),
+        (9, 3.),
+        (3, 0.2),
+        (4, f32::NAN),
+    ] {
+        let mut bad = config;
+        bad[index] = invalid;
+        assert!(e
+            .update_unified_physics_character_limits(&h.repeat(2), &[first, bad].concat())
+            .is_err());
+        assert_eq!(snapshot(&e), before);
+    }
+    tick(&mut e, 1);
+    let state = e.unified_character_state(c).unwrap();
+    assert!(state.vertical_speed > 3. && state.velocity[0] > 1.5);
+    config[9] = 1.;
+    assert!(e
+        .update_unified_physics_character_limits(&h, &config)
+        .is_err());
+}
