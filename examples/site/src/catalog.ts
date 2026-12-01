@@ -20,6 +20,25 @@ import { postprocessCopy } from "./examples/postprocess/messages";
 import { audioCopy } from "./examples/audio/messages";
 import { gameUiCopy } from "./examples/game-ui/messages";
 import { sceneTransitionCopy } from "./examples/scene-transition/messages";
+import { interactionCopy } from "./examples/interaction/messages";
+import { navigationCopy } from "./examples/navigation/messages";
+import { dialogueCopy } from "./examples/dialogue/messages";
+import { cutsceneCopy } from "./examples/cutscene/messages";
+import { hudCopy } from "./examples/hud/messages";
+import { projectilesCopy } from "./examples/projectiles/messages";
+import { behaviorFsmCopy } from "./examples/behavior-fsm/messages";
+import { topdownShooterCopy } from "./examples/topdown-shooter/messages";
+import { jointsCopy } from "./examples/joints/messages";
+import { fastCollisionsCopy } from "./examples/fast-collisions/messages";
+import { destructibleTerrainCopy } from "./examples/destructible-terrain/messages";
+import { spriteMaterialsCopy } from "./examples/sprite-materials/messages";
+import { pixelPostprocessCopy } from "./examples/pixel-postprocess/messages";
+import { assetLoadingCopy } from "./examples/asset-loading/messages";
+import { levelStreamingCopy } from "./examples/level-streaming/messages";
+import { shadowsCopy } from "./examples/hd2d-shadows/messages";
+import { effectsCopy } from "./examples/hd2d-effects/messages";
+import { attachmentsCopy } from "./examples/attachments/messages";
+import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -29,24 +48,29 @@ export const groups = [
   { id: "motion", title: { ko: "움직임과 화면", en: "Movement & View" }, icon: "move" },
   { id: "physics", title: { ko: "충돌과 물리", en: "Collision & Physics" }, icon: "atom" },
   { id: "effects", title: { ko: "효과와 소리", en: "Effects & Audio" }, icon: "sparkles" },
+  { id: "gameplay", title: { ko: "게임플레이", en: "Gameplay" }, icon: "mouse-pointer-click" },
   { id: "systems", title: { ko: "게임 구성", en: "Game Systems" }, icon: "puzzle" },
+  { id: "hd2d", title: { ko: "HD-2D", en: "HD-2D" }, icon: "layout-grid" },
   { id: "games", title: { ko: "게임 데모", en: "Game Demos" }, icon: "gamepad-2" },
   { id: "tools", title: { ko: "도구", en: "Tools" }, icon: "wrench" },
 ] as const;
 
 export type GroupId = (typeof groups)[number]["id"];
 
+type Size = { width: number; height: number };
+/** A planar example shows a world and keeps its ratio. A spatial example has a camera instead of planar
+ * world bounds, so it gives only the display ratio. */
+type Presentation = { world: Size; viewport?: never } | { viewport: Size; world?: never };
+
 /** An example that runs inside the site, opened with `?example=<id>`. Everything here is data the frame
  * shows; the module behind `load` runs the engine. */
-export interface SiteExample {
+export type SiteExample = Presentation & {
   id: string;
   group: Exclude<GroupId, "tools">;
   title: LocalizedText;
   /** One sentence: what this example shows. */
   summary: LocalizedText;
   thumbnail?: string;
-  /** The world the canvas shows; the frame keeps this aspect ratio. */
-  world: { width: number; height: number };
   /** "볼 것": two or three short sentences. */
   observe: readonly LocalizedText[];
   /** The "설명" tab. */
@@ -55,12 +79,14 @@ export interface SiteExample {
   api: readonly { name: string; text: LocalizedText }[];
   /** Adds the "이벤트" tab for lines the example reports with `host.event`. */
   events?: boolean;
+  /** Adds a Game Spec tab for the document shown by the example. */
+  gameSpec?: boolean;
   /** Repository paths of this example's files. */
   sources: readonly string[];
   load(): Promise<ExampleStart>;
   /** The main source file, shown in the "소스" tab. */
   code(): Promise<string>;
-}
+};
 
 export const examples: readonly SiteExample[] = [
   {
@@ -157,6 +183,36 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/mass-draw/index").then(module => module.default),
     code: () => import("./examples/mass-draw/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "sprite-materials",
+    group: "drawing",
+    ...spriteMaterialsCopy,
+    thumbnail: "thumbs/example-sprite-materials.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/sprite-materials/index.ts",
+      "examples/site/src/examples/sprite-materials/scene.json",
+      "examples/site/src/examples/sprite-materials/messages.ts",
+      "scripts/assets/build-example-sprite-materials.mjs",
+    ],
+    load: () => import("./examples/sprite-materials/index").then(module => module.default),
+    code: () => import("./examples/sprite-materials/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "pixel-postprocess",
+    group: "drawing",
+    ...pixelPostprocessCopy,
+    thumbnail: "thumbs/example-pixel-postprocess.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/pixel-postprocess/index.ts",
+      "examples/site/src/examples/pixel-postprocess/scene.json",
+      "examples/site/src/examples/pixel-postprocess/messages.ts",
+      "scripts/assets/build-example-pixel-postprocess.mjs",
+    ],
+    load: () => import("./examples/pixel-postprocess/index").then(module => module.default),
+    code: () => import("./examples/pixel-postprocess/index.ts?raw").then(module => module.default),
   },
   {
     id: "input",
@@ -275,6 +331,51 @@ export const examples: readonly SiteExample[] = [
     code: () => import("./examples/physics-queries/index.ts?raw").then(module => module.default),
   },
   {
+    id: "joints",
+    group: "physics",
+    ...jointsCopy,
+    thumbnail: "thumbs/example-joints.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/joints/index.ts",
+      "examples/site/src/examples/joints/scene.json",
+      "examples/site/src/examples/joints/messages.ts",
+      "scripts/assets/build-example-joints.mjs",
+    ],
+    load: () => import("./examples/joints/index").then(module => module.default),
+    code: () => import("./examples/joints/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "fast-collisions",
+    group: "physics",
+    ...fastCollisionsCopy,
+    thumbnail: "thumbs/example-fast-collisions.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/fast-collisions/index.ts",
+      "examples/site/src/examples/fast-collisions/scene.json",
+      "examples/site/src/examples/fast-collisions/messages.ts",
+      "scripts/assets/build-example-fast-collisions.mjs",
+    ],
+    load: () => import("./examples/fast-collisions/index").then(module => module.default),
+    code: () => import("./examples/fast-collisions/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "destructible-terrain",
+    group: "physics",
+    ...destructibleTerrainCopy,
+    thumbnail: "thumbs/example-destructible-terrain.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/destructible-terrain/index.ts",
+      "examples/site/src/examples/destructible-terrain/scene.json",
+      "examples/site/src/examples/destructible-terrain/messages.ts",
+      "scripts/assets/build-example-destructible-terrain.mjs",
+    ],
+    load: () => import("./examples/destructible-terrain/index").then(module => module.default),
+    code: () => import("./examples/destructible-terrain/index.ts?raw").then(module => module.default),
+  },
+  {
     id: "particles",
     group: "effects",
     ...particlesCopy,
@@ -339,6 +440,100 @@ export const examples: readonly SiteExample[] = [
     code: () => import("./examples/audio/index.ts?raw").then(module => module.default),
   },
   {
+    id: "interaction",
+    group: "gameplay",
+    ...interactionCopy,
+    thumbnail: "thumbs/example-interaction.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/interaction/index.ts",
+      "examples/site/src/examples/interaction/scene.json",
+      "examples/site/src/examples/interaction/messages.ts",
+      "scripts/assets/build-example-interaction.mjs",
+    ],
+    load: () => import("./examples/interaction/index").then(module => module.default),
+    code: () => import("./examples/interaction/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "navigation",
+    group: "gameplay",
+    ...navigationCopy,
+    thumbnail: "thumbs/example-navigation.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/navigation/index.ts",
+      "examples/site/src/examples/navigation/scene.json",
+      "examples/site/src/examples/navigation/messages.ts",
+      "scripts/assets/build-example-navigation.mjs",
+    ],
+    load: () => import("./examples/navigation/index").then(module => module.default),
+    code: () => import("./examples/navigation/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "dialogue",
+    group: "gameplay",
+    ...dialogueCopy,
+    thumbnail: "thumbs/example-dialogue.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/dialogue/index.ts",
+      "examples/site/src/examples/dialogue/scene.json",
+      "examples/site/src/examples/dialogue/messages.ts",
+      "scripts/assets/build-example-dialogue.mjs",
+    ],
+    load: () => import("./examples/dialogue/index").then(module => module.default),
+    code: () => import("./examples/dialogue/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "cutscene",
+    group: "gameplay",
+    ...cutsceneCopy,
+    thumbnail: "thumbs/example-cutscene.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/cutscene/index.ts",
+      "examples/site/src/examples/cutscene/scene.json",
+      "examples/site/src/examples/cutscene/messages.ts",
+      "scripts/assets/build-example-cutscene.mjs",
+    ],
+    load: () => import("./examples/cutscene/index").then(module => module.default),
+    code: () => import("./examples/cutscene/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "projectiles",
+    group: "gameplay",
+    ...projectilesCopy,
+    thumbnail: "thumbs/example-projectiles.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/projectiles/index.ts",
+      "examples/site/src/examples/projectiles/scene.json",
+      "examples/site/src/examples/projectiles/messages.ts",
+      "scripts/assets/build-example-projectiles.mjs",
+    ],
+    load: () => import("./examples/projectiles/index").then(module => module.default),
+    code: () => import("./examples/projectiles/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "behavior-fsm",
+    group: "gameplay",
+    ...behaviorFsmCopy,
+    thumbnail: "thumbs/example-behavior-fsm.jpg",
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/behavior-fsm/index.ts",
+      "examples/site/src/examples/behavior-fsm/scene.json",
+      "examples/site/src/examples/behavior-fsm/messages.ts",
+      "scripts/assets/build-example-behavior-fsm.mjs",
+    ],
+    load: () => import("./examples/behavior-fsm/index").then(module => module.default),
+    code: () => import("./examples/behavior-fsm/index.ts?raw").then(module => module.default),
+  },
+  {
     id: "game-ui",
     group: "systems",
     ...gameUiCopy,
@@ -369,6 +564,124 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/scene-transition/index").then(module => module.default),
     code: () => import("./examples/scene-transition/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hud",
+    group: "systems",
+    ...hudCopy,
+    thumbnail: "thumbs/example-hud.jpg",
+    world: { width: 640, height: 384 },
+    events: false,
+    sources: [
+      "examples/site/src/examples/hud/index.ts",
+      "examples/site/src/examples/hud/scene.json",
+      "examples/site/src/examples/hud/messages.ts",
+      "scripts/assets/build-example-hud.mjs",
+    ],
+    load: () => import("./examples/hud/index").then(module => module.default),
+    code: () => import("./examples/hud/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "asset-loading",
+    group: "systems",
+    ...assetLoadingCopy,
+    thumbnail: "thumbs/example-asset-loading.jpg",
+    events: false,
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/asset-loading/index.ts",
+      "examples/site/src/examples/asset-loading/scene.json",
+      "examples/site/src/examples/asset-loading/messages.ts",
+      "scripts/assets/build-example-asset-loading.mjs",
+    ],
+    load: () => import("./examples/asset-loading/index").then(module => module.default),
+    code: () => import("./examples/asset-loading/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "level-streaming",
+    group: "systems",
+    ...levelStreamingCopy,
+    thumbnail: "thumbs/example-level-streaming.jpg",
+    events: false,
+    world: { width: 640, height: 384 },
+    sources: [
+      "examples/site/src/examples/level-streaming/index.ts",
+      "examples/site/src/examples/level-streaming/scene.json",
+      "examples/site/src/examples/level-streaming/messages.ts",
+      "scripts/assets/build-example-level-streaming.mjs",
+    ],
+    load: () => import("./examples/level-streaming/index").then(module => module.default),
+    code: () => import("./examples/level-streaming/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hd2d-movement",
+    group: "hd2d",
+    ...hd2dMovementCopy,
+    thumbnail: "thumbs/example-hd2d-movement.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/hd2d-movement/index.ts",
+      "examples/site/src/examples/hd2d-movement/scene.json",
+      "examples/site/src/examples/hd2d-movement/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "scripts/assets/build-example-hd2d-movement.mjs",
+    ],
+    load: () => import("./examples/hd2d-movement/index").then(module => module.default),
+    code: () => import("./examples/hd2d-movement/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "attachments",
+    group: "hd2d",
+    ...attachmentsCopy,
+    thumbnail: "thumbs/example-attachments.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/attachments/index.ts",
+      "examples/site/src/examples/attachments/scene.json",
+      "examples/site/src/examples/attachments/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "scripts/assets/build-example-attachments.mjs",
+    ],
+    load: () => import("./examples/attachments/index").then(module => module.default),
+    code: () => import("./examples/attachments/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hd2d-shadows",
+    group: "hd2d",
+    ...shadowsCopy,
+    thumbnail: "thumbs/example-hd2d-shadows.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/hd2d-shadows/index.ts",
+      "examples/site/src/examples/hd2d-shadows/scene.json",
+      "examples/site/src/examples/hd2d-shadows/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "examples/site/src/spatialEnvironmentExample.ts",
+      "scripts/assets/build-example-hd2d-shadows.mjs",
+    ],
+    load: () => import("./examples/hd2d-shadows/index").then(module => module.default),
+    code: () => import("./examples/hd2d-shadows/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "hd2d-effects",
+    group: "hd2d",
+    ...effectsCopy,
+    thumbnail: "thumbs/example-hd2d-effects.jpg",
+    events: false,
+    viewport: { width: 16, height: 9 },
+    sources: [
+      "examples/site/src/examples/hd2d-effects/index.ts",
+      "examples/site/src/examples/hd2d-effects/scene.json",
+      "examples/site/src/examples/hd2d-effects/messages.ts",
+      "examples/site/src/spatialExample.ts",
+      "examples/site/src/spatialEnvironmentExample.ts",
+      "scripts/assets/build-example-hd2d-effects.mjs",
+    ],
+    load: () => import("./examples/hd2d-effects/index").then(module => module.default),
+    code: () => import("./examples/hd2d-effects/index.ts?raw").then(module => module.default),
   },
   {
     id: "breakout",
@@ -402,6 +715,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/platformer/index").then(module => module.default),
     code: () => import("./examples/platformer/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "topdown-shooter",
+    group: "games",
+    ...topdownShooterCopy,
+    thumbnail: "thumbs/example-topdown-shooter.jpg",
+    world: { width: 960, height: 576 },
+    gameSpec: true,
+    sources: [
+      "examples/site/src/examples/topdown-shooter/index.ts",
+      "examples/site/src/examples/topdown-shooter/scene.json",
+      "examples/site/src/examples/topdown-shooter/messages.ts",
+      "scripts/assets/build-example-topdown-shooter.mjs",
+      "examples/topdown-shooter/public/game.json",
+    ],
+    load: () => import("./examples/topdown-shooter/index").then(module => module.default),
+    code: () => import("./examples/topdown-shooter/index.ts?raw").then(module => module.default),
   },
 ];
 

@@ -250,6 +250,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     // A new game applies the document again: all bricks back, the paddle in the middle.
     let queued = 0;
     const newGame = () => {
+      held.clear();
+      target = undefined;
+      facing = 1;
       if (queued) return;
       queued = requestAnimationFrame(() => {
         queued = 0;

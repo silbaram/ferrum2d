@@ -20,7 +20,7 @@
 | 실험 | 바로 열기 | 바꿔볼 설정 |
 | --- | --- | --- |
 | 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/?example=animation) | 대기·신호 클립, 초당 프레임, 반복, 별 점등 표식과 단발 완료 |
-| 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=navigation) | 벽 반대편 목적지, 포인터·키보드 이동 |
+| 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=navigation) | 벽 너머 목적지와 벽 칸을 바꾼 뒤의 경로 |
 | 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 같은 충격으로 반발·마찰·질량 비교 |
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 노멀 적용, 광원 위치, 원본 색상 |
@@ -33,23 +33,27 @@
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/?example=audio) | 음원 좌우·거리·볼륨, 재생/정지 |
 | 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 키보드·게임패드·화면 조이스틱을 같은 액션으로, 누른 순간 표식, 입력 끄기 |
 | 씬 전환과 페이드 | [열기](https://silbaram.github.io/ferrum2d/?example=scene-transition) | 마당과 정원의 왕복, 페이드, 첫 방문의 그림 로딩과 재사용 |
-| 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=interaction) | 거리·스위치 조건·문 사용·구역 출입 |
+| 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=interaction) | 거리·스위치 조건·문 사용·구역 출입 |
 | 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | 위치·수집 진행 저장/복원·전용 슬롯 삭제 |
-| 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=dialogue) | 수락/거절·소포 조건·목표 완료 |
-| HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) | 체력·한국어/영어·글자 크기·대비 |
-| 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=projectiles) | 동일 속도 일반·벽 관통·반사 |
-| 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
-| 에셋 로딩과 캐시 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=asset-loading) | fetch·세션 메모리 캐시·취소·실패 후 재시도 |
-| 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |
-| HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) | 경사로·층 전환·승강/수평 발판 탑승 |
+| 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 수락/거절·소포 조건·목표 완료 |
+| HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소 |
+| 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 동일 속도 일반·벽 관통·반사 |
+| 행동 레시피와 상태 머신 | [열기](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | 순찰 타이머, 경보에 따른 추적, 상태 전환 횟수 |
+| 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
+| 에셋 로딩: 취소와 재시도 | [열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) | 화물 이미지 요청 취소·파일 누락·재시도·텍스처 해제 |
+| 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/?example=level-streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |
+| HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | 경사로·층 전환·승강/수평 발판 탑승 |
 | AI 추적과 전투 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | 장애물 우회·근접 피해·원거리 발사체 |
-| 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=attachments) | 수레 위치/회전·자식 연결 해제/복귀 |
-| HD-2D 조명·그림자·안개 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) | 점광원·태양·혼합, 태양 방위/고도, hard/PCF, 안개·Bloom·AO·DOF·ACES |
-| HD-2D 그림자 비교 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) | 카메라·캐릭터 높이·태양 각도를 바꾸며 그림자 위치 비교 |
-| 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
+| 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/?example=attachments) | 수레 위치/회전·자식 연결 해제/복귀 |
+| HD-2D 조명과 그림자 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | 등불에 점광원·태양을 비추고 평면·부피 그림자와 hard·PCF 경계를 비교한다. |
+| HD-2D 화면 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | 안개·Bloom·AO·DOF·ACES를 따로 켜거나 조합해 적용한다. |
+| 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
 | 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 광선·원·사각형·이동 원으로 충돌체 찾기 |
+| 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 추나 고정점을 끌어 여섯 가지 관절의 움직임 비교 |
+| 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
-| 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
+| 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 색 양자화·디더·스캔라인과 등대 팔레트 비교 |
+| 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
 | 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 오브젝트 수, 그리기 명령, 텍스처를 섞을 때 드로우 콜과 FPS 비교 |
 | 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 
@@ -60,7 +64,7 @@
 
 | 예제 | 바로 열기 | 해볼 일 |
 | --- | --- | --- |
-| 탑다운 슈터 | [게임 열기](https://silbaram.github.io/ferrum2d/topdown-shooter/) | 이동·조준·발사와 적 웨이브 플레이 |
+| 탑다운 슈터 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=topdown-shooter) | 이동·조준·발사와 적 웨이브 플레이 |
 | 플랫포머 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=platformer) | 골짜기를 점프로 건너고 승강기를 타 관측소에 도착하기 |
 | 벽돌 깨기 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=breakout) | 패들로 공을 받아 벽돌을 깨고 충돌 파티클과 점수 보기 |
 | 물리 실험실 | [실험 열기](https://silbaram.github.io/ferrum2d/physics-sandbox/) | 시나리오를 선택해 충돌·재질·관절 비교 |

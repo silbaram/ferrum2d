@@ -3,13 +3,15 @@ import {createServer} from 'node:http';
 import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright-core';
+import {decodePng} from '../../scripts/tools/pack-textures.mjs';
+import {installSpatialGpuTarget} from './spatial-webgpu-capture.mjs';
 
 // The example site on the built Pages artifact, served under a nested path like GitHub Pages
 // (examples/site/README.md): the shell, then each example's screen, controls and lifecycle.
 // Run `pnpm build:pages` first; `pnpm smoke:example-site` does.
 const root = resolve('dist-pages'), prefix = '/ferrum2d/';
 const spriteTexture = prefix + 'examples/sprite/robot.png';
-let holdSpriteTexture = false;
+let heldAssetPath;
 const formerRoutes = ['starter-runtime', 'physics-sandbox', 'breakout', 'platformer', 'topdown-shooter', 'pixel-art'];
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.wav': 'audio/wav', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm'};
@@ -17,7 +19,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   if (!url.pathname.startsWith(prefix)) { res.writeHead(404).end(); return; }
   // Leave the request pending so the smoke can leave during runtime asset loading.
-  if (holdSpriteTexture && url.pathname === spriteTexture) return;
+  if (url.pathname === heldAssetPath) return;
   let file = resolve(root, decodeURIComponent(url.pathname.slice(prefix.length)));
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   if (url.pathname.endsWith('/')) file = resolve(file, 'index.html');
@@ -55,10 +57,12 @@ async function released(page, label) {
   assert.equal(await page.evaluate(() => window.__draws), draws, `${label}: the frame loop stopped`);
 }
 const errors = [];
+const missingCargoUrl = base + "examples/asset-loading/missing-cargo.png";
+const assetExampleMissing = response => response.url() === missingCargoUrl;
 const watch = page => {
   page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`));
-  page.on('console', message => { if (message.type() === 'error') errors.push(`${page.url()}: ${message.text()}`); });
-  page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
+  page.on('console', message => { if (message.type() === 'error' && message.location().url !== missingCargoUrl) errors.push(`${page.url()}: ${message.text()}`); });
+  page.on('response', response => { if (response.status() >= 400 && !(response.status() === 404 && assetExampleMissing(response))) errors.push(`${response.status()} ${response.url()}`); });
 };
 const assertSceneFit = json => assert.deepEqual(JSON.parse(json).display.fit, {width: 640, height: 384});
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -89,8 +93,8 @@ try {
 
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
-  assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['6', '3', '4', '4', '2', '2', '2']);
+  assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '7', '4', '6', '5', '4', '3', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -107,18 +111,18 @@ try {
 
   // First screen: cards per group, and one quiet line while examples arrive.
   assert.equal(await page.locator('.empty').count(), 0);
-  assert.deepEqual(await page.locator('.home-group h2').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임 구성', '게임 데모', '도구']);
+  assert.deepEqual(await page.locator('.home-group h2').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
   const spriteCard = page.locator('.card', {hasText: '스프라이트 그리기'});
   assert.equal(await spriteCard.getAttribute('href'), '?example=sprite');
   assert.equal(await spriteCard.getAttribute('target'), null);
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 21/);
+  assert.match(await page.locator('.sb').textContent(), /예제 40/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
-  await page.locator('.main').click({position: {x: 600, y: 600}});
+  await page.locator('.home h1').click();
   await page.keyboard.press('/');
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), '예제 검색');
   await page.keyboard.type('studio');
@@ -128,11 +132,11 @@ try {
   assert.equal(await page.locator('.tree-empty').textContent(), '찾는 예제가 없습니다.');
   assert.equal(await page.locator('.home-none').textContent(), '찾는 예제가 없습니다.');
   await page.locator('.search input').fill('스프라이트');
-  assert.deepEqual(await page.locator('.item-row .t').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션']);
+  assert.deepEqual(await page.locator('.item-row .t').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션', '스프라이트 표현']);
   await page.locator('.search input').fill('drawing a sprite');
   assert.deepEqual(await page.locator('.card b').allTextContents(), ['스프라이트 그리기']);
   await page.locator('.search input').fill('');
-  assert.equal(await page.locator('.group-row').count(), 7);
+  assert.equal(await page.locator('.group-row').count(), 9);
 
   // A fresh English browser opens the English home. A manual choice beats the browser on reload.
   const english = await browser.newPage({locale: 'en-US'}); activePage = english; watch(english);
@@ -143,9 +147,9 @@ try {
   const englishDocs = await english.getByRole('link', {name: 'Docs', exact: true}).evaluate(a => a.href);
   assert.equal(englishDocs, base + 'docs/en/'); assert.equal(await status(englishDocs), 200);
   await english.getByRole('searchbox', {name: 'Search Examples'}).fill('스프라이트');
-  assert.deepEqual(await english.locator('.card b').allTextContents(), ['Drawing a Sprite', 'Sprite Animation']);
+  assert.deepEqual(await english.locator('.card b').allTextContents(), ['Drawing a Sprite', 'Sprite Animation', 'Sprite Materials']);
   await english.getByRole('combobox', {name: 'Language'}).selectOption('ko');
-  assert.deepEqual(await english.locator('.card b').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션']);
+  assert.deepEqual(await english.locator('.card b').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션', '스프라이트 표현']);
   await english.reload(); await english.waitForSelector('.home');
   assert.equal(await english.locator('html').getAttribute('lang'), 'ko');
   assert.equal(await english.getByRole('combobox', {name: '언어'}).inputValue(), 'ko');
@@ -312,7 +316,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 21/);
+  assert.match(await page.locator('.sb').textContent(), /예제 40/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -326,7 +330,7 @@ try {
   // Disable the browser cache and leave while a named texture fetch is still pending.
   const textureUrl = new URL(spriteTexture, base).href;
   await page.route(textureUrl, route => route.continue());
-  holdSpriteTexture = true;
+  heldAssetPath = spriteTexture;
   try {
     await Promise.all([
       page.waitForRequest(textureUrl),
@@ -343,7 +347,7 @@ try {
     await page.waitForFunction(() => window.__webgl2Contexts.every(context => context.isContextLost()));
     await released(page, 'leaving during runtime asset loading');
   } finally {
-    holdSpriteTexture = false;
+    heldAssetPath = undefined;
     await page.unroute(textureUrl);
   }
 
@@ -383,6 +387,9 @@ try {
   await amberSort.fill('1'); await amberSort.press('Enter');
   await statusShows(/앞면 청록 카드/);
   await sortScene(2, 1);
+  await amberLayer.fill('3.6'); await amberLayer.press('Tab');
+  await sortScene(4, 1);
+  assert.equal(await amberLayer.inputValue(), '4');
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await sortScene(2, 3);
   await statusShows(/앞면 주황 카드/);
@@ -395,6 +402,15 @@ try {
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '그리기', '타일맵']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['붓']);
   assert.equal(await page.getByRole('button', {name: '흙길', exact: true}).getAttribute('aria-pressed'), 'true');
+  const desktopSize = page.viewportSize();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({width, height: 844});
+    await page.getByRole('button', {name: '표시', exact: true}).waitFor();
+    await page.locator('.tb-language').selectOption('en');
+    await page.getByRole('button', {name: 'Show', exact: true}).waitFor();
+    await page.locator('.tb-language').selectOption('ko');
+  }
+  await page.setViewportSize(desktopSize);
   await statusShows(/오브젝트 0.*그리기 명령 240.*드로우 콜 1.*칠한 칸 240 \/ 240.*막는 칸 37/);
   const map = await page.locator('.ex-canvas').boundingBox();
   const cell = (column, row) => ({x: map.x + (column + 0.5) * map.width / 20, y: map.y + (row + 0.5) * map.height / 12});
@@ -498,6 +514,12 @@ try {
   await statusShows(/오브젝트 128.*그리기 명령 128.*드로우 콜 1.*텍스처 4.*사용 텍스처 1/);
   const massCount = page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=number]');
   const mixTextures = page.getByRole('switch', {name: '텍스처 섞기'});
+  await massCount.fill('192'); await massCount.press('Enter');
+  await statusShows(/오브젝트 192.*그리기 명령 192/);
+  await massCount.fill('100'); await massCount.press('Tab');
+  await statusShows(/오브젝트 128.*그리기 명령 128/);
+  assert.equal(await massCount.inputValue(), '128');
+  assert.equal(await page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=range]').inputValue(), '128');
   await massCount.fill('256'); await massCount.press('Enter');
   await statusShows(/오브젝트 256.*그리기 명령 256.*드로우 콜 1.*사용 텍스처 1/);
   const massSameTexture = await page.locator('.stage').screenshot();
@@ -517,9 +539,99 @@ try {
   assert.equal(await mixTextures.getAttribute('aria-checked'), 'false');
   assert.equal(JSON.parse(await massScene.textContent()).sceneComposition.fragments.main.instances.length, 128);
 
+  // The inspector can resize the stage. Sample solid sprite regions in world coordinates.
+  const stageColors = async points => {
+    const png = (await page.locator('.stage').screenshot()).toString('base64');
+    return page.evaluate(async ({png, points}) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + png;
+      await image.decode();
+      const sample = document.createElement('canvas');
+      sample.width = image.width;
+      sample.height = image.height;
+      const ctx = sample.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      return points.map(([x, y]) => Array.from(ctx.getImageData(
+        Math.floor(x * sample.width / 640), Math.floor(y * sample.height / 384), 1, 1,
+      ).data));
+    }, {png, points});
+  };
+  await page.getByRole('button', {name: '다음 예제: 스프라이트 표현'}).click();
+  await page.waitForURL(base + '?example=sprite-materials');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving mass draw releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['스프라이트 재질']);
+  await statusShows(/오브젝트 3.*드로우 콜 1.*스프라이트 재질 원본/);
+  const materialStage = page.locator('.stage');
+  const originalMaterial = await materialStage.screenshot();
+  const originalMaterialPoints = [[273, 224], [315, 228], [63, 55]];
+  const originalMaterialColors = await stageColors(originalMaterialPoints);
+  await page.getByRole('button', {name: '팔레트 교체', exact: true}).click();
+  await statusShows(/드로우 콜 1.*스프라이트 재질 팔레트 교체/);
+  const tintedMaterial = await materialStage.screenshot();
+  assert.notDeepEqual(tintedMaterial, originalMaterial);
+  assert.notDeepEqual(await stageColors(originalMaterialPoints), originalMaterialColors);
+  await page.getByRole('button', {name: '피격 색', exact: true}).click();
+  await statusShows(/드로우 콜 1.*스프라이트 재질 피격 색/);
+  const hitMaterial = await materialStage.screenshot();
+  assert.notDeepEqual(hitMaterial, originalMaterial);
+  assert.notDeepEqual(hitMaterial, tintedMaterial);
+  await page.getByRole('button', {name: '외곽선', exact: true}).click();
+  await statusShows(/드로우 콜 [1-9]\d*.*스프라이트 재질 외곽선/);
+  assert.notDeepEqual(await materialStage.screenshot(), originalMaterial);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const materialScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(materialScene);
+  assert.equal(JSON.parse(materialScene).variables[0].default, 3);
+  await page.getByRole('tab', {name: '설명'}).click();
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/드로우 콜 1.*스프라이트 재질 원본/);
+  assert.deepEqual(await stageColors(originalMaterialPoints), originalMaterialColors, "reset restores the source colors");
+
+  await page.getByRole('button', {name: '다음 예제: 도트 후처리'}).click();
+  await page.waitForURL(base + '?example=pixel-postprocess');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving sprite materials releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['도트 효과', '색 단계', '디더', '스캔라인', '팔레트 교체']);
+  await statusShows(/후처리 패스 0.*색 단계 —.*교체 색 수 0/);
+  const pixelPassStage = page.locator('.stage');
+  const originalPixelPass = await pixelPassStage.screenshot();
+  const originalPixelPassPoints = [[313, 175], [315, 200], [301, 276]];
+  const originalPixelPassColors = await stageColors(originalPixelPassPoints);
+  await page.getByRole('switch', {name: '팔레트 교체'}).click();
+  await statusShows(/후처리 패스 0.*색 단계 —.*교체 색 수 3/);
+  const paletteOnly = await pixelPassStage.screenshot();
+  assert.notDeepEqual(paletteOnly, originalPixelPass);
+  await page.getByRole('switch', {name: '도트 효과'}).click();
+  await statusShows(/후처리 패스 1.*색 단계 6.*교체 색 수 3/);
+  assert.notDeepEqual(await pixelPassStage.screenshot(), paletteOnly);
+  const pixelPassValue = name => page.locator('.field', {hasText: name}).locator('input[type=number]');
+  await pixelPassValue('색 단계').fill('4'); await pixelPassValue('색 단계').press('Enter');
+  await statusShows(/후처리 패스 1.*색 단계 4.*교체 색 수 3/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const beforeDither = await pixelPassStage.screenshot();
+  await pixelPassValue('디더').fill('0'); await pixelPassValue('디더').press('Enter');
+  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent).variables[2].default === 0);
+  const afterDither = await pixelPassStage.screenshot();
+  assert.notDeepEqual(afterDither, beforeDither);
+  await pixelPassValue('스캔라인').fill('76'); await pixelPassValue('스캔라인').press('Enter');
+  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent).variables[3].default === 76);
+  assert.notDeepEqual(await pixelPassStage.screenshot(), afterDither);
+  const pixelPassScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(pixelPassScene);
+  assert.deepEqual(JSON.parse(pixelPassScene).variables.map(variable => variable.default), [true, 4, 0, 76, true]);
+  await page.getByRole('tab', {name: '설명'}).click();
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/후처리 패스 0.*색 단계 —.*교체 색 수 0/);
+  assert.equal(await pixelPassValue('색 단계').inputValue(), '6');
+  assert.deepEqual(await stageColors(originalPixelPassPoints), originalPixelPassColors, "reset restores the source colors");
+
   await page.getByRole('button', {name: '다음 예제: 입력'}).click();
   await page.waitForURL(base + '?example=input');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving pixel post-processing releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '입력']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['입력 받기', '화면 조작', '속도']);
@@ -738,9 +850,13 @@ try {
     await page.waitForTimeout(900);
   }
   await statusShows(/상태 땅 · 발판/);
-  const carried = await page.locator('.sb').textContent();
-  await page.waitForTimeout(600);
-  assert.notEqual((await page.locator('.sb').textContent()).match(/위치 \d+/)[0], carried.match(/위치 \d+/)[0], 'the platform carries the robot');
+  const carried = (await page.locator('.sb').textContent()).match(/위치 \d+/)[0];
+  // The platform swings on a sine and slows at each end, so one fixed wait can land on the same rounded x.
+  // Wait up to half a swing for the riding robot to move.
+  await page.waitForFunction(x => {
+    const status = document.querySelector('.sb').textContent;
+    return /발판/.test(status) && status.match(/위치 \d+/)?.[0] !== x;
+  }, carried, {timeout: 3000}).catch(() => assert.fail('the platform carries the robot'));
   assert.match(await page.locator('.event-log').textContent(), /점프robot/);
   assert.match(await page.locator('.event-log').textContent(), /발판에 탐robot ↔ platform/);
   await page.screenshot({path: resolve(run, 'movement-1440.png')});
@@ -829,9 +945,123 @@ try {
   await statusShows(/찾은 물체 2.*첫 거리 50\.0/);
   assert.equal(await querySize.inputValue(), '72');
 
+  await page.getByRole('button', {name: '다음 예제: 관절'}).click();
+  await page.waitForURL(base + '?example=joints');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving physics queries releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['관절 종류']);
+  await statusShows(/관절 종류 거리.*관절 수 1.*중심 간 거리 128\.0/);
+  for (const name of ['로프', '스프링', '슬라이더', '용접', '회전']) {
+    await page.getByRole('button', {name, exact: true}).click();
+    await statusShows(new RegExp('관절 종류 ' + name + '.*관절 수 1'));
+  }
+  const jointsCanvas = await page.locator('.ex-canvas').boundingBox();
+  await page.mouse.move(jointsCanvas.x + jointsCanvas.width / 2, jointsCanvas.y + jointsCanvas.height * 232 / 384);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(jointsCanvas.x + jointsCanvas.width * 490 / 640, jointsCanvas.y + jointsCanvas.height * 155 / 384, {steps: 8});
+    await statusShows(/관절 종류 회전.*중심 간 거리 12[78]\.\d.*추 위치 (?:3[7-9]\d|4\d\d),/);
+  } finally {
+    await page.mouse.up();
+  }
+  const dragLoad = async (pattern) => {
+    await page.mouse.move(jointsCanvas.x + jointsCanvas.width / 2, jointsCanvas.y + jointsCanvas.height * 232 / 384);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(jointsCanvas.x + jointsCanvas.width * 480 / 640, jointsCanvas.y + jointsCanvas.height * 170 / 384, {steps: 8});
+      await statusShows(pattern);
+    } finally {
+      await page.mouse.up();
+    }
+  };
+  // The slider moves the weight along its horizontal rail only.
+  await page.getByRole('button', {name: '슬라이더', exact: true}).click();
+  await statusShows(/관절 종류 슬라이더.*추 위치 320, 232/);
+  await dragLoad(/관절 종류 슬라이더.*추 위치 (?:3[6-9]\d|4\d\d), 23[12]/);
+  // The weld keeps the weight at its offset from the anchor.
+  await page.getByRole('button', {name: '용접', exact: true}).click();
+  await statusShows(/관절 종류 용접.*추 위치 320, 232/);
+  await dragLoad(/관절 종류 용접.*중심 간 거리 12[78]\.\d.*추 위치 3[12]\d, 23[0-4]/);
+  await page.getByRole('button', {name: '회전', exact: true}).click();
+  await statusShows(/관절 종류 회전.*관절 수 1/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const jointsScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(jointsScene);
+  assert.equal(JSON.parse(jointsScene).physics.joints.link.kind.type, 'revolute');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/관절 종류 거리.*관절 수 1.*중심 간 거리 128\.0.*추 위치 320, 232/);
+
+  await page.getByRole('button', {name: '다음 예제: 고속 충돌'}).click();
+  await page.waitForURL(base + '?example=fast-collisions');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving joints releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['연속 충돌', '발사 속도', '비교']);
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*공 X 146/);
+  const ccdLaunch = page.getByRole('button', {name: '발사', exact: true});
+  await ccdLaunch.click();
+  await statusShows(/비교 완료.*통과한 공 3.*막힌 공 0/);
+  const ccdToggle = page.getByRole('switch', {name: '연속 충돌'});
+  await ccdToggle.click();
+  await ccdLaunch.click();
+  await statusShows(/비교 완료.*통과한 공 0.*막힌 공 3/);
+  const ccdSpeed = page.locator('.field', {hasText: '발사 속도'}).locator('input[type=number]');
+  await ccdSpeed.fill('8400'); await ccdSpeed.press('Enter');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const ccdScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(ccdScene);
+  assert.equal(JSON.parse(ccdScene).variables[0].default, 8400);
+  assert.equal(JSON.parse(ccdScene).physics.continuous, true);
+  assert.equal(JSON.parse(ccdScene).sceneComposition.fragments.main.instances.find(item => item.id === 'ball-1').props.components.body.ccd, true);
+  // At 300 a step moves 5, so the overlap starts before the ball center passes the wall center and the
+  // contact pushes it back. (At 600 the center lands on the wall center and is pushed out the far side.)
+  await ccdToggle.click();
+  await ccdSpeed.fill('300'); await ccdSpeed.press('Enter');
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0/);
+  await ccdLaunch.click();
+  await statusShows(/비교 완료.*통과한 공 0.*막힌 공 3/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).physics.continuous, false);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*공 X 146/);
+  assert.equal(await ccdSpeed.inputValue(), '9600');
+  assert.equal(await ccdToggle.getAttribute('aria-checked'), 'false');
+
+  await page.getByRole('button', {name: '다음 예제: 지형 파괴'}).click();
+  await page.waitForURL(base + '?example=destructible-terrain');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving high-speed collision releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['깎기 반경', '깎기']);
+  await statusShows(/깎인 픽셀 0.*갱신 청크 0.*공 Y 12[34]\.\d/);
+  const terrainStage = page.locator('.stage');
+  const beforeCarving = await terrainStage.screenshot();
+  const terrainCanvas = await page.locator('.ex-canvas').boundingBox();
+  // A patch around the first carve, away from the ball, to compare the terrain texture itself.
+  const carveSpot = {x: terrainCanvas.x + terrainCanvas.width * 176 / 640, y: terrainCanvas.y + terrainCanvas.height * 186 / 384,
+    width: terrainCanvas.width * 48 / 640, height: terrainCanvas.height * 40 / 384};
+  const spotBeforeCarving = await page.screenshot({clip: carveSpot});
+  await page.mouse.click(terrainCanvas.x + terrainCanvas.width * 200 / 640, terrainCanvas.y + terrainCanvas.height * 206 / 384);
+  await statusShows(/깎인 픽셀 [1-9]\d+.*갱신 청크 [1-8].*공 Y 12[34]\.\d/);
+  assert.notDeepEqual(await terrainStage.screenshot(), beforeCarving, 'the texture shows the excavated pixels');
+  assert.notDeepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'the patch covers the carved pixels');
+  await page.getByRole('button', {name: '중앙 구멍', exact: true}).click();
+  await statusShows(/깎인 픽셀 [1-9]\d{3}.*갱신 청크 [1-8].*공 Y 3[5-7]\d\.\d/);
+  const terrainBrush = page.locator('.field', {hasText: '깎기 반경'}).locator('input[type=number]');
+  await terrainBrush.fill('20'); await terrainBrush.press('Enter');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const terrainScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(terrainScene);
+  assert.equal(JSON.parse(terrainScene).variables[0].default, 20);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/깎인 픽셀 0.*갱신 청크 0.*공 Y 12[34]\.\d/);
+  assert.equal(await terrainBrush.inputValue(), '12');
+  assert.deepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'reset restores the carved texture');
+
   await page.getByRole('button', {name: '다음 예제: 파티클'}).click();
   await page.waitForURL(base + '?example=particles');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving destructible terrain releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['효과', '방출량', '방출']);
   await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 0.*방출 정지/);
@@ -974,9 +1204,188 @@ try {
   assert.equal(await sourceDepth.inputValue(), '140');
   assert.equal(await audioToggle.getAttribute('aria-checked'), 'false');
 
+  await page.getByRole('button', {name: '다음 예제: 상호작용과 트리거'}).click();
+  await page.waitForURL(base + '?example=interaction');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  await statusShows(/가까운 대상 스위치.*거리 120.0.*문 잠김.*구역 안 0/);
+  const tapStage = async (x, y) => {
+    const box = await page.locator('.ex-canvas').boundingBox();
+    const scale = Math.min(box.width / 640, box.height / 384);
+    await page.mouse.click(box.x + (box.width - 640 * scale) / 2 + x * scale, box.y + (box.height - 384 * scale) / 2 + y * scale);
+  };
+  await tapStage(504, 156);
+  await statusShows(/가까운 대상 문.*거리 [01]\.\d.*문 잠김/);
+  await tapStage(504, 156);
+  await statusShows(/문 잠김.*구역 안 0/);
+  await tapStage(216, 156);
+  await statusShows(/가까운 대상 스위치.*거리 [01]\.\d/);
+  await page.getByText('다시 누르면 스위치 작동', {exact: true}).waitFor();
+  await tapStage(216, 156);
+  await statusShows(/문 사용 가능/);
+  await tapStage(504, 156);
+  await statusShows(/가까운 대상 문.*거리 [01]\.\d/);
+  await page.keyboard.down('Space');
+  try { await statusShows(/문 열림/); } finally { await page.keyboard.up('Space'); }
+  await tapStage(320, 276);
+  await statusShows(/구역 안 1/);
+  await tapStage(96, 156);
+  await statusShows(/구역 안 0/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const interactionScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(interactionScene);
+  assert.match(interactionScene, /"interactionInputActionId": 91/);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/가까운 대상 스위치.*거리 120.0.*문 잠김.*구역 안 0/);
+
+  await page.getByRole('button', {name: '다음 예제: 길 찾기'}).click();
+  await page.waitForURL(base + '?example=navigation');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving interactions releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  await statusShows(/경로 점 0.*경로 길이 0.0.*다시 찾기 0.*이동 대기/);
+  await tapStage(528, 192);
+  await statusShows(/경로 점 [1-9]\d*.*경로 길이 [1-9].*다시 찾기 0/);
+  const pathLength = async () => Number((await page.locator('.sb').textContent()).match(/경로 길이 ([\d.]+)/)[1]);
+  const openRoute = await pathLength();
+  await page.getByRole('button', {name: '벽 칠하기', exact: true}).click();
+  await tapStage(304, 288);
+  await statusShows(/경로 점 [1-9]\d*.*경로 길이 [1-9].*다시 찾기 1/);
+  // The painted cell sat on the shortest route, so the engine's new route around it is longer.
+  assert(await pathLength() > openRoute, 'the wall edit changes the engine route');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const navigationScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(navigationScene);
+  assert.equal(JSON.parse(navigationScene).navigation.costs[7 * 16 + 7], 0);
+  await statusShows(/이동 도착/);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/경로 점 0.*경로 길이 0.0.*다시 찾기 0.*이동 대기/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).navigation.costs[7 * 16 + 7], 1);
+
+  await page.getByRole('button', {name: '다음 예제: 대화와 퀘스트'}).click();
+  await page.waitForURL(base + '?example=dialogue');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving pathfinding releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  await statusShows(/대화 hello.*퀘스트 시작 전.*목표 0 \/ 1.*소포 없음/);
+  await page.getByRole('button', {name: '거절', exact: true}).click();
+  await statusShows(/대화 declined.*퀘스트 시작 전/);
+  await page.getByRole('button', {name: '다시 말 걸기', exact: true}).click();
+  const agree = page.getByRole('button', {name: '수락', exact: true});
+  await agree.focus();
+  await page.waitForFunction(() => document.activeElement?.textContent === '수락');
+  await page.keyboard.press('Enter');
+  await statusShows(/대화 collect.*퀘스트 진행 중.*단계 소포 전달.*목표 0 \/ 1/);
+  assert.equal(await page.getByRole('button', {name: '소포 전달하기', exact: true}).count(), 0);
+  await page.getByRole('button', {name: '소포 챙기기', exact: true}).click();
+  await statusShows(/대화 handoff.*소포 있음/);
+  await page.getByRole('button', {name: '소포 전달하기', exact: true}).click();
+  await statusShows(/대화 done.*퀘스트 완료.*목표 1 \/ 1.*소포 없음/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/대화 hello.*퀘스트 시작 전.*목표 0 \/ 1.*소포 없음/);
+  await page.getByRole('button', {name: '수락', exact: true}).waitFor();
+
+  const cutsceneAudio = '**/examples/cutscene/signal.wav';
+  let cueRequests = 0;
+  await page.route(cutsceneAudio, route => { cueRequests++; return route.continue(); });
+  await page.getByRole('button', {name: '다음 예제: 컷신'}).click();
+  await page.waitForURL(base + '?example=cutscene');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving dialogue releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['컷신 조작', '동작 감소']);
+  await statusShows(/컷신 상태 대기.*진행 시간 0.00 s.*단계 1 \/ 4.*카메라 X 320.*효과음 0/);
+  assert.equal(cueRequests, 0);
+  const tour = page.getByRole('button', {name: '둘러보기', exact: true});
+  await tour.click();
+  await statusShows(/단계 2 \/ 4.*카메라 X (?:3[3-9]\d|4[0-4]\d)/);
+  await statusShows(/효과음 1/);
+  assert.equal(cueRequests, 1);
+  await page.getByText('오른쪽 관측소가 신호를 받았습니다.', {exact: true}).waitFor();
+  const reduceTour = page.getByRole('switch', {name: '동작 감소'});
+  await reduceTour.click();
+  await tour.click();
+  await statusShows(/진행 시간 (?:0\.9\d|1\.\d\d|2\.[0-2]\d) s.*단계 2 \/ 4.*카메라 X 452/);
+  await page.getByRole('button', {name: '건너뛰기', exact: true}).click();
+  await statusShows(/컷신 상태 건너뜀.*진행 시간 4.00 s.*단계 4 \/ 4.*카메라 X 452/);
+  await page.getByText('두 관측소를 모두 둘러봤습니다.', {exact: true}).waitFor();
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/컷신 상태 대기.*진행 시간 0.00 s.*단계 1 \/ 4.*카메라 X 320.*효과음 0/);
+  assert.equal(await reduceTour.getAttribute('aria-checked'), 'false');
+  await page.unroute(cutsceneAudio);
+
+  await page.getByRole('button', {name: '다음 예제: 사격과 발사체'}).click();
+  await page.waitForURL(base + '?example=projectiles');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving cutscenes releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['벽 반응', '발사']);
+  const launchShot = page.getByRole('button', {name: '한 발 발사', exact: true});
+  await statusShows(/벽 반응 일반.*탄 속도 220.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
+  await launchShot.click();
+  await statusShows(/화면 내 탄 1.*벽 명중 0/);
+  await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
+  await page.getByRole('button', {name: '관통', exact: true}).click();
+  await statusShows(/벽 반응 관통.*탄 속도 220.*화면 내 탄 0/);
+  await page.locator('.ex-canvas').click();
+  await statusShows(/화면 내 탄 1.*탄 X (?:3[6-9]\d|4\d\d).*벽 명중 0.*반사 수 0/);
+  await page.getByRole('button', {name: '반사', exact: true}).click();
+  await statusShows(/벽 반응 반사.*탄 속도 220.*화면 내 탄 0/);
+  await launchShot.click();
+  await statusShows(/화면 내 탄 1.*탄 X [12]\d\d.*벽 명중 1.*반사 수 1/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const shotScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(shotScene);
+  assert.equal(JSON.parse(shotScene).shot.tileImpact, 'bounce');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/벽 반응 일반.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).shot.tileImpact, 'despawn');
+  // A tap shorter than one frame still fires: the example catches the keydown itself.
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.press('Space');
+  await statusShows(/화면 내 탄 1.*벽 명중 0/);
+  await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
+
+  await page.evaluate(() => {
+    document.querySelector('button[data-value=bounce]').click();
+    document.querySelector('button[data-value=fire]').click();
+  });
+  await statusShows(/벽 반응 반사.*벽 명중 1.*반사 수 1/);
+
+  await page.getByRole('button', {name: '다음 예제: 행동 레시피와 상태 머신'}).click();
+  await page.waitForURL(base + '?example=behavior-fsm');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving projectiles releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['경보']);
+  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0/);
+  await statusShows(/경비 상태 왼쪽 순찰.*경비 위치 1[12]\d, 264/);
+  await statusShows(/경보 0.*경비 상태 오른쪽 순찰.*전환 수 1.*경비 위치 (?:1[3-9]\d|2\d\d), 264/);
+  const alarm = page.locator('.field', {hasText: '경보'}).locator('input[type=number]');
+  await alarm.fill('50'); await alarm.press('Enter');
+  await statusShows(/경보 50.*경비 상태 추적.*전환 수 2.*경비 위치 \d+, 1[3-9]\d/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const patrolScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(patrolScene);
+  const authoredPatrol = JSON.parse(patrolScene);
+  assert.equal(authoredPatrol.variables[0].default, 50);
+  assert.equal(authoredPatrol.behaviorStateMachines.machines.guard.states.westbound.transitions[0].when.value, 50);
+  await alarm.fill('49'); await alarm.press('Enter');
+  await statusShows(/경보 49.*경비 상태 왼쪽 순찰.*전환 수 3/);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  // Reset puts the guard back on its patrol line and reinstalls the machine, so the patrol timer turns it again.
+  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0.*경비 위치 (?:1[1-9]\d|2[0-4]\d), 264/);
+  await statusShows(/경보 0.*경비 상태 오른쪽 순찰.*전환 수 1/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).variables[0].default, 0);
+
   await page.getByRole('button', {name: '다음 예제: 게임 UI'}).click();
   await page.waitForURL(base + '?example=game-ui');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving the patrol scene releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['창 너비', '창 높이', '체력']);
   const hudMeter = page.getByRole('progressbar', {name: '체력'});
@@ -1008,12 +1417,13 @@ try {
   assert.equal(await gameUiSize('창 너비').inputValue(), '216');
   assert.equal(await gameUiSize('창 높이').inputValue(), '128');
 
-  const gardenTexture = '**/examples/scene-transition/garden.png';
+  const gardenTexture = base + 'examples/scene-transition/garden.png';
   let releaseGarden;
   let gardenRequests = 0;
+  const countGardenRequest = request => { if (request.url() === gardenTexture) gardenRequests++; };
+  page.on('request', countGardenRequest);
   const gardenGate = new Promise(resolve => { releaseGarden = resolve; });
   await page.route(gardenTexture, async route => {
-    gardenRequests++;
     await gardenGate;
     await route.continue();
   });
@@ -1028,7 +1438,9 @@ try {
     const yardStage = await page.locator('.stage').screenshot();
     const gardenChoice = page.getByRole('button', {name: '정원', exact: true});
     const yardChoice = page.getByRole('button', {name: '마당', exact: true});
+    const firstGardenRequest = page.waitForRequest(gardenTexture);
     await gardenChoice.click();
+    await firstGardenRequest;
     await statusShows(/현재 씬 마당.*상태 불러오는 중.*페이드 패스 1.*파일 0 \/ 1/);
     assert.equal(gardenRequests, 1);
     const loadPanel = page.locator('[data-ferrum-ui-panel=scene-load]');
@@ -1066,12 +1478,416 @@ try {
   } finally {
     releaseGarden();
     await page.unroute(gardenTexture);
+    page.off('request', countGardenRequest);
   }
 
+  await page.getByRole('button', {name: '다음 예제: HUD·다국어·접근성'}).click();
+  await page.waitForURL(base + '?example=hud');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving scene transitions releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['게임 언어', '글자 배율', '대비', '동작 감소']);
+  await statusShows(/게임 언어 한국어.*글자 배율 100%.*대비 기본.*동작 감소 꺼짐/);
+  await page.getByRole('button', {name: '영어', exact: true}).click();
+  const hud = page.locator('[data-ferrum-ui-panel=station]');
+  await hud.getByText('Station Status', {exact: true}).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ko');
+  assert.equal(await hud.evaluate(node => node.closest('[lang]').lang), 'en');
+  const scaleControl = page.locator('.field', {hasText: '글자 배율'}).locator('input[type=number]');
+  await scaleControl.fill('160'); await scaleControl.press('Enter');
+  assert.equal(await hud.evaluate(node => getComputedStyle(node).fontSize), '20.8px');
+  await page.getByRole('button', {name: '높은 대비', exact: true}).click();
+  assert.equal(await hud.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(0, 0, 0)');
+  const beacon = page.locator('.hud-demo-beacon');
+  assert.equal(await beacon.evaluate(node => node.getAnimations().length), 1);
+  const hudMotion = page.getByRole('switch', {name: '동작 감소'});
+  await hudMotion.click();
+  await statusShows(/게임 언어 영어.*글자 배율 160%.*대비 높은 대비.*동작 감소 켜짐/);
+  await hud.getByText('Still', {exact: true}).waitFor();
+  assert.equal(await beacon.evaluate(node => node.getAnimations().length), 0);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/게임 언어 한국어.*글자 배율 100%.*대비 기본.*동작 감소 꺼짐/);
+  await hud.getByText('관측소 상태', {exact: true}).waitFor();
+  assert.equal(await beacon.evaluate(node => node.getAnimations().length), 1);
+
   // With the paddle left alone, the same fixed-step launch breaks the same brick and then misses.
+  await page.getByRole('button', {name: '다음 예제: 에셋 로딩: 취소와 재시도'}).click();
+  await page.waitForURL(base + '?example=asset-loading');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving the localized HUD releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['요청 조작']);
+  await statusShows(/텍스처 3.*요청 상태 대기.*파일 0 \/ 2.*실패 수 0.*다시 시도 수 0/);
+  const cargoStage = page.locator('.stage');
+  const emptySlots = await cargoStage.screenshot();
+  const cargoButton = name => page.getByRole('button', {name, exact: true});
+  const cargoUrl = base + 'examples/asset-loading/cargo-b.png';
+  let heldCargo;
+  await page.route(cargoUrl, route => { heldCargo = route; });
+  try {
+    const requested = page.waitForRequest(cargoUrl);
+    await cargoButton('불러오기').click();
+    await requested;
+    await statusShows(/텍스처 4.*요청 상태 불러오는 중.*파일 1 \/ 2/);
+    const aborted = page.waitForEvent('requestfailed', req => req.url() === cargoUrl);
+    await cargoButton('취소').click();
+    assert.equal((await aborted).failure()?.errorText, 'net::ERR_ABORTED');
+    await statusShows(/텍스처 3.*요청 상태 취소됨.*파일 1 \/ 2.*실패 수 0/);
+  } finally {
+    await heldCargo?.abort().catch(() => {});
+    await page.unroute(cargoUrl);
+  }
+  const cargoMissing = page.waitForResponse(assetExampleMissing);
+  await cargoButton('실패 체험').click();
+  assert.equal((await cargoMissing).status(), 404);
+  await statusShows(/텍스처 3.*요청 상태 실패.*파일 1 \/ 2.*실패 수 1/);
+  await cargoButton('다시 시도').click();
+  await statusShows(/텍스처 5.*요청 상태 완료.*파일 2 \/ 2.*실패 수 1.*다시 시도 수 1/);
+  assert.notDeepEqual(await cargoStage.screenshot(), emptySlots, 'the loaded cargo is drawn in the slots');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const cargoScene = page.locator('.dock-scene pre');
+  assertSceneFit(await cargoScene.textContent());
+  const cargoTextures = async () => JSON.parse(await cargoScene.textContent()).sceneComposition.fragments.main.instances
+    .slice(1).map(instance => instance.props.components.visual.texture);
+  assert.deepEqual(await cargoTextures(), ['cargo-a', 'cargo-b']);
+  await cargoButton('처음 값으로').click();
+  await statusShows(/텍스처 3.*요청 상태 대기.*파일 0 \/ 2.*실패 수 0.*다시 시도 수 0/);
+  assert.deepEqual(await cargoTextures(), ['slot', 'slot']);
+  // Close the dock again so the stage has its first size, wait for the redraw, then compare.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => document.querySelector('.dock').dataset.open === 'false');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.deepEqual(await cargoStage.screenshot(), emptySlots, 'reset draws the empty slots again');
+  await cargoButton('불러오기').click();
+  await statusShows(/텍스처 4.*요청 상태 불러오는 중.*파일 1 \/ 2/);
+
+  await page.getByRole('button', {name: '다음 예제: 레벨 스트리밍'}).click();
+  await page.waitForURL(base + '?example=level-streaming');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving asset loading releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['구역']);
+  await statusShows(/텍스처 2.*구역 지도.*로드 구역 0.*텍스처 바이트 262144.*최근 해제 바이트 0/);
+  const zoneButton = name => page.getByRole('button', {name, exact: true});
+  const groundUrl = base + 'examples/level-streaming/ground.png';
+  const eastUrl = base + 'examples/level-streaming/east.png';
+  let groundRequests = 0, heldZone;
+  const countGround = request => { if (request.url() === groundUrl) groundRequests++; };
+  page.on('request', countGround);
+  await zoneButton('서쪽').click();
+  await statusShows(/텍스처 4.*구역 서쪽.*로드 구역 1.*텍스처 바이트 514816.*최근 해제 바이트 0/);
+  const westZone = await page.locator('.stage').screenshot();
+  await zoneButton('중앙').click();
+  await statusShows(/텍스처 4.*구역 중앙.*로드 구역 1.*텍스처 바이트 520192.*최근 해제 바이트 6912/);
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), westZone);
+  await page.route(eastUrl, route => { heldZone = route; });
+  try {
+    const askedEast = page.waitForRequest(eastUrl);
+    await zoneButton('동쪽').click();
+    await askedEast;
+    await statusShows(/구역 중앙.*로드 구역 1.*전환 상태 불러오는 중/);
+    const cancelledEast = page.waitForEvent('requestfailed', req => req.url() === eastUrl);
+    await zoneButton('서쪽').click();
+    assert.equal((await cancelledEast).failure()?.errorText, 'net::ERR_ABORTED');
+    await statusShows(/텍스처 4.*구역 서쪽.*로드 구역 1.*텍스처 바이트 514816.*최근 해제 바이트 12288/);
+  } finally {
+    await heldZone?.abort().catch(() => {});
+    await page.unroute(eastUrl);
+  }
+  await zoneButton('동쪽').click();
+  await statusShows(/텍스처 4.*구역 동쪽.*로드 구역 1.*텍스처 바이트 535552.*최근 해제 바이트 6912/);
+  assert.equal(groundRequests, 1, 'the common ground remains loaded across zones');
+  page.off('request', countGround);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const zoneScene = page.locator('.dock-scene pre');
+  assertSceneFit(await zoneScene.textContent());
+  const eastScene = JSON.parse(await zoneScene.textContent()).sceneComposition;
+  assert.equal(eastScene.initialFragment, 'east');
+  assert.deepEqual(eastScene.fragments.east.instances.map(instance => [instance.id, instance.x]),
+    [['ground', 1600], ['east', 1600]]);
+  await zoneButton('처음 값으로').click();
+  await statusShows(/텍스처 2.*구역 지도.*로드 구역 0.*텍스처 바이트 262144.*최근 해제 바이트 0/);
+  assert.equal(JSON.parse(await zoneScene.textContent()).sceneComposition.initialFragment, 'main');
+
+  await page.getByRole('button', {name: '다음 예제: 공간과 이동'}).click();
+  await page.waitForURL(base + '?example=hd2d-movement');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving level streaming releases its context');
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', 'HD-2D', '공간과 이동']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['코스', '경사로 목표', '카메라 회전']);
+  const spatialButton = name => page.getByRole('button', {name, exact: true});
+  const spatialStage = page.locator('.stage');
+  const spatialAspect = await spatialStage.boundingBox();
+  assert(Math.abs(spatialAspect.width / spatialAspect.height - 16 / 9) < 0.02);
+  const spatialStart = /층 0.*발 높이 0\.0.*발판 탑승 0.*위치 0\.0, -64\.0.*보이는 지형 3.*빌보드 3/;
+  await statusShows(spatialStart);
+  await page.getByRole('tab', {name: '엔진'}).click();
+  const spatialEngine = await page.locator('.dock-engine').textContent();
+  assert.match(spatialEngine, /화면 비율\s*16 : 9/);
+  assert.doesNotMatch(spatialEngine, /월드\s*\d/, 'a spatial camera has no planar world size');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const spatialSource = page.locator('.dock-scene pre');
+  const readSpatial = async () => JSON.parse(await spatialSource.textContent());
+  const rampDocument = await readSpatial();
+  assert.equal(rampDocument.display?.fit, undefined);
+  assert.equal(rampDocument.spatial.terrain.find(surface => surface.id === 'upper').floorId, 1);
+  // Orbit while the actor climbs: the route goes on and still ends on the upper floor.
+  await spatialButton('위층으로 이동').click();
+  await statusShows(/층 0.*발 높이 [1-9]\d?\.\d.*발판 탑승 0/);
+  const spatialAngle = page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=number]');
+  await spatialAngle.fill('-27'); await spatialAngle.press('Enter');
+  const orbited = await readSpatial();
+  assert.notDeepEqual(orbited.spatial.camera.position, rampDocument.spatial.camera.position);
+  assert.deepEqual(orbited.spatial.camera.target, rampDocument.spatial.camera.target);
+  const upperPose = /층 1.*발 높이 44\.0.*발판 탑승 0.*위치 0\.0, 68\.0/;
+  await statusShows(upperPose);
+  const orbitView = await spatialStage.screenshot();
+  await spatialAngle.fill('0'); await spatialAngle.press('Enter');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert(!(await spatialStage.screenshot()).equals(orbitView), 'orbit changes the native view');
+  assert.deepEqual(await readSpatial(), rampDocument, 'orbit 0 shows the authored camera again');
+  await spatialButton('아래층으로 이동').click();
+  await statusShows(spatialStart);
+  await spatialButton('승강 발판').click();
+  await statusShows(/층 0.*발 높이 (?:2[0-9]|3[0-6])\.\d.*발판 탑승 1.*위치 0\.0, 0\.0/);
+  assert.deepEqual((await readSpatial()).spatial.movingPlatforms, [{surfaceId: 'deck', durationSeconds: 2, offsetElevation: 36}]);
+  // Holding right walks to the deck edge; once the lift reaches the top, the actor steps onto the east surface.
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.down('ArrowRight');
+  try {
+    await statusShows(/층 0.*발 높이 36\.0.*발판 탑승 0.*위치 (?:[3-8]\d)\.\d, 0\.0/);
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
+  await spatialButton('수평 발판').click();
+  await statusShows(/층 0.*발 높이 0\.0.*발판 탑승 1.*위치 [2-7]\d\.\d, 0\.0/);
+  assert.deepEqual((await readSpatial()).spatial.movingPlatforms, [{surfaceId: 'deck', durationSeconds: 2, offsetX: 76}]);
+  await spatialButton('처음 값으로').click();
+  await statusShows(spatialStart);
+  assert.equal(await spatialAngle.inputValue(), '0');
+  assert.deepEqual(await readSpatial(), rampDocument);
+  // Up on screen walks toward the ramp (+y) for this camera.
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.down('ArrowUp');
+  try {
+    await statusShows(/층 0.*위치 0\.0, -(?:6[0-3]|[1-5]\d|\d)\.\d/);
+  } finally {
+    await page.keyboard.up('ArrowUp');
+  }
+
+  await page.getByRole('button', {name: '다음 예제: 부모·자식 연결'}).click();
+  await page.waitForURL(base + '?example=attachments');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving spatial movement releases its context');
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', 'HD-2D', '부모·자식 연결']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['수레 X', '수레 회전', '짐 연결', '카메라 회전']);
+  const attachmentStart = /연결 수 1.*수레 자세 0\.0 \/ 0°.*짐 위치 -16\.0, 0\.0, 14\.0.*보이는 모델 2/;
+  await statusShows(attachmentStart);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const attachmentSource = page.locator('.dock-scene pre');
+  const readAttachments = async () => JSON.parse(await attachmentSource.textContent());
+  const attachmentDocument = await readAttachments();
+  assert.equal(attachmentDocument.display?.fit, undefined);
+  assert.equal(attachmentDocument.spatial.models.cart.asset, 'cart');
+  assert.deepEqual(attachmentDocument.spatial.attachments.cargo, {parent: 'cart', x: -16, elevation: 14});
+  assert.equal(attachmentDocument.spatial.models.cargo.asset, 'crate');
+  const cargoLink = page.getByRole('switch', {name: '짐 연결'});
+  const attachmentNumber = name => page.locator('.field', {hasText: name}).locator('input[type=number]');
+  const setAttachmentNumber = async (name, value) => {
+    const control = attachmentNumber(name);
+    await control.fill(String(value));
+    await control.press('Enter');
+  };
+  await setAttachmentNumber('수레 X', 42);
+  await statusShows(/연결 수 1.*수레 자세 42\.0 \/ 0°.*짐 위치 26\.0, 0\.0, 14\.0/);
+  const unturned = await page.locator('.stage').screenshot();
+  await setAttachmentNumber('수레 회전', 90);
+  await statusShows(/연결 수 1.*수레 자세 42\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0/);
+  assert(!(await page.locator('.stage').screenshot()).equals(unturned), 'the spatial view changes as the cart turns');
+  await setAttachmentNumber('카메라 회전', -20);
+  const turned = await readAttachments();
+  assert.equal(turned.sceneComposition.fragments.dock.instances[0].rotationRadians, undefined, 'the turn goes to the body, not the scene file');
+  assert.notDeepEqual(turned.spatial.camera.position, attachmentDocument.spatial.camera.position);
+  await cargoLink.click();
+  await setAttachmentNumber('수레 X', -46);
+  // Wait for the new cart position and the old cargo position in the same engine report.
+  await statusShows(/연결 수 0.*수레 자세 -46\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0/);
+  const detached = await readAttachments();
+  assert.deepEqual(detached.spatial.attachments, {});
+  assert.deepEqual(detached.spatial.camera, turned.spatial.camera);
+  const detachedCargo = detached.sceneComposition.fragments.dock.instances.find(instance => instance.id === 'cargo');
+  assert(Math.abs(detachedCargo.x - 42) < 1e-5);
+  assert(Math.abs(detachedCargo.y + 16) < 1e-5);
+  await cargoLink.click();
+  await statusShows(/연결 수 1.*수레 자세 -46\.0 \/ 90°.*짐 위치 -46\.0, -16\.0, 14\.0/);
+  assert.deepEqual((await readAttachments()).spatial.attachments, attachmentDocument.spatial.attachments);
+  await page.getByRole('button', {name: '처음 값으로', exact: true}).click();
+  await statusShows(attachmentStart);
+  assert.equal(await cargoLink.getAttribute('aria-checked'), 'true');
+  for (const name of ['수레 X', '수레 회전', '카메라 회전']) assert.equal(await attachmentNumber(name).inputValue(), '0');
+  assert.deepEqual(await readAttachments(), attachmentDocument);
+  // Reset and a camera orbit dispatched in one task, before the queued scene apply runs: the later action wins.
+  const checkResetOrbitOrder = async (readScene, startCamera) => {
+    const resetControl = await page.getByRole('button', {name: '처음 값으로', exact: true}).elementHandle();
+    const orbitField = page.locator('.field', {hasText: '카메라 회전'});
+    const orbitControl = await orbitField.locator('input[type=range]').elementHandle();
+    for (const resetFirst of [true, false]) {
+      await page.evaluate(([reset, slider, first]) => {
+        if (first) reset.click();
+        slider.value = '45';
+        slider.dispatchEvent(new Event('input', {bubbles: true}));
+        if (!first) reset.click();
+        return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }, [resetControl, orbitControl, resetFirst]);
+      assert.equal(await orbitField.locator('input[type=number]').inputValue(), resetFirst ? '45' : '0');
+      const camera = (await readScene()).spatial.camera;
+      if (resetFirst) assert.notDeepEqual(camera, startCamera);
+      else assert.deepEqual(camera, startCamera);
+    }
+  };
+  await checkResetOrbitOrder(readAttachments, attachmentDocument.spatial.camera);
+  assert.deepEqual(await readAttachments(), attachmentDocument);
+
+  await page.getByRole('button', {name: '다음 예제: 조명과 그림자'}).click();
+  await page.waitForURL(base + '?example=hd2d-shadows');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving attachments releases its context');
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['광원', '태양 방위', '태양 고도', '그림자 원본', '그림자 경계', '카메라 회전']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  // Shadow triangles: three terrain boxes (36) plus the lantern volume (48) or the lamp quad (2) per pass.
+  const sunOnly = /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 84/;
+  await statusShows(sunOnly);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const shadowScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
+  const startShadowScene = await shadowScene();
+  const lightOption = name => page.getByRole('button', {name, exact: true}).click();
+  await lightOption('점광원');
+  await statusShows(/점광원 1태양 0최대 그림자 패스 6그림자 삼각형 204/);
+  await lightOption('혼합');
+  const mixedVolume = /점광원 1태양 1최대 그림자 패스 7그림자 삼각형 288/;
+  await statusShows(mixedVolume);
+  const editShadow = async (name, value) => {
+    const field = page.locator('.field', {hasText: name}).locator('input[type=number]');
+    await field.fill(value); await field.press('Enter');
+  };
+  // The scene is static. Capture only the stage after each individual setting reaches the renderer.
+  const renderedStage = async () => {
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    return picture();
+  };
+  const changeAndCompare = async (description, action) => {
+    const before = await renderedStage();
+    await action();
+    assert(!(await renderedStage()).equals(before), description + ' must change the rendered scene');
+  };
+  // The sun also changes the shading, so compare only the pixels that shadows darken: the stage with and without shadows.
+  const shadowImages = async () => {
+    const lit = await renderedStage();
+    await lightOption('끄기');
+    await statusShows(/최대 그림자 패스 0그림자 삼각형 0/);
+    const unlit = await renderedStage();
+    await lightOption('부피');
+    await statusShows(mixedVolume);
+    return [lit, unlit];
+  };
+  const movedShadowPixels = (before, after) => page.evaluate(async images => {
+    const decode = async base64 => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], {type: 'image/png'}));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    };
+    const [lit, unlit, nextLit, nextUnlit] = await Promise.all(images.map(decode));
+    const shaded = (on, off, i) => on[i] + on[i + 1] + on[i + 2] + 24 < off[i] + off[i + 1] + off[i + 2];
+    let moved = 0;
+    for (let i = 0; i < lit.length; i += 4) moved += shaded(lit, unlit, i) !== shaded(nextLit, nextUnlit, i);
+    return moved;
+  }, [...before, ...after].map(image => image.toString('base64')));
+  // About 9,000 to 14,000 pixels change at 832 x 469; the same settings change none.
+  const southWest = await shadowImages();
+  await editShadow('태양 방위', '45');
+  const northEast = await shadowImages();
+  assert(await movedShadowPixels(southWest, northEast) > 2000, 'sun azimuth must move the shadows');
+  await editShadow('태양 고도', '20');
+  assert(await movedShadowPixels(northEast, await shadowImages()) > 2000, 'sun elevation must change the shadows');
+  await changeAndCompare('PCF shadow edge', () => lightOption('PCF'));
+  await changeAndCompare('billboard caster', () => lightOption('표시 평면'));
+  await statusShows(/최대 그림자 패스 7그림자 삼각형 104/);
+  await page.waitForFunction(() => {
+    const s = JSON.parse(document.querySelector('.dock-scene pre').textContent).spatial;
+    return s.billboards.lamp.castShadow && s.environment.lighting.shadowFilter === 'pcf3';
+  });
+  const configured = (await shadowScene()).spatial;
+  assert.equal(configured.models.volume.castShadow, false);
+  assert(Math.abs(configured.environment.lighting.directional.direction.elevation - Math.sin(20 * Math.PI / 180)) < 1e-6);
+  assert(Math.abs(configured.environment.lighting.directional.direction.y - Math.SQRT1_2 * Math.cos(20 * Math.PI / 180)) < 1e-6);
+  await changeAndCompare('disable shadows', () => lightOption('끄기'));
+  await statusShows(/점광원 1태양 1최대 그림자 패스 0그림자 삼각형 0/);
+  assert.equal((await shadowScene()).spatial.environment.lighting.directional.shadows, undefined);
+  await editShadow('카메라 회전', '30');
+  assert.notDeepEqual((await shadowScene()).spatial.camera, startShadowScene.spatial.camera);
+  await lightOption('처음 값으로');
+  await statusShows(sunOnly);
+  assert.deepEqual(await shadowScene(), startShadowScene);
+  for (const name of ['태양', '부피', '선명하게']) {
+    assert.equal(await page.getByRole('button', {name, exact: true}).getAttribute('aria-pressed'), 'true');
+  }
+  for (const [name, value] of [['태양 방위', '-135'], ['태양 고도', '35'], ['카메라 회전', '0']]) {
+    assert.equal(await page.locator('.field', {hasText: name}).locator('input[type=number]').inputValue(), value);
+  }
+
+  await page.getByRole('button', {name: '다음 예제: 화면 효과'}).click();
+  await page.waitForURL(base + '?example=hd2d-effects');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving hd2d-shadows releases its context');
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['안개', 'Bloom', 'AO', 'DOF', 'ACES', '카메라 회전']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  const cleanEffects = /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/;
+  await statusShows(cleanEffects);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const effectSource = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
+  const originalEffects = await effectSource();
+  const switches = ['안개', 'Bloom', 'AO', 'DOF', 'ACES'];
+  const environmentKeys = ['fog', 'bloom', 'ambientOcclusion', 'depthOfField', 'colorGrading'];
+  const cleanImage = await renderedStage();
+  const budgets = {안개: [0, 0, 0], Bloom: [32, 0, 0], AO: [0, 16, 0], DOF: [0, 0, 13], ACES: [0, 0, 0]};
+  for (const name of switches) {
+    const toggle = page.getByRole('switch', {name, exact: true});
+    await toggle.click();
+    const [bloom, occlusion, focus] = budgets[name];
+    await statusShows(new RegExp(`켜진 효과 ${name}Bloom 샘플 예산 ${bloom}AO 샘플 예산 ${occlusion}DOF 샘플 예산 ${focus}보이는 모델 1`));
+    assert(!(await renderedStage()).equals(cleanImage), name + ' alone must change the rendered scene');
+    await toggle.click();
+    await statusShows(cleanEffects);
+    assert((await renderedStage()).equals(cleanImage), name + ' must restore the clean scene when disabled');
+  }
+  for (const [i, name] of switches.entries()) {
+    await page.getByRole('switch', {name, exact: true}).click();
+    await statusShows(new RegExp('켜진 효과 ' + switches.slice(0, i + 1).join(' \\+ ') + 'Bloom 샘플'));
+    assert((await effectSource()).spatial.environment[environmentKeys[i]], name + ' is present in the applied scene');
+  }
+  await statusShows(/Bloom 샘플 예산 32AO 샘플 예산 16DOF 샘플 예산 13보이는 모델 1/);
+  const effectAngle = page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=number]');
+  await effectAngle.fill('-25'); await effectAngle.press('Enter');
+  await page.getByRole('switch', {name: 'DOF', exact: true}).click();
+  await statusShows(/켜진 효과 안개 \+ Bloom \+ AO \+ ACES.*DOF 샘플 예산 0/);
+  assert.notDeepEqual((await effectSource()).spatial.camera, originalEffects.spatial.camera);
+  await page.getByRole('button', {name: '처음 값으로', exact: true}).click();
+  await statusShows(cleanEffects);
+  assert.deepEqual(await effectSource(), originalEffects);
+  for (const name of switches) assert.equal(await page.getByRole('switch', {name, exact: true}).getAttribute('aria-checked'), 'false');
+  assert.equal(await effectAngle.inputValue(), '0');
+
+  await checkResetOrbitOrder(effectSource, originalEffects.spatial.camera);
+
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving hd2d-effects releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '게임 데모', '벽돌 깨기']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['공 속도', '패들 너비', '벽돌 줄']);
   assert.equal(await page.locator('.game-banner').textContent(), '클릭하거나 Space를 눌러 발사');
@@ -1110,6 +1926,30 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await page.waitForTimeout(100);
   assert.equal(await page.getByRole('button', {name: '보통'}).getAttribute('aria-pressed'), 'true');
+  const breakoutCanvas = page.locator('.ex-canvas');
+  const paddleLeft = async () => {
+    const {width, height, pixels} = decodePng(await breakoutCanvas.screenshot());
+    let left = width;
+    for (let y = Math.floor(height * .6); y < height; y++) {
+      for (let x = 0; x < left; x++) {
+        const i = 4 * (y * width + x), r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+        if (r >= 210 && g >= 125 && g <= 235 && b <= 180 && r - g >= 23 && g - b >= 30) left = x;
+      }
+    }
+    assert.ok(left < width, 'the orange paddle is visible');
+    return left;
+  };
+  const initialPaddle = await paddleLeft();
+  const board = await breakoutCanvas.boundingBox();
+  await page.mouse.move(board.x + board.width * .28, board.y + board.height * .82);
+  assert.ok(await paddleLeft() < initialPaddle, 'the pointer steered the paddle left');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  assert.equal(await paddleLeft(), initialPaddle, 'reset releases the pointer target and centers the paddle');
+  await page.getByRole('button', {name: '지우기', exact: true}).click();
+  await breakoutCanvas.focus();
+  await page.keyboard.press('Space');
+  await logged('발사ball · 18°');
   await page.getByRole('button', {name: '다음 예제: 플랫포머'}).click();
   await page.waitForURL(base + '?example=platformer');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
@@ -1174,8 +2014,100 @@ try {
   await logged('도착robot ↔ beacon');
   await resetPlatformer();
   await statusShows(/상태 땅.*위치 80, 296.*진행 6%.*낙하 0/);
+  await page.getByRole('button', {name: '다음 예제: 탑다운 슈터'}).click();
+  await page.waitForURL(base + '?example=topdown-shooter');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving the platformer releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'Game Spec', 'API', '소스', '엔진']);
+  await statusShows(/게임 상태 대기.*점수 0.*웨이브 1.*웨이브 시간 0.0 s.*화면 내 적 0.*화면 내 탄 0.*플레이어 위치 800, 480/);
+  const shooterSceneTab = page.getByRole('tab', {name: '씬 파일'});
+  await shooterSceneTab.click();
+  const shooterScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assert.deepEqual(shooterScene.display.fit, {width: 960, height: 576});
+  assert.equal(shooterScene.gameSpec, 'examples/topdown-shooter/public/game.json');
+  const gameSpecTab = page.getByRole('tab', {name: 'Game Spec', exact: true});
+  await gameSpecTab.click();
+  const originalGameSpec = JSON.parse(await readFile('examples/topdown-shooter/public/game.json', 'utf8'));
+  const activeGameSpec = () => page.locator('.dock-scene pre').textContent().then(JSON.parse);
+  assert.deepEqual(await activeGameSpec(), originalGameSpec);
+  await page.locator('.tb-language').selectOption('en');
+  await page.getByText('This is the Game Spec used by the current game.', {exact: true}).waitFor();
+  assert.deepEqual(await activeGameSpec(), originalGameSpec);
+  await page.locator('.tb-language').selectOption('ko');
+  await gameSpecTab.click();
+
+  const shooterCanvas = page.locator('.ex-canvas');
+  await shooterCanvas.click();
+  await statusShows(/게임 상태 진행 중.*웨이브 1/);
+  await page.keyboard.down('ArrowRight');
+  try { await statusShows(/플레이어 위치 8[3-9]\d, 480/); }
+  finally { await page.keyboard.up('ArrowRight'); }
+  const range = await shooterCanvas.boundingBox();
+  await page.mouse.move(range.x + range.width * .52, range.y + range.height * .94);
+  await page.mouse.down();
+  try {
+    await statusShows(/웨이브 1.*화면 내 탄 [1-9]\d*/);
+    await statusShows(/웨이브 1.*화면 내 적 [1-9]\d*/);
+    await statusShows(/점수 [1-9]\d*.*웨이브 1/);
+  } finally { await page.mouse.up(); }
+
+  await page.getByRole('button', {name: '일시정지', exact: true}).click();
+  await page.getByText('일시정지', {exact: true}).waitFor();
+  const shooterPaused = await page.locator('.sb').textContent();
+  const drawsBeforePause = await page.evaluate(() => window.__draws);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.sb').textContent(), shooterPaused, 'pausing holds the native wave clock');
+  assert.equal(await page.evaluate(() => window.__draws), drawsBeforePause);
+  const canvasSize = () => shooterCanvas.evaluate(c => [c.width, c.height]);
+  const pausedSize = await canvasSize();
+  await page.setViewportSize({width: 1100, height: 900});
+  await page.waitForFunction(width => document.querySelector('.ex-canvas').clientWidth * devicePixelRatio !== width, pausedSize[0]);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.deepEqual(await canvasSize(), pausedSize, 'resizing preserves the paused drawing buffer');
+  const stillFrame = decodePng(await shooterCanvas.screenshot());
+  const colors = new Set();
+  for (let y = Math.floor(stillFrame.height * .15); y < stillFrame.height * .3; y++) {
+    for (let x = Math.floor(stillFrame.width * .16); x < stillFrame.width * .84; x++) {
+      const i = 4 * (y * stillFrame.width + x);
+      colors.add((stillFrame.pixels[i] << 16) | (stillFrame.pixels[i + 1] << 8) | stillFrame.pixels[i + 2]);
+    }
+  }
+  assert.ok(colors.size > 10, 'the resized canvas still shows the paused arena');
+  assert.equal(await page.locator('.sb').textContent(), shooterPaused);
+  assert.equal(await page.evaluate(() => window.__draws), drawsBeforePause);
+  await page.getByRole('button', {name: '계속', exact: true}).click();
+  await page.waitForFunction(() => {
+    const c = document.querySelector('.ex-canvas');
+    return Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1;
+  });
+  await page.setViewportSize(desktopSize);
+  await page.waitForFunction(status => document.querySelector('.sb').textContent !== status, shooterPaused);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/게임 상태 대기.*점수 0.*웨이브 1.*웨이브 시간 0.0 s.*화면 내 적 0.*화면 내 탄 0.*플레이어 위치 800, 480/);
+  await gameSpecTab.click();
+  assert.deepEqual(await activeGameSpec(), originalGameSpec);
   await page.locator('.brand').click(); await page.waitForSelector('.home');
-  await released(page, 'leaving the platformer example');
+  await released(page, 'leaving the top-down shooter');
+
+  for (const [id, model] of [['hd2d-shadows', 'lantern'], ['hd2d-effects', 'window']]) {
+    heldAssetPath = prefix + 'examples/' + id + '/' + model + '.glb';
+    const modelUrl = new URL(heldAssetPath, base).href;
+    await page.route(modelUrl, route => route.continue());
+    try {
+      await Promise.all([page.waitForRequest(modelUrl), page.locator('.card[href="?example=' + id + '"]').click()]);
+      assert.equal(await page.locator('.dot').getAttribute('data-state'), 'loading');
+      const [failure] = await Promise.all([
+        page.waitForEvent('requestfailed', request => request.url() === modelUrl),
+        page.locator('.brand').click(),
+      ]);
+      assert.equal(failure.failure()?.errorText, 'net::ERR_ABORTED');
+      await page.waitForSelector('.home');
+      await released(page, 'leaving while the ' + id + ' model loads');
+    } finally {
+      heldAssetPath = undefined;
+      await page.unroute(modelUrl);
+    }
+  }
 
   // Touch controls must work within both narrow viewport widths.
   const platformerTouch = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, locale: 'ko-KR'});
@@ -1189,6 +2121,40 @@ try {
       await touchPage.waitForFunction(() => /상태 땅/.test(document.querySelector('.sb').textContent));
       await touchPage.getByRole('button', {name: 'Jump'}).tap();
       await touchPage.waitForFunction(() => /상태 공중/.test(document.querySelector('.sb').textContent));
+
+      await touchPage.goto(base + '?example=hd2d-movement');
+      await touchPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+      assert.equal(await overflow(touchPage), false, `HD-2D overflow at ${width}`);
+      await touchPage.waitForFunction(() => /층 0.*위치 0\.0, -64\.0/.test(document.querySelector('.sb').textContent));
+      const stick = touchPage.getByRole('application', {name: '캐릭터 이동'});
+      await stick.scrollIntoViewIfNeeded();
+      const stickBox = await stick.boundingBox();
+      const spatialTouch = await platformerTouch.newCDPSession(touchPage);
+      const touchAt = y => [{x: stickBox.x + stickBox.width / 2, y}];
+      const centerY = stickBox.y + stickBox.height / 2;
+      try {
+        await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: touchAt(centerY)});
+        await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: touchAt(centerY - 26)});
+        await touchPage.waitForFunction(() => /층 0.*위치 0\.0, -(?:6[0-3]|[1-5]\d|\d)\.\d/.test(document.querySelector('.sb').textContent));
+      } finally {
+        await spatialTouch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await spatialTouch.detach();
+      }
+
+      await touchPage.goto(base + '?example=topdown-shooter');
+      await touchPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+      assert.equal(await overflow(touchPage), false, `shooter overflow at ${width}`);
+      await touchPage.locator('.ex-canvas').tap();
+      await touchPage.waitForFunction(() => /게임 상태 진행 중/.test(document.querySelector('.sb').textContent));
+      const fire = await touchPage.getByRole('button', {name: '발사', exact: true}).boundingBox();
+      const touch = await platformerTouch.newCDPSession(touchPage);
+      try {
+        await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: fire.x + fire.width / 2, y: fire.y + fire.height / 2}]});
+        await touchPage.waitForFunction(() => /화면 내 탄 [1-9]/.test(document.querySelector('.sb').textContent));
+      } finally {
+        await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await touch.detach();
+      }
     }
   } finally {
     await platformerTouch.close();
@@ -1253,11 +2219,38 @@ try {
   const narrowFullscreen = await page.getByRole('button', {name: '전체 화면', exact: true}).boundingBox();
   assert(narrowFullscreen && narrowFullscreen.x + narrowFullscreen.width <= 320, 'the fullscreen control fits');
 
+  // Spatial examples on WebGPU. SwiftShader cannot present to a canvas, so the capture shim gives the renderer an
+  // offscreen target; shaders, buffers, model uploads and draws are real WebGPU. A model that was not preloaded
+  // stops the first spatial frame here, which WebGL2 never shows.
+  const gpuBrowser = await chromium.launch({args: ['--enable-unsafe-webgpu', '--use-vulkan=swiftshader']});
+  try {
+    const gpuPage = await gpuBrowser.newPage({locale: 'ko-KR', viewport: {width: 1440, height: 900}}); activePage = gpuPage; watch(gpuPage);
+    await gpuPage.addInitScript(installSpatialGpuTarget);
+    await gpuPage.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        if (type === 'webgpu') this.dataset.spatialGpuTarget = 'true';
+        return getContext.call(this, type, ...rest);
+      };
+    });
+    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 3/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 84/], ['hd2d-effects', /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/]]) {
+      await gpuPage.goto(`${base}?example=${id}&renderer=webgpu`);
+      await gpuPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+      await gpuPage.waitForFunction(source => new RegExp(source).test(document.querySelector('.sb').textContent), `^WebGPU\\d.*드로우 콜 [1-9].*${drawn.source}`);
+      if (id === 'hd2d-effects') {
+        await gpuPage.getByRole('switch', {name: 'DOF', exact: true}).click();
+        await gpuPage.waitForFunction(() => /켜진 효과 DOFBloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 13보이는 모델 1/.test(document.querySelector('.sb').textContent));
+      }
+    }
+  } finally {
+    await gpuBrowser.close();
+  }
+
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 7, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'particles', 'lighting', 'postprocess', 'audio', 'game-ui', 'scene-transition', 'breakout', 'platformer'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

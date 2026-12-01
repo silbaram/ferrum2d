@@ -1,0 +1,131 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "room",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "anchor",
+            "prefab": "object",
+            "x": 320,
+            "y": 104,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 44,
+                  "height": 44,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "player",
+                "body": {
+                  "kind": "kinematic-position",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        22,
+                        22,
+                        8
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "load",
+            "prefab": "object",
+            "x": 320,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "load",
+                  "width": 52,
+                  "height": 52,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "player",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        26,
+                        26,
+                        8
+                      ]
+                    },
+                    "density": 0.0004
+                  },
+                  "linearDamping": 1,
+                  "angularDamping": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      150,
+      0
+    ],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666,
+    "joints": {
+      "link": {
+        "bodyA": "anchor",
+        "bodyB": "load",
+        "kind": {
+          "type": "distance",
+          "length": 128
+        }
+      }
+    }
+  }
+}

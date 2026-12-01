@@ -35,15 +35,16 @@ export function createControls(rows: HTMLElement, signal: AbortSignal): ExampleC
       const places = decimals(options.step);
       const show = (next: number) => {
         range.value = String(next);
-        number.value = next.toFixed(places);
-        range.style.setProperty("--fill", `${((next - options.min) / (options.max - options.min)) * 100}%`);
+        const value = range.valueAsNumber;
+        number.value = value.toFixed(places);
+        range.style.setProperty("--fill", `${((value - options.min) / (options.max - options.min)) * 100}%`);
       };
-      const clamp = (next: number) => Math.min(options.max, Math.max(options.min, next));
-      range.addEventListener("input", () => { const next = Number(range.value); show(next); options.onInput(next); }, { signal });
-      number.addEventListener("change", () => {
-        const next = Number.isFinite(number.valueAsNumber) ? clamp(number.valueAsNumber) : Number(range.value);
-        show(next); options.onInput(next);
-      }, { signal });
+      const commit = (next: number) => {
+        show(Number.isFinite(next) ? next : range.valueAsNumber);
+        options.onInput(range.valueAsNumber);
+      };
+      range.addEventListener("input", () => commit(range.valueAsNumber), { signal });
+      number.addEventListener("change", () => commit(number.valueAsNumber), { signal });
       // The unit slot is always there so number fields line up across rows.
       value.append(range, number, el("span", "unit", options.unit ?? ""));
       show(options.value);

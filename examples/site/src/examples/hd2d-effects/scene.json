@@ -1,0 +1,193 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "sceneComposition": {
+    "initialFragment": "court",
+    "prefabs": {
+      "prop": {}
+    },
+    "fragments": {
+      "court": {
+        "instances": [
+          {
+            "id": "near-pine",
+            "prefab": "prop",
+            "x": -60,
+            "y": -42,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 37.2,
+                  "height": 61.2,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "far-pine",
+            "prefab": "prop",
+            "x": 77,
+            "y": 42,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 37.2,
+                  "height": 61.2,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "window",
+            "prefab": "prop",
+            "x": 0,
+            "y": 5,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 1,
+                  "height": 1,
+                  "originY": 1,
+                  "color": "#ffffff00"
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "gameplay": {},
+  "spatial": {
+    "camera": {
+      "projection": "orthographic",
+      "position": {
+        "x": 0,
+        "y": -255,
+        "elevation": 180
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "elevation": 16
+      },
+      "height": 175,
+      "near": 0.1,
+      "far": 1000
+    },
+    "terrain": [
+      {
+        "id": "court",
+        "x": -118,
+        "y": -75,
+        "width": 236,
+        "depth": 150,
+        "elevation": 0,
+        "baseElevation": -10,
+        "color": [
+          0.45,
+          0.53,
+          0.52,
+          1
+        ],
+        "floorId": 0,
+        "castShadow": true
+      },
+      {
+        "id": "steps",
+        "x": 33,
+        "y": 22,
+        "width": 35,
+        "depth": 25,
+        "elevation": 13,
+        "baseElevation": 0,
+        "color": [
+          0.56,
+          0.42,
+          0.31,
+          1
+        ],
+        "floorId": 1,
+        "castShadow": true
+      },
+      {
+        "id": "cap",
+        "x": 39,
+        "y": 27,
+        "width": 23,
+        "depth": 16,
+        "elevation": 24,
+        "baseElevation": 13,
+        "color": [
+          0.82,
+          0.65,
+          0.43,
+          1
+        ],
+        "floorId": 2,
+        "castShadow": true
+      }
+    ],
+    "billboards": {
+      "near-pine": {
+        "castShadow": false
+      },
+      "far-pine": {
+        "castShadow": false
+      }
+    },
+    "models": {
+      "window": {
+        "asset": "window",
+        "contentId": "0b883d46f55d77b7fd488c8ad15eebca126ff3edc4ca52bebc18ba374398d654"
+      }
+    },
+    "environment": {
+      "lighting": {
+        "ambient": [
+          0.23,
+          0.25,
+          0.28
+        ],
+        "lights": [],
+        "shadowFilter": "hard",
+        "directional": {
+          "direction": {
+            "x": -0.5792279653395691,
+            "y": -0.5792279653395692,
+            "elevation": 0.573576436351046
+          },
+          "color": [
+            1,
+            0.9,
+            0.72
+          ],
+          "intensity": 1.3
+        }
+      }
+    }
+  }
+}

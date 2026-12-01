@@ -29,14 +29,15 @@ Each experiment connects controls and visible results with implementation APIs.
 
 | Topic | Experiments | Try it |
 | --- | --- | --- |
-| Lighting and shadows | Point lights, normals, directional sun, sprite versus volume shadows, offscreen casters and fixed coverage | [Environment](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) · [Shadows](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) |
+| Lighting and shadows | Point and directional lights, billboard and volume shadows | [Lights and Shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) |
+| Spatial screen effects | Distance fog, bloom, AO, DOF, and tone mapping | [Screen Effects](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) |
 | Physics and collision | Materials, colliders, joints, CCD, overlap/shape queries | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
 | Cameras and screen effects | Tracking, zoom, shake, bounds, post-processing, pixel snapping | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
-| Sprites and animation | Clips, events, layers, palettes, outlines | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) |
-| Maps and movement | Tiles, routes, slopes, floors, platforms, attachments | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) |
+| Sprites and animation | Clips, events, layers, palettes, outlines | [Open](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |
+| Maps and movement | Tiles, routes, slopes, floors, platforms, attachments | [Open](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) |
 | Particles and VFX | Sparks, dust, trails and particle lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
 | Gameplay and scenes | Transitions, combat, saves, dialogue, cutscenes | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
-| UI and input | HUD, accessibility, 9-slice, input devices | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) |
+| UI and input | HUD, accessibility, 9-slice, input devices | [HUD and languages](https://silbaram.github.io/ferrum2d/?example=hud) · [9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) · [Input](https://silbaram.github.io/ferrum2d/?example=input) |
 | Audio | Spatial position and distance attenuation | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) |
 | Assets and runtime | Loading, cache, streaming, GPU resource lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) |
 

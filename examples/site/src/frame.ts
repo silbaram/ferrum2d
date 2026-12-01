@@ -52,7 +52,8 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   let renderer: RendererChoice = params.get("renderer") === "webgpu" ? "webgpu" : "webgl2";
 
   const root = el("div", "ex");
-  root.style.setProperty("--ex-aspect", `${example.world.width} / ${example.world.height}`);
+  const aspect = example.viewport ? example.viewport : example.world;
+  root.style.setProperty("--ex-aspect", `${aspect.width} / ${aspect.height}`);
   applyPanelSize(root, "inspector");
   applyPanelSize(root, "dock");
 
@@ -89,6 +90,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   // "표시" menu: check items the example offers for reading the picture, such as collision shapes.
   const displayWrap = el("div", "pb-menu"); displayWrap.hidden = true;
   const displayButton = el("button", "pb-menu-btn"); displayButton.type = "button";
+  uiAttribute(displayButton, "aria-label", text.display);
   const displayMenu = el("div", "menu"); displayMenu.id = "display-menu"; displayMenu.setAttribute("role", "menu"); displayMenu.hidden = true;
   uiAttribute(displayMenu, "aria-label", text.displayMenu);
   displayButton.setAttribute("aria-haspopup", "menu"); displayButton.setAttribute("aria-expanded", "false");
@@ -145,8 +147,11 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   const tabs = el("div", "dock-tabs"); tabs.setAttribute("role", "tablist"); uiAttribute(tabs, "aria-label", text.materials);
   const panel = el("div", "dock-panel"); panel.id = "dock-panel"; panel.setAttribute("role", "tabpanel"); panel.tabIndex = 0; panel.hidden = true;
   type TabId = keyof typeof text.tabs;
-  // The "이벤트" tab is there for examples that report events.
-  const tabIds: readonly TabId[] = example.events ? ["about", "events", "scene", "api", "source", "engine"] : ["about", "scene", "api", "source", "engine"];
+  const tabIds: TabId[] = ["about"];
+  if (example.events) tabIds.push("events");
+  tabIds.push("scene");
+  if (example.gameSpec) tabIds.push("gameSpec");
+  tabIds.push("api", "source", "engine");
   const eventCount = el("span", "dock-count");
   const tabButtons = tabIds.map((id, index) => {
     const button = el("button", "dock-tab", text.tabs[id]); button.type = "button"; button.id = `dock-tab-${id}`;
@@ -266,25 +271,27 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   };
 
   // Dock tabs.
-  let current: TabId | undefined, scene: { text: string; focus?: string } | undefined, code: string | undefined;
-  const renderScene = () => {
+  type ShownDocument = { text: string; focus?: string };
+  let current: TabId | undefined, scene: ShownDocument | undefined, gameSpec: ShownDocument | undefined, code: string | undefined;
+  const renderDocument = (shown: ShownDocument | undefined, label: LocalizedText) => {
     const wrap = el("div", "dock-scene");
     const tools = el("div", "dock-tools");
-    tools.append(el("span", undefined, text.liveScene));
+    tools.append(el("span", undefined, label));
     const copy = el("button", "btn small"); copy.type = "button";
     const copyLabel = uiText(text.copy); copy.append(icon("copy"), copyLabel);
     copy.addEventListener("click", () => {
-      void navigator.clipboard?.writeText(scene?.text ?? "").then(
+      void navigator.clipboard?.writeText(shown?.text ?? "").then(
         () => setUiText(copyLabel, text.copied), () => setUiText(copyLabel, text.copyFailed),
       );
     });
     tools.append(copy);
     const pre = el("pre", "code");
-    const lines = (scene?.text ?? "").split("\n");
+    const lines = (shown?.text ?? "").split("\n");
     // Mark the focused instance: from its opening brace to the matching close.
     let from = -1, to = -1;
-    if (scene?.focus) {
-      const at = lines.findIndex(line => line.trim() === `"id": ${JSON.stringify(scene!.focus)},`);
+    if (shown?.focus) {
+      const focus = shown.focus;
+      const at = lines.findIndex(line => line.trim() === `"id": ${JSON.stringify(focus)},`);
       if (at > 0) {
         const indent = (line: string) => line.length - line.trimStart().length;
         from = at - 1; while (from > 0 && !(lines[from]!.trim() === "{" && indent(lines[from]!) < indent(lines[at]!))) from--;
@@ -333,7 +340,8 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         wrap.append(table);
       }
       panel.replaceChildren(wrap);
-    } else if (current === "scene") renderScene();
+    } else if (current === "scene") renderDocument(scene, text.liveScene);
+    else if (current === "gameSpec") renderDocument(gameSpec, text.liveGameSpec);
     else if (current === "api") {
       const list = el("dl", "dock-api");
       for (const item of example.api) list.append(el("dt", undefined, item.name), el("dd", undefined, item.text));
@@ -364,7 +372,8 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         [translate(text.textures), numbers?.textures === undefined ? "—" : translate(text.textureCount(numbers.textures))
           + (numbers.textureBytes === undefined ? "" : ` · ${(numbers.textureBytes / 1024).toFixed(1)} KiB`)],
         ...(numbers?.extra ?? []).map(item => [translate(item.label), extraValue(item.value)] as [string, string]),
-        [translate(text.world), `${example.world.width} × ${example.world.height}`],
+        example.viewport ? [translate(text.aspect), `${aspect.width} : ${aspect.height}`]
+          : [translate(text.world), `${example.world.width} × ${example.world.height}`],
         [translate(text.canvas), canvas ? `${canvas.clientWidth} × ${canvas.clientHeight} CSS px · ${canvas.width} × ${canvas.height} px` : "—"],
       ];
       for (const [key, value] of rows) list.append(el("dt", undefined, key), el("dd", undefined, value));
@@ -399,14 +408,14 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   }
   toggle.addEventListener("click", () => setTab(current ? undefined : "about"));
 
-  // Fit the canvas into the viewport at the world's aspect ratio.
+  // Fit the canvas at the example's presentation ratio.
   const fit = () => {
     const pad = innerWidth <= 900 && !document.fullscreenElement ? 8 : 16;
     const width = viewport.clientWidth - pad * 2, height = viewport.clientHeight - pad * 2;
     if (width <= 0 || height <= 0) return;
-    const scale = Math.min(width / example.world.width, height / example.world.height);
-    stage.style.width = `${Math.floor(example.world.width * scale)}px`;
-    stage.style.height = `${Math.floor(example.world.height * scale)}px`;
+    const scale = Math.min(width / aspect.width, height / aspect.height);
+    stage.style.width = `${Math.floor(aspect.width * scale)}px`;
+    stage.style.height = `${Math.floor(aspect.height * scale)}px`;
   };
   const resize = new ResizeObserver(fit);
   resize.observe(viewport);
@@ -444,7 +453,12 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         controls: createControls(fields, signal),
         showScene(document, focus) {
           scene = { text: sceneText(document), ...(focus ? { focus } : {}) };
-          if (current === "scene") renderScene();
+          if (current === "scene") renderDocument(scene, text.liveScene);
+        },
+        showGameSpec(document) {
+          if (signal.aborted || !example.gameSpec) return;
+          gameSpec = { text: sceneText(document) };
+          if (current === "gameSpec") renderDocument(gameSpec, text.liveGameSpec);
         },
         display(options) {
           if (!signal.aborted) showDisplay(options);

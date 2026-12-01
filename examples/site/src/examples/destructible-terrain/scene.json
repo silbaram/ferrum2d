@@ -1,0 +1,97 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "quarry",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "quarry",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "floor",
+                  "width": 512,
+                  "height": 192,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "ball",
+            "prefab": "object",
+            "x": 320,
+            "y": 75,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 24,
+                  "height": 24,
+                  "layer": 2
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 12,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "dynamic"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "variables": [
+    {
+      "name": "brushRadius",
+      "type": "integer",
+      "default": 12,
+      "scope": "scene"
+    }
+  ]
+}

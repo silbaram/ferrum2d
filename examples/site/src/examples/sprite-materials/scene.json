@@ -1,0 +1,90 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "scout",
+            "prefab": "object",
+            "x": 320,
+            "y": 187,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "scout",
+                  "width": 240,
+                  "height": 216,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "left-scout",
+            "prefab": "object",
+            "x": 131,
+            "y": 230,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "scout",
+                  "width": 128,
+                  "height": 115.2,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "right-scout",
+            "prefab": "object",
+            "x": 509,
+            "y": 230,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "scout",
+                  "width": 128,
+                  "height": 115.2,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "variables": [
+    {
+      "name": "material",
+      "scope": "scene",
+      "type": "integer",
+      "default": 0
+    }
+  ]
+}

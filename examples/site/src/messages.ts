@@ -67,6 +67,7 @@ export const frameText = {
   tabs: {
     about: { ko: "설명", en: "About" },
     scene: { ko: "씬 파일", en: "Scene File" },
+    gameSpec: { ko: "Game Spec", en: "Game Spec" },
     api: { ko: "API", en: "API" },
     source: { ko: "소스", en: "Source" },
     engine: { ko: "엔진", en: "Engine" },
@@ -98,6 +99,7 @@ export const frameText = {
     ko: "실행 중인 씬 문서입니다. 설정을 바꾸면 표시한 항목이 바로 바뀝니다.",
     en: "This is the live scene document. The highlighted instance updates as you change settings.",
   },
+  liveGameSpec: { ko: "이 게임이 실행하는 Game Spec입니다.", en: "This is the Game Spec used by the current game." },
   copy: { ko: "복사", en: "Copy" },
   copied: { ko: "복사함", en: "Copied" },
   copyFailed: { ko: "복사 안 됨", en: "Copy Failed" },
@@ -113,6 +115,7 @@ export const frameText = {
   textures: { ko: "텍스처", en: "Textures" },
   textureCount: (count: number) => ({ ko: `${count}개`, en: `${count}` }),
   world: { ko: "월드", en: "World" },
+  aspect: { ko: "화면 비율", en: "Aspect Ratio" },
   canvas: { ko: "캔버스", en: "Canvas" },
   liveView: (title: LocalizedText) => ({ ko: `${title.ko} 실행 화면`, en: `${title.en} Live View` }),
   numberValue: (label: LocalizedText) => ({ ko: `${label.ko} 값`, en: `${label.en} Value` }),

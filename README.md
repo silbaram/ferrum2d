@@ -30,14 +30,15 @@ AI agent가 데이터와 코드를 수정하고, **Ferrum2D Studio**에서 씬·
 
 | 기능 주제 | 실험 내용 | 바로 체험 |
 | --- | --- | --- |
-| 조명·그림자 | 2D 노멀·점광원, HD-2D 태양, 실제 캐릭터·나무와 화면 밖 그림자·고정 영역 비교 | [환경](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-environment) · [그림자](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy) |
+| 조명·그림자 | 점광원과 태양, 표시 평면과 부피 그림자 비교 | [조명과 그림자](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) |
+| HD-2D 화면 효과 | 거리 안개, Bloom, AO, DOF와 톤매핑 | [화면 효과](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) |
 | 물리·충돌 | 재질·충돌체·관절·CCD·공간 질의·지형 파괴 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
 | 카메라·화면 효과 | 추적·확대·흔들림·월드 경계, 후처리·픽셀 정렬 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
-| 스프라이트·애니메이션 | 시트·프레임 이벤트·레이어·팔레트·외곽선 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=sprite-materials) |
-| 맵·공간·이동 | 타일맵·길 찾기·경사·층·발판·부모 연결 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-movement) |
+| 스프라이트·애니메이션 | 시트·프레임 이벤트·레이어·팔레트·외곽선 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |
+| 맵·공간·이동 | 타일맵·길 찾기·경사·층·발판·부모 연결 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) |
 | 파티클·VFX | 불꽃·먼지·잔상과 방출·수명 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
 | 게임 로직·씬 | 씬 전환·사격·AI·저장·대화·컷신 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
-| UI·입력 | HUD·다국어·접근성·9-slice·입력 전환 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hud) |
+| UI·입력 | HUD·다국어·접근성·9-slice·입력 전환 | [HUD·다국어](https://silbaram.github.io/ferrum2d/?example=hud) · [9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) · [입력](https://silbaram.github.io/ferrum2d/?example=input) |
 | 오디오 | 음원 위치·거리 감쇠·볼륨 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) |
 | 에셋·실행 환경 | 로딩·캐시·스트리밍·렌더링 자원 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) |
 

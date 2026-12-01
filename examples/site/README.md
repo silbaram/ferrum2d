@@ -101,11 +101,13 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `group` | 분류 id. 도구(`tools`)는 고를 수 없다. |
 | `title`, `summary` | 이름과 한 문장 설명 |
 | `thumbnail` | 선택. 카드 그림. `public/` 기준 경로(`thumbs/example-<id>.jpg`) |
-| `world` | 캔버스가 보이는 월드 크기. 틀이 이 비율을 지킨다. |
+| `world` | 평면 예제의 월드 크기. 틀이 이 비율을 지키고 엔진 탭에 보인다. |
+| `viewport` | 공간 예제의 실행 화면 비율(가로·세로). 공간 카메라에는 평면 월드 크기가 없어 `world` 대신 쓴다. 엔진 탭에 '화면 비율'로 보인다. |
 | `observe` | '볼 것' 문장 2~3개 |
 | `about` | 설명 탭의 `useCase`(쓰는 상황), `steps`(해 보는 순서), `reading`(화면 읽는 법) |
 | `api` | API 탭에 보일 호출 이름(`name`)과 설명(`text`) |
 | `events` | 선택. `true`면 이벤트 탭이 생긴다. |
+| `gameSpec` | 선택. `true`면 읽기 전용 Game Spec 탭이 생긴다. |
 | `sources` | 이 예제 파일의 저장소 경로. 소스 탭이 GitHub 링크로 보인다. |
 | `load()` | 예제 모듈을 불러온다(`import("./examples/<id>/index")`). 예제마다 코드를 나눠 받는다. |
 | `code()` | 소스 탭에 보일 주 소스 파일 원문(`index.ts?raw`) |
@@ -125,6 +127,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `signal` | 수명 신호(`AbortSignal`). 예제를 떠나거나 렌더러를 바꾸면 중단된다. |
 | `controls` | '해 보기' 설정 행을 만든다. `slider`·`choice`·`toggle`은 값을 다시 맞추는 `set`을 돌려주고, `hint`는 캔버스 조작 힌트 한 줄을 단다. |
 | `showScene(document, focus?)` | 씬 파일 탭에 지금 문서를 보인다. `focus`는 표시할 인스턴스 id다. 숫자만 든 배열은 한 줄로, 옆에 정수 `columns`가 있는 배열(타일 격자)은 한 행씩 줄을 바꿔 보인다(`src/sceneText.ts`). 표시한 글은 그대로 올바른 JSON이다. |
+| `showGameSpec(document)` | `gameSpec: true`인 예제가 실제로 적용한 Game Spec을 읽기 전용 탭에 보인다. 틀에서는 JSON을 복사할 수 있다. |
 | `report(numbers)` | 엔진 수치를 넘긴다. 상태 막대와 엔진 탭이 같은 값을 쓴다. 매 프레임이 아니라 1초에 몇 번만 부른다. |
 | `display(options)` | 재생 막대 '표시' 메뉴의 체크 항목(이름·처음 값·바뀔 때 함수). 시작할 때 한 번 부른다. 넘기지 않으면 메뉴가 없고, 다시 시작하면 비운다. |
 | `event(entry)` | 이벤트 탭에 한 줄을 더한다. 카탈로그에 `events: true`가 있어야 한다. 매 프레임 상태가 아니라 바뀐 순간만 넘긴다. |
@@ -140,7 +143,7 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | 필드 | 뜻 |
 | --- | --- |
 | `reset()` | 재생 막대의 리셋. 처음 값으로 돌린다. |
-| `setPaused(paused)` | 선택. 게임처럼 멈출 수 있는 예제가 준다. 있으면 재생 막대에 일시정지·계속 버튼이 생긴다. 멈춘 동안에도 그림은 계속 그린다. |
+| `setPaused(paused)` | 선택. 게임처럼 멈출 수 있는 예제가 준다. 있으면 재생 막대에 일시정지·계속 버튼이 생긴다. 탑다운 슈터는 루프를 멈추고 마지막 게임 화면을 유지한다. 정지 중에 창 크기를 바꾸면 그 화면이 비율에 맞게 표시되고, 계속을 누르면 새 크기로 그린다. |
 | `destroy()` | 예제가 만든 것을 모두 정리한다. 여러 번 불러도 안전해야 한다. |
 
 리셋을 누르면 틀이 멈춘 게임을 먼저 다시 진행시킨 뒤 `reset()`을 부른다.
@@ -160,11 +163,22 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 
 - 한 예제에 기능 하나를 담는다. 조작하면 화면이 바로 바뀌고, 엔진이 한 일은 상태 막대 수치로 확인할 수 있어야 한다.
 - 런타임은 `createFerrumRuntime`에 `signal`, `rendererPreference: host.renderer`, `releaseCanvasContext: true`와 시작 에셋(`assets`)을 넘겨 만든다.
-  렌더러·에셋 준비와 시작 취소는 런타임이 맡는다. 화면 맞춤은 씬 문서의 `display.fit`에 월드 크기를 적어 맡긴다.
+  렌더러·에셋 준비와 시작 취소는 런타임이 맡는다. 평면 화면 맞춤은 씬 문서의 `display.fit`에 월드 크기를 적어 맡긴다.
 - 설정을 바꾸면 씬 문서를 고쳐 `runtime.dataScene.reapply`로 다시 적용한다. 한 프레임에 한 번만 적용하고, 바꾼 문서를 `showScene`으로 보인다.
 - 엔진 HUD(`hud`, `uiParent: host.overlay`)로 글자를 보이는 예제는 `ui: siteUi`도 넘긴다. 엔진 HUD 기본 글꼴은 시스템 글꼴이라
   한글 글꼴이 없는 기기에서 □로 보이므로, 사이트가 싣는 UI 글꼴(`--ff-ui`)을 쓰게 한다.
-- 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
+- 평면 씬은 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
+- 공간 씬은 `spatial.camera`를 갖춘 문서를 `createFerrumRuntime({ dataScene })`에 넘기고, 카탈로그의 `viewport`로 실행 화면 비율을 정한다.
+  `bindSpatialExample`(`src/spatialExample.ts`)은 카메라 회전 조작을 달고 `engine.setDataSceneSpatialCamera`로 현재 위치에서 화면만 돌린다.
+  코스 교체에는 같은 도구의 `reapply`를 사용해 지금 회전 각도로 카메라와 씬 파일을 함께 갱신한다.
+  리셋은 대기 중인 적용이 아니라 `reset()` 안에서 바로 `resetOrbit`을 불러, 리셋 직후 돌린 카메라 회전이 지워지지 않게 한다.
+  조명·효과처럼 모델 하나와 환경 설정만 바꾸는 예제는 `startSpatialEnvironment`(`src/spatialEnvironmentExample.ts`)를 쓴다.
+- 공간 캐릭터의 WASD는 지면 축을 따른다. S가 +y로 옮기는데, 렌더 축이 `(x, elevation, -y)`라서 +x가 화면 오른쪽인 카메라에서 +y는 화면 안쪽이다.
+  공간과 이동은 `inputTransform`으로 W와 S를 바꿔 화면 위 방향이 경사로 쪽이 되게 한다(키보드와 조이스틱 모두).
+- GLB 공간 모델은 `loadSpatialGlb`로 읽고 `engine.registerDataSceneSpatialModel`로 등록한 뒤, 렌더러에 `preloadSpatialModels`가 있으면 기다린다.
+  WebGPU는 미리 올린 모델만 그리고, 빠뜨리면 첫 공간 프레임에서 루프가 멈춘다(WebGL2는 첫 그리기에서 올리므로 드러나지 않는다).
+  런타임의 첫 씬 적용은 등록보다 먼저라서, 시작 문서에서는 모델과 그 모델을 부모로 둔 연결을 빼고 등록 뒤 전체 씬을 적용한다(부모·자식 연결 참고).
+  `bindSpatialExample`의 `reapply`는 렌더러를 `spatialModelPreparer`로 넘겨 다시 적용하는 동안 모델 자원을 유지한다.
 - 다시 적용하면 엔티티 핸들이 새로 생긴다. 이벤트의 이름은 적용할 때마다 `dataScene.result.entityHandles`로 다시 찾는다.
   새 엔티티는 시작 이벤트를 다시 보내고, 옛 쌍은 옛 엔티티와 함께 끝난다.
 - 지금 닿거나 겹친 쌍의 수는 충돌 이벤트(`frame.collisionEvents`)의 시작·끝으로 센다. `frame.physics.collisionSolidPairs`·`collisionTriggerPairs`는
@@ -198,4 +212,5 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 | `pnpm smoke:example-site` | 빌드한 Pages를 중첩 경로로 띄워 틀·목록·검색·언어·서랍과 예제마다 화면·조작·리셋·렌더러 전환·자원 해제 | 로컬(브라우저 필요) |
 
 `pnpm smoke:example-site`는 `pnpm test:pages-build`, 웹 데모 Studio 빌드, `pnpm build:pages`를 먼저 실행한다.
+사이트 자체는 다시 빌드하지 않고 `examples/site/dist`를 복사한다. 예제를 고친 뒤에는 `pnpm --filter @ferrum2d/example-site build`(또는 `pnpm build`)를 먼저 실행한다.
 `pnpm smoke:browser-local --only "example site"`로도 실행할 수 있다. 검사 항목의 자세한 목록은 [Smoke Check](../../docs/development/quality/smoke-check.md#예제package-consumer배포)에 있다.

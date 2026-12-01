@@ -1,0 +1,82 @@
+import {writeFile} from 'node:fs/promises';
+import {exampleFolder, image} from './site-art-kit.mjs';
+
+const root = await exampleFolder('attachments');
+
+// A trolley built from boxes. Its long handle makes the direction of rotation visible.
+const faces = [
+  [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]],
+  [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]],
+  [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]],
+  [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  [[0, 0, 1], [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]]],
+  [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
+];
+const trolleyParts = [
+  {color: [.08, .15, .19, 1], boxes: [[-20, 0, -15, 10, 9, 5], [-20, 0, 15, 10, 9, 5],
+    [20, 0, -15, 10, 9, 5], [20, 0, 15, 10, 9, 5]]},
+  {color: [.13, .50, .46, 1], boxes: [[-2, 7, 0, 62, 7, 30]]},
+  {color: [.30, .76, .66, 1], boxes: [[0, 14, -14, 64, 3, 3], [0, 14, 14, 64, 3, 3],
+    [28, 14, -10, 4, 18, 4], [28, 14, 10, 4, 18, 4], [28, 30, 0, 5, 4, 28]]},
+  {color: [.90, .79, .48, 1], boxes: [[6, 14, 0, 12, .5, 6], [11, 14, 0, 3, .5, 12]]},
+];
+
+/** Writes a GLB made of colored boxes: [x, bottom y, z, width, height, depth] per box, one material per part. */
+async function writeBoxModel(file, parts) {
+  const chunks = [], bufferViews = [], accessors = [];
+  let offset = 0;
+  function attribute(values, type, size, limits = {}) {
+    const bytes = Buffer.alloc(values.length * 4);
+    values.forEach((value, index) => bytes.writeFloatLE(value, index * 4));
+    chunks.push(bytes);
+    bufferViews.push({buffer: 0, byteOffset: offset, byteLength: bytes.length});
+    offset += bytes.length;
+    accessors.push({bufferView: bufferViews.length - 1, componentType: 5126, count: values.length / size, type, ...limits});
+    return accessors.length - 1;
+  }
+
+  const primitives = parts.map(({boxes}, material) => {
+    const positions = [], normals = [];
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const [x, y, z, width, height, depth] of boxes) {
+      for (const [normal, corners] of faces) {
+        for (const index of [0, 1, 2, 0, 2, 3]) {
+          const [u, v, w] = corners[index];
+          const point = [x + (u - .5) * width, y + v * height, z + (w - .5) * depth];
+          for (let axis = 0; axis < 3; axis++) {
+            min[axis] = Math.min(min[axis], point[axis]);
+            max[axis] = Math.max(max[axis], point[axis]);
+          }
+          positions.push(...point);
+          normals.push(...normal);
+        }
+      }
+    }
+    return {attributes: {POSITION: attribute(positions, 'VEC3', 3, {min, max}), NORMAL: attribute(normals, 'VEC3', 3)}, material};
+  });
+  const gltf = {
+    asset: {version: '2.0', generator: 'Ferrum2D attachments example'},
+    scene: 0, scenes: [{nodes: [0]}], nodes: [{mesh: 0}], meshes: [{primitives}],
+    materials: parts.map(({color}) => ({pbrMetallicRoughness: {baseColorFactor: color, metallicFactor: 0, roughnessFactor: 1}})),
+    buffers: [{byteLength: offset}], bufferViews, accessors,
+  };
+  const jsonText = Buffer.from(JSON.stringify(gltf));
+  const json = Buffer.alloc(Math.ceil(jsonText.length / 4) * 4, 0x20);
+  jsonText.copy(json);
+  const header = Buffer.alloc(20), binaryHeader = Buffer.alloc(8);
+  [0x46546c67, 2, 28 + json.length + offset, json.length, 0x4e4f534a].forEach((value, index) => header.writeUInt32LE(value, index * 4));
+  binaryHeader.writeUInt32LE(offset, 0);
+  binaryHeader.writeUInt32LE(0x004e4942, 4);
+  await writeFile(root + file, Buffer.concat([header, json, binaryHeader, ...chunks]));
+}
+
+await writeBoxModel('cart.glb', trolleyParts);
+// A crate small enough to sit between the cart's rails at any turn. Its bottom is the model origin.
+await writeBoxModel('crate.glb', [
+  {color: [.71, .43, .2, 1], boxes: [[0, 0, 0, 16, 14, 16]]},
+  {color: [.4, .22, .12, 1], boxes: [[0, 2, 0, 16.6, 2, 16.6], [0, 10, 0, 16.6, 2, 16.6]]},
+  {color: [.93, .7, .4, 1], boxes: [[0, 14, 0, 12, .5, 12]]},
+]);
+
+// Spatial models still need a sprite component; this transparent pixel fills it.
+await image(root, 1, 1).save('blank');

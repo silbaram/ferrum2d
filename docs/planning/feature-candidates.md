@@ -1,4 +1,4 @@
-# HD-2D 후속 기능·검증 후보
+# 엔진 후속 기능·검증 후보
 
 기준일: 2026-11-29
 상태: 기능 확장은 설계 후보·미착수, 실물 GPU·장시간 항목은 후속 검증 대기다. 예제 노출은 [예제 사이트 계획](example-site-rebuild-plan.md)의 예제 목록이 정한다.
@@ -43,7 +43,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 
 ### 예제 작성에서 찾은 SDK 후보
 
-예제 사이트의 첫 예제 3개를 만들며 찾은 항목이다. 모두 미착수이며, 기존 문서의 동작을 바꾸는 항목은 제품 결정이 먼저다.
+예제 사이트의 예제를 만들며 찾은 항목이다. 모두 미착수이며, 기존 문서의 동작을 바꾸는 항목은 제품 결정이 먼저다.
 
 | 후보 | 지금 동작 | 검토할 것 |
 | --- | --- | --- |
@@ -51,10 +51,29 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 고정 속도 body | 벽돌 깨기 공처럼 속도를 일정하게 유지하려면 매 프레임 코드로 맞춘다. | dynamic body의 최대·고정 속도 옵션 |
 | 전투 모드 없는 충돌 제거 | `collisionDespawn` 레시피는 씬의 HD-2D 전투 모드(`gameplay.combat`)가 있어야 쓸 수 있다. | 탐험 모드에서도 쓸 수 있게 할지 |
 | 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
+| HUD 갱신의 live region | `UiOverlay.update`는 영역을 비우고 패널을 새로 만든다. `ariaLive` 패널도 갱신마다 새 live region이 되어 화면 읽기 프로그램이 바뀐 값을 읽지 않을 수 있다(HUD·다국어·접근성 예제). | 같은 패널은 DOM을 유지하고 글자만 바꿀지 |
+| 대화 선택지 초점 유지 | 프레임마다 `uiState`를 넘기면 `UiOverlay.update`가 같은 선택지도 교체한다. 대화 예제는 노드·언어가 바뀔 때만 갱신한다. | 동등한 상태의 갱신 생략 또는 선택지 DOM 재사용 |
+| FSM 상태별 레시피 적용 | `installBehaviorStateMachineRuntime`은 전환과 초기 상태를 설치한다. 각 상태의 레시피를 적용하려면 초기화와 전환 이벤트에서 별도 호출이 필요하다. 이전 상태를 지우는 `applyBehaviorStateMachineStateCommands(..., { mode: "replaceSupported" })`는 상태 기계 대상의 handle만 넘겨, 다른 인스턴스를 향하는 `seekTarget`(순찰 지점 등)을 적용하지 못한다. 그래서 행동 레시피와 상태 머신 예제는 일반 적용을 쓰고, 추적 상태에도 순찰 타이머가 남는다. | Data Scene 적용 시 상태별 바인딩과 실행을 한 번에 선언할지, `replaceSupported`가 씬 handle 맵을 받을지 |
+| 기본 슈터의 살아 있는 탄 수 조회 | 기본 물리 백엔드에서는 `captureShooterStateSnapshot`을 쓸 수 없다(호환 백엔드 전용). native 경로의 진행 조회는 웨이브 번호·시간·출현 수만 준다. 사격 예제는 렌더 명령에서 탄 텍스처를 세므로 화면을 벗어난 탄은 세지 못한다. | native 기본 슈터에서 저빈도 발사체 수 진단 추가 |
+| 이동 중인 경로 읽기 | `queryTilemapNavigationPath`는 별도 조회다. 실제 이동의 경로 점과 자동 재탐색 횟수는 `dataSceneMoveStatus`에서 읽을 수 없다. | 이동 요청이 채택한 경로와 재탐색 신호를 저빈도 진단으로 제공할지 |
 | 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |
 | 이동 실패 이유 | `moveHd2dKinematicBodyWithTilemap`은 actor가 조건(단일 solid AABB kinematic, 높이 정보)에 맞지 않으면 이유 없이 `undefined`를 돌려준다. | 거절 이유를 돌려주거나 개발 모드 진단 |
 | 런타임 결과 타입 | `dataScene`을 넘겨도 `runtime.dataScene`은 선택 타입이고, 런타임이 만든 렌더러여도 `rendererBackend` 타입에 `"custom"`이 들어 있다. 예제마다 같은 확인 줄을 반복한다. | 옵션에 따라 반환 타입을 좁힐지(우선 낮음) |
+| 캐릭터 점프 입력 | `setUnifiedPhysicsCharacterInputs`의 새 입력은 아직 쓰이지 않은 점프를 대신한다(문서화된 동작). 속도가 바뀔 때 입력을 보내는 게임은 땅을 떠날 때까지 점프 속도를 함께 보내야 한다(캐릭터 이동 예제). | 점프를 한 번 쓰일 때까지 남는 별도 요청으로 나눌지 |
+| 캐릭터 설정만 바꾸기 | `configureUnifiedPhysicsCharacter`로 다시 설정하면 이전 입력과 상태가 처음 값으로 돌아간다(문서화된 동작). 계단·경사 한도만 바꿔도 접지와 수직 속도가 초기화된다. | 상태를 유지한 채 한도만 바꾸는 경로 |
+| HUD 기본 글꼴 | `HUD_THEME_PRESETS`의 글꼴은 시스템 글꼴 목록뿐이다. 한글 글꼴이 없는 기기(Linux 기본 설치, headless 캡처)에서 HUD 한글이 □로 보인다. 예제 사이트는 `ui.theme.font`로 사이트 글꼴을 넘긴다. | 기본 목록에 한글 fallback 이름을 더할지, 글꼴 지정을 문서로 안내할지 |
 | 조명 사전 검증의 재계산 | 적용 경로는 해석한 문서를 조명 사전 검증에 넘기지만, 사전 검증은 바인딩과 컴포넌트를 다시 계산한다. 큰 `lit` 문서에서 적용마다 수 ms가 든다. | 적용 경로의 바인딩 결과 재사용(우선 낮음, 큰 문서를 자주 `reapply`할 때) |
+| 프레임보다 짧은 키 입력 | `InputManager.snapshot()`과 `inputTransform`이 받는 입력은 프레임이 읽는 순간 눌려 있는 키만 담는다. 두 프레임 사이에 눌렀다 뗀 키는 엔진의 `"pressed"` 바인딩에 닿지 않는다(`actionSnapshot()`의 `justPressedActions`는 이 눌림을 기억한다). 사격 예제는 keydown을 직접 받아 보완한다. | 기본 스냅샷 경로에서도 프레임 사이 눌림을 한 프레임 동안 유지할지 |
+| 픽셀 마스크 지형의 충돌 이벤트 | `createPixelMaskTerrainRuntime`은 마스크의 경계를 일반 정적 충돌체로 갱신한다. `TERRAIN_IMPACT_LAYOUT`의 지형 충격량은 엔진의 타일·공간 지형에 등록된 충돌체에서 읽는다. | 픽셀 마스크에 충돌 반응으로 파괴 효과를 붙일 때 지형 충격 이벤트를 연결할지 |
+| Aseprite 가져오기의 trim·태그·slice | `importAsepriteAtlas`는 프레임 이름, UV, 표시 크기를 반환한다. trim 복원, frameTags·duration, slice 피벗 처리는 Studio에 있다. [외부 에셋 가져오기 확인](example-site-rebuild-plan.md#외부-에셋-가져오기-확인)에 재현을 기록했다. | Studio와 예제 사이트에서 함께 쓸 수 있는 공개 가져오기 형태 |
+| 공간 캐릭터의 키 방향 | `spatial.actor`의 WASD는 지면 축을 따라 S를 +y로 옮긴다. 렌더 축이 `(x, elevation, -y)`라서 +x가 화면 오른쪽인 카메라에서는 S가 화면 위로 움직인다. 카메라를 돌려도 입력 방향은 그대로다. 공간과 이동 예제는 `inputTransform`으로 W와 S를 바꾼다. | 카메라 기준 이동 입력을 엔진 옵션으로 둘지 |
+| 통합 공간 캐릭터의 층과 발 높이 | 통합 3D 형상 바디는 `getPhysicsEntity`에 나오지 않는다. 통합 상태 버퍼에서 바디 중심과 접지 핸들은 읽을 수 있다. [공간과 이동 검증](example-site-rebuild-plan.md#공간과-이동-검증)에 재현을 기록했다. | 통합 공간 캐릭터의 발 높이와 지지면 층을 공개 관측에 연결할지 |
+| WebGPU 공간 패스의 안티에일리어싱 | WebGL2 렌더러는 캔버스 기본값(브라우저 MSAA)을 그대로 써서 모델 가장자리가 부드럽다. WebGPU 렌더러의 파이프라인에는 `multisample` 설정이 없어, 같은 장면의 모델 가장자리가 계단으로 보인다(2026-12-01 부모·자식 연결 실물 GPU 확인). | WebGPU에 MSAA(다중 샘플 target과 resolve)를 넣어 두 렌더러의 기본 화질을 맞출지. 후처리·그림자 target과 비용을 함께 본다 |
+| 연결된 빌보드의 회전 | `spatial.attachments`의 자식이 빌보드면 부모 yaw가 빌보드의 화면 안 회전이 되고, 그림 기준점(`originY`)을 축으로 돈다. 수레를 돌리면 수레 위 짐 그림이 기울고 아래쪽이 수레 속으로 들어간다. 부모·자식 연결 예제는 짐을 상자 모델로 바꿨다. [기록](example-site-rebuild-plan.md#부모자식-연결-검증) | 빌보드 자식이 부모의 위치만 따르게 하는 선택지를 둘지 |
+| 공간 부모의 초기 바디 회전 | 레거시 높이 구간 바디는 씬 인스턴스의 `rotationRadians`만 적용하면 바디 회전이 0이다. 인스턴스 회전은 스프라이트와 충돌체에만 들어가고, 충돌체는 회전한 박스로 굳어 바디 회전과 겹쳐진다. 부모·자식 연결 예제는 문서에 회전을 적지 않고 씬 적용 뒤 `setPhysicsBodyRotation`만 쓴다. [재현](example-site-rebuild-plan.md#부모자식-연결-검증) | 인스턴스 회전을 높이 구간 바디의 초기 회전으로 쓸지. 쓰면 충돌체 굳히기도 함께 바꿔야 한다 |
+| 런타임 시작 시 공간 모델 등록 | 시작 에셋 manifest에는 공간 모델이 없고, `createFerrumRuntime`은 초기 씬 적용 전에 모델 등록이나 WebGPU 미리 올리기(`preloadSpatialModels`)를 끼울 자리가 없다. 런타임 렌더러 타입(`FerrumRuntimeRenderer`)에도 `preloadSpatialModels`가 없어, 예제는 `/labs`의 `WebGPURenderer`로 확인한 뒤 부른다. 부모·자식 연결 예제는 카메라와 지형을 먼저 적용하고, 모델을 등록하고 미리 올린 뒤 전체 씬을 적용한다. | 초기 Data Scene 적용 전에 공간 모델을 등록하고 GPU에 올리는 시작 옵션 |
+| 공간 Bloom과 배경 픽셀 | 마지막 합성은 장면이 없는 배경 픽셀을 버린다. 그런데 Bloom 빛이 닿은 배경 픽셀은 검은색에 빛을 더해 불투명하게 쓴다(WebGL2 `webgl2SpatialShaders.ts`의 합성 셰이더, WebGPU `webgpuSpatialEnvironment.ts`). 그래서 밝은 가장자리 바깥이 캔버스 배경색 대신 검은 띠가 된다. 화면 효과 예제는 배경색을 검정으로 둔다(2026-12-01). [기록](example-site-rebuild-plan.md#조명과-그림자화면-효과-검증) | 배경 픽셀에는 빛만 더해(가산 혼합이나 알파) 배경색을 남길지 |
+| 그림자 전용 부피와 같은 자리의 빌보드 | 문서의 대리 그림자 방식(빌보드 `castShadow: false`, 모델 `shadowOnly: true`)대로 둘을 같은 자리에 두면, 숨은 부피가 빌보드에도 그림자를 드리운다. 가는 기둥에는 줄무늬가 생긴다. 조명과 그림자 예제는 등불 빌보드에 `receiveShadow: false`를 준다. [기록](example-site-rebuild-plan.md#조명과-그림자화면-효과-검증) | 그림자 전용 모델이 대신하는 빌보드를 그림자 수신에서 뺄지, 아니면 문서 예시에 `receiveShadow: false`를 적을지 |
 
 장치 손실 처리의 플랫폼 기준은 [GPUDevice.lost](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)다.
 현재 명시적 복구와 terminal destroy를 구분한다. 자동 재시도 UI 정책·실물 GPU loss 검증은 앱 필요에 따라 별도 범위를 정한다.

@@ -490,8 +490,23 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       options.physicsDebugLines !== undefined && options.physicsDebugLines !== false;
     const runtimePhysicsDebugLines =
       typeof options.physicsDebugLines === "object" ? options.physicsDebugLines : shouldRenderPhysicsDebugLines;
+    let holdCanvasSize = false;
+    let resizePending = false;
+    let fitResizePending = false;
+    const applyPendingResize = () => {
+      holdCanvasSize = false;
+      if (resizePending) resize();
+    };
+    const lifecycle = options.engine?.lifecycle;
     const engineOptions: CreateEngineOptions = {
       ...options.engine,
+      ...(ownsRenderer && ownsEngine ? { lifecycle: {
+        ...lifecycle,
+        onPause(state) { holdCanvasSize = true; lifecycle?.onPause?.(state); },
+        onResume(state) { applyPendingResize(); lifecycle?.onResume?.(state); },
+        onStart(state) { applyPendingResize(); lifecycle?.onStart?.(state); },
+        onStop(state) { holdCanvasSize = false; lifecycle?.onStop?.(state); },
+      } } : {}),
       physicsMode: options.physicsMode ?? options.engine?.physicsMode,
       includeAudioEvents: options.engine?.includeAudioEvents ?? needsRuntimeFrame,
       enablePhysicsDebugLines:
@@ -721,8 +736,13 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
     }
 
     throwIfRuntimeStartupAborted(signal);
-    let fitResizePending = false;
-    const resize = (): void => {
+    function resize(): void {
+      // Resizing the backing store discards the presented image. Keep it until the loop can draw again.
+      if (holdCanvasSize) {
+        resizePending = true;
+        return;
+      }
+      resizePending = false;
       if (!activeFit) {
         runtimeRenderer.resize();
         return;
@@ -734,7 +754,7 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       fitResizePending = false;
       const zoom = fitDataSceneZoom(canvas, activeFit);
       if (zoom !== undefined) viewBinding.view.setZoom(zoom);
-    };
+    }
     detachRendererResize = observeRendererResize(canvas, resize);
     if (dataScene && runtimeRenderer instanceof WebGPURenderer) {
       const detachResize = detachRendererResize;

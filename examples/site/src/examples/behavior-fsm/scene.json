@@ -1,0 +1,262 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "hall",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "hall",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -100
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "west",
+            "prefab": "object",
+            "x": 112,
+            "y": 264,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marker",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "east",
+            "prefab": "object",
+            "x": 528,
+            "y": 264,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marker",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "guard",
+            "prefab": "object",
+            "x": 248,
+            "y": 264,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "guard",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "enemy"
+              }
+            }
+          },
+          {
+            "id": "visitor",
+            "prefab": "object",
+            "x": 496,
+            "y": 134,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "visitor",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 0
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 7,
+                  "halfHeight": 7,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gameplay": {
+    "primaryActor": "visitor",
+    "combat": true
+  },
+  "ids": {
+    "variables": {
+      "alarm": 1
+    },
+    "timers": {
+      "patrol": 2
+    }
+  },
+  "variables": [
+    {
+      "name": "alarm",
+      "scope": "scene",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "behaviorRecipes": {
+    "entities": {
+      "westRoute": {
+        "recipes": [
+          {
+            "kind": "seekTarget",
+            "target": "west",
+            "speed": 125,
+            "turnRate": 1
+          },
+          {
+            "kind": "timerTrigger",
+            "timer": "patrol",
+            "seconds": 3.8
+          }
+        ]
+      },
+      "eastRoute": {
+        "recipes": [
+          {
+            "kind": "seekTarget",
+            "target": "east",
+            "speed": 125,
+            "turnRate": 1
+          },
+          {
+            "kind": "timerTrigger",
+            "timer": "patrol",
+            "seconds": 3.8
+          }
+        ]
+      },
+      "pursuit": {
+        "recipes": [
+          {
+            "kind": "chase",
+            "target": "primaryActor",
+            "speed": 185,
+            "stopDistance": 0
+          }
+        ]
+      }
+    }
+  },
+  "behaviorStateMachines": {
+    "machines": {
+      "guard": {
+        "initial": "westbound",
+        "states": {
+          "westbound": {
+            "behaviorRecipes": [
+              "westRoute"
+            ],
+            "transitions": [
+              {
+                "to": "chase",
+                "when": {
+                  "type": "variableComparison",
+                  "variable": "alarm",
+                  "op": ">=",
+                  "value": 50
+                }
+              },
+              {
+                "to": "eastbound",
+                "when": {
+                  "type": "gameplayEvent",
+                  "event": "timer",
+                  "timer": "patrol"
+                }
+              }
+            ]
+          },
+          "eastbound": {
+            "behaviorRecipes": [
+              "eastRoute"
+            ],
+            "transitions": [
+              {
+                "to": "chase",
+                "when": {
+                  "type": "variableComparison",
+                  "variable": "alarm",
+                  "op": ">=",
+                  "value": 50
+                }
+              },
+              {
+                "to": "westbound",
+                "when": {
+                  "type": "gameplayEvent",
+                  "event": "timer",
+                  "timer": "patrol"
+                }
+              }
+            ]
+          },
+          "chase": {
+            "behaviorRecipes": [
+              "pursuit"
+            ],
+            "transitions": [
+              {
+                "to": "westbound",
+                "when": {
+                  "type": "variableComparison",
+                  "variable": "alarm",
+                  "op": "<",
+                  "value": 50
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

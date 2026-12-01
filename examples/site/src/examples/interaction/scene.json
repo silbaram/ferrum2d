@@ -1,0 +1,287 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "floor",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -100
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "zone",
+            "prefab": "object",
+            "x": 320,
+            "y": 276,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "zone",
+                  "width": 136,
+                  "height": 90,
+                  "layer": -1
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 68,
+                  "halfHeight": 45,
+                  "isTrigger": true
+                },
+                "layer": "enemy",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "switch",
+            "prefab": "object",
+            "x": 216,
+            "y": 156,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "switch",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              },
+              "behaviorRecipes": [
+                "switch"
+              ]
+            }
+          },
+          {
+            "id": "door",
+            "prefab": "object",
+            "x": 504,
+            "y": 156,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "door",
+                  "width": 48,
+                  "height": 68,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              },
+              "behaviorRecipes": [
+                "door"
+              ]
+            }
+          },
+          {
+            "id": "operator",
+            "prefab": "object",
+            "x": 96,
+            "y": 156,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "operator",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 1
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 8,
+                  "halfHeight": 8,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "kinematic"
+                }
+              },
+              "behaviorRecipes": [
+                "operator"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {
+      "operator": {
+        "recipes": [
+          {
+            "kind": "setVariable",
+            "variable": "unlocked",
+            "value": true,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "unlock"
+            }
+          },
+          {
+            "kind": "incrementVariable",
+            "variable": "uses",
+            "amount": 1,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "open"
+            }
+          }
+        ]
+      },
+      "switch": {
+        "recipes": [
+          {
+            "kind": "interaction",
+            "action": "unlock",
+            "radius": 56,
+            "once": true
+          }
+        ]
+      },
+      "door": {
+        "recipes": [
+          {
+            "kind": "interaction",
+            "action": "open",
+            "radius": 56,
+            "once": false,
+            "guard": {
+              "variable": "unlocked",
+              "op": "==",
+              "value": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gameplay": {
+    "primaryActor": "operator",
+    "interactionInputActionId": 91
+  },
+  "ids": {
+    "actions": {
+      "unlock": 17,
+      "open": 18
+    }
+  },
+  "variables": [
+    {
+      "name": "unlocked",
+      "scope": "scene",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "uses",
+      "scope": "scene",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "navigation": {
+    "columns": 10,
+    "rows": 6,
+    "cellWidth": 64,
+    "cellHeight": 64,
+    "costs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  }
+}
