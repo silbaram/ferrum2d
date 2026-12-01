@@ -1131,3 +1131,5 @@ clear 상태도 되돌린다. 외부 자원/custom callback의 부수 효과는 
 합성한다. 위치·회전 모두 현재 pose이며 quaternion 보간은 없고 기존 모델 80바이트 ABI와 다른 표현의 보간은 유지한다.
 Studio는 quaternion·각속도를 읽기 전용으로 표시하고 작성 controller JSON과 실제 적용 증거를 구분한다.
 Native JSON 진행 저장은 계속 거절하며 같은 Engine 메모리 checkpoint와 외부 파일 import를 구분한다.
+
+통합 캐릭터의 속도 변경, 설정 한도 변경, 공간 지지면 조회는 별도 Wasm capability로 제공한다. 입력은 핸들 쌍과 수치 행을 묶어 전달하며 지지면 결과는 호출자가 소유한다. [물리 기능 맵](physics-engine.md#캐릭터)

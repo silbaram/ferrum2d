@@ -378,24 +378,36 @@ fn file_shape_alias_restored_arc_copy_on_write_matches_source() {
     replay(&mut source, &mut restored);
 }
 
-fn shapes() -> Vec<rp::SharedShape> {
-    let points = [
-        rp::Vector::new(0.0, 0.0, 0.0),
-        rp::Vector::new(1.0, 0.0, 0.0),
-        rp::Vector::new(0.0, 1.0, 0.0),
-        rp::Vector::new(0.0, 0.0, 1.0),
-    ];
+fn shapes() -> Vec<Shape> {
+    let points = vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
     vec![
-        rp::SharedShape::ball(0.4),
-        rp::SharedShape::cuboid(0.3, 0.4, 0.5),
-        rp::SharedShape::capsule_y(0.3, 0.2),
-        rp::SharedShape::convex_hull(&points).unwrap(),
-        rp::SharedShape::trimesh(points[..3].to_vec(), vec![[0, 1, 2]]).unwrap(),
-        rp::SharedShape::heightfield(
-            rapier3d::geometry::Array2::new(2, 2, vec![0.0, 0.1, 0.2, 0.0]),
-            rp::Vector::new(2.0, 1.0, 2.0),
-        ),
-        rp::SharedShape::compound(vec![(rp::Pose::IDENTITY, rp::SharedShape::ball(0.4))]),
+        Shape::Sphere { radius: 0.4 },
+        Shape::Box {
+            half_extents: [0.3, 0.4, 0.5],
+        },
+        Shape::Capsule {
+            half_height: 0.3,
+            radius: 0.2,
+        },
+        Shape::ConvexHull {
+            points: points.clone(),
+        },
+        Shape::TriangleMesh {
+            vertices: points[..3].to_vec(),
+            triangles: vec![[0, 1, 2]],
+        },
+        Shape::Heightfield {
+            rows: 2,
+            columns: 2,
+            heights: vec![0., 0.1, 0.2, 0.],
+            size: [2., 2.],
+        },
+        Shape::Compound {
+            parts: vec![ShapePart {
+                pose: Pose::default(),
+                shape: Shape::Sphere { radius: 0.4 },
+            }],
+        },
     ]
 }
 
@@ -403,23 +415,11 @@ fn shapes() -> Vec<rp::SharedShape> {
 fn file_shape_alias_all_seven_shapes_roundtrip_and_replay_without_memory_wire_changes() {
     for shape in shapes() {
         let mut source = PhysicsWorld3d::new(WorldConfig::default()).unwrap();
-        let a = body(
-            &mut source,
-            BodyKind::Fixed,
-            0.0,
-            3.0,
-            Shape::Sphere { radius: 0.4 },
-        )
-        .1;
-        let b = body(
-            &mut source,
-            BodyKind::Fixed,
-            5.0,
-            3.0,
-            Shape::Sphere { radius: 0.4 },
-        )
-        .1;
-        install_builder(&mut source, &[a, b], shape);
+        let a = body(&mut source, BodyKind::Fixed, 0.0, 3.0, shape.clone()).1;
+        let b = body(&mut source, BodyKind::Fixed, 5.0, 3.0, shape).1;
+        // Share the Arc without changing the geometry that established either CCD cache.
+        let shared_shape = shared(&source, a).clone();
+        install_builder(&mut source, &[a, b], shared_shape);
         source
             .backend
             .colliders

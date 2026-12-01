@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok, throws } from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { createEngine, initializeFerrumWasm, UNIFIED_PHYSICS_STATE_LAYOUT as L } from "../src/core.js";
+import { createEngine, createNativeGameFileSession, initializeFerrumWasm, UNIFIED_PHYSICS_STATE_LAYOUT as L } from "../src/core.js";
 import { wasm_memory } from "../pkg/ferrum_core.js";
 import { UNIFIED_PHYSICS_CHARACTER_LAYOUT as C, type UnifiedPhysicsShape } from "../src/core.js";
 
@@ -162,10 +162,12 @@ test("spatial capsule Web input preserves queued jump on rejection and reports g
     ok(state.words[C.flags]&C.groundedFlag);ok(state.words[C.flags]&C.groundPresentFlag);
     equal(state.stride,C.stride);equal(state.words[C.entityId],actor.entityId);
     e.setUnifiedPhysicsCharacterInputs(handles,new Float32Array([1,0,1,4]));
+    e.setUnifiedPhysicsCharacterVelocities(handles,new Float32Array([2,0,2]));
+    throws(()=>e.setUnifiedPhysicsCharacterVelocities(new Uint32Array([...handles,...handles]),new Float32Array([7,0,0,0,1,0])));
     throws(()=>e.setUnifiedPhysicsCharacterInputs(new Uint32Array([...handles,ground.entityId,ground.entityGeneration]),new Float32Array(8)));
     e.stepRigidBodies(step);
     state=e.queryUnifiedPhysicsCharacterStates(handles);
-    ok(state.floats[C.verticalSpeed]>3);ok(state.floats[C.translation]>0.009);ok(state.floats[C.translation+2]>0.009);
+    ok(state.floats[C.verticalSpeed]>3);ok(Math.abs(state.floats[C.translation]-0.02)<0.001);ok(Math.abs(state.floats[C.translation+2]-0.02)<0.001);
     for(let i=0;i<160;i++)e.stepRigidBodies(step);
     state=e.queryUnifiedPhysicsCharacterStates(handles);ok(state.words[C.flags]&C.groundedFlag);
     equal(state.words[C.failedPairCasts],0);equal(state.words[C.failedObstacleCasts],0);
@@ -175,4 +177,40 @@ test("spatial capsule Web input preserves queued jump on rejection and reports g
     e.setUnifiedPhysicsVelocities(handles,new Float32Array(6));
     e.removeUnifiedPhysicsBody(actor);throws(()=>e.configureUnifiedPhysicsCharacter(actor,{}));
   } finally {e.destroy();}
+});
+
+test("character limits and pending jump survive checkpoint and native game-file restore", async () => {
+  const bytes = await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url));
+  await initializeFerrumWasm(bytes);
+  const e = await createEngine();
+  const step = Math.fround(.01);
+  try {
+    e.useDataScene();
+    e.configureUnifiedPhysics({space: "spatial", gravity: [0,-10,0], lengthUnit: 1, stepSeconds: step});
+    e.spawnUnifiedPhysicsBody({kind:"fixed", pose:{position:[0,-.25,0]}, collider:{shape:{type:"box",halfExtents:[10,.25,10]}}});
+    const actor = e.spawnUnifiedPhysicsBody({kind:"kinematic-position", pose:{position:[0,.76,0]},collider:{shape:{type:"capsule",halfHeight:.5,radius:.25}}});
+    const h = new Uint32Array([actor.entityId, actor.entityGeneration]);
+    e.configureUnifiedPhysicsCharacter(actor,{pushMass:2});
+    e.stepRigidBodies(step); e.stepRigidBodies(step);
+    e.setUnifiedPhysicsCharacterInputs(h,new Float32Array([1,0,0,4]));
+    const limits = new Float32Array([0,1,0,.01,.3,.6,.3,.2,.2,7,2]);
+    e.updateUnifiedPhysicsCharacterLimits(h, limits);
+    const checkpoint = e.captureRuntimeCheckpoint();
+    try {
+      e.configureUnifiedPhysicsCharacter(actor,{});
+      equal(e.queryUnifiedPhysicsCharacterStates(h).words[C.flags] & C.groundedFlag,0);
+      e.restoreRuntimeCheckpoint(checkpoint);
+    } finally { checkpoint.dispose(); }
+    const session = await createNativeGameFileSession(e,{wasm:bytes});
+    try {
+      await session.commit(await session.prepare(await session.capture()));
+      for (const engine of [e,session.current()]) {
+        ok(engine.queryUnifiedPhysicsCharacterStates(h).words[C.flags] & C.groundedFlag);
+        throws(()=>engine.setUnifiedPhysicsCharacterInputs(h,new Float32Array([0,0,0,8])));
+        engine.stepRigidBodies(step);
+        ok(engine.queryUnifiedPhysicsCharacterStates(h).floats[C.verticalSpeed] > 3);
+      }
+      deepEqual(e.queryUnifiedPhysicsCharacterStates(h).words, session.current().queryUnifiedPhysicsCharacterStates(h).words);
+    } finally { await session.dispose(); }
+  } finally { e.destroy(); }
 });

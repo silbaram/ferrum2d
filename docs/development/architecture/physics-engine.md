@@ -152,6 +152,8 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 
 ### 캐릭터
 
+- 속도 전용 batch는 대기 점프를 보존하고, 한도 변경 batch는 기존 controller의 설정 필드만 바꾼다. 두 명령 모두 모든 행을 먼저 검사한다. 공간 지지면 조회는 원래 캡슐의 지지점과 접지 collider → 공간 지형 ID → 층을 읽는다. 세 기능은 별도 v1 capability이며 기존 입력·상태 배열과 저장 형식을 유지한다.
+
 - 캐릭터는 Rapier KCC로 움직인다. Body는 position-kinematic이고 solid capsule 하나를 가진다. 센서는 더 붙일 수 있다.
   Capsule 장축은 `up`과 나란해야 한다.
 - Controller가 있는 동안 속도·kinematic target을 직접 바꾸면 `CharacterControlled`로 거절한다.
@@ -272,6 +274,8 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 - 직접 `Deserialize`를 구현하지 않고 private remote schema를 거친다. 경로 작업 buffer, 캐릭터 순서, 관절 kinematic,
   비율 관절 tick, 예약 tick 입력 같은 일시 작업 공간은 저장하지 않고 다음 step 전에 다시 만든다.
 - 복원은 저장된 collider 형상과 local pose에 공개 생성 범위를 다시 적용한다. 저장된 solver hint도 contact graph와 대조한다.
+- Native 시계의 공칭 step은 world와 일치한다(0.0001~0.1초). 공간 또는 가변 틱은 프레임 0.0001~102.4초, 최대 구간 수 1~1,024를 적용한다. 다음 씬에 가변 틱을 쓰도록 저장했으면 현재 평면 씬이 고정 틱이어도 같은 한도를 적용한다. 다음 씬의 기본 정책이 없거나 고정 틱이면 평면 고정 틱은 설치할 때 물려받은 유한한 양수 프레임 길이와 1 이상의 구간 수도 복원한다. 이 값은 decode 예산이나 엔티티·관절 슬롯 수를 정하지 않는다.
+- 저장된 CCD 두께는 10,000 이하의 양수 또는 초기 표식 `f32::MAX`이며, 붙인 뒤 형상을 바꾸지 않은 sweep 대상 collider 각각의 두께 이하다. 제거 뒤에는 더 작은 값이 남을 수 있다. 형상 교체는 캐시를 다시 계산하지 않으며 메시만 붙였으면 초깃값 `f32::MAX`도 유효하다.
 - Collider마다 형상 revision(u64)을 저장한다. 같은 값으로 바꿔도 올라가며, 넘치면 변경 전에 `CapacityExceeded`로 거절한다.
 - Multibody와 soft-body 저장소는 빈 상태만 허용한다.
 - 같은 Engine의 메모리 롤백은 [`RuntimeCheckpoint`](../../engine/public-api/core.md#같은-engine의-메모리-롤백),

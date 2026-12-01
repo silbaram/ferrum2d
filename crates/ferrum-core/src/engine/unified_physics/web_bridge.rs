@@ -7,6 +7,7 @@ use wasm_bindgen::prelude::*;
 mod authoring;
 mod bindings;
 mod character_forces;
+mod character_support;
 mod characters;
 mod collisions;
 mod commands;

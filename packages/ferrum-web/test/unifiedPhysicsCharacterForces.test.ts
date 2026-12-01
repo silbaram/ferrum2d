@@ -56,6 +56,25 @@ test("unsupported character force capabilities and malformed batches never invok
   equal(calls, 0);
 });
 
+test("support queries retain the expected row count when native allocation detaches the original handles", () => {
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  const handles = new Uint32Array(memory.buffer, 0, 2);
+  handles.set([3, 9]);
+  const native = {
+    unified_physics_character_support_version: () => 1,
+    query_unified_physics_character_support: (copied: Uint32Array) => {
+      memory.grow(1);
+      deepEqual([...copied], [3, 9]);
+      return new Float32Array([1.25, 0, -1, 0]);
+    },
+  } as unknown as Engine;
+  const api = createUnifiedPhysicsCharacterApi(native, {
+    copyUnifiedPhysicsInputAliases: (h, values) => ({ handles: h.slice(), values }),
+    queryUnifiedPhysicsCharacterStates: () => { throw new Error("unexpected state query"); },
+  }, () => {});
+  deepEqual([...api.queryUnifiedPhysicsCharacterSupport(handles)], [1.25, 0, -1, 0]);
+});
+
 test("positive virtual mass never falls back to older controller impulse semantics", () => {
   let version: number | undefined, calls = 0;
   const native = {

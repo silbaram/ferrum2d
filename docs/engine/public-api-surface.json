@@ -503,6 +503,7 @@
         "UnifiedPhysicsBodyOptions",
         "FerrumUnifiedPhysicsAuthoringApi",
         "UNIFIED_PHYSICS_CHARACTER_LAYOUT",
+        "UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT",
         "UnifiedPhysicsCharacterOptions",
         "UnifiedPhysicsCharacterStateBufferView",
         "FerrumUnifiedPhysicsCharacterApi",

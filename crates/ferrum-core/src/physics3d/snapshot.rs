@@ -323,6 +323,9 @@ impl PhysicsWorld3d {
         body_numerics::validate(&self.backend)?;
         self.validate_joint_numerics()?;
         for (handle, body) in self.backend.bodies.iter() {
+            if !body.stored_ccd_thickness_in_domain(geometry::MAX_SHAPE_EXTENT) {
+                return Err(invalid());
+            }
             if body
                 .translation()
                 .to_array()
@@ -348,10 +351,11 @@ impl PhysicsWorld3d {
         // shared geometry allocation is checked once.
         let mut checked_shapes = std::collections::BTreeSet::new();
         for (id, collider) in self.backend.colliders.iter() {
-            if !collider
+            let body = collider
                 .parent()
                 .and_then(|p| self.backend.bodies.get(p))
-                .is_some_and(|b| b.colliders().contains(&id))
+                .ok_or_else(invalid)?;
+            if !body.colliders().contains(&id)
                 || !collider
                     .position_wrt_parent()
                     .is_some_and(|local| geometry::valid_native_pose(local, self.config.space))
@@ -361,6 +365,15 @@ impl PhysicsWorld3d {
             let shape = collider.shared_shape();
             if checked_shapes.insert(std::sync::Arc::as_ptr(&shape.0).cast::<()>() as usize)
                 && !geometry::valid_native_shape(shape.as_ref(), self.config.space)
+            {
+                return Err(invalid());
+            }
+            // In-place shape edits retain the attachment-time thickness. Unedited
+            // attachments still bound that historical minimum, even after removals.
+            if !self
+                .collider_shape_revisions
+                .contains_key(&super::events::collider_id(id))
+                && !body.stored_ccd_thickness_fits(collider)
             {
                 return Err(invalid());
             }

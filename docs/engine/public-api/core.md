@@ -1217,6 +1217,20 @@ stepHeight/snapDistance 0은 해당 기능을 끈다. pushMass는 0 또는 0.000
 틱 시작 자세다. 탑승자는 정지한 발판 위에서도 KCC 입력으로 걸을 수 있다.
 `carryTranslation`은 틱에 실제로 운반된 변위이며 0이 아니면 `carriedBy`가 운반했던 지지체를 가리킨다.
 
+`setUnifiedPhysicsCharacterVelocities(handles, velocities)`는 핸들마다 up에 수직인 지면 속도 XYZ 3개만 바꾸고 대기 중인 점프를 유지한다. 잘못된 행이 있으면 전체 요청을 거절하고 중복 핸들은 마지막 속도를 쓴다.
+
+`updateUnifiedPhysicsCharacterLimits(handles, configurations)`는 접지·지지체·수직 속도·입력·외력을 유지하며 한도를 일괄 변경한다.
+행마다 up XYZ, skinWidth, maxSlopeAngle, slideAngle, stepHeight, stepMinWidth, snapDistance, maxVerticalSpeed, pushMass 순으로 11개 f32를 준다.
+up과 pushMass는 기존 값과 같아야 한다.
+skinWidth가 캡슐 반지름의 절반 이상이거나 새 수직 속도 한도가 현재 수직 속도의 절댓값 또는 대기 점프 속력보다 작으면 전체 요청을 거절한다.
+기본 설정과 같은 수치 범위를 쓰며 중복 핸들은 마지막 행을 적용한다.
+
+`queryUnifiedPhysicsCharacterSupport(handles)`는 통합 공간 world에서 요청 순서대로 독립적인 `Float32Array`를 반환한다.
+`UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT`의 4개 값은 캡슐 발의 월드 Y, 지지 종류(0 공중·1 층 미분류 지지체·2 공간 지형), floor ID, 발을 받치는 지형 표면의 월드 Y다.
+로컬 배치와 회전을 적용한 캡슐에서 up 반대쪽 끝을 사용한다.
+층이 없거나 지형 편집이 물리에 반영되기 전에는 floor ID가 -1이고 표면 높이 칸은 0이다.
+이동 발판은 물리 틱에서 확정한 자세를 쓴다. 발을 지나는 `-up` 방향으로 표면을 찾으므로 똑바로 선 캐릭터는 발의 수평 위치에서 잰 경사면 높이를, 거꾸로 천장에 선 캐릭터는 천장 아랫면 높이를 얻는다. 발이 가장자리 밖으로 나가도 캡슐이 걸쳐 있으면 발 쪽 반구의 중심에서 가장 가까운 지형 표면의 높이를 쓴다.
+
 캐릭터 상태의 `couplingVisits`, `couplingLimitFlag`, `obstacleLimitFlag`, `failedPairCasts`,
 `failedObstacleContacts`는 28-word v1 상태의 예약 필드다. 카운터는 0, flag는 false로 반환한다.
 

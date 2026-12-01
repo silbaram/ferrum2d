@@ -313,6 +313,37 @@ impl PhysicsWorld3d {
         Ok(())
     }
 
+    pub(crate) fn update_character_limits(
+        &mut self,
+        updates: Vec<(BodyId, CharacterConfig)>,
+    ) -> Result<(), PhysicsError> {
+        for (id, config) in &updates {
+            let runtime = self.characters.get(id).ok_or(PhysicsError::NotCharacter)?;
+            config.validate(self.config.space)?;
+            let capsule = self
+                .backend
+                .colliders
+                .get(native_collider(runtime.collider))
+                .and_then(|c| c.shape().as_capsule())
+                .ok_or(PhysicsError::InvalidCharacter)?;
+            if config.up != runtime.config.up
+                || config.push_mass != runtime.config.push_mass
+                || config.skin_width >= capsule.radius * 0.5
+                || config.max_vertical_speed < runtime.state.vertical_speed.abs()
+                || config.max_vertical_speed < runtime.input.jump_speed
+            {
+                return Err(PhysicsError::InvalidCharacter);
+            }
+        }
+        for (id, config) in updates {
+            self.characters
+                .get_mut(&id)
+                .expect("validated controller")
+                .config = config;
+        }
+        Ok(())
+    }
+
     /// Removes the controller while retaining the body and colliders.
     pub fn disable_character(&mut self, id: BodyId) -> Result<(), PhysicsError> {
         if !self.backend.bodies.contains(native_id(id)) {

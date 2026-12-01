@@ -2031,3 +2031,5 @@ raw reference와 root catalog를 보존하는지, 외부 override의 이름별 �
 기존 Studio의 문서 열기로 불러와 shared native body·controller·named joint와 등록된 `floor` tile texture를 확인하고,
 선택/picking·transform patch·Undo/Redo·Play/Stop 뒤 authored catalog/reference가 보존되는지 검사한다.
 이 fixture는 새 visual body/tile editor나 renderer 성능 gate를 제공하지 않는다.
+
+`pnpm test:web`의 통합 물리 Wasm 시험은 속도 변경 뒤 점프 소비, 한도 변경과 Native 저장·복원, 제약 씬의 캡슐 발 높이와 겹친 두 지형 중 실제 지지 층을 검사한다. 지지면 높이는 경사면 위, 천장 아래, 발이 모서리 밖으로 나온 상태에서 각각 확인한다.

@@ -203,3 +203,159 @@ fn controller_disable_removal_and_planar_input_constraints_preserve_ownership() 
     assert_ne!(fresh, c);
     assert_eq!(e.unified_physics.as_ref().unwrap().physics.body_count(), 1);
 }
+
+#[test]
+fn legacy_character_input_replaces_a_pending_jump_and_reconfiguration_resets_state() {
+    let mut e = engine(1);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    let actor = capsule(&mut e, 0.);
+    let handles = [actor.id, actor.generation];
+    tick(&mut e, 2);
+    let jump = [1., 0., 0., 4.];
+    e.set_unified_physics_character_inputs(&handles, &jump)
+        .unwrap();
+    e.set_unified_physics_character_inputs(&handles, &[0.; 4])
+        .unwrap();
+    tick(&mut e, 1);
+    assert!(e.unified_character_state(actor).unwrap().grounded);
+
+    e.set_unified_physics_character_inputs(&handles, &jump)
+        .unwrap();
+    e.configure_unified_physics_character(actor.id, actor.generation, &CHARACTER)
+        .unwrap();
+    assert_eq!(
+        e.unified_character_state(actor).unwrap(),
+        &Default::default()
+    );
+    tick(&mut e, 2);
+    let state = e.unified_character_state(actor).unwrap();
+    assert!(state.grounded);
+    assert_eq!(state.translation[0], 0.);
+}
+
+#[test]
+fn velocity_batch_preserves_one_jump_and_rejects_invalid_last_row_atomically() {
+    let mut e = engine(1);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    let c = capsule(&mut e, 0.);
+    let h = [c.id, c.generation];
+    tick(&mut e, 2);
+    e.set_unified_physics_character_inputs(&h, &[0., 0., 0., 4.])
+        .unwrap();
+    e.set_unified_physics_character_velocities(&h, &[2., 0., 0.])
+        .unwrap();
+    for bad in [f32::NAN, 1.] {
+        let before = e
+            .unified_physics
+            .as_ref()
+            .unwrap()
+            .physics
+            .capture_snapshot()
+            .unwrap()
+            .encoded_bytes()
+            .to_vec();
+        assert!(e
+            .set_unified_physics_character_velocities(&h.repeat(2), &[7., 0., 0., 0., bad, 0.])
+            .is_err());
+        assert_eq!(
+            e.unified_physics
+                .as_ref()
+                .unwrap()
+                .physics
+                .capture_snapshot()
+                .unwrap()
+                .encoded_bytes()
+                .to_vec(),
+            before
+        );
+    }
+    tick(&mut e, 1);
+    assert!(e.unified_character_state(c).unwrap().vertical_speed > 3.);
+    assert!((e.unified_body_state(c).unwrap().pose.position[0] - 0.02).abs() < 0.001);
+    tick(&mut e, 150);
+    assert!(e.unified_character_state(c).unwrap().grounded);
+}
+
+#[test]
+fn editing_limits_preserves_state_and_rejects_incompatible_last_row() {
+    let mut e = engine(1);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    let c = capsule(&mut e, 0.);
+    let h = [c.id, c.generation];
+    let mut config = CHARACTER;
+    config[10] = 2.;
+    e.configure_unified_physics_character(c.id, c.generation, &config)
+        .unwrap();
+    tick(&mut e, 3);
+    e.set_unified_physics_character_inputs(&h, &[1., 0., 0., 4.])
+        .unwrap();
+    e.command_unified_physics_character_forces(2, &h, &[2., 0., 0.])
+        .unwrap();
+    let grounded = e.unified_character_state(c).unwrap().clone();
+    assert!(grounded.grounded);
+    config[4] = 0.3;
+    config[9] = 7.;
+    e.update_unified_physics_character_limits(&h, &config)
+        .unwrap();
+    assert_eq!(e.unified_character_state(c).unwrap(), &grounded);
+    let snapshot = |e: &Engine| {
+        e.unified_physics
+            .as_ref()
+            .unwrap()
+            .physics
+            .capture_snapshot()
+            .unwrap()
+            .encoded_bytes()
+            .to_vec()
+    };
+    let before = snapshot(&e);
+    let mut first = config;
+    first[6] = 1.5;
+    for (index, invalid) in [
+        (0, 1.),
+        (10, 0.),
+        (10, 3.),
+        (9, 3.),
+        (3, 0.2),
+        (4, f32::NAN),
+    ] {
+        let mut bad = config;
+        bad[index] = invalid;
+        assert!(e
+            .update_unified_physics_character_limits(&h.repeat(2), &[first, bad].concat())
+            .is_err());
+        assert_eq!(snapshot(&e), before);
+    }
+    tick(&mut e, 1);
+    let state = e.unified_character_state(c).unwrap();
+    assert!(state.vertical_speed > 3. && state.velocity[0] > 1.5);
+    config[9] = 1.;
+    assert!(e
+        .update_unified_physics_character_limits(&h, &config)
+        .is_err());
+}
+
+#[test]
+fn support_rows_distinguish_air_and_ordinary_support_and_leave_state_unchanged() {
+    let mut e = engine(1);
+    let c = capsule(&mut e, 0.);
+    let h = [c.id, c.generation];
+    let air = e.query_unified_physics_character_support(&h).unwrap();
+    assert!((air[0] - 0.01).abs() < 0.00001);
+    assert_eq!(&air[1..], &[0., -1., 0.]);
+    spawn(&mut e, 0, [0., -0.25, 0.], &[0], &[10., 0.25, 10.]);
+    tick(&mut e, 3);
+    let state = e.unified_character_state(c).unwrap().clone();
+    let rows = e
+        .query_unified_physics_character_support(&h.repeat(2))
+        .unwrap();
+    assert_eq!(&rows[1..4], &[1., -1., 0.]);
+    assert_eq!(&rows[..4], &rows[4..]);
+    assert!(e
+        .query_unified_physics_character_support(&[c.id, c.generation, c.id, c.generation + 1])
+        .is_err());
+    assert_eq!(e.unified_character_state(c).unwrap(), &state);
+    assert!(engine(0)
+        .query_unified_physics_character_support(&[])
+        .is_err());
+}

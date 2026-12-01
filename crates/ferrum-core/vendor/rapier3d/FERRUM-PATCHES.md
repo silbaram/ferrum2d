@@ -193,6 +193,8 @@ removed_colliders에 있으면 활성 참조 검사를 수행하며 일률적으
 연결하지 않는다. 지원은 현재 Ferrum의 3D/f32 일반 rigid-body/collider이며 soft-frame/deformable
 identity는 지원 범위 밖으로 거절한다. 새 production dependency는 없다.
 
+Core가 형상 revision을 확인한 collider는 `stored_body_numerics.rs`의 `stored_ccd_thickness_fits`로 대조한다. 부착 시와 같은 sweep 제외 규칙을 적용한다. 원래 형상이 모두 교체되거나 사라져도 저장된 두께는 초기 표식이거나 Core의 형상 크기 상한 이내인 양수여야 한다.
+
 현재/다음/이전/local pose의 finite translation과 unit quaternion, 실제 velocity/CCD velocity,
 force/torque/gravity, damping, local/additional/effective mass·inertia, CCD·activation scalar,
 collider local/world pose와 mass/material/event threshold를 의미별로 검사한다. 원본 quaternion
