@@ -100,3 +100,69 @@ test("overlapping spatial floors report the upper support's own ID and height", 
     ok(Math.abs(row[S.footElevation]-1) < .035);
   } finally { e.destroy(); }
 });
+
+test("an inverted capsule reports the underside of its support", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const engine = await createEngine();
+  try {
+    const doc = await fixture();
+    delete doc.spatial!.actor;
+    doc.physics!.gravity = [0, 10, 0];
+    Object.assign(doc.spatial!.terrain![0], { baseElevation: 1, elevation: 2, floorId: 17 });
+    const { body } = doc.sceneComposition.prefabs.actor.props!.components as {
+      body: { elevation: number; character: { up?: number[] } };
+    };
+    body.elevation = 0;
+    body.character.up = [0, -1, 0];
+    const { entityHandles: { actor } } = applyDataSceneAuthoringDocument(engine, doc, { textureId: () => 11 });
+    const handles = new Uint32Array([actor.entityId, actor.entityGeneration]);
+    for (let i = 0; i < 130; i++) engine.stepRigidBodies(Math.fround(0.01));
+    const row = engine.queryUnifiedPhysicsCharacterSupport(handles);
+    equal(row[S.kind], S.spatialTerrain);
+    equal(row[S.floorId], 17);
+    ok(Math.abs(row[S.footElevation] - 1) < 0.035);
+    equal(row[S.surfaceElevation], 1);
+  } finally { engine.destroy(); }
+});
+
+test("an upright capsule samples a ramp at the horizontal position of its foot", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const engine = await createEngine();
+  try {
+    const doc = await fixture();
+    const floor = doc.spatial!.terrain![0];
+    Object.assign(floor, { kind: "ramp", rampAxis: "x", elevation: 0, endElevation: 2, floorId: 13 });
+    const { entityHandles: { actor } } = applyDataSceneAuthoringDocument(engine, doc, { textureId: () => 11 });
+    const handles = new Uint32Array([actor.entityId, actor.entityGeneration]);
+    for (let i = 0; i < 130; i++) engine.stepRigidBodies(Math.fround(0.01));
+    const row = engine.queryUnifiedPhysicsCharacterSupport(handles);
+    const x = engine.queryUnifiedPhysicsBodyStates(handles).floats[B.position];
+    equal(row[S.kind], S.spatialTerrain);
+    equal(row[S.floorId], 13);
+    ok(Math.abs(row[S.surfaceElevation] - 2 * (x - floor.x) / floor.width) < 1e-5);
+  } finally { engine.destroy(); }
+});
+
+test("a capsule overhanging a ledge reports the edge supporting its lower cap", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const engine = await createEngine();
+  try {
+    const doc = await fixture();
+    delete doc.spatial!.actor;
+    doc.spatial!.terrain![0].width = 10; // Right edge at world X = 0, top at Y = 0.
+    doc.sceneComposition.fragments!.main.instances![0].x = 0.1;
+    const { entityHandles: { actor } } = applyDataSceneAuthoringDocument(engine, doc, { textureId: () => 11 });
+    const handles = new Uint32Array([actor.entityId, actor.entityGeneration]);
+    for (let i = 0; i < 80; i++) {
+      engine.stepRigidBodies(Math.fround(0.01));
+      const row = engine.queryUnifiedPhysicsCharacterSupport(handles);
+      if (row[S.kind] === S.spatialTerrain) {
+        ok(engine.queryUnifiedPhysicsBodyStates(handles).floats[B.position] > 0);
+        ok(row[S.footElevation] < 0);
+        equal(row[S.surfaceElevation], 0);
+        return;
+      }
+    }
+    ok(false, "the capsule must land on the ledge");
+  } finally { engine.destroy(); }
+});

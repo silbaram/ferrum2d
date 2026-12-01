@@ -34,45 +34,37 @@ impl Engine {
             let id = self
                 .unified_body_id(entity(handle))
                 .map_err(|e| e.to_string())?;
-            let foot = runtime
-                .physics
-                .character_foot(id)
-                .map_err(|e| e.to_string())?;
             let ground = runtime
                 .physics
                 .character_state(id)
                 .map_err(|e| e.to_string())?
                 .ground;
-            let mut row = [foot[1], if ground.is_some() { 1. } else { 0. }, -1., 0.];
-            if let Some(UnifiedTerrainSource::SpatialSurface { id }) = ground
-                .and_then(|g| runtime.terrain.source(g.collider))
-                .filter(|_| current)
-            {
+            let terrain = ground.filter(|_| current).and_then(|g| {
+                let UnifiedTerrainSource::SpatialSurface { id } =
+                    runtime.terrain.source(g.collider)?
+                else {
+                    return None;
+                };
                 // Index once per batch. No saved terrain registry or borrowed output is needed.
                 let index = surfaces.get_or_insert_with(|| {
                     scene
                         .surfaces
                         .iter()
-                        .map(|s| (s.id, s))
+                        .map(|s| (s.id, s.floor))
                         .collect::<BTreeMap<_, _>>()
                 });
-                if let Some(s) = index.get(&id) {
-                    let [x, y, width, depth] = s.bounds;
-                    let t = if s.ramp_x {
-                        (foot[0] - x) / width
-                    } else {
-                        (-foot[2] - y) / depth
-                    }
-                    .clamp(0., 1.);
-                    row = [
-                        foot[1],
-                        2.,
-                        s.floor as f32,
-                        s.heights[0] + t * (s.heights[1] - s.heights[0]),
-                    ];
-                }
-            }
-            output.extend_from_slice(&row);
+                index.get(&id).map(|&floor| (g.collider, floor))
+            });
+            let (foot, surface) = runtime
+                .physics
+                .character_support_elevations(id, terrain.map(|(collider, _)| collider))
+                .map_err(|e| e.to_string())?;
+            let (kind, floor) = match (terrain, ground) {
+                (Some((_, floor)), _) => (2., floor as f32),
+                (None, Some(_)) => (1., -1.),
+                (None, None) => (0., -1.),
+            };
+            output.extend_from_slice(&[foot, kind, floor, surface]);
         }
         Ok(output)
     }

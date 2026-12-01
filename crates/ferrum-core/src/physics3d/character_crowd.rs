@@ -4,7 +4,7 @@ use super::colliders::native_collider;
 use super::query_policy::solid_target;
 use super::types::{valid_pose, valid_vector};
 use super::world::{native_id, native_pose};
-use super::{BodyId, PhysicsError, PhysicsWorld3d, Pose};
+use super::{BodyId, ColliderId, PhysicsError, PhysicsWorld3d, Pose};
 use rapier3d::parry::query::{cast_shapes, ShapeCastOptions};
 use rapier3d::prelude as rp;
 
@@ -24,6 +24,12 @@ pub(crate) struct CharacterCrowdCheck {
     pub tests: u32,
 }
 
+struct CapsuleSupport {
+    center: rp::Vector,
+    cap_center: rp::Vector,
+    foot: rp::Vector,
+}
+
 impl PhysicsWorld3d {
     /// Actual capsule center and its lowest point along a unit plane normal.
     /// Includes both local placement and the requested hypothetical body pose.
@@ -37,19 +43,43 @@ impl PhysicsWorld3d {
         if !valid_pose(pose) || !valid_vector(&normal) || (n.length_squared() - 1.).abs() > 1e-5 {
             return Err(PhysicsError::InvalidQuery);
         }
-        self.capsule_plane_support(id, native_pose(pose), n)
+        let support = self.capsule_plane_support(id, native_pose(pose), n)?;
+        Ok((support.center.to_array(), support.foot.to_array()))
     }
 
-    pub(crate) fn character_foot(&self, id: BodyId) -> Result<[f32; 3], PhysicsError> {
+    /// World Y of the capsule foot and of the supporting terrain face along -up.
+    pub(crate) fn character_support_elevations(
+        &self,
+        id: BodyId,
+        terrain: Option<ColliderId>,
+    ) -> Result<(f32, f32), PhysicsError> {
         let body = self
             .backend
             .bodies
             .get(native_id(id))
             .ok_or(PhysicsError::StaleBody)?;
-        let up = self.character_config(id)?.up;
-        Ok(self
-            .capsule_plane_support(id, *body.position(), up.into())?
-            .1)
+        let up = rp::Vector::from(self.character_config(id)?.up);
+        let support = self.capsule_plane_support(id, *body.position(), up)?;
+        let Some(terrain) = terrain else {
+            return Ok((support.foot.y, 0.));
+        };
+        let ground = self
+            .backend
+            .colliders
+            .get(native_collider(terrain))
+            .ok_or(PhysicsError::StaleCollider)?;
+        // Start inside the capsule, along the line through its foot. A foot
+        // within the contact tolerance may already be inside a thin floor.
+        let ray = rp::Ray::new(support.cap_center, -up);
+        let shape = ground.shape();
+        let pose = ground.position();
+        let hit = shape.cast_ray(pose, &ray, f32::MAX, false);
+        // At a ledge the cap may touch an edge while its foot hangs below it.
+        let surface = hit.map_or_else(
+            || shape.project_point(pose, support.cap_center, false).point,
+            |t| ray.point_at(t),
+        );
+        Ok((support.foot.y, surface.y))
     }
 
     fn capsule_plane_support(
@@ -57,7 +87,7 @@ impl PhysicsWorld3d {
         id: BodyId,
         pose: rp::Pose,
         n: rp::Vector,
-    ) -> Result<([f32; 3], [f32; 3]), PhysicsError> {
+    ) -> Result<CapsuleSupport, PhysicsError> {
         self.character_state(id)?;
         let c = &self.backend.colliders[native_collider(self.characters[&id].collider)];
         let capsule = c
@@ -70,10 +100,11 @@ impl PhysicsWorld3d {
         let a = at * capsule.segment.a;
         let b = at * capsule.segment.b;
         let lowest = if a.dot(n) < b.dot(n) { a } else { b };
-        Ok((
-            ((a + b) * 0.5).to_array(),
-            (lowest - n * capsule.radius).to_array(),
-        ))
+        Ok(CapsuleSupport {
+            center: (a + b) * 0.5,
+            cap_center: lowest,
+            foot: lowest - n * capsule.radius,
+        })
     }
     pub(crate) fn character_crowd_radius(&self, id: BodyId) -> Result<f32, PhysicsError> {
         self.character_state(id)?;
