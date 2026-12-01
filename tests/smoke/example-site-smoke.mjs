@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright-core';
+import {decodePng} from '../../scripts/tools/pack-textures.mjs';
 import {installSpatialGpuTarget} from './spatial-webgpu-capture.mjs';
 
 // The example site on the built Pages artifact, served under a nested path like GitHub Pages
@@ -386,6 +387,9 @@ try {
   await amberSort.fill('1'); await amberSort.press('Enter');
   await statusShows(/앞면 청록 카드/);
   await sortScene(2, 1);
+  await amberLayer.fill('3.6'); await amberLayer.press('Tab');
+  await sortScene(4, 1);
+  assert.equal(await amberLayer.inputValue(), '4');
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await sortScene(2, 3);
   await statusShows(/앞면 주황 카드/);
@@ -398,6 +402,15 @@ try {
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '그리기', '타일맵']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['붓']);
   assert.equal(await page.getByRole('button', {name: '흙길', exact: true}).getAttribute('aria-pressed'), 'true');
+  const desktopSize = page.viewportSize();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({width, height: 844});
+    await page.getByRole('button', {name: '표시', exact: true}).waitFor();
+    await page.locator('.tb-language').selectOption('en');
+    await page.getByRole('button', {name: 'Show', exact: true}).waitFor();
+    await page.locator('.tb-language').selectOption('ko');
+  }
+  await page.setViewportSize(desktopSize);
   await statusShows(/오브젝트 0.*그리기 명령 240.*드로우 콜 1.*칠한 칸 240 \/ 240.*막는 칸 37/);
   const map = await page.locator('.ex-canvas').boundingBox();
   const cell = (column, row) => ({x: map.x + (column + 0.5) * map.width / 20, y: map.y + (row + 0.5) * map.height / 12});
@@ -501,6 +514,12 @@ try {
   await statusShows(/오브젝트 128.*그리기 명령 128.*드로우 콜 1.*텍스처 4.*사용 텍스처 1/);
   const massCount = page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=number]');
   const mixTextures = page.getByRole('switch', {name: '텍스처 섞기'});
+  await massCount.fill('192'); await massCount.press('Enter');
+  await statusShows(/오브젝트 192.*그리기 명령 192/);
+  await massCount.fill('100'); await massCount.press('Tab');
+  await statusShows(/오브젝트 128.*그리기 명령 128/);
+  assert.equal(await massCount.inputValue(), '128');
+  assert.equal(await page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=range]').inputValue(), '128');
   await massCount.fill('256'); await massCount.press('Enter');
   await statusShows(/오브젝트 256.*그리기 명령 256.*드로우 콜 1.*사용 텍스처 1/);
   const massSameTexture = await page.locator('.stage').screenshot();
@@ -1331,6 +1350,12 @@ try {
   await statusShows(/화면 내 탄 1.*벽 명중 0/);
   await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
 
+  await page.evaluate(() => {
+    document.querySelector('button[data-value=bounce]').click();
+    document.querySelector('button[data-value=fire]').click();
+  });
+  await statusShows(/벽 반응 반사.*벽 명중 1.*반사 수 1/);
+
   await page.getByRole('button', {name: '다음 예제: 행동 레시피와 상태 머신'}).click();
   await page.waitForURL(base + '?example=behavior-fsm');
   await page.waitForSelector('.dot[data-state=running]');
@@ -1901,6 +1926,30 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await page.waitForTimeout(100);
   assert.equal(await page.getByRole('button', {name: '보통'}).getAttribute('aria-pressed'), 'true');
+  const breakoutCanvas = page.locator('.ex-canvas');
+  const paddleLeft = async () => {
+    const {width, height, pixels} = decodePng(await breakoutCanvas.screenshot());
+    let left = width;
+    for (let y = Math.floor(height * .6); y < height; y++) {
+      for (let x = 0; x < left; x++) {
+        const i = 4 * (y * width + x), r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+        if (r >= 210 && g >= 125 && g <= 235 && b <= 180 && r - g >= 23 && g - b >= 30) left = x;
+      }
+    }
+    assert.ok(left < width, 'the orange paddle is visible');
+    return left;
+  };
+  const initialPaddle = await paddleLeft();
+  const board = await breakoutCanvas.boundingBox();
+  await page.mouse.move(board.x + board.width * .28, board.y + board.height * .82);
+  assert.ok(await paddleLeft() < initialPaddle, 'the pointer steered the paddle left');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  assert.equal(await paddleLeft(), initialPaddle, 'reset releases the pointer target and centers the paddle');
+  await page.getByRole('button', {name: '지우기', exact: true}).click();
+  await breakoutCanvas.focus();
+  await page.keyboard.press('Space');
+  await logged('발사ball · 18°');
   await page.getByRole('button', {name: '다음 예제: 플랫포머'}).click();
   await page.waitForURL(base + '?example=platformer');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
@@ -2009,7 +2058,29 @@ try {
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.sb').textContent(), shooterPaused, 'pausing holds the native wave clock');
   assert.equal(await page.evaluate(() => window.__draws), drawsBeforePause);
+  const canvasSize = () => shooterCanvas.evaluate(c => [c.width, c.height]);
+  const pausedSize = await canvasSize();
+  await page.setViewportSize({width: 1100, height: 900});
+  await page.waitForFunction(width => document.querySelector('.ex-canvas').clientWidth * devicePixelRatio !== width, pausedSize[0]);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.deepEqual(await canvasSize(), pausedSize, 'resizing preserves the paused drawing buffer');
+  const stillFrame = decodePng(await shooterCanvas.screenshot());
+  const colors = new Set();
+  for (let y = Math.floor(stillFrame.height * .15); y < stillFrame.height * .3; y++) {
+    for (let x = Math.floor(stillFrame.width * .16); x < stillFrame.width * .84; x++) {
+      const i = 4 * (y * stillFrame.width + x);
+      colors.add((stillFrame.pixels[i] << 16) | (stillFrame.pixels[i + 1] << 8) | stillFrame.pixels[i + 2]);
+    }
+  }
+  assert.ok(colors.size > 10, 'the resized canvas still shows the paused arena');
+  assert.equal(await page.locator('.sb').textContent(), shooterPaused);
+  assert.equal(await page.evaluate(() => window.__draws), drawsBeforePause);
   await page.getByRole('button', {name: '계속', exact: true}).click();
+  await page.waitForFunction(() => {
+    const c = document.querySelector('.ex-canvas');
+    return Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1;
+  });
+  await page.setViewportSize(desktopSize);
   await page.waitForFunction(status => document.querySelector('.sb').textContent !== status, shooterPaused);
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/게임 상태 대기.*점수 0.*웨이브 1.*웨이브 시간 0.0 s.*화면 내 적 0.*화면 내 탄 0.*플레이어 위치 800, 480/);

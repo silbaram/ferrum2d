@@ -116,7 +116,8 @@ try {
       s.debug(true); await wait(); check(s.frame.lineCount > 0, "debug geometry missing");
       const debugPoint = s.view.worldToScreen({ x: body.x, y: body.y + 8 });
       const debugPixels = [-1, 0, 1].map((offset) => pixelScreen({ x: debugPoint.x, y: debugPoint.y + offset * canvas.clientHeight / canvas.height }));
-      check(debugPixels.some((p) => p[1] > 150 && p[1] > p[0] + 30), `collider debug did not match ground projection: ${JSON.stringify({ debugPoint, debugPixels })}`);
+      // The native debug palette draws kinematic bodies in violet.
+      check(debugPixels.some((p) => p[2] > 140 && p[2] > p[0] && p[0] > p[1] + 30), `collider debug did not match ground projection: ${JSON.stringify({ debugPoint, debugPixels })}`);
       s.debug(false);
       s.lighting(true); await wait();
       const lit = pixel({ x: 480, y: 300 }), dark = pixel({ x: 570, y: 300 });
@@ -285,7 +286,8 @@ async function checkPresentationProjectionEdges() {
       `world text sorted against the wrong projected block bottom: ${scale}, ${textColor}`);
     depthPixels.push({ scale, color, textColor });
   }
-  const light = { x: 400, y: 300, radius: 60, radiusY: 180, intensity: 0.4, color: [1, 1, 1] };
+  // Put enough light beyond the circular radius to measure the shadow on both color pipelines.
+  const light = { x: 400, y: 300, radius: 60, radiusY: 280, intensity: 1, falloff: 1, color: [1, 1, 1] };
   const lighting = { ambient: [0, 0, 0, 0], pointLights: [light], tileOccluders: [{ x: 390, y: 400, width: 20, height: 10 }] };
   s.lighting({ ...lighting, shadows: false }); await wait();
   const clear = await pixel({ x: 400, y: 435 });

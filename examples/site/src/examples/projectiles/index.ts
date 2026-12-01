@@ -21,8 +21,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       assets: { textures: Object.fromEntries(["floor", "lane", "wall", "launcher", "pulse"].map(name => [name, url(name)])) },
       inputTransform(input) {
         const viewport = runtime.renderer.viewportSize();
-        const space = !starting && (fire || input.space);
-        if (!starting) fire = false;
+        const canFire = !starting && !queued;
+        const space = canFire && (fire || input.space);
+        if (canFire) fire = false;
         return { ...input, w: false, a: false, s: false, d: false, mouseLeft: false, enter: starting, space,
           mouseX: viewport.width * .9, mouseY: viewport.height / 2 };
       },
@@ -83,7 +84,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (!configured) throw new Error("The engine did not retain the projectile profile.");
       shotSpeed = configured.speed;
       // The built-in reset returns to Title. Enter starts the range without consuming a shot.
-      hits = bounces = 0; fire = false; starting = true; last = -Infinity;
+      hits = bounces = 0; starting = true; last = -Infinity;
       runtime.input.clear();
       host.showScene({ ...scene, shot: { ...scene.shot, tileImpact: active } });
     }
@@ -96,7 +97,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     }
     owner.own(() => cancelAnimationFrame(queued));
     const select = controls.choice({ label: text.mode, value: mode, options: MODES.map(value => ({ value, text: text[value] })),
-      onChange(value) { mode = value as Mode; queueApply(); },
+      onChange(value) { fire = false; mode = value as Mode; queueApply(); },
     });
     const trigger = controls.choice({ label: text.action, value: "", options: [{ value: "fire", text: text.fire }],
       onChange() { fire = true; trigger.set(""); },
@@ -108,7 +109,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     canvas.addEventListener("keydown", event => { if (event.code === "Space" && !event.repeat) fire = true; }, { signal });
     apply();
     runtime.start();
-    return { reset() { mode = "despawn"; select.set(mode); queueApply(); }, destroy: owner.destroy };
+    return { reset() { fire = false; mode = "despawn"; select.set(mode); queueApply(); }, destroy: owner.destroy };
   } catch (error) {
     owner.destroy();
     throw error;

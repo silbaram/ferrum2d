@@ -31,7 +31,9 @@ export async function checkSpatialFeature(page, id) {
     assert((await snapshot()).poses.actor.x < 10);
   } else if (id === "ai-combat") {
     await page.evaluate(() => {
-      window.featureAiTrace = [];
+      document.querySelector('[data-control="reset"]').click();
+      const start = window.ferrumFeatureLab.snapshot().poses.enemy;
+      window.featureAiTrace = [[start.x, start.y]];
       window.featureAiTimer = setInterval(() => {
         const p = window.ferrumFeatureLab.snapshot().poses.enemy;
         window.featureAiTrace.push([p.x, p.y]);

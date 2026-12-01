@@ -90,6 +90,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
   // "표시" menu: check items the example offers for reading the picture, such as collision shapes.
   const displayWrap = el("div", "pb-menu"); displayWrap.hidden = true;
   const displayButton = el("button", "pb-menu-btn"); displayButton.type = "button";
+  uiAttribute(displayButton, "aria-label", text.display);
   const displayMenu = el("div", "menu"); displayMenu.id = "display-menu"; displayMenu.setAttribute("role", "menu"); displayMenu.hidden = true;
   uiAttribute(displayMenu, "aria-label", text.displayMenu);
   displayButton.setAttribute("aria-haspopup", "menu"); displayButton.setAttribute("aria-expanded", "false");

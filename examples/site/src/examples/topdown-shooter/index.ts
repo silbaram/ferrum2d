@@ -85,6 +85,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     engine.setGameSpec(gameSpec as unknown as ShooterGameSpec);
 
     const fit = () => {
+      if (paused) return;
       const zoom = Math.min(canvas.clientWidth / scene.display.fit.width, canvas.clientHeight / scene.display.fit.height);
       if (zoom <= 0) return;
       runtime.renderer.setViewportZoom?.(zoom);
@@ -136,10 +137,14 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       setPaused(next) {
         paused = next; last = -Infinity;
         runtime.input.clear();
-        // The built-in Shooter has no simulation-only pause (Data Scenes have one), so the whole loop stops.
-        // A resize while paused clears the canvas until resume; see the SDK candidates in docs/planning.
-        if (paused) runtime.pause();
-        else runtime.resume();
+        if (paused) {
+          canvas.style.objectFit = "contain";
+          runtime.pause();
+        } else {
+          canvas.style.objectFit = "";
+          fit();
+          runtime.resume();
+        }
         showBanner();
       },
       destroy: owner.destroy,
