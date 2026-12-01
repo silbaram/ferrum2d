@@ -270,6 +270,33 @@ fn file_engine_root_native_policy_override_and_carried_legacy_clock_budget_are_l
 }
 
 #[test]
+fn file_clock_legacy_planar_budget_requires_a_fixed_or_absent_default() {
+    let mut engine = crate::engine::legacy_test_fixture::engine();
+    engine.use_data_scene();
+    engine.configure_fixed_timestep(true, 0.02, 0.00001, 2048);
+    engine
+        .configure_physics_spec_world(
+            &[0, 1, 1, 0, 64, 128, 64, 8, 64],
+            &[0., 0., 0., 0.01, 1., 1.],
+        )
+        .unwrap();
+    assert!(engine.default_unified_physics.is_none());
+    assert_eq!(engine.unified_physics_clock_max_steps_per_update(), 2048);
+    check(&engine);
+
+    engine.configure_unified_physics_defaults(config()).unwrap();
+    check(&engine);
+    // On a scene change, a saved variable policy would inherit this budget.
+    // Exercise each invalid field separately, in an otherwise valid file.
+    engine.default_unified_physics_fixed = false;
+    for (frame, steps) in [(0.00001, 8), (0.25, 2048)] {
+        engine.apply_fixed_timestep_config(true, 0.01, frame, steps);
+        let candidate = persistence::decode(&encoded(&engine)).unwrap();
+        assert_eq!(validate(&candidate, limits()), Err(Error::NativeClock));
+    }
+}
+
+#[test]
 fn file_clock_budget_boundaries_follow_the_producing_mode() {
     let lo = crate::physics3d::MIN_STEP_SECONDS;
     let hi = crate::physics3d::MAX_STEP_SECONDS * 1024.;

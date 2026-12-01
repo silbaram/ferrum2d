@@ -28,10 +28,11 @@ impl Engine {
             return true;
         };
         let config = self.fixed_timestep.config();
-        // Both planar default installation and planar Physics Spec setup copy
-        // the previous fixed frame budget. Spatial installation resets it.
+        // Planar installation can inherit a legacy budget. Selecting a variable
+        // default always admits a native budget, which the next scene inherits.
         let inherits_legacy = self.fixed_timestep_enabled
-            && runtime.physics.config().space == crate::physics3d::Space::PlanarXy;
+            && runtime.physics.config().space == crate::physics3d::Space::PlanarXy
+            && (self.default_unified_physics.is_none() || self.default_unified_physics_fixed);
         config.step_seconds == runtime.physics.nominal_step_seconds()
             && (MIN_INTERVAL..=MAX_INTERVAL).contains(&config.step_seconds)
             && (inherits_legacy
