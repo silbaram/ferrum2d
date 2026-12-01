@@ -41,6 +41,8 @@ export interface FerrumUnifiedPhysicsCharacterApi {
    * Velocity persists; jump is consumed once on the next accepted interval. A new input replaces a pending jump.
    */
   setUnifiedPhysicsCharacterInputs(handles: Uint32Array, inputs: Float32Array): void;
+  /** Three ground velocity components per handle. Retains any pending jump. Last duplicate wins. */
+  setUnifiedPhysicsCharacterVelocities(handles: Uint32Array, velocities: Float32Array): void;
   /** Persistent world-space XYZ force, three floats per character. Duplicate rows add.
    * Requires positive pushMass; planar Z must be zero. Admission is atomic.
    */
@@ -57,6 +59,8 @@ export interface FerrumUnifiedPhysicsCharacterApi {
 type Native = Pick<Engine, "unified_physics_character_version" | "configure_unified_physics_character"
   | "set_unified_physics_character_inputs" | "query_unified_physics_character_states"
   | "unified_physics_character_state_stride_words" | "unified_physics_character_state_count" | "unified_physics_character_state_ptr"> & {
+    unified_physics_character_velocity_version?(): number;
+    set_unified_physics_character_velocities?(handles: Uint32Array, values: Float32Array): void;
     unified_physics_character_force_version?(): number;
     command_unified_physics_character_forces?(code: number, handles: Uint32Array, values: Float32Array): void;
   };
@@ -131,6 +135,16 @@ export function createUnifiedPhysicsCharacterApi(native: Native,
       if (!(inputs instanceof Float32Array) || inputs.length !== handles.length / 2 * 4) throw new Error("Character input requires four f32 values per handle.");
       const data = bridge.copyUnifiedPhysicsInputAliases(handles, inputs);
       native.set_unified_physics_character_inputs(data.handles, data.values);
+    },
+    setUnifiedPhysicsCharacterVelocities(handles, velocities) {
+      requireAlive();
+      if (native.unified_physics_character_velocity_version?.() !== 1 || typeof native.set_unified_physics_character_velocities !== "function")
+        throw new Error("This Wasm core does not support unified physics character velocity version 1.");
+      handlesValid(handles);
+      if (!(velocities instanceof Float32Array) || velocities.length !== handles.length / 2 * 3)
+        throw new Error("Character velocity requires three f32 values per handle.");
+      const data = bridge.copyUnifiedPhysicsInputAliases(handles, velocities);
+      native.set_unified_physics_character_velocities(data.handles, data.values);
     },
     addUnifiedPhysicsCharacterForces(handles, forces) { forceCommand(0, handles, forces); },
     clearUnifiedPhysicsCharacterForces(handles) { forceCommand(1, handles); },

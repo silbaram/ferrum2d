@@ -162,10 +162,12 @@ test("spatial capsule Web input preserves queued jump on rejection and reports g
     ok(state.words[C.flags]&C.groundedFlag);ok(state.words[C.flags]&C.groundPresentFlag);
     equal(state.stride,C.stride);equal(state.words[C.entityId],actor.entityId);
     e.setUnifiedPhysicsCharacterInputs(handles,new Float32Array([1,0,1,4]));
+    e.setUnifiedPhysicsCharacterVelocities(handles,new Float32Array([2,0,2]));
+    throws(()=>e.setUnifiedPhysicsCharacterVelocities(new Uint32Array([...handles,...handles]),new Float32Array([7,0,0,0,1,0])));
     throws(()=>e.setUnifiedPhysicsCharacterInputs(new Uint32Array([...handles,ground.entityId,ground.entityGeneration]),new Float32Array(8)));
     e.stepRigidBodies(step);
     state=e.queryUnifiedPhysicsCharacterStates(handles);
-    ok(state.floats[C.verticalSpeed]>3);ok(state.floats[C.translation]>0.009);ok(state.floats[C.translation+2]>0.009);
+    ok(state.floats[C.verticalSpeed]>3);ok(Math.abs(state.floats[C.translation]-0.02)<0.001);ok(Math.abs(state.floats[C.translation+2]-0.02)<0.001);
     for(let i=0;i<160;i++)e.stepRigidBodies(step);
     state=e.queryUnifiedPhysicsCharacterStates(handles);ok(state.words[C.flags]&C.groundedFlag);
     equal(state.words[C.failedPairCasts],0);equal(state.words[C.failedObstacleCasts],0);

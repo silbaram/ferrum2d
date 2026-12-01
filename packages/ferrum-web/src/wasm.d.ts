@@ -77,6 +77,8 @@ declare module "../pkg/ferrum_core.js" {
     spawn_unified_physics_body(metadata: Uint32Array, values: Float32Array, shape_metadata: Uint32Array, shape_values: Float32Array): Uint32Array;
     remove_unified_physics_body(id: number, generation: number): void;
     unified_physics_character_version(): number;
+    unified_physics_character_velocity_version(): number;
+    set_unified_physics_character_velocities(handles: Uint32Array, values: Float32Array): void;
     unified_physics_character_force_version(): number;
     command_unified_physics_character_forces(code: number, handles: Uint32Array, values: Float32Array): void;
     unified_physics_command_version(): number;

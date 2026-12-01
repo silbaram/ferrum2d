@@ -1217,6 +1217,8 @@ stepHeight/snapDistance 0은 해당 기능을 끈다. pushMass는 0 또는 0.000
 틱 시작 자세다. 탑승자는 정지한 발판 위에서도 KCC 입력으로 걸을 수 있다.
 `carryTranslation`은 틱에 실제로 운반된 변위이며 0이 아니면 `carriedBy`가 운반했던 지지체를 가리킨다.
 
+`setUnifiedPhysicsCharacterVelocities(handles, velocities)`는 핸들마다 up에 수직인 지면 속도 XYZ 3개만 바꾸고 대기 중인 점프를 유지한다. 잘못된 행이 있으면 전체 요청을 거절하고 중복 핸들은 마지막 속도를 쓴다.
+
 캐릭터 상태의 `couplingVisits`, `couplingLimitFlag`, `obstacleLimitFlag`, `failedPairCasts`,
 `failedObstacleContacts`는 28-word v1 상태의 예약 필드다. 카운터는 0, flag는 false로 반환한다.
 

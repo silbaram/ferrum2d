@@ -156,6 +156,49 @@ impl Engine {
         Ok(())
     }
 
+    /// Independent capability for steering without replacing a pending jump.
+    pub fn unified_physics_character_velocity_version(&self) -> u32 {
+        1
+    }
+
+    pub fn set_unified_physics_character_velocities(
+        &mut self,
+        handles: &[u32],
+        values: &[f32],
+    ) -> Result<(), String> {
+        validate_handles(handles)?;
+        if values.len() != handles.len() / 2 * 3 {
+            return Err("Character velocity requires three f32 values per handle".into());
+        }
+        let runtime = self
+            .unified_physics
+            .as_ref()
+            .ok_or_else(|| UnifiedPhysicsError::NotConfigured.to_string())?;
+        for (h, v) in handles.chunks_exact(2).zip(values.as_chunks::<3>().0) {
+            let id = self.unified_body_id(entity(h)).map_err(|e| e.to_string())?;
+            runtime
+                .physics
+                .validate_character_input(
+                    id,
+                    &CharacterInput {
+                        velocity: *v,
+                        jump_speed: 0.,
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+        }
+        for (h, v) in handles.chunks_exact(2).zip(values.as_chunks::<3>().0) {
+            let id = self.unified_body_id(entity(h)).map_err(|e| e.to_string())?;
+            self.unified_physics
+                .as_mut()
+                .unwrap()
+                .physics
+                .set_character_ground_velocity(id, *v)
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     /// Last completed fixed-tick controller state, in request order. Failure clears output.
     pub fn query_unified_physics_character_states(
         &mut self,
