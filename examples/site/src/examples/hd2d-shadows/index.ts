@@ -13,7 +13,7 @@ const filters = ["hard", "pcf3"] as const;
 
 export default function start(host: ExampleHost) {
   return startSpatialEnvironment(host, {
-    initial, focus: "lamp", folder: "hd2d-shadows", texture: "lamp", model: "lantern",
+    initial, focus: "lamp", folder: "hd2d-shadows", texture: "lamp", model: "lantern", clearColor: [.05, .09, .14, 1],
     controls(controls, apply) {
       let mode: typeof lightModes[number] = "sun", source: typeof sources[number] = "volume";
       let filter: typeof filters[number] = "hard", azimuth = -135, elevation = 35;
@@ -32,7 +32,9 @@ export default function start(host: ExampleHost) {
           const a = azimuth * Math.PI / 180, e = elevation * Math.PI / 180;
           const shadows = source !== "off";
           return { ...initial, spatial: { ...initial.spatial,
-            billboards: { lamp: { castShadow: source === "billboard" } },
+            // The hidden volume stands where the lamp is drawn and would stripe it with its own shadow,
+            // so the scene keeps the lamp from receiving shadows. See the SDK candidate for shadow-only volumes.
+            billboards: { lamp: { ...initial.spatial.billboards.lamp, castShadow: source === "billboard" } },
             models: { volume: { ...initial.spatial.models!.volume!, castShadow: source === "volume" } },
             environment: { lighting: { ...lighting, shadowFilter: filter,
               lights: mode === "sun" ? [] : [{ position: { x: -62, y: -38, elevation: 64 }, radius: 280, color: [.65, .84, 1], intensity: 2 }],
@@ -46,9 +48,9 @@ export default function start(host: ExampleHost) {
           bearing.set(azimuth = -135); height.set(elevation = 35); apply(); },
       };
     },
-    metrics(stats, _environment, peak) {
+    metrics(stats, _environment, shadows) {
       return [{ label: text.point, value: stats.lightCount }, { label: text.sun, value: stats.directionalLightCount },
-        { label: text.passes, value: peak }, { label: text.drawn, value: stats.billboardCount }];
+        { label: text.passes, value: shadows.passes }, { label: text.triangles, value: shadows.triangles }];
     },
   });
 }

@@ -59,7 +59,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     if (runtime.renderer instanceof WebGPURenderer) await runtime.renderer.preloadSpatialModels(models);
     signal.throwIfAborted();
 
-    let x = 0, degrees = 0, attached = true, resetCamera = false, queued = 0;
+    let x = 0, degrees = 0, attached = true, queued = 0;
     function install(): void {
       if (queued) return;
       queued = requestAnimationFrame(() => {
@@ -77,7 +77,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           ] } } },
           spatial: { ...initial.spatial, attachments: attached ? initial.spatial.attachments : {} },
         };
-        const result = view.reapply(document, resetCamera);
+        const result = view.reapply(document);
         // An instance's rotationRadians turns only its sprite and collider, not the body yaw that the model and the
         // link follow. Setting both would turn the collider twice, so the turn is applied to the body only.
         // See "공간 부모의 초기 바디 회전" in docs/planning/feature-candidates.md.
@@ -87,7 +87,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         if (free?.rotationRadians && !engine.setPhysicsBodyRotation(result.entityHandles.cargo!, free.rotationRadians)) {
           throw new Error("Could not keep the crate's turn.");
         }
-        resetCamera = false;
         lastReport = -Infinity;
       });
     }
@@ -100,12 +99,13 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const link = controls.toggle({ label: text.attach, value: attached,
       onChange(value) { attached = value; install(); } });
     const view = bindSpatialExample(host, runtime, initial, "cargo");
-    view.reapply(initial, false);
+    view.reapply(initial);
     runtime.start();
     return {
       reset() {
         x = degrees = 0;
-        attached = resetCamera = true;
+        attached = true;
+        view.resetOrbit();
         position.set(x);
         rotation.set(degrees);
         link.set(attached);

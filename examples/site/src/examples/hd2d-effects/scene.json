@@ -19,8 +19,8 @@
                 "visual": {
                   "kind": "sprite",
                   "texture": "pine",
-                  "width": 35,
-                  "height": 62,
+                  "width": 37.2,
+                  "height": 61.2,
                   "originY": 1
                 },
                 "collider": {
@@ -40,8 +40,8 @@
                 "visual": {
                   "kind": "sprite",
                   "texture": "pine",
-                  "width": 35,
-                  "height": 62,
+                  "width": 37.2,
+                  "height": 61.2,
                   "originY": 1
                 },
                 "collider": {

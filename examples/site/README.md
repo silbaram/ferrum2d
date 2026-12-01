@@ -170,7 +170,9 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 - 평면 씬은 다시 적용한 뒤에도 같은 `runtime.dataScene.view`로 월드와 화면 좌표를 바꾼다(`worldToScreen`, `pointerToWorld`).
 - 공간 씬은 `spatial.camera`를 갖춘 문서를 `createFerrumRuntime({ dataScene })`에 넘기고, 카탈로그의 `viewport`로 실행 화면 비율을 정한다.
   `bindSpatialExample`(`src/spatialExample.ts`)은 카메라 회전 조작을 달고 `engine.setDataSceneSpatialCamera`로 현재 위치에서 화면만 돌린다.
-  코스 교체에는 같은 도구의 `reapply`를 사용해 카메라와 씬 파일을 함께 갱신한다. 리셋 호출에서 카메라 회전을 0도로 되돌릴 수 있다.
+  코스 교체에는 같은 도구의 `reapply`를 사용해 지금 회전 각도로 카메라와 씬 파일을 함께 갱신한다.
+  리셋은 대기 중인 적용이 아니라 `reset()` 안에서 바로 `resetOrbit`을 불러, 리셋 직후 돌린 카메라 회전이 지워지지 않게 한다.
+  조명·효과처럼 모델 하나와 환경 설정만 바꾸는 예제는 `startSpatialEnvironment`(`src/spatialEnvironmentExample.ts`)를 쓴다.
 - 공간 캐릭터의 WASD는 지면 축을 따른다. S가 +y로 옮기는데, 렌더 축이 `(x, elevation, -y)`라서 +x가 화면 오른쪽인 카메라에서 +y는 화면 안쪽이다.
   공간과 이동은 `inputTransform`으로 W와 S를 바꿔 화면 위 방향이 경사로 쪽이 되게 한다(키보드와 조이스틱 모두).
 - GLB 공간 모델은 `loadSpatialGlb`로 읽고 `engine.registerDataSceneSpatialModel`로 등록한 뒤, 렌더러에 `preloadSpatialModels`가 있으면 기다린다.

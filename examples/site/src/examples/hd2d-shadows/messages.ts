@@ -13,13 +13,16 @@ export const shadowsCopy = {
       {ko: "태양이나 혼합을 고른 뒤 방위와 고도를 바꿉니다.", en: "Choose Sun or Both and change the azimuth and elevation."},
       {ko: "그림자 원본을 바꾸고 PCF로 경계를 부드럽게 합니다.", en: "Switch the shadow caster and select PCF to soften its edge."},
     ],
-    reading: {ko: "최대 그림자 패스는 설정을 적용한 뒤 한 프레임에서 그림자 맵을 가장 많이 그린 횟수입니다. 지형과 등불은 공간 패스가 그리므로 평면 그리기 명령은 0입니다.", en: "Peak Shadow Passes is the most shadow-map passes in a frame since the last edit. The spatial pass draws the terrain and lantern, so planar render commands stay at zero."},
+    reading: {ko: "최대 그림자 패스와 그림자 삼각형은 설정을 바꾼 뒤 그림자 맵을 가장 많이 다시 그린 프레임의 값입니다. 렌더러는 그림자 맵이 바뀔 때만 다시 그립니다. 부피는 등불 모델의 삼각형을, 표시 평면은 사각형 하나를 그림자 맵에 그립니다. 지형과 등불은 공간 패스가 그리므로 평면 그리기 명령은 0입니다.", en: "Peak Shadow Passes and Shadow Triangles come from the frame that redrew the most shadow maps since the last edit. The renderer redraws the maps only when they change. The volume adds the lantern model's triangles to the map, and the billboard adds one quad. The spatial pass draws the terrain and lantern, so planar render commands stay at zero."},
   },
   api: [
     {name: "runtime.dataScene.reapply", text: {ko: "바꾼 환경 설정을 씬에 적용합니다.", en: "Applies the new environment settings to the scene."}},
     {name: "engine.setDataSceneSpatialCamera", text: {ko: "장면 중심을 기준으로 카메라를 돌립니다.", en: "Orbits the camera around the scene center."}},
     {name: "spatial.environment.lighting", text: {ko: "점광원과 태양의 방향·그림자를 정합니다.", en: "Configures point and directional lighting and their shadows."}},
     {name: "spatial.models / billboards", text: {ko: "그림자를 만드는 부피나 평면을 고릅니다.", en: "Chooses a volume or billboard as the shadow caster."}},
+    {name: "rendererStats.spatial", text: {ko: "광원 수와 그림자 맵의 패스·삼각형 수를 읽습니다.", en: "Reports the light counts and the shadow-map passes and triangles."}},
+    {name: "loadSpatialGlb / engine.registerDataSceneSpatialModel", text: {ko: "등불 부피 GLB를 읽어 씬의 models가 가리킬 모델로 등록합니다.", en: "Loads the lantern volume GLB and registers it for the scene's models entry."}},
+    {name: "renderer.preloadSpatialModels", text: {ko: "WebGPU가 그리기 전에 모델을 GPU에 올립니다.", en: "Uploads the model to the GPU before WebGPU draws it."}},
   ],
 };
 
@@ -38,5 +41,5 @@ export const shadowControls = {
   hard: {ko: "선명하게", en: "Hard"},
   pcf3: {ko: "PCF", en: "PCF"},
   passes: {ko: "최대 그림자 패스", en: "Peak Shadow Passes"},
-  drawn: {ko: "빌보드", en: "Billboards"},
+  triangles: {ko: "그림자 삼각형", en: "Shadow Triangles"},
 };

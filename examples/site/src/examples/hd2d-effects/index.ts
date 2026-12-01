@@ -18,6 +18,9 @@ const presets = {
 export default function start(host: ExampleHost) {
   return startSpatialEnvironment(host, {
     initial, focus: "window", folder: "hd2d-effects", model: "window", texture: "pine",
+    // Bloom writes its glow over background pixels on black instead of the clear color, which leaves a dark rim
+    // around bright edges. A black clear color hides the rim. See the SDK candidate for bloom over the background.
+    clearColor: [0, 0, 0, 1],
     controls(controls, apply) {
       const enabled = new Set<typeof effects[number]>();
       const toggles = effects.map(key => controls.toggle({ label: text[key], value: false, onChange(on) {
@@ -38,8 +41,9 @@ export default function start(host: ExampleHost) {
       const list = active.length ? {
         ko: active.map(key => text[key].ko).join(" + "), en: active.map(key => text[key].en).join(" + "),
       } : text.none;
-      return [{ label: text.active, value: list }, { label: text.draws, value: stats.effectDrawCalls },
-        { label: text.samples, value: stats.dofSampleBudget }, { label: text.drawn, value: stats.visibleModelCount }];
+      return [{ label: text.active, value: list }, { label: text.bloomSamples, value: stats.bloomSampleBudget ?? "—" },
+        { label: text.aoSamples, value: stats.ambientOcclusionSampleBudget ?? "—" }, { label: text.dofSamples, value: stats.dofSampleBudget },
+        { label: text.drawn, value: stats.visibleModelCount }];
     },
   });
 }

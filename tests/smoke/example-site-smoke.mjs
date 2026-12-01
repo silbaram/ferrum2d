@@ -1705,6 +1705,27 @@ try {
   assert.equal(await cargoLink.getAttribute('aria-checked'), 'true');
   for (const name of ['수레 X', '수레 회전', '카메라 회전']) assert.equal(await attachmentNumber(name).inputValue(), '0');
   assert.deepEqual(await readAttachments(), attachmentDocument);
+  // Reset and a camera orbit dispatched in one task, before the queued scene apply runs: the later action wins.
+  const checkResetOrbitOrder = async (readScene, startCamera) => {
+    const resetControl = await page.getByRole('button', {name: '처음 값으로', exact: true}).elementHandle();
+    const orbitField = page.locator('.field', {hasText: '카메라 회전'});
+    const orbitControl = await orbitField.locator('input[type=range]').elementHandle();
+    for (const resetFirst of [true, false]) {
+      await page.evaluate(([reset, slider, first]) => {
+        if (first) reset.click();
+        slider.value = '45';
+        slider.dispatchEvent(new Event('input', {bubbles: true}));
+        if (!first) reset.click();
+        return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }, [resetControl, orbitControl, resetFirst]);
+      assert.equal(await orbitField.locator('input[type=number]').inputValue(), resetFirst ? '45' : '0');
+      const camera = (await readScene()).spatial.camera;
+      if (resetFirst) assert.notDeepEqual(camera, startCamera);
+      else assert.deepEqual(camera, startCamera);
+    }
+  };
+  await checkResetOrbitOrder(readAttachments, attachmentDocument.spatial.camera);
+  assert.deepEqual(await readAttachments(), attachmentDocument);
 
   await page.getByRole('button', {name: '다음 예제: 조명과 그림자'}).click();
   await page.waitForURL(base + '?example=hd2d-shadows');
@@ -1712,16 +1733,18 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving attachments releases its context');
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['광원', '태양 방위', '태양 고도', '그림자 원본', '그림자 경계', '카메라 회전']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  const sunOnly = /점광원 0태양 1최대 그림자 패스 1빌보드 1/;
+  // Shadow triangles: three terrain boxes (36) plus the lantern volume (48) or the lamp quad (2) per pass.
+  const sunOnly = /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 84/;
   await statusShows(sunOnly);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const shadowScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
   const startShadowScene = await shadowScene();
   const lightOption = name => page.getByRole('button', {name, exact: true}).click();
   await lightOption('점광원');
-  await statusShows(/점광원 1태양 0최대 그림자 패스 6빌보드 1/);
+  await statusShows(/점광원 1태양 0최대 그림자 패스 6그림자 삼각형 204/);
   await lightOption('혼합');
-  await statusShows(/점광원 1태양 1최대 그림자 패스 7빌보드 1/);
+  const mixedVolume = /점광원 1태양 1최대 그림자 패스 7그림자 삼각형 288/;
+  await statusShows(mixedVolume);
   const editShadow = async (name, value) => {
     const field = page.locator('.field', {hasText: name}).locator('input[type=number]');
     await field.fill(value); await field.press('Enter');
@@ -1736,10 +1759,39 @@ try {
     await action();
     assert(!(await renderedStage()).equals(before), description + ' must change the rendered scene');
   };
-  await changeAndCompare('sun azimuth', () => editShadow('태양 방위', '45'));
-  await changeAndCompare('sun elevation', () => editShadow('태양 고도', '20'));
+  // The sun also changes the shading, so compare only the pixels that shadows darken: the stage with and without shadows.
+  const shadowImages = async () => {
+    const lit = await renderedStage();
+    await lightOption('끄기');
+    await statusShows(/최대 그림자 패스 0그림자 삼각형 0/);
+    const unlit = await renderedStage();
+    await lightOption('부피');
+    await statusShows(mixedVolume);
+    return [lit, unlit];
+  };
+  const movedShadowPixels = (before, after) => page.evaluate(async images => {
+    const decode = async base64 => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], {type: 'image/png'}));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    };
+    const [lit, unlit, nextLit, nextUnlit] = await Promise.all(images.map(decode));
+    const shaded = (on, off, i) => on[i] + on[i + 1] + on[i + 2] + 24 < off[i] + off[i + 1] + off[i + 2];
+    let moved = 0;
+    for (let i = 0; i < lit.length; i += 4) moved += shaded(lit, unlit, i) !== shaded(nextLit, nextUnlit, i);
+    return moved;
+  }, [...before, ...after].map(image => image.toString('base64')));
+  // About 9,000 to 14,000 pixels change at 832 x 469; the same settings change none.
+  const southWest = await shadowImages();
+  await editShadow('태양 방위', '45');
+  const northEast = await shadowImages();
+  assert(await movedShadowPixels(southWest, northEast) > 2000, 'sun azimuth must move the shadows');
+  await editShadow('태양 고도', '20');
+  assert(await movedShadowPixels(northEast, await shadowImages()) > 2000, 'sun elevation must change the shadows');
   await changeAndCompare('PCF shadow edge', () => lightOption('PCF'));
   await changeAndCompare('billboard caster', () => lightOption('표시 평면'));
+  await statusShows(/최대 그림자 패스 7그림자 삼각형 104/);
   await page.waitForFunction(() => {
     const s = JSON.parse(document.querySelector('.dock-scene pre').textContent).spatial;
     return s.billboards.lamp.castShadow && s.environment.lighting.shadowFilter === 'pcf3';
@@ -1749,7 +1801,7 @@ try {
   assert(Math.abs(configured.environment.lighting.directional.direction.elevation - Math.sin(20 * Math.PI / 180)) < 1e-6);
   assert(Math.abs(configured.environment.lighting.directional.direction.y - Math.SQRT1_2 * Math.cos(20 * Math.PI / 180)) < 1e-6);
   await changeAndCompare('disable shadows', () => lightOption('끄기'));
-  await statusShows(/점광원 1.*태양 1.*최대 그림자 패스 0.*빌보드 1/);
+  await statusShows(/점광원 1태양 1최대 그림자 패스 0그림자 삼각형 0/);
   assert.equal((await shadowScene()).spatial.environment.lighting.directional.shadows, undefined);
   await editShadow('카메라 회전', '30');
   assert.notDeepEqual((await shadowScene()).spatial.camera, startShadowScene.spatial.camera);
@@ -1769,7 +1821,7 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving hd2d-shadows releases its context');
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['안개', 'Bloom', 'AO', 'DOF', 'ACES', '카메라 회전']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  const cleanEffects = /켜진 효과 없음.*DOF 샘플 예산 0.*보이는 모델 1/;
+  const cleanEffects = /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/;
   await statusShows(cleanEffects);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const effectSource = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
@@ -1777,10 +1829,12 @@ try {
   const switches = ['안개', 'Bloom', 'AO', 'DOF', 'ACES'];
   const environmentKeys = ['fog', 'bloom', 'ambientOcclusion', 'depthOfField', 'colorGrading'];
   const cleanImage = await renderedStage();
+  const budgets = {안개: [0, 0, 0], Bloom: [32, 0, 0], AO: [0, 16, 0], DOF: [0, 0, 13], ACES: [0, 0, 0]};
   for (const name of switches) {
     const toggle = page.getByRole('switch', {name, exact: true});
     await toggle.click();
-    await statusShows(new RegExp('켜진 효과 ' + name + '효과 드로우 콜'));
+    const [bloom, occlusion, focus] = budgets[name];
+    await statusShows(new RegExp(`켜진 효과 ${name}Bloom 샘플 예산 ${bloom}AO 샘플 예산 ${occlusion}DOF 샘플 예산 ${focus}보이는 모델 1`));
     assert(!(await renderedStage()).equals(cleanImage), name + ' alone must change the rendered scene');
     await toggle.click();
     await statusShows(cleanEffects);
@@ -1788,10 +1842,10 @@ try {
   }
   for (const [i, name] of switches.entries()) {
     await page.getByRole('switch', {name, exact: true}).click();
-    await statusShows(new RegExp('켜진 효과 ' + switches.slice(0, i + 1).join(' \\+ ') + '효과 드로우 콜'));
+    await statusShows(new RegExp('켜진 효과 ' + switches.slice(0, i + 1).join(' \\+ ') + 'Bloom 샘플'));
     assert((await effectSource()).spatial.environment[environmentKeys[i]], name + ' is present in the applied scene');
   }
-  await statusShows(/효과 드로우 콜 1DOF 샘플 예산 13보이는 모델 1/);
+  await statusShows(/Bloom 샘플 예산 32AO 샘플 예산 16DOF 샘플 예산 13보이는 모델 1/);
   const effectAngle = page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=number]');
   await effectAngle.fill('-25'); await effectAngle.press('Enter');
   await page.getByRole('switch', {name: 'DOF', exact: true}).click();
@@ -1803,22 +1857,7 @@ try {
   for (const name of switches) assert.equal(await page.getByRole('switch', {name, exact: true}).getAttribute('aria-checked'), 'false');
   assert.equal(await effectAngle.inputValue(), '0');
 
-  // Dispatch both actions in one task, before the queued scene apply runs.
-  const resetControl = await page.getByRole('button', {name: '처음 값으로', exact: true}).elementHandle();
-  const orbitControl = await page.locator('.field', {hasText: '카메라 회전'}).locator('input[type=range]').elementHandle();
-  for (const resetFirst of [true, false]) {
-    await page.evaluate(([reset, slider, first]) => {
-      if (first) reset.click();
-      slider.value = '45';
-      slider.dispatchEvent(new Event('input', {bubbles: true}));
-      if (!first) reset.click();
-      return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-    }, [resetControl, orbitControl, resetFirst]);
-    assert.equal(await effectAngle.inputValue(), resetFirst ? '45' : '0');
-    const camera = (await effectSource()).spatial.camera;
-    if (resetFirst) assert.notDeepEqual(camera, originalEffects.spatial.camera);
-    else assert.deepEqual(camera, originalEffects.spatial.camera);
-  }
+  await checkResetOrbitOrder(effectSource, originalEffects.spatial.camera);
 
   await page.getByRole('button', {name: '다음 예제: 벽돌 깨기'}).click();
   await page.waitForURL(base + '?example=breakout');
@@ -2123,13 +2162,13 @@ try {
         return getContext.call(this, type, ...rest);
       };
     });
-    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 3/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /점광원 0태양 1최대 그림자 패스 1빌보드 1/], ['hd2d-effects', /효과 드로우 콜 1DOF 샘플 예산 0보이는 모델 1/]]) {
+    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 3/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 84/], ['hd2d-effects', /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/]]) {
       await gpuPage.goto(`${base}?example=${id}&renderer=webgpu`);
       await gpuPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
       await gpuPage.waitForFunction(source => new RegExp(source).test(document.querySelector('.sb').textContent), `^WebGPU\\d.*드로우 콜 [1-9].*${drawn.source}`);
       if (id === 'hd2d-effects') {
         await gpuPage.getByRole('switch', {name: 'DOF', exact: true}).click();
-        await gpuPage.waitForFunction(() => /켜진 효과 DOF효과 드로우 콜 1DOF 샘플 예산 13보이는 모델 1/.test(document.querySelector('.sb').textContent));
+        await gpuPage.waitForFunction(() => /켜진 효과 DOFBloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 13보이는 모델 1/.test(document.querySelector('.sb').textContent));
       }
     }
   } finally {
@@ -2140,7 +2179,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset), spatial lights and shadows, spatial screen effects, breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

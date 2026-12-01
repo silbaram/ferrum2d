@@ -59,7 +59,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     uiAttribute(touchRoot.querySelector("[data-ferrum-virtual-joystick]")!, "aria-label", text.move);
 
     let actor: PhysicsEntityHandle, lastReport = -Infinity, course: Course = "ramp";
-    let queued = 0, cameraReset = false, goal: SpatialMoveOptions | undefined, rejected = false;
+    let queued = 0, goal: SpatialMoveOptions | undefined, rejected = false;
     const url = (id: string) => new URL(`examples/hd2d-movement/${id}.png`, document.baseURI).href;
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
@@ -107,10 +107,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       queued = requestAnimationFrame(() => {
         queued = 0;
         if (signal.aborted) return;
-        actor = view.reapply(documentFor(course), cameraReset).entityHandles.actor!;
+        actor = view.reapply(documentFor(course)).entityHandles.actor!;
         input.clear();
         touch.releaseAll();
-        cameraReset = rejected = false;
+        rejected = false;
         const destination = goal;
         goal = undefined;
         if (destination) move(destination);
@@ -137,7 +137,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     runtime.start();
     return { reset() {
       course = "ramp";
-      cameraReset = true;
+      view.resetOrbit();
       goal = undefined;
       selectCourse.set(course);
       travel.set("");

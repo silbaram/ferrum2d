@@ -132,7 +132,8 @@
     ],
     "billboards": {
       "lamp": {
-        "castShadow": false
+        "castShadow": false,
+        "receiveShadow": false
       }
     },
     "models": {

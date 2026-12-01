@@ -41,14 +41,13 @@ export function bindSpatialExample(host: ExampleHost, runtime: FerrumRuntime, in
   });
   host.showScene(initial, focus);
   return {
+    /** Call from reset() itself, not from a queued apply, so an orbit input after the reset is kept. */
     resetOrbit() { setOrbit(0); },
-    reapply(document: SpatialSceneDocument, resetCamera: boolean) {
-      const nextAngle = resetCamera ? 0 : angle;
-      const next = { ...document, spatial: { ...document.spatial, camera: orbit(document.spatial.camera, nextAngle) } };
+    /** Applies the document at the current orbit angle. */
+    reapply(document: SpatialSceneDocument) {
+      const next = { ...document, spatial: { ...document.spatial, camera: orbit(document.spatial.camera, angle) } };
       const result = dataScene.reapply(next, models);
       source = document;
-      angle = nextAngle;
-      rotation.set(angle);
       host.showScene(next, focus);
       return result;
     },
