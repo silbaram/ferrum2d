@@ -176,3 +176,34 @@ fn stored_ccd_thickness_accepts_shape_history_and_rejects_excess() {
         w.capture_snapshot().unwrap().encoded_bytes()
     );
 }
+
+#[test]
+fn stored_ccd_thickness_with_only_edited_shapes_keeps_the_authored_size_bound() {
+    const ORIGINAL: f32 = 0.457_913;
+    let mut w = PhysicsWorld3d::new(WorldConfig::default()).unwrap();
+    let id = body(
+        &mut w,
+        BodyKind::Fixed,
+        [1., 2., 3.],
+        Shape::Sphere { radius: ORIGINAL },
+    );
+    let collider = w.collider_ids(id).unwrap().next().unwrap();
+    w.update_collider(collider, ColliderDesc::new(Shape::Sphere { radius: 0.1 }))
+        .unwrap();
+    w.step();
+    let mut file = w.capture_snapshot().unwrap();
+    let locations: Vec<_> = file
+        .bytes
+        .windows(4)
+        .enumerate()
+        .filter_map(|(i, v)| (v == ORIGINAL.to_le_bytes()).then_some(i))
+        .collect();
+    assert_eq!(locations.len(), 1);
+    let offset = locations[0];
+    file.bytes[offset..offset + 4].copy_from_slice(&10000.0_f32.next_up().to_le_bytes());
+    reseal(&mut file.bytes);
+    assert_eq!(
+        w.restore_snapshot(&file),
+        Err(PhysicsSnapshotError::InvalidState)
+    );
+}

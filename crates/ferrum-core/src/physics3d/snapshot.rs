@@ -323,6 +323,9 @@ impl PhysicsWorld3d {
         body_numerics::validate(&self.backend)?;
         self.validate_joint_numerics()?;
         for (handle, body) in self.backend.bodies.iter() {
+            if !body.stored_ccd_thickness_in_domain(geometry::MAX_SHAPE_EXTENT) {
+                return Err(invalid());
+            }
             if body
                 .translation()
                 .to_array()

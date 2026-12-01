@@ -11,8 +11,12 @@ pub(in crate::physics3d) fn same_pose_bits(a: rp::Pose, b: rp::Pose) -> bool {
         && a.rotation.to_array().map(f32::to_bits) == b.rotation.to_array().map(f32::to_bits)
 }
 
+// All swept primitives have X/Y half-extents or radii within this limit.
+// A compound uses the minimum child thickness, independent of child offsets.
+pub(super) const MAX_SHAPE_EXTENT: f32 = 10000.0;
+
 pub(super) fn positive(v: f32) -> bool {
-    v.is_finite() && (0.0001..=10000.0).contains(&v)
+    v.is_finite() && (0.0001..=MAX_SHAPE_EXTENT).contains(&v)
 }
 
 fn valid_point(v: &[f32; 3]) -> bool {
@@ -201,7 +205,7 @@ pub(super) fn valid_box_extents(v: [f32; 3], space: Space, min: f32) -> bool {
             && (min..=if axis == 2 && space == Space::PlanarXy {
                 30000.0
             } else {
-                10000.0
+                MAX_SHAPE_EXTENT
             })
                 .contains(&n)
     })
@@ -213,7 +217,7 @@ fn valid_hull_point(v: &[f32; 3], space: Space) -> bool {
                 <= if axis == 2 && space == Space::PlanarXy {
                     30000.0
                 } else {
-                    10000.0
+                    MAX_SHAPE_EXTENT
                 }
     })
 }
