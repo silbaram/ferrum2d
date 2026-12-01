@@ -54,6 +54,16 @@ impl fmt::Display for StoredBodyNumericError {
 }
 impl core::error::Error for StoredBodyNumericError {}
 
+impl super::RigidBody {
+    /// Cold check for an attachment whose original shape is still known.
+    #[doc(hidden)]
+    pub fn stored_ccd_thickness_fits(&self, collider: &crate::geometry::Collider) -> bool {
+        let shape = collider.shape();
+        crate::dynamics::ccd::shape_never_ccd_swept(shape)
+            || self.ccd.ccd_thickness <= shape.ccd_thickness()
+    }
+}
+
 fn nonnegative(value: f32) -> bool {
     value.is_finite() && value >= 0.0
 }

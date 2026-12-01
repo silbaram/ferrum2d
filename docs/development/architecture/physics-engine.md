@@ -272,6 +272,7 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 - 직접 `Deserialize`를 구현하지 않고 private remote schema를 거친다. 경로 작업 buffer, 캐릭터 순서, 관절 kinematic,
   비율 관절 tick, 예약 tick 입력 같은 일시 작업 공간은 저장하지 않고 다음 step 전에 다시 만든다.
 - 복원은 저장된 collider 형상과 local pose에 공개 생성 범위를 다시 적용한다. 저장된 solver hint도 contact graph와 대조한다.
+- 저장된 CCD 두께는 유한한 비음수이며, 붙인 뒤 형상을 바꾸지 않은 sweep 대상 collider 각각의 두께 이하다. 제거 뒤에는 더 작은 값이 남을 수 있다. 형상 교체는 캐시를 다시 계산하지 않으며 메시만 붙였으면 초깃값 `f32::MAX`도 유효하다.
 - Collider마다 형상 revision(u64)을 저장한다. 같은 값으로 바꿔도 올라가며, 넘치면 변경 전에 `CapacityExceeded`로 거절한다.
 - Multibody와 soft-body 저장소는 빈 상태만 허용한다.
 - 같은 Engine의 메모리 롤백은 [`RuntimeCheckpoint`](../../engine/public-api/core.md#같은-engine의-메모리-롤백),
