@@ -814,9 +814,14 @@ try {
   await page.waitForURL(base + '?example=movement');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '충돌과 물리', '캐릭터 이동']);
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['계단 한도', '경사 한도', '점프 높이']);
   await statusShows(/상태 땅.*위치 50, 424/);
+  // The first physics tick grounds the robot. The dock renders its event count on the next frame.
+  await page.waitForFunction(() => document.querySelector('.dock-count')?.textContent === '1');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트1', '씬 파일', 'API', '소스', '엔진']);
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  assert.match(await page.locator('.event-log').textContent(), /착지robot/);
+  await page.getByRole('tab', {name: /^이벤트/}).click();
   const moveView = await page.locator('.ex-canvas').boundingBox();
   const focusMove = () => page.mouse.click(moveView.x + 5, moveView.y + 5);
   const stepLimit = page.locator('.field', {hasText: '계단 한도'}).locator('input[type=number]');
