@@ -156,6 +156,7 @@ raw Wasm setter와 generated wasm-bindgen files는 public API가 아니다. cons
 `UnifiedPhysicsBodyOptions`/`UnifiedPhysicsShape`의 명시적 공간 생성과
 `UnifiedPhysicsCharacterOptions`/`UNIFIED_PHYSICS_CHARACTER_LAYOUT`의 controller 입력·상태도 `@ferrum2d/ferrum-web/core`에서 제공한다.
 `UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT`은 공간 캐릭터의 발 높이, 지지면 종류, 층 번호와 지지면 높이의 일괄 조회 결과를 정의한다.
+`encodeUnifiedPhysicsCharacter`는 캐릭터 설정을 설정 때와 같은 기본값으로 한도 변경용 11칸 행으로 바꾼다.
 `FerrumUnifiedPhysicsCommandApi`는 pose/kinematic target·force/torque·impulse·clear·sleep/wake의 일괄 제어를 제공한다.
 `createUnifiedPhysicsQueryBatch`/`FerrumUnifiedPhysicsQueryApi`는 공간 ray·point/convex overlap·sweep·nearest 조회와
 19-word 결과/3-word summary를 제공한다. 핸들·필터·재사용 버퍼는 `UNIFIED_PHYSICS_QUERY_LAYOUT` 계약을 따른다.
