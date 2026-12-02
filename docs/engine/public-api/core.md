@@ -1221,6 +1221,8 @@ stepHeight/snapDistance 0은 해당 기능을 끈다. pushMass는 0 또는 0.000
 
 `updateUnifiedPhysicsCharacterLimits(handles, configurations)`는 접지·지지체·수직 속도·입력·외력을 유지하며 한도를 일괄 변경한다.
 `@ferrum2d/ferrum-web/core`의 `encodeUnifiedPhysicsCharacter(options)`는 설정할 때와 같은 기본값으로 11칸짜리 새 `Float32Array`를 만든다.
+인코더는 유한한 f32로 변환할 수 있는지, `up`이 세 성분인지, `pushMass`가 허용 범위인지 확인한다.
+계단 높이, `up`의 단위 길이, 경사각 사이의 관계 등은 설정·한도 갱신 호출에서 최종 검증한다. 예를 들어 `{ stepHeight: -1 }`은 행으로 변환되지만 두 호출 모두 거절한다.
 여러 캐릭터는 `const rows = new Float32Array(handles.length / 2 * 11)`를 준비하고 핸들 순서대로 `rows.set(encodeUnifiedPhysicsCharacter(options), i * 11)`로 채워 한 번에 넘긴다.
 행마다 up XYZ, skinWidth, maxSlopeAngle, slideAngle, stepHeight, stepMinWidth, snapDistance, maxVerticalSpeed, pushMass 순으로 11개 f32를 준다.
 up과 pushMass는 기존 값과 같아야 한다.
