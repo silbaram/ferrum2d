@@ -309,7 +309,7 @@ fn known_gap_manual_ramp_climb_rejects_a_route_back_to_the_lower_floor() {
         .unwrap();
     assert!((-at(&e, actor)[2] - 52.77).abs() < 0.1);
     assert_eq!(&support[1..], &[2., 1., 44.]);
-    // See "Manual climb spatial route" in the physics/navigation table in
+    // Known gap: row "직접 걸어 오른 위치에서의 공간 경로" under "물리·탐색 후속 후보" in
     // docs/planning/feature-candidates.md. When fixed, expect acceptance and lower-floor arrival here.
     assert!(!route(&mut e, -64., 0));
     assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4); // noPath
