@@ -63,8 +63,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const url = (id: string) => new URL(`examples/hd2d-movement/${id}.png`, document.baseURI).href;
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
-      // A spatial.actor document already selects this path; pinning it keeps heightSpan readable
-      // because unified spatial bodies do not report floor and foot elevation yet.
+      // Keep the authored floor connection and touching lift landing. A native capsule
+      // needs a finer route grid here and clearance beside the lift to reach the upper stop.
       dataScene: rampScene, engine: { physicsBackend: "legacy" },
       inputOptions: { keyBindings: keys, virtualControls: touch },
       // The engine moves the actor toward +y on S, and +y points away from this camera.
