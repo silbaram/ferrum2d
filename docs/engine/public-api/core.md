@@ -1220,6 +1220,7 @@ stepHeight/snapDistance 0은 해당 기능을 끈다. pushMass는 0 또는 0.000
 `setUnifiedPhysicsCharacterVelocities(handles, velocities)`는 핸들마다 up에 수직인 지면 속도 XYZ 3개만 바꾸고 대기 중인 점프를 유지한다. 잘못된 행이 있으면 전체 요청을 거절하고 중복 핸들은 마지막 속도를 쓴다.
 
 `updateUnifiedPhysicsCharacterLimits(handles, configurations)`는 접지·지지체·수직 속도·입력·외력을 유지하며 한도를 일괄 변경한다.
+`@ferrum2d/ferrum-web/core`의 `encodeUnifiedPhysicsCharacter(options)`는 설정할 때와 같은 기본값으로 11칸짜리 새 `Float32Array`를 만든다. 여러 캐릭터는 `new Float32Array(handles.length / 2 * 11)`를 준비하고 핸들 순서대로 `rows.set(encodeUnifiedPhysicsCharacter(options), i * 11)`로 채워 한 번에 넘긴다.
 행마다 up XYZ, skinWidth, maxSlopeAngle, slideAngle, stepHeight, stepMinWidth, snapDistance, maxVerticalSpeed, pushMass 순으로 11개 f32를 준다.
 up과 pushMass는 기존 값과 같아야 한다.
 skinWidth가 캡슐 반지름의 절반 이상이거나 새 수직 속도 한도가 현재 수직 속도의 절댓값 또는 대기 점프 속력보다 작으면 전체 요청을 거절한다.

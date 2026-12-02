@@ -107,7 +107,7 @@ export function queryUnifiedPhysicsCharacterStates(native: Native, memory: WebAs
   if (count !== expected || !Number.isSafeInteger(ptr) || ptr < 0 || ptr % 4 !== 0 || ptr + count * stride * 4 > buffer.byteLength) throw new Error("Invalid character state buffer.");
   return {count, stride, words: new Uint32Array(buffer, ptr, count * stride), floats: new Float32Array(buffer, ptr, count * stride)};
 }
-/** Shared cold codec for direct configuration and disposable authoring preflight. */
+/** Encodes one owned 11-float limits row with the same defaults as configureUnifiedPhysicsCharacter. */
 export function encodeUnifiedPhysicsCharacter(options: UnifiedPhysicsCharacterOptions): Float32Array {
   const up = options.up ?? [0,1,0];
   if (!Array.isArray(up) || up.length !== 3) throw new Error("Character up requires XYZ.");
