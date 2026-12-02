@@ -16,7 +16,8 @@ export const platformerCopy = {
     reading: { ko: "진행은 현재 X 좌표를 기준으로 합니다. 탑승과 접지는 엔진에서 읽습니다.", en: "Progress is based on the robot's current X coordinate. Riding and grounding come from the physics engine." },
   },
   api: [
-    { name: "engine.setUnifiedPhysicsCharacterInputs", text: { ko: "캡슐에 가로 속도와 점프를 전달합니다.", en: "Sends horizontal speed and jump to the capsule controller." } },
+    { name: "engine.setUnifiedPhysicsCharacterInputs", text: { ko: "땅에서 점프를 누른 프레임에 좌우 속도와 점프 속력을 한 번 보냅니다.", en: "Sends horizontal velocity and jump speed once, on the frame you press jump while grounded." } },
+    { name: "engine.setUnifiedPhysicsCharacterVelocities", text: { ko: "좌우 입력이 바뀌면 이동 속도만 보냅니다. 대기 중인 점프는 그대로 실행됩니다.", en: "Updates horizontal velocity when the movement input changes. A queued jump is preserved." } },
     { name: "engine.setUnifiedPhysicsKinematicTargets", text: { ko: "움직이는 발판의 목표 위치를 전달합니다.", en: "Sends the moving lift its target position." } },
     { name: "runtime.dataScene.view.setCamera", text: { ko: "씬 경계 안에서 로봇을 따라갑니다.", en: "Follows the robot within the level bounds." } },
   ],
