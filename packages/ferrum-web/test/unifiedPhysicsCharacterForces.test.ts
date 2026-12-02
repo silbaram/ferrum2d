@@ -1,7 +1,8 @@
 import { deepEqual, equal, throws } from "node:assert/strict";
 import { test } from "node:test";
 import type { Engine } from "../pkg/ferrum_core.js";
-import { createUnifiedPhysicsCharacterApi, encodeUnifiedPhysicsCharacter } from "../src/unifiedPhysicsCharacters.js";
+import { encodeUnifiedPhysicsCharacter } from "../src/core.js";
+import { createUnifiedPhysicsCharacterApi } from "../src/unifiedPhysicsCharacters.js";
 
 test("virtual character mass accepts stable f32 bounds and rejects tiny nonzero values", () => {
   for (const pushMass of [0, 0.0001, Math.fround(0.0001), 10000])
@@ -75,20 +76,37 @@ test("support queries retain the expected row count when native allocation detac
   deepEqual([...api.queryUnifiedPhysicsCharacterSupport(handles)], [1.25, 0, -1, 0]);
 });
 
-test("positive virtual mass never falls back to older controller impulse semantics", () => {
-  let version: number | undefined, calls = 0;
+function configurationApi(configure: (id: number, generation: number, row: Float32Array) => void,
+  version: () => number | undefined) {
   const native = {
     unified_physics_character_version: () => 1,
-    unified_physics_character_force_version: () => version,
-    configure_unified_physics_character: () => { calls++; },
+    unified_physics_character_force_version: version,
+    configure_unified_physics_character: configure,
     set_unified_physics_character_inputs: () => {}, query_unified_physics_character_states: () => {},
     unified_physics_character_state_stride_words: () => 28,
     unified_physics_character_state_count: () => 0, unified_physics_character_state_ptr: () => 0,
   } as unknown as Engine;
-  const api = createUnifiedPhysicsCharacterApi(native, {
+  return createUnifiedPhysicsCharacterApi(native, {
     queryUnifiedPhysicsCharacterStates: () => { throw new Error("unexpected state query"); },
     copyUnifiedPhysicsInputAliases: (handles, values) => ({ handles, values }),
   }, () => {});
+}
+
+test("the public encoder produces the exact f32 row used by character configuration", () => {
+  const rows: Float32Array[] = [];
+  const api = configurationApi((_id, _generation, row) => rows.push(row), () => 1);
+  for (const options of [{}, { maxSlopeAngle: 0.63, stepHeight: 0.17, pushMass: 1.25 }]) {
+    api.configureUnifiedPhysicsCharacter({ entityId: 1, entityGeneration: 0 }, options);
+    const row = encodeUnifiedPhysicsCharacter(options);
+    equal(row.length, 11);
+    deepEqual(row, rows.pop());
+    equal(row[5], Math.fround(options.maxSlopeAngle ?? Math.PI / 4));
+  }
+});
+
+test("positive virtual mass never falls back to older controller impulse semantics", () => {
+  let version: number | undefined, calls = 0;
+  const api = configurationApi(() => { calls++; }, () => version);
   const actor = { entityId: 1, entityGeneration: 0 };
   for (version of [undefined, 0, 2])
     throws(() => api.configureUnifiedPhysicsCharacter(actor, { pushMass: 2 }), /finite-mass coupling/);

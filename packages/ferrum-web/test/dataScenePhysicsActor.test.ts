@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok, throws } from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { createEngine, initializeFerrumWasm, UNIFIED_PHYSICS_STATE_LAYOUT as B,
+import { createEngine, encodeUnifiedPhysicsCharacter, initializeFerrumWasm, UNIFIED_PHYSICS_STATE_LAYOUT as B,
   UNIFIED_PHYSICS_CHARACTER_LAYOUT as C, UNIFIED_PHYSICS_CHARACTER_SUPPORT_LAYOUT as S } from "../src/core.js";
 import { applyDataSceneAuthoringDocument, resolveSceneAuthoringDocument,
   type SceneAuthoringDocumentSpec } from "../src/authoring.js";
@@ -65,6 +65,43 @@ test("invalid native actor configuration is rejected before replacing the live s
       deepEqual([...e.queryUnifiedPhysicsBodyStates(ids).floats], before);
     }
   } finally { e.destroy(); }
+});
+
+test("applying the current encoded limits preserves grounded state and a pending jump in Wasm", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const engine = await createEngine();
+  try {
+    const { entityHandles: { actor } } = applyDataSceneAuthoringDocument(engine, await fixture(), { textureId: () => 11 });
+    const handles = new Uint32Array([actor.entityId, actor.entityGeneration]);
+    const options = { maxSlopeAngle: 0.63, stepHeight: 0.17, pushMass: 1.25 };
+    engine.configureUnifiedPhysicsCharacter(actor, options);
+    const step = Math.fround(0.01);
+    for (let i = 0; i < 120; i++) engine.stepRigidBodies(step);
+    const before = engine.queryUnifiedPhysicsCharacterStates(handles).words.slice();
+    ok(before[C.flags] & C.groundedFlag);
+    engine.setUnifiedPhysicsCharacterInputs(handles, new Float32Array([0, 0, 0, 4]));
+    engine.updateUnifiedPhysicsCharacterLimits(handles, encodeUnifiedPhysicsCharacter(options));
+    deepEqual(engine.queryUnifiedPhysicsCharacterStates(handles).words, before);
+    engine.stepRigidBodies(step);
+    ok(engine.queryUnifiedPhysicsCharacterStates(handles).floats[C.verticalSpeed] > 3);
+  } finally { engine.destroy(); }
+});
+
+test("Wasm rejects invalid character limits that can be encoded as f32 rows", async () => {
+  await initializeFerrumWasm(await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url)));
+  const engine = await createEngine();
+  try {
+    const { entityHandles: { actor } } = applyDataSceneAuthoringDocument(engine, await fixture(), { textureId: () => 11 });
+    const handles = new Uint32Array([actor.entityId, actor.entityGeneration]);
+    engine.configureUnifiedPhysicsCharacter(actor, {});
+    engine.updateUnifiedPhysicsCharacterLimits(handles, encodeUnifiedPhysicsCharacter({}));
+    for (const options of [{ stepHeight: -1 }, { up: [0, 0, 0] }, { maxSlopeAngle: 1, slideAngle: 0.1 }] as const) {
+      const row = encodeUnifiedPhysicsCharacter(options);
+      equal(row.length, 11);
+      throws(() => engine.configureUnifiedPhysicsCharacter(actor, options), /invalid character settings/);
+      throws(() => engine.updateUnifiedPhysicsCharacterLimits(handles, row), /invalid character settings/);
+    }
+  } finally { engine.destroy(); }
 });
 
 test("constraints scene reports the capsule foot and the authored support floor", async () => {

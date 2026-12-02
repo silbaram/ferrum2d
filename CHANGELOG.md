@@ -9,7 +9,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 ### Added
 
 - 통합 공간 캐릭터의 발 높이와 실제 지지면의 층·높이를 `queryUnifiedPhysicsCharacterSupport`로 일괄 조회할 수 있다.
-- `updateUnifiedPhysicsCharacterLimits`로 접지·입력·외력을 유지하면서 계단·경사·속도 한도를 바꿀 수 있다.
+- `updateUnifiedPhysicsCharacterLimits`로 접지·입력·외력을 유지하면서 계단·경사·속도 한도를 바꿀 수 있다. `@ferrum2d/ferrum-web/core`의 `encodeUnifiedPhysicsCharacter`가 캐릭터 설정을 이 명령에 쓰는 11칸 행으로 변환한다.
 - `setUnifiedPhysicsCharacterVelocities`로 대기 중인 점프를 유지하면서 캐릭터의 지면 속도를 일괄 변경할 수 있다.
 - `createFerrumRuntime`에서 시작 에셋을 Data Scene 적용 전에 읽고 진행률과 결과를 제공한다.
   시작을 `AbortSignal`로 취소할 수 있으며, 실제 렌더러 종류와 WebGPU 대체 정보를 조회할 수 있다.

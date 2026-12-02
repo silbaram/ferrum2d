@@ -1,5 +1,5 @@
 import {
-  createFerrumRuntime, resolveInputActionProfile, VirtualControls, UNIFIED_PHYSICS_CHARACTER_LAYOUT as STATE, UNIFIED_PHYSICS_STATE_LAYOUT as BODY,
+  createFerrumRuntime, encodeUnifiedPhysicsCharacter, resolveInputActionProfile, VirtualControls, UNIFIED_PHYSICS_CHARACTER_LAYOUT as STATE, UNIFIED_PHYSICS_STATE_LAYOUT as BODY,
   type PhysicsEntityHandle, type UnifiedPhysicsCharacterOptions,
 } from "@ferrum2d/ferrum-web/core";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
@@ -57,9 +57,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const clearColor: [number, number, number, number] = [0.36, 0.58, 0.84, 1];
     const url = (file: string) => new URL(`examples/movement/${file}`, document.baseURI).href;
     let values: Values = { ...FIRST }, last = 0, ready = false;
-    let robot: PhysicsEntityHandle | undefined, robotPair = new Uint32Array(2), platformPair = new Uint32Array(2);
-    /** Inputs go out only when they change: a new input would replace a jump that is still waiting for a tick. */
-    let sentSpeed = NaN, jumpWaiting = false, flags = 0, vertical = 0, platformTime = 0, lastTime: number | undefined;
+    let robotPair = new Uint32Array(2), platformPair = new Uint32Array(2);
+    let sentSpeed = NaN, flags = 0, vertical = 0, platformTime = 0, lastTime: number | undefined;
 
     const onScreen = new VirtualControls(overlay, {
       className: "move-virtual",
@@ -105,34 +104,35 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     const setup = () => {
       const handles = dataScene.result.entityHandles;
-      robot = handles.robot!; robotPair = pair(robot); platformPair = pair(handles.platform!);
-      sentSpeed = NaN; jumpWaiting = false; flags = STATE.groundedFlag; vertical = 0; platformTime = 0; lastTime = undefined;
+      robotPair = pair(handles.robot!); platformPair = pair(handles.platform!);
+      const state = engine.queryUnifiedPhysicsCharacterStates(robotPair);
+      flags = state.words[STATE.flags]!;
+      sentSpeed = NaN; platformTime = 0; lastTime = undefined;
       if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The robot's walk animation was not accepted.");
     };
     setup();
 
-    /** One frame: read input, move the platform, send changed inputs, then read the state the last tick left. */
+    /** The completed tick determines whether this frame can request a jump. */
     function step(time: number): void {
-      const snapshot = input.actionSnapshot();
-      if (snapshot.justPressedActions.includes("jump") && flags & STATE.groundedFlag) jumpWaiting = true;
-      platformTime += lastTime === undefined ? 0 : Math.min(0.1, Math.max(0, time - lastTime));
-      lastTime = time;
-      const x = PLATFORM.x + Math.sin(platformTime * 2 * Math.PI / PLATFORM.period) * PLATFORM.reach;
-      engine.setUnifiedPhysicsKinematicTargets(platformPair, new Float32Array([x, PLATFORM.y, 0, 0, 0, 0, 1]));
-      const speed = (snapshot.axes.moveX ?? 0) * SPEED;
-      if (speed !== sentSpeed || jumpWaiting) {
-        // The jump speed that rises exactly `jump` units under this gravity.
-        const jump = jumpWaiting ? Math.sqrt(2 * GRAVITY * values.jump) : 0;
-        engine.setUnifiedPhysicsCharacterInputs(robotPair, new Float32Array([speed, 0, 0, jump]));
-        sentSpeed = speed;
-      }
       const state = engine.queryUnifiedPhysicsCharacterStates(robotPair);
       const next = state.words[STATE.flags]!;
       vertical = state.floats[STATE.verticalSpeed]!;
       report(flags, next);
       flags = next;
-      // The jump has been used once the robot is off the ground.
-      if (!(next & STATE.groundedFlag)) jumpWaiting = false;
+      const snapshot = input.actionSnapshot();
+      platformTime += lastTime === undefined ? 0 : Math.min(0.1, Math.max(0, time - lastTime));
+      lastTime = time;
+      const x = PLATFORM.x + Math.sin(platformTime * 2 * Math.PI / PLATFORM.period) * PLATFORM.reach;
+      engine.setUnifiedPhysicsKinematicTargets(platformPair, new Float32Array([x, PLATFORM.y, 0, 0, 0, 0, 1]));
+      const speed = (snapshot.axes.moveX ?? 0) * SPEED;
+      if (snapshot.justPressedActions.includes("jump") && (flags & STATE.groundedFlag)) {
+        // The jump speed that rises exactly `jump` units under this gravity.
+        const jump = Math.sqrt(2 * GRAVITY * values.jump);
+        engine.setUnifiedPhysicsCharacterInputs(robotPair, new Float32Array([speed, 0, 0, jump]));
+      } else if (speed !== sentSpeed) {
+        engine.setUnifiedPhysicsCharacterVelocities(robotPair, new Float32Array([speed, 0, 0]));
+      }
+      sentSpeed = speed;
     }
     /** Lines for the events tab when the robot leaves or lands on the ground, or boards or leaves the platform. */
     function report(before: number, after: number): void {
@@ -148,17 +148,14 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     canvas.tabIndex = 0;
     canvas.addEventListener("pointerdown", () => canvas.focus({ preventScroll: true }), { signal });
 
-    // The limits set the controller again; the scene file shows the values the robot runs with.
-    const configure = () => {
-      if (!robot) return;
-      engine.configureUnifiedPhysicsCharacter(robot, characterFor(values));
-      sentSpeed = NaN;
+    const updateLimits = () => {
+      engine.updateUnifiedPhysicsCharacterLimits(robotPair, encodeUnifiedPhysicsCharacter(characterFor(values)));
       host.showScene(documentFor(values), "robot");
     };
     const stepLimit = controls.slider({ label: text.step, min: 0, max: 32, step: 2, value: FIRST.step,
-      onInput: value => { values = { ...values, step: value }; configure(); } });
+      onInput: value => { values = { ...values, step: value }; updateLimits(); } });
     const slopeLimit = controls.slider({ label: text.slope, min: 20, max: 80, step: 5, value: FIRST.slope, unit: "°",
-      onInput: value => { values = { ...values, slope: value }; configure(); } });
+      onInput: value => { values = { ...values, slope: value }; updateLimits(); } });
     const jumpHeight = controls.slider({ label: text.jump, min: 0, max: 160, step: 8, value: FIRST.jump,
       onInput: value => { values = { ...values, jump: value }; } });
     controls.hint(text.playHint);

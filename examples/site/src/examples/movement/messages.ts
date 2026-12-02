@@ -44,16 +44,20 @@ export const movementCopy = {
       en: "Adds a character controller to a capsule body in the scene document. up is screen-up, [0, -1, 0], and stepHeight, maxSlopeAngle, and snapDistance set steps, slopes, and walking down.",
     } },
     { name: "setUnifiedPhysicsCharacterInputs", text: {
-      ko: "캐릭터마다 땅과 나란한 속도 XYZ와 점프 속도를 넘깁니다. 새 입력은 기다리던 점프를 대신하므로, 점프는 땅을 떠날 때까지 함께 보냅니다.",
-      en: "Passes each character's ground-parallel velocity XYZ and jump speed. A new input replaces a waiting jump, so the jump is sent along until the robot leaves the ground.",
+      ko: "땅에서 점프를 누른 프레임에 좌우 속도와 점프 속도를 한 번 보냅니다.",
+      en: "Sends the sideways speed and jump speed once, when you press jump on the ground.",
+    } },
+    { name: "setUnifiedPhysicsCharacterVelocities", text: {
+      ko: "좌우 입력이 바뀌면 이동 속도만 보냅니다. 아직 실행되지 않은 점프는 그대로 남습니다.",
+      en: "Updates just the sideways speed when the movement input changes. A queued jump is preserved.",
     } },
     { name: "queryUnifiedPhysicsCharacterStates", text: {
       ko: "지난 틱의 땅·미끄러짐·천장·발판 플래그와 수직 속도를 읽습니다. 상태 막대와 이벤트 탭이 이 값을 씁니다.",
       en: "Reads the last tick's ground, sliding, ceiling, and carried flags and the vertical speed. The status bar and the Events tab use them.",
     } },
-    { name: "configureUnifiedPhysicsCharacter", text: {
-      ko: "계단 한도나 경사 한도를 바꾸면 컨트롤러를 새 값으로 다시 설정합니다.",
-      en: "Sets the controller again when the step or slope limit changes.",
+    { name: "encodeUnifiedPhysicsCharacter / updateUnifiedPhysicsCharacterLimits", text: {
+      ko: "계단·경사 슬라이더의 새 설정을 한 줄로 변환해 적용합니다. 로봇이 발판에 타 있거나 점프 중이어도 접지와 수직 속도를 유지합니다.",
+      en: "Encodes the step and slope settings into one row and applies it. The robot keeps its support and vertical speed, even while riding or jumping.",
     } },
     { name: "setUnifiedPhysicsKinematicTargets", text: {
       ko: "발판이 다음 틱에 갈 위치입니다. 발판 위의 로봇은 엔진이 함께 옮깁니다.",
