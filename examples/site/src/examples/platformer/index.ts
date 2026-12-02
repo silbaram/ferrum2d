@@ -35,8 +35,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let lastReport = -Infinity, liftTime = 0, previousTime: number | undefined;
     let robotPair = new Uint32Array(2), liftPair = new Uint32Array(2);
     let ready = false, paused = false, arrived = false, falls = 0;
-    let flags = 0, sentSpeed = NaN, jumpWaiting = false, queued = 0;
-    const characterInput = new Float32Array(4);
+    let flags = 0, sentSpeed = NaN, queued = 0;
+    const jumpInput = new Float32Array([0, 0, 0, JUMP]);
+    const velocity = new Float32Array(3);
     const liftTarget = new Float32Array([LIFT.x, LIFT.y, 0, 0, 0, 0, 1]);
     const touch = new VirtualControls(overlay, {
       className: "move-virtual", joystick: { label: "Move" },
@@ -102,16 +103,15 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     function move(time: number): void {
       const actions = input.actionSnapshot();
-      if (!(flags & CHARACTER.groundedFlag)) jumpWaiting = false;
-      if (!arrived && actions.justPressedActions.includes("jump") && flags & CHARACTER.groundedFlag) jumpWaiting = true;
-      // Keep a pending jump attached to input changes until a physics tick leaves the ground.
       const speed = arrived ? 0 : (actions.axes.moveX ?? 0) * SPEED;
-      if (speed !== sentSpeed || jumpWaiting) {
-        characterInput[0] = speed;
-        characterInput[3] = jumpWaiting ? JUMP : 0;
-        engine.setUnifiedPhysicsCharacterInputs(robotPair, characterInput);
-        sentSpeed = speed;
+      if (!arrived && (flags & CHARACTER.groundedFlag) && actions.justPressedActions.includes("jump")) {
+        jumpInput[0] = speed;
+        engine.setUnifiedPhysicsCharacterInputs(robotPair, jumpInput);
+      } else if (speed !== sentSpeed) {
+        velocity[0] = speed;
+        engine.setUnifiedPhysicsCharacterVelocities(robotPair, velocity);
       }
+      sentSpeed = speed;
       liftTime += previousTime === undefined ? 0 : Math.min(0.1, Math.max(0, time - previousTime));
       previousTime = time;
       liftTarget[1] = LIFT.y - 22 * Math.sin(liftTime * Math.PI / 2);
@@ -123,7 +123,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (!robot || !lift) throw new Error("Expected the robot and lift to be present in the scene.");
       robotPair = pair(robot);
       liftPair = pair(lift);
-      flags = 0; sentSpeed = NaN; jumpWaiting = false; arrived = false;
+      flags = 0; sentSpeed = NaN; arrived = false;
       previousTime = undefined; liftTime = 0;
       if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The robot's animation was not accepted.");
       view.setCamera({ follow: robot, bounds: { minX: 0, minY: 0, maxX: 1520, maxY: 384 } });
