@@ -23,5 +23,15 @@ export async function checkMovementJumpWithLimitChange(browser, base) {
       'changing the step limit must preserve the upward motion of the touch jump');
     await page.clock.runFor(800);
     assert.match(await page.locator('.sb').textContent(), /상태 땅.*수직 속도 0.*위치 50, 424/);
+
+    // Limit 12 stops at x=195. With the airborne edit, the robot clears the 16-unit step
+    // and stops at x=291 against the 24-unit step.
+    await page.locator('.ex-canvas').focus();
+    await page.keyboard.down('ArrowRight');
+    await page.clock.runFor(2000);
+    await page.keyboard.up('ArrowRight');
+    assert.deepEqual(await page.pageErrors(), []);
+    assert.match(await page.locator('.sb').textContent(), /상태 땅.*위치 291, 424/,
+      'the limit set during the jump must let the robot walk over the 16-unit step');
   } finally { await page.close(); }
 }
