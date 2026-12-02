@@ -33,13 +33,18 @@ fn capsule(e: &mut Engine, x: f32) -> Entity {
         .unwrap();
     actor
 }
-fn setup() -> (Engine, Entity) {
+fn spatial_engine(config: WorldConfig) -> Engine {
     let mut e = Engine::new();
     e.activate_data_scene();
     e.spatial_scene.camera = crate::spatial_scene::SpatialCamera::new(&[
         0., 0., 8., 10., 0., 0., 0., 20., 0.1, 100., 100., 100.,
     ]);
-    e.configure_unified_physics(WorldConfig::default()).unwrap();
+    e.configure_unified_physics(config).unwrap();
+    e
+}
+
+fn setup() -> (Engine, Entity) {
+    let mut e = spatial_engine(WorldConfig::default());
     assert!(e.spatial_scene.configure_surfaces(
         &[-10., -10., 20., 20., -1., 0., 0., 1., 1., 1., 1.],
         &[7, 0, 0, 1]
@@ -223,6 +228,91 @@ fn native_navigation_reaches_raised_floor_through_ramp() {
         "{p:?}"
     );
     assert_eq!(e.world.height_span(actor).unwrap().floor.0, 2);
+}
+
+#[test]
+fn known_gap_manual_ramp_climb_rejects_a_route_back_to_the_lower_floor() {
+    let mut e = spatial_engine(WorldConfig {
+        gravity: [0., -980., 0.],
+        length_unit: 100.,
+        ..WorldConfig::default()
+    });
+    let surface = |y, base, start, end| [-72., y, 144., 64., base, start, end, 1., 1., 1., 1.];
+    assert!(e.spatial_scene.configure_surfaces(
+        &[
+            surface(-96., -12., 0., 0.),
+            surface(-32., -12., 0., 44.),
+            surface(32., 28., 44., 44.)
+        ]
+        .concat(),
+        &[1, 0, 0, 1, 2, 0, 0, 5, 3, 1, 0, 9]
+    ));
+    let actor = e
+        .create_unified_body(
+            BodyDesc {
+                kind: BodyKind::KinematicPosition,
+                pose: Pose {
+                    position: [0., 12., 64.],
+                    ..Pose::default()
+                },
+                ..BodyDesc::default()
+            },
+            ColliderDesc::new(Shape::Capsule {
+                half_height: 8.,
+                radius: 4.,
+            }),
+            [0., -12., 0.],
+        )
+        .unwrap();
+    e.enable_unified_character(
+        actor,
+        CharacterConfig {
+            skin_width: 0.1,
+            snap_distance: 2.,
+            step_height: 10.,
+            step_min_width: 2.,
+            max_vertical_speed: 800.,
+            ..CharacterConfig::default()
+        },
+    )
+    .unwrap();
+    assert!(e.configure_spatial_actor(actor.id, actor.generation, 80., 10., 48.));
+    tick(&mut e, 10);
+    let route = |e: &mut Engine, y, floor| {
+        e.move_data_scene_spatial_actor_to(0., y, floor, 80., 1., 0., true)
+    };
+    let arrived = crate::spatial_scene::SpatialMoveStatus::Arrived as u32;
+    assert!(route(&mut e, 68., 1));
+    tick(&mut e, 220);
+    assert_eq!(e.data_scene_spatial_move_status(), arrived);
+    assert_eq!(e.world.height_span(actor).unwrap().floor.0, 1);
+    assert!(route(&mut e, -64., 0));
+    tick(&mut e, 240);
+    assert_eq!(e.data_scene_spatial_move_status(), arrived);
+    assert_eq!(e.world.height_span(actor).unwrap().floor.0, 0);
+    assert!((at(&e, actor)[2] - 64.).abs() < 0.01);
+
+    // Retrace the example's short sideways walk before climbing. This approach
+    // leaves the grounded capsule slightly higher on the same upper surface.
+    e.input.a = 1;
+    tick(&mut e, 12);
+    e.input.a = 0;
+    e.input.d = 1;
+    tick(&mut e, 12);
+    e.input.d = 0;
+    e.input.s = 1;
+    tick(&mut e, 110);
+    e.input.s = 0;
+    tick(&mut e, 30);
+    let support = e
+        .query_unified_physics_character_support(&[actor.id, actor.generation])
+        .unwrap();
+    assert!((-at(&e, actor)[2] - 52.77).abs() < 0.1);
+    assert_eq!(&support[1..], &[2., 1., 44.]);
+    // Known gap: row "직접 걸어 오른 위치에서의 공간 경로" under "물리·탐색 후속 후보" in
+    // docs/planning/feature-candidates.md. When fixed, expect acceptance and lower-floor arrival here.
+    assert!(!route(&mut e, -64., 0));
+    assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4); // noPath
 }
 
 #[test]
