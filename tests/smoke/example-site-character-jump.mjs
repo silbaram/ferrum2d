@@ -35,3 +35,32 @@ export async function checkMovementJumpWithLimitChange(browser, base) {
       'the limit set during the jump must let the robot walk over the 16-unit step');
   } finally { await page.close(); }
 }
+
+/** Steer on a render frame before the next 60 Hz physics tick consumes the jump. */
+export async function checkPlatformerJumpWhileSteering(browser, base) {
+  const page = await browser.newPage({ locale: 'ko-KR' });
+  try {
+    await page.clock.install({ time: new Date(0) });
+    await page.clock.pauseAt(new Date(60_000));
+    await page.goto(base + '?example=platformer');
+    await page.locator('.dot[data-state=running]').waitFor({ state: 'attached' });
+    await page.locator('.ex-canvas').focus();
+
+    // The first RAF seeds the game clock. The next 25 frames of 16 ms complete 24 physics ticks.
+    const frameMs = 16;
+    await page.clock.runFor(25 * frameMs);
+    const status = page.locator('.sb');
+    assert.match(await status.textContent(), /상태 땅.*위치 80, 296/);
+    await page.keyboard.press('Space');
+    await page.clock.runFor(frameMs);
+    await page.keyboard.down('ArrowRight');
+    await page.clock.runFor(frameMs); // 16 ms since the last tick, so only the steering input runs.
+    await page.clock.runFor(320);
+    await page.keyboard.up('ArrowRight');
+    const observed = await status.textContent();
+    const position = /상태 공중.*위치 (\d+), (\d+)/.exec(observed);
+    assert.ok(position && Number(position[1]) > 80 && Number(position[2]) < 240,
+      'steering before the next tick must preserve the jump: ' + observed);
+    assert.deepEqual(await page.pageErrors(), []);
+  } finally { await page.close(); }
+}
