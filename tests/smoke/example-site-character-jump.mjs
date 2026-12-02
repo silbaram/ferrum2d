@@ -68,7 +68,8 @@ export async function checkPlatformerJumpWhileSteering(browser, base) {
     await page.locator('.dot[data-state=running]').waitFor({ state: 'attached' });
     await page.locator('.ex-canvas').focus();
 
-    // The first RAF seeds the game clock. The next 25 frames of 16 ms complete 24 physics ticks.
+    // The first RAF only seeds the game clock. With the jump frame, the next 25 frames of 16 ms
+    // make exactly 24 physics ticks of 1/60 s, so the steering frame after it runs none.
     const frameMs = 16;
     await page.clock.runFor(25 * frameMs);
     const status = page.locator('.sb');
