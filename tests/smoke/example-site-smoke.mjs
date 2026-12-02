@@ -5,6 +5,7 @@ import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright-core';
 import {decodePng} from '../../scripts/tools/pack-textures.mjs';
 import {installSpatialGpuTarget} from './spatial-webgpu-capture.mjs';
+import {checkMovementJumpWithLimitChange} from './example-site-character-jump.mjs';
 
 // The example site on the built Pages artifact, served under a nested path like GitHub Pages
 // (examples/site/README.md): the shell, then each example's screen, controls and lifecycle.
@@ -2110,6 +2111,7 @@ try {
   }
 
   // Touch controls must work within both narrow viewport widths.
+  await checkMovementJumpWithLimitChange(browser, base);
   const platformerTouch = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, locale: 'ko-KR'});
   try {
     const touchPage = await platformerTouch.newPage();
