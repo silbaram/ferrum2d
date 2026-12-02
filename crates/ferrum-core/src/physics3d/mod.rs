@@ -18,6 +18,7 @@ pub(crate) use character_route_profile::CharacterRouteProfile;
 mod character_query_snapshot;
 pub(crate) use character_query_snapshot::{CharacterQuerySnapshot, FixedQuerySnapshot};
 mod character_geometry;
+pub(crate) use character_geometry::vertical_ground_reach;
 mod colliders;
 mod contact_correction;
 mod contact_impulses;

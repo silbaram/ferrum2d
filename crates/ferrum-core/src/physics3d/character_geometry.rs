@@ -12,6 +12,11 @@ pub(super) fn walkable_slope(normal_up: f32, max_slope_angle: f32) -> bool {
     normal_up >= max_slope_angle.cos() - WALKABLE_SLOPE_TOLERANCE
 }
 
+/// Maximum vertical cast length for the ground band on walkable slopes.
+pub(crate) fn vertical_ground_reach(distance: f32, max_slope_angle: f32) -> f32 {
+    distance / max_slope_angle.cos().max(0.125)
+}
+
 pub(super) fn contact(
     first: &rp::Collider,
     first_pose: &rp::Pose,

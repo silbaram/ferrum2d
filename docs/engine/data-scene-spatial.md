@@ -79,7 +79,8 @@ actor 교체·해제는 이전 actor의 수평 입력을 정지한다. 이동 �
 
 `moveDataSceneSpatialActorTo`는 현재 접지한 authored surface에서 시작한다. `floorId`는 목적지
 지지면 선택에 쓰며 충돌을 나누는 가상 층이 아니다. walkable surface와 실제 캡슐 probe로
-경사·단차·장애물 우회를 탐색한다. native 경로는 기존 `connections`가 아니라 실제 3D 연결성을 따른다.
+경사·단차·장애물 우회를 탐색한다. 통합 경로의 탐색과 추종은 같은 지지면에서 컨트롤러의 접지 범위 안에 있는 높이를 동등하게 처리하며, 같은 평면 좌표에 겹친 층도 실제 지지면으로 구분한다.
+통합 탐색은 8방향 격자 A*를 사용한다. native 경로는 기존 `connections`가 아니라 실제 3D 연결성을 따른다.
 mesh/body만으로 구성한 지지면에서의 경로 탐색과 이동 발판의 미래 궤적 계획은 아직 남아 있다.
 장애물이 경로 생성 뒤 바뀌면 실제 fixed tick이 충돌을 처리하고 진행할 수 없을 때 `blocked`가 된다.
 자동 재탐색은 하지 않는다. 신규 요청은 노드 4,096개·probe 32,768회·work 8,000,000으로 제한한다. 대기 heap도 32,768개로 제한한다.
@@ -683,7 +684,7 @@ route/waypoint/탐색 통계는 저장하지 않는다. 기존 공간 v6 pose를
 평면 `moveDataSceneActorTo`와 spatial follower를 동시에 구동하지 않는다. 카메라 변경은 경로에 영향을 주지 않는다.
 과거 Wasm에 새 raw method가 없으면 요청/취소는 false, 상태/통계는 undefined다. render ABI와 authoring version은 유지한다.
 
-탐색은 결정적 4방향 XY 격자 A*다. 같은 surface의 직접 이동은 먼저 검사한다.
+레거시 높이 구간 탐색은 결정적 4방향 XY 격자 A*다. 같은 surface의 직접 이동은 먼저 검사한다.
 격자 node 최대 4,096개(+정확한 시작/목적지 2개), edge probe와 대기 heap 최대 32,768개다.
 추가로 native sweep/substep·proxy 정렬 비용을 보수적으로 추산해 요청 8,000,000 work units,
 frame 1,000,000 work units와 follower 최대 64회 iteration으로 제한한다. work units는 CPU/GPU ms가 아니다.

@@ -1,7 +1,7 @@
 //! Bounded terrain-guided A*. Geometry admission and actual movement use the
 //! same native capsule controller; terrain metadata supplies destinations only.
 use super::*;
-use crate::physics3d::Pose;
+use crate::physics3d::{CharacterConfig, Pose};
 use std::sync::Arc;
 pub(in crate::engine) mod file_admission;
 pub(in crate::engine) mod search;
@@ -11,6 +11,19 @@ pub(in crate::engine) struct Point {
     pub(in crate::engine) pose: Pose,
     pub(in crate::engine) surface: u32,
 }
+impl Point {
+    // ground_at_filtered / KCC's kcc_ground certify walkable support within
+    // two skin widths. kcc_ground projects that reach vertically on a slope.
+    // Keep the height check for a waypoint on a platform that has since moved.
+    fn matches_ground(&self, support: Option<u32>, pose: Pose, config: &CharacterConfig) -> bool {
+        let height = (self.pose.position[1] - pose.position[1]).abs();
+        let reach = config.skin_width * 2.;
+        support == Some(self.surface)
+            && (height <= reach
+                || height <= crate::physics3d::vertical_ground_reach(reach, config.max_slope_angle))
+    }
+}
+
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 pub(in crate::engine) struct ActorNavigation {
     pub(in crate::engine) status: SpatialMoveStatus,
@@ -204,6 +217,7 @@ impl ActorNavigation {
         pose: Pose,
         grounded: bool,
         surface: Option<u32>,
+        config: &CharacterConfig,
         motion_progress: MotionProgress,
     ) {
         if self.status != SpatialMoveStatus::Moving || self.actor != Some(actor) {
@@ -230,9 +244,8 @@ impl ActorNavigation {
             self.tolerance
         };
         if grounded
-            && surface == Some(target.surface)
             && horizontal(pose, target.pose) <= f64::from(radius)
-            && (pose.position[1] - target.pose.position[1]).abs() <= self.tolerance * 4.
+            && target.matches_ground(surface, pose, config)
         {
             self.next += 1;
             if self.next == self.points.as_ref().map_or(0, |p| p.len()) {

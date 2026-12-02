@@ -194,9 +194,10 @@ impl UnifiedPhysicsRuntime {
             self.actor_navigation.cancel();
             return;
         };
-        let (Ok(state), Ok(character)) = (
+        let (Ok(state), Ok(character), Ok(config)) = (
             self.physics.body_state(body),
             self.physics.character_state(body),
+            self.physics.character_config(body),
         ) else {
             return;
         };
@@ -219,6 +220,7 @@ impl UnifiedPhysicsRuntime {
             state.pose,
             character.grounded,
             surface.map(|s| s.id),
+            config,
             navigation::MotionProgress::TowardWaypoint,
         );
     }

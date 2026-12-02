@@ -196,7 +196,10 @@ impl PhysicsWorld3d {
         };
         // `distance` is the separation along the surface normal. Reaching it on
         // the steepest walkable slope takes a longer cast straight down.
-        let reach = distance / plan.controller.max_slope_climb_angle.cos().max(0.125);
+        let reach = crate::physics3d::vertical_ground_reach(
+            distance,
+            plan.controller.max_slope_climb_angle,
+        );
         let within =
             |time: f32, normal_up: f32| walkable(normal_up) && time * normal_up <= distance;
         let options = ShapeCastOptions {

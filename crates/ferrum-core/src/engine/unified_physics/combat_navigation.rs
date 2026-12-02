@@ -163,9 +163,10 @@ impl UnifiedPhysicsRuntime {
                 agent.route.cancel();
                 continue;
             };
-            if let (Ok(state), Ok(character)) = (
+            if let (Ok(state), Ok(character), Ok(config)) = (
                 self.physics.body_state(body),
                 self.physics.character_state(body),
+                self.physics.character_config(body),
             ) {
                 agent.last_pose = Some(state.pose);
                 agent.route.observe(
@@ -173,6 +174,7 @@ impl UnifiedPhysicsRuntime {
                     state.pose,
                     character.grounded,
                     self.navigation_surface(scene, agent.entity).map(|s| s.0),
+                    config,
                     MotionProgress::TraveledDistance,
                 );
             }
