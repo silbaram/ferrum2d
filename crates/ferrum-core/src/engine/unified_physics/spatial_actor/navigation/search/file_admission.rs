@@ -292,6 +292,24 @@ impl Search {
                     "edge-progress",
                     0,
                 )?;
+                if let Some(position) = edge.airborne_position {
+                    b.work(32)?;
+                    let [x, _, z] = edge.segment_target();
+                    let distance = (edge.pose.position[0] - x).hypot(edge.pose.position[2] - z);
+                    b.require(
+                        pose(Pose {
+                            position,
+                            ..edge.pose
+                        }) && edge.advanced_uphill(position, x, z, distance)
+                            && edge.segment <= edge.count
+                            && edge.corrections < 16
+                            && self.probes > 0
+                            && distance > self.tolerance,
+                        Owner::Search,
+                        "crest-landing",
+                        0,
+                    )?;
+                }
                 let (from, to) = match *d {
                     Destination::Goal { node: i, point }
                     | Destination::Neighbor { node: i, point, .. } => (self.nodes[i].point, point),

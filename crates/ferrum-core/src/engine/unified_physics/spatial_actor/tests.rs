@@ -230,18 +230,43 @@ fn native_navigation_reaches_raised_floor_through_ramp() {
     assert_eq!(e.world.height_span(actor).unwrap().floor.0, 2);
 }
 
-fn ramp_course(gravity: f32) -> (Engine, Entity) {
+pub(super) fn ramp_course(gravity: f32) -> (Engine, Entity) {
+    ramp_course_with(gravity, 2., 2., 0.1, [44., 44.], 144.)
+}
+
+fn ramp_course_with(
+    gravity: f32,
+    step_min_width: f32,
+    snap_distance: f32,
+    skin_width: f32,
+    [crest, upper]: [f32; 2],
+    width: f32,
+) -> (Engine, Entity) {
     let mut e = spatial_engine(WorldConfig {
         gravity: [0., gravity, 0.],
         length_unit: 100.,
         ..WorldConfig::default()
     });
-    let surface = |y, base, start, end| [-72., y, 144., 64., base, start, end, 1., 1., 1., 1.];
+    let surface = |y, base, start, end| {
+        [
+            -width * 0.5,
+            y,
+            width,
+            64.,
+            base,
+            start,
+            end,
+            1.,
+            1.,
+            1.,
+            1.,
+        ]
+    };
     assert!(e.spatial_scene.configure_surfaces(
         &[
             surface(-96., -12., 0., 0.),
-            surface(-32., -12., 0., 44.),
-            surface(32., 28., 44., 44.)
+            surface(-32., -12., 0., crest),
+            surface(32., crest - 16., upper, upper)
         ]
         .concat(),
         &[1, 0, 0, 1, 2, 0, 0, 5, 3, 1, 0, 9]
@@ -266,10 +291,10 @@ fn ramp_course(gravity: f32) -> (Engine, Entity) {
     e.enable_unified_character(
         actor,
         CharacterConfig {
-            skin_width: 0.1,
-            snap_distance: 2.,
+            skin_width,
+            snap_distance,
             step_height: 10.,
-            step_min_width: 2.,
+            step_min_width,
             max_vertical_speed: 800.,
             ..CharacterConfig::default()
         },
@@ -351,27 +376,95 @@ fn native_navigation_reaches_upper_floor_from_spawn_on_both_grids() {
     }
 }
 
-#[test]
-fn known_gap_ramp_goal_exhausts_probes_on_default_grid() {
-    let (mut e, actor) = ramp_course(-980.);
-    let start_position = at(&e, actor);
-    let route =
-        |e: &mut Engine, cell| e.move_data_scene_spatial_actor_to(0., 68., 1, 80., cell, 0., true);
-
-    // For “경사로 위 끝을 오르는 경로 간선”, require arrival on grid 8 once fixed.
-    assert!(!route(&mut e, 8.));
-    assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 6);
-    assert_eq!(at(&e, actor), start_position);
-
-    assert!(route(&mut e, 1.));
-    tick(&mut e, 240);
+fn climb_ramp(e: &mut Engine, actor: Entity, y: f32, floor: u32, cell: f32) -> Vec<u32> {
+    let start = at(e, actor);
+    assert!(
+        e.move_data_scene_spatial_actor_to(0., y, floor, 80., cell, 0., true),
+        "Y={y}, grid={cell}, diagnostics={:?}",
+        e.data_scene_spatial_move_diagnostics()
+    );
+    assert_eq!(at(e, actor), start);
+    let stats = e.data_scene_spatial_move_stats();
+    tick(e, 240);
     assert_eq!(
         e.data_scene_spatial_move_status(),
         crate::spatial_scene::SpatialMoveStatus::Arrived as u32
     );
-    assert_eq!(e.world.height_span(actor).unwrap().floor.0, 1);
-    let [x, _, z] = at(&e, actor);
-    assert!(x.hypot(z + 68.) < 0.01);
+    assert_eq!(e.world.height_span(actor).unwrap().floor.0, floor);
+    let [x, _, z] = at(e, actor);
+    assert!(
+        x.hypot(z + y) < 0.01,
+        "Y={y}, grid={cell}, pose={:?}",
+        at(e, actor)
+    );
+    stats
+}
+
+#[test]
+fn native_navigation_climbs_the_ramp_crest_on_every_grid() {
+    for cell in [8., 4., 2., 1.] {
+        let (mut e, actor) = ramp_course(-980.);
+        for round in 0..2 {
+            if round == 1 {
+                climb_ramp(&mut e, actor, -64., 0, 1.);
+            }
+            let stats = climb_ramp(&mut e, actor, 68., 1, cell);
+            if cell == 8. {
+                // The direct route takes about 200 probes; allow headroom but catch renewed A* expansion.
+                assert!(stats[1] <= 300, "round={round}, stats={stats:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn native_navigation_climbs_the_crest_with_wide_steps_and_short_snap() {
+    for snap in [2., CharacterConfig::default().snap_distance] {
+        let (mut e, actor) = ramp_course_with(-980., 10., snap, 0.1, [44., 44.], 144.);
+        climb_ramp(&mut e, actor, 68., 1, 8.);
+    }
+}
+
+#[test]
+fn native_navigation_follows_its_route_with_a_thin_contact_skin() {
+    // Settling any uphill probe by its full rise approves routes here that the live
+    // controller cannot follow, so these routes must still arrive.
+    for (crest, step_min_width, goal) in [(24., 2., 68.), (44., 10., 52.77)] {
+        let (mut e, actor) =
+            ramp_course_with(-980., step_min_width, 2., 0.01, [crest, crest], 144.);
+        climb_ramp(&mut e, actor, goal, 1, 8.);
+    }
+}
+
+#[test]
+fn native_navigation_takes_the_direct_route_over_a_thin_skin_crest() {
+    for (crest, skin) in [(44., 0.025), (48., 0.05)] {
+        let (mut e, actor) = ramp_course_with(-980., 2., 2., skin, [crest, crest], 144.);
+        let stats = climb_ramp(&mut e, actor, 68., 1, 8.);
+        assert_eq!(stats[0], 1, "stats={stats:?}");
+        assert!(stats[1] <= 300, "stats={stats:?}");
+    }
+}
+
+#[test]
+fn native_navigation_rejects_a_crest_landing_below_the_segment_start() {
+    for (start_near_crest, target) in [(false, 68.), (true, 35.5)] {
+        let (mut e, actor) = ramp_course_with(-980., 10., 0.2, 0.1, [44., 43.5], 10.);
+        if start_near_crest {
+            // Isolate the final cast from earlier contact losses on the narrow ramp.
+            let y = 30.25;
+            let slope = 44_f32 / 64.;
+            let mut pose = e.unified_body_state(actor).unwrap().pose;
+            pose.position = [0., 8. + 4. * slope.hypot(1.) + (y + 32.) * slope + 0.15, -y];
+            e.set_unified_body_pose(actor, pose).unwrap();
+            tick(&mut e, 10);
+        }
+        let start = at(&e, actor);
+        // A grid larger than the course isolates the crest edge from alternative approaches.
+        assert!(!e.move_data_scene_spatial_actor_to(0., target, 1, 80., 256., 0., true));
+        assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4);
+        assert_eq!(at(&e, actor), start);
+    }
 }
 
 #[test]

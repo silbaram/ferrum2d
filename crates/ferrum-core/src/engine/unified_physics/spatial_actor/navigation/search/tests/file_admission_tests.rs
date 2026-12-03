@@ -459,3 +459,81 @@ fn controller_admission_all_retained_phase_payload_variants_keep_wire() {
     assert!(matches!(supported.phase, Phase::GoalSupports { next: 0 }));
     admit(&supported, &e, 2_000_000, 1_000_000).unwrap();
 }
+
+#[test]
+fn crest_landing_resumes_one_charged_probe_after_checkpoint() {
+    use crate::engine::unified_physics::spatial_actor::tests::ramp_course;
+    let (mut e, actor) = ramp_course(-980.);
+    let body = e.unified_body_id(actor).unwrap();
+    let pose = e.unified_body_state(actor).unwrap().pose;
+    let new_job = Search::new(
+        e.unified_physics.as_ref().unwrap(),
+        &e.spatial_scene,
+        body,
+        Pose {
+            position: [0., pose.position[1], -68.],
+            ..pose
+        },
+        1,
+        8.,
+    )
+    .unwrap();
+    // Combat navigation uses this same fixed-geometry policy for searches and connectors.
+    for source in [new_job.clone(), new_job.fixed_geometry()] {
+        let mut full = source.clone();
+        let (expected, _) = finish(&mut e, &mut full, MAX_WORK);
+        assert_eq!(full.expanded, 1);
+        let mut sliced = source;
+        let mut landings = 0;
+        let one_probe = sliced.target_count as u64 + 1 + e.spatial_scene.surfaces.len() as u64;
+        let slice = sliced.target_count as u64 + 1 + one_probe;
+        let mut slices = 0;
+        let actual = loop {
+            slices += 1;
+            assert!(slices <= 1000, "crest search stalled");
+            let result = advance(&mut e, &mut sliced, slice).unwrap();
+            if let Some(route) = result {
+                break route;
+            }
+            let Phase::Edge { ref edge, .. } = sliced.phase else {
+                continue;
+            };
+            if edge.airborne_position.is_none() {
+                continue;
+            }
+
+            let bytes = crate::checkpoint_codec::encode(&sliced).unwrap();
+            sliced = crate::checkpoint_codec::decode(&bytes).unwrap();
+            admit(&sliced, &e, 2_000_000, 1_000_000).unwrap();
+            for invalid in [[0., f32::NAN, 0.], [0., 0., 0.], [5_000., 100., 0.]] {
+                let mut bad = sliced.clone();
+                let Phase::Edge { ref mut edge, .. } = bad.phase else {
+                    unreachable!()
+                };
+                edge.airborne_position = Some(invalid);
+                assert!(matches!(
+                    admit(&bad, &e, 2_000_000, 1_000_000),
+                    Err(crate::engine::file_controller_admission::Error::Invalid {
+                        field: "crest-landing",
+                        ..
+                    })
+                ));
+            }
+            let before = sliced.probes;
+            assert!(advance(&mut e, &mut sliced, slice - 1).unwrap().is_none());
+            assert_eq!(sliced.probes, before);
+            assert!(
+                matches!(&sliced.phase, Phase::Edge { edge, .. } if edge.airborne_position.is_some())
+            );
+            assert!(advance(&mut e, &mut sliced, slice).unwrap().is_none());
+            assert_eq!(sliced.probes, before + 1);
+            landings += 1;
+        };
+        assert!(landings > 0);
+        assert_eq!(points(&actual), points(&expected));
+        assert_eq!(
+            (sliced.expanded, sliced.probes),
+            (full.expanded, full.probes)
+        );
+    }
+}
