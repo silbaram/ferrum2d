@@ -13,14 +13,13 @@ pub(in crate::engine) struct Point {
 }
 impl Point {
     // ground_at_filtered / KCC's kcc_ground certify walkable support within
-    // two skin widths. kcc_ground projects that reach vertically on a slope.
-    // Keep the height check for a waypoint on a platform that has since moved.
+    // two skin widths. kcc_ground projects that reach vertically on a slope;
+    // the steepest walkable slope gives the largest band, which also covers flat
+    // ground. Keep the height check for a waypoint on a platform that has since moved.
     fn matches_ground(&self, support: Option<u32>, pose: Pose, config: &CharacterConfig) -> bool {
-        let height = (self.pose.position[1] - pose.position[1]).abs();
-        let reach = config.skin_width * 2.;
-        support == Some(self.surface)
-            && (height <= reach
-                || height <= crate::physics3d::vertical_ground_reach(reach, config.max_slope_angle))
+        let reach =
+            crate::physics3d::vertical_ground_reach(config.skin_width * 2., config.max_slope_angle);
+        support == Some(self.surface) && (self.pose.position[1] - pose.position[1]).abs() <= reach
     }
 }
 
