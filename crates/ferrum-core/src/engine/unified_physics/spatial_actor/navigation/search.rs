@@ -5,7 +5,7 @@ use crate::engine::unified_physics::{UnifiedPhysicsRuntime, UnifiedTerrainSource
 use crate::physics3d::{
     BodyId, CharacterConfig, CharacterProbeScratch, CharacterQuerySnapshot, ColliderRef, Pose,
 };
-use crate::spatial_scene::SpatialScene;
+use crate::spatial_scene::{SpatialScene, Surface};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BinaryHeap};
 
@@ -105,6 +105,24 @@ struct Edge {
     segment: u32,
     corrections: u32,
     pose: Pose,
+    // An uphill movement already probed in this slice, awaiting its landing probe.
+    airborne_position: Option<[f32; 3]>,
+}
+impl Edge {
+    fn advanced_uphill(&self, position: [f32; 3], x: f32, z: f32, distance: f32) -> bool {
+        position[1] > self.pose.position[1] && (position[0] - x).hypot(position[2] - z) < distance
+    }
+
+    fn segment_target(&self) -> [f32; 3] {
+        if self.segment == self.count {
+            return self.to.pose.position;
+        }
+        let fraction = self.segment as f32 / self.count as f32;
+        std::array::from_fn(|i| {
+            self.from.pose.position[i]
+                + (self.to.pose.position[i] - self.from.pose.position[i]) * fraction
+        })
+    }
 }
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 enum Phase {
@@ -318,6 +336,67 @@ impl Search {
             .fold(f64::INFINITY, f64::min)
     }
 
+    fn on_uphill_surface(
+        &self,
+        runtime: &UnifiedPhysicsRuntime,
+        scene: &SpatialScene,
+        start: Pose,
+        end: [f32; 3],
+    ) -> bool {
+        scene.surfaces.iter().any(|surface| {
+            let travel = if surface.ramp_x {
+                end[0] - start.position[0]
+            } else {
+                start.position[2] - end[2]
+            };
+            if !surface.walkable || (surface.heights[1] - surface.heights[0]) * travel <= 0. {
+                return false;
+            }
+            // The top platform can already be the reported support while the capsule
+            // still follows the incline. Check the actual foot against its plane.
+            Self::support_plane(runtime, self.body, start, surface, true)
+                .ok()
+                .flatten()
+                .is_some_and(|(height, foot, scale)| {
+                    (height - foot).abs() <= 2. * self.skin * scale
+                })
+        })
+    }
+
+    fn support_plane(
+        runtime: &UnifiedPhysicsRuntime,
+        body: BodyId,
+        seed: Pose,
+        surface: &Surface,
+        include_foot: bool,
+    ) -> Result<Option<(f32, f32, f32)>, u32> {
+        let [x, y, w, d] = surface.bounds;
+        let slope = (surface.heights[1] - surface.heights[0]) / if surface.ramp_x { w } else { d };
+        let scale = slope.hypot(1.);
+        let normal = if surface.ramp_x {
+            [-slope / scale, 1. / scale, 0.]
+        } else {
+            [0., 1. / scale, slope / scale]
+        };
+        let (center, point) = runtime
+            .physics
+            .character_plane_support(body, seed, normal)
+            .map_err(|_| 3u32)?;
+        let inside = |p: [f32; 3]| x <= p[0] && p[0] < x + w && y <= -p[2] && -p[2] < y + d;
+        // At a ramp seam the capsule can be supported by the inclined face
+        // before its center crosses the boundary. The cast below verifies it.
+        if !(inside(center) || include_foot && inside(point)) {
+            return Ok(None);
+        }
+        let offset = if surface.ramp_x {
+            point[0] - x
+        } else {
+            -point[2] - y
+        };
+        let height = surface.heights[0] + offset * slope;
+        Ok(Some((height, point[1], scale)))
+    }
+
     // None means admission was deferred; Some(None) means no support at this point.
     fn support(
         &mut self,
@@ -329,7 +408,6 @@ impl Search {
         remaining: &mut u64,
     ) -> Result<Option<Option<Point>>, u32> {
         let surface = &scene.surfaces[index];
-        let [x, y, w, d] = surface.bounds;
         if !surface.walkable {
             return Ok(self.charge(remaining, 1)?.then_some(None));
         }
@@ -338,36 +416,18 @@ impl Search {
         if !self.charge(remaining, 1)? {
             return Ok(None);
         }
-        let slope = (surface.heights[1] - surface.heights[0]) / if surface.ramp_x { w } else { d };
-        let scale = slope.hypot(1.);
-        let normal = if surface.ramp_x {
-            [-slope / scale, 1. / scale, 0.]
-        } else {
-            [0., 1. / scale, slope / scale]
-        };
-        let (center, point) = runtime
-            .physics
-            .character_plane_support(self.body, seed, normal)
-            .map_err(|_| 3u32)?;
-        let inside = |p: [f32; 3]| x <= p[0] && p[0] < x + w && y <= -p[2] && -p[2] < y + d;
-        // At a ramp seam the capsule can be supported by the inclined face
-        // before its center crosses the boundary. The cast below verifies it.
-        if !(inside(center) || grid_neighbor && inside(point)) {
+        let Some((height, foot_height, scale)) =
+            Self::support_plane(runtime, self.body, seed, surface, grid_neighbor)?
+        else {
             return Ok(Some(None));
-        }
-        let offset = if surface.ramp_x {
-            point[0] - x
-        } else {
-            -point[2] - y
         };
-        let height = surface.heights[0] + offset * slope;
         if !self.probe_charge(remaining, 0)? {
             return Ok(None);
         }
         let pose = Pose {
             position: [
                 seed.position[0],
-                seed.position[1] + height - point[1] + self.skin * scale,
+                seed.position[1] + height - foot_height + self.skin * scale,
                 seed.position[2],
             ],
             ..seed
@@ -407,6 +467,7 @@ impl Search {
             segment: 1,
             corrections: 0,
             pose: from.pose,
+            airborne_position: None,
         })
     }
     fn advance_edge(
@@ -433,16 +494,9 @@ impl Search {
             return Ok(Some(false));
         }
         while edge.segment <= edge.count {
-            let [x, _, z] = if edge.segment == edge.count {
-                edge.to.pose.position
-            } else {
-                let f = edge.segment as f32 / edge.count as f32;
-                std::array::from_fn(|i| {
-                    edge.from.pose.position[i]
-                        + (edge.to.pose.position[i] - edge.from.pose.position[i]) * f
-                })
-            };
-            let distance = (edge.pose.position[0] - x).hypot(edge.pose.position[2] - z);
+            let start = edge.pose;
+            let [x, _, z] = edge.segment_target();
+            let distance = (start.position[0] - x).hypot(start.position[2] - z);
             if distance <= self.tolerance {
                 if !self.charge(remaining, 1)? {
                     return Ok(None);
@@ -457,14 +511,43 @@ impl Search {
             if !self.probe_charge(remaining, scene.surfaces.len() as u64)? {
                 return Ok(None);
             }
-            let Ok(probe) = self.probe(
-                runtime,
-                self.body,
-                edge.pose,
-                [x - edge.pose.position[0], 0., z - edge.pose.position[2]],
-                true,
-            ) else {
-                return Ok(Some(false));
+            let probe = if let Some(position) = edge.airborne_position.take() {
+                let airborne = Pose { position, ..start };
+                let rise = position[1] - start.position[1];
+                // Cast through the contact skin at the start height. Only the actual
+                // landing pose may certify support, and it must stay within the rise.
+                let fall = rise + self.skin;
+                let Ok(landing) = self.probe(runtime, self.body, airborne, [0., -fall, 0.], false)
+                else {
+                    return Ok(Some(false));
+                };
+                if landing.pose.position[1] < start.position[1]
+                    || landing.pose.position[1] > position[1]
+                {
+                    return Ok(Some(false));
+                }
+                landing
+            } else {
+                let Ok(moved) = self.probe(
+                    runtime,
+                    self.body,
+                    start,
+                    [x - start.position[0], 0., z - start.position[2]],
+                    true,
+                ) else {
+                    return Ok(Some(false));
+                };
+                // Rapier skips ground snap on a rising move. Resume from that pose
+                // if the current slice cannot also admit the downward probe.
+                if !moved.grounded
+                    && moved.dropped_contacts == 0
+                    && edge.advanced_uphill(moved.pose.position, x, z, distance)
+                    && self.on_uphill_surface(runtime, scene, start, moved.pose.position)
+                {
+                    edge.airborne_position = Some(moved.pose.position);
+                    continue;
+                }
+                moved
             };
             let after = (probe.pose.position[0] - x).hypot(probe.pose.position[2] - z);
             if !probe.grounded || probe.sliding || probe.dropped_contacts != 0 || after >= distance
