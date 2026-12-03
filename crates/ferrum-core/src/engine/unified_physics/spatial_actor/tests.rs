@@ -354,12 +354,14 @@ fn native_navigation_reaches_upper_floor_from_spawn_on_both_grids() {
 #[test]
 fn known_gap_ramp_goal_exhausts_probes_on_default_grid() {
     let (mut e, actor) = ramp_course(-980.);
+    let start_position = at(&e, actor);
     let route =
         |e: &mut Engine, cell| e.move_data_scene_spatial_actor_to(0., 68., 1, 80., cell, 0., true);
 
     // For “경사로를 넘는 격자 경로의 probe 비용”, require arrival on grid 8 once fixed.
     assert!(!route(&mut e, 8.));
     assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 6);
+    assert_eq!(at(&e, actor), start_position);
 
     assert!(route(&mut e, 1.));
     tick(&mut e, 240);
