@@ -128,6 +128,57 @@ fn mid_ramp_landing_requires_the_same_face_and_a_contact_band_drop() {
             assert!(allowed(ramp.id, search.skin));
             assert!(!allowed(ramp.id, 3. * search.skin));
             assert!(!allowed(ramp.id + 1, search.skin));
+            // A rise that leaves the grade is not a contact-band correction.
+            let mut off_grade = delta;
+            off_grade[1] += 3. * search.skin;
+            assert!(!search.ramp_supports_step(
+                runtime,
+                &ramp,
+                start,
+                off_grade,
+                4.,
+                Some((ramp.id, search.skin))
+            ));
+        }
+    }
+}
+
+#[test]
+fn crest_landing_requires_crossing_the_upper_edge_within_the_ramp() {
+    use crate::engine::unified_physics::spatial_actor::tests::ramp_course;
+    let (e, actor) = ramp_course(-980.);
+    let search = job(&e, actor, 0., 0.);
+    let runtime = e.unified_physics.as_ref().unwrap();
+    let mut ramp = e.spatial_scene.surfaces[1];
+    ramp.bounds = [-32., -32., 64., 64.];
+    for ramp_x in [true, false] {
+        ramp.ramp_x = ramp_x;
+        for sign in [1., -1.] {
+            ramp.heights = if sign > 0. { [0., 44.] } else { [44., 0.] };
+            let (slope, scale, _) = surface_plane(&ramp);
+            // The center starts 4 below the upper edge and 1 inside the side edge.
+            // Four units uphill end with the center over the edge.
+            let (along, across, travel) = (28. * sign, 31., 4. * sign);
+            let height = 44. - 4. * slope.abs() + 8. + (4. + search.skin) * scale;
+            let start = Pose {
+                position: if ramp_x {
+                    [along, height, -across]
+                } else {
+                    [across, height, -along]
+                },
+                ..Pose::default()
+            };
+            let step = |side: f32| {
+                let delta = if ramp_x {
+                    [travel, 0., -side]
+                } else {
+                    [side, 0., -travel]
+                };
+                search.ramp_supports_step(runtime, &ramp, start, delta, 4., None)
+            };
+            assert!(step(0.), "ramp_x={ramp_x}, sign={sign}");
+            // Drifting sideways crosses the upper edge's line beyond the ramp's side.
+            assert!(!step(4.), "ramp_x={ramp_x}, sign={sign}");
         }
     }
 }

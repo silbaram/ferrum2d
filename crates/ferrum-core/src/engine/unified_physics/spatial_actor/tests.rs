@@ -231,7 +231,7 @@ fn native_navigation_reaches_raised_floor_through_ramp() {
 }
 
 pub(super) fn ramp_course(gravity: f32) -> (Engine, Entity) {
-    ramp_course_with(gravity, 2., 48., 0.1, [44., 44.], 144.)
+    ramp_course_with(gravity, 2., 2., 0.1, [44., 44.], 144.)
 }
 
 fn ramp_course_with(
@@ -300,7 +300,7 @@ fn ramp_course_with(
         },
     )
     .unwrap();
-    assert!(e.configure_spatial_actor(actor.id, actor.generation, 80., 10., snap_distance));
+    assert!(e.configure_spatial_actor(actor.id, actor.generation, 80., 10., 48.));
     tick(&mut e, 10);
     (e, actor)
 }
@@ -427,10 +427,11 @@ fn native_navigation_climbs_the_crest_with_wide_steps_and_short_snap() {
 
 #[test]
 fn native_navigation_follows_its_route_with_a_thin_contact_skin() {
-    // A false landing used to approve a route that the live controller could not follow.
+    // Settling any uphill probe by its full rise approves routes here that the live
+    // controller cannot follow, so these routes must still arrive.
     for (crest, step_min_width, goal) in [(24., 2., 68.), (44., 10., 52.77)] {
         let (mut e, actor) =
-            ramp_course_with(-980., step_min_width, 48., 0.01, [crest, crest], 144.);
+            ramp_course_with(-980., step_min_width, 2., 0.01, [crest, crest], 144.);
         climb_ramp(&mut e, actor, goal, 1, 8.);
     }
 }
@@ -438,7 +439,7 @@ fn native_navigation_follows_its_route_with_a_thin_contact_skin() {
 #[test]
 fn native_navigation_takes_the_direct_route_over_a_thin_skin_crest() {
     for (crest, skin) in [(44., 0.025), (48., 0.05)] {
-        let (mut e, actor) = ramp_course_with(-980., 2., 48., skin, [crest, crest], 144.);
+        let (mut e, actor) = ramp_course_with(-980., 2., 2., skin, [crest, crest], 144.);
         let stats = climb_ramp(&mut e, actor, 68., 1, 8.);
         assert_eq!(stats[0], 1, "stats={stats:?}");
         assert!(stats[1] <= 300, "stats={stats:?}");
