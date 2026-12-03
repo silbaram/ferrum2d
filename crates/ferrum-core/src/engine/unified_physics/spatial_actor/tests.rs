@@ -358,7 +358,7 @@ fn known_gap_ramp_goal_exhausts_probes_on_default_grid() {
     let route =
         |e: &mut Engine, cell| e.move_data_scene_spatial_actor_to(0., 68., 1, 80., cell, 0., true);
 
-    // For “경사로를 넘는 격자 경로의 probe 비용”, require arrival on grid 8 once fixed.
+    // For “경사로 위 끝을 오르는 경로 간선”, require arrival on grid 8 once fixed.
     assert!(!route(&mut e, 8.));
     assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 6);
     assert_eq!(at(&e, actor), start_position);
