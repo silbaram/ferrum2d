@@ -352,6 +352,29 @@ fn native_navigation_reaches_upper_floor_from_spawn_on_both_grids() {
 }
 
 #[test]
+fn known_gap_ramp_goal_exhausts_probes_on_default_grid() {
+    let (mut e, actor) = ramp_course(-980.);
+    let start_position = at(&e, actor);
+    let route =
+        |e: &mut Engine, cell| e.move_data_scene_spatial_actor_to(0., 68., 1, 80., cell, 0., true);
+
+    // For “경사로 위 끝을 오르는 경로 간선”, require arrival on grid 8 once fixed.
+    assert!(!route(&mut e, 8.));
+    assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 6);
+    assert_eq!(at(&e, actor), start_position);
+
+    assert!(route(&mut e, 1.));
+    tick(&mut e, 240);
+    assert_eq!(
+        e.data_scene_spatial_move_status(),
+        crate::spatial_scene::SpatialMoveStatus::Arrived as u32
+    );
+    assert_eq!(e.world.height_span(actor).unwrap().floor.0, 1);
+    let [x, _, z] = at(&e, actor);
+    assert!(x.hypot(z + 68.) < 0.01);
+}
+
+#[test]
 fn native_navigation_accepts_low_middle_and_high_grounded_capsules() {
     for height in [0.01, 0.10, 0.19] {
         // Weak gravity keeps the first post-teleport tick inside each requested band.
