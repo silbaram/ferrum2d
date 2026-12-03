@@ -42,6 +42,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Fixed
 
+- 통합 공간 경로(`moveDataSceneSpatialActorTo`, `gameplay.combatNavigation`)가 기본 격자에서 경사로 끝을 넘어 위층으로 가는 길을 찾다가 probe 예산을 소진하던 문제를 고쳤다.
 - 통합 공간 경로(`moveDataSceneSpatialActorTo`, `gameplay.combatNavigation`)가 생성 직후나 경사로를 걸어 오른 뒤처럼 접지한 캡슐의 높이가 조금 다를 때 경로를 거절하거나 경유점에서 멈추던 문제를 고쳤다.
 - Core에서 운동 증명 실행과 저장 레코드를 제거했다. 물리 snapshot의 내부 버전은 8이다.
   Native 저장 파일은 같은 빌드에서 열 수 있고 캐릭터·관측의 공개 v1 버퍼 배치는 유지된다.
