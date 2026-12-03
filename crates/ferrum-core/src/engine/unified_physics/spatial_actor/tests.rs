@@ -231,14 +231,15 @@ fn native_navigation_reaches_raised_floor_through_ramp() {
 }
 
 pub(super) fn ramp_course(gravity: f32) -> (Engine, Entity) {
-    ramp_course_with(gravity, 2., 48., 44., 144.)
+    ramp_course_with(gravity, 2., 48., 0.1, [44., 44.], 144.)
 }
 
 fn ramp_course_with(
     gravity: f32,
     step_min_width: f32,
     snap_distance: f32,
-    upper: f32,
+    skin_width: f32,
+    [crest, upper]: [f32; 2],
     width: f32,
 ) -> (Engine, Entity) {
     let mut e = spatial_engine(WorldConfig {
@@ -264,8 +265,8 @@ fn ramp_course_with(
     assert!(e.spatial_scene.configure_surfaces(
         &[
             surface(-96., -12., 0., 0.),
-            surface(-32., -12., 0., 44.),
-            surface(32., 28., upper, upper)
+            surface(-32., -12., 0., crest),
+            surface(32., crest - 16., upper, upper)
         ]
         .concat(),
         &[1, 0, 0, 1, 2, 0, 0, 5, 3, 1, 0, 9]
@@ -290,7 +291,7 @@ fn ramp_course_with(
     e.enable_unified_character(
         actor,
         CharacterConfig {
-            skin_width: 0.1,
+            skin_width,
             snap_distance,
             step_height: 10.,
             step_min_width,
@@ -419,19 +420,50 @@ fn native_navigation_climbs_the_ramp_crest_on_every_grid() {
 #[test]
 fn native_navigation_climbs_the_crest_with_wide_steps_and_short_snap() {
     for snap in [2., CharacterConfig::default().snap_distance] {
-        let (mut e, actor) = ramp_course_with(-980., 10., snap, 44., 144.);
+        let (mut e, actor) = ramp_course_with(-980., 10., snap, 0.1, [44., 44.], 144.);
         climb_ramp(&mut e, actor, 68., 1, 8.);
     }
 }
 
 #[test]
+fn native_navigation_follows_its_route_with_a_thin_contact_skin() {
+    // A false landing used to approve a route that the live controller could not follow.
+    for (crest, step_min_width, goal) in [(24., 2., 68.), (44., 10., 52.77)] {
+        let (mut e, actor) =
+            ramp_course_with(-980., step_min_width, 48., 0.01, [crest, crest], 144.);
+        climb_ramp(&mut e, actor, goal, 1, 8.);
+    }
+}
+
+#[test]
+fn native_navigation_takes_the_direct_route_over_a_thin_skin_crest() {
+    for (crest, skin) in [(44., 0.025), (48., 0.05)] {
+        let (mut e, actor) = ramp_course_with(-980., 2., 48., skin, [crest, crest], 144.);
+        let stats = climb_ramp(&mut e, actor, 68., 1, 8.);
+        assert_eq!(stats[0], 1, "stats={stats:?}");
+        assert!(stats[1] <= 300, "stats={stats:?}");
+    }
+}
+
+#[test]
 fn native_navigation_rejects_a_crest_landing_below_the_segment_start() {
-    let (mut e, actor) = ramp_course_with(-980., 10., 0.2, 43.5, 10.);
-    let start = at(&e, actor);
-    // A grid larger than the course isolates the crest edge from alternative approaches.
-    assert!(!e.move_data_scene_spatial_actor_to(0., 68., 1, 80., 256., 0., true));
-    assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4);
-    assert_eq!(at(&e, actor), start);
+    for (start_near_crest, target) in [(false, 68.), (true, 35.5)] {
+        let (mut e, actor) = ramp_course_with(-980., 10., 0.2, 0.1, [44., 43.5], 10.);
+        if start_near_crest {
+            // Isolate the final cast from earlier contact losses on the narrow ramp.
+            let y = 30.25;
+            let slope = 44_f32 / 64.;
+            let mut pose = e.unified_body_state(actor).unwrap().pose;
+            pose.position = [0., 8. + 4. * slope.hypot(1.) + (y + 32.) * slope + 0.15, -y];
+            e.set_unified_body_pose(actor, pose).unwrap();
+            tick(&mut e, 10);
+        }
+        let start = at(&e, actor);
+        // A grid larger than the course isolates the crest edge from alternative approaches.
+        assert!(!e.move_data_scene_spatial_actor_to(0., target, 1, 80., 256., 0., true));
+        assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4);
+        assert_eq!(at(&e, actor), start);
+    }
 }
 
 #[test]

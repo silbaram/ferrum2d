@@ -100,6 +100,39 @@ fn points(route: &[Point]) -> Vec<([f32; 3], u32)> {
 }
 
 #[test]
+fn mid_ramp_landing_requires_the_same_face_and_a_contact_band_drop() {
+    use crate::engine::unified_physics::spatial_actor::tests::ramp_course;
+    let (e, actor) = ramp_course(-980.);
+    let search = job(&e, actor, 0., 0.);
+    let runtime = e.unified_physics.as_ref().unwrap();
+    let mut ramp = e.spatial_scene.surfaces[1];
+    ramp.bounds = [-32., -32., 64., 64.];
+    for ramp_x in [true, false] {
+        ramp.ramp_x = ramp_x;
+        for sign in [1., -1.] {
+            ramp.heights = if sign > 0. { [0., 44.] } else { [44., 0.] };
+            let (slope, scale, _) = surface_plane(&ramp);
+            let start = Pose {
+                position: [0., 22. + 8. + (4. + search.skin) * scale, 0.],
+                ..Pose::default()
+            };
+            let rise = 2. * slope.abs();
+            let delta = if ramp_x {
+                [2. * sign, rise, 0.]
+            } else {
+                [0., rise, -2. * sign]
+            };
+            let allowed = |id, drop| {
+                search.ramp_supports_step(runtime, &ramp, start, delta, 4., Some((id, drop)))
+            };
+            assert!(allowed(ramp.id, search.skin));
+            assert!(!allowed(ramp.id, 3. * search.skin));
+            assert!(!allowed(ramp.id + 1, search.skin));
+        }
+    }
+}
+
+#[test]
 fn native_navigation_slices_resume_a_long_edge_without_repeating_probes() {
     let (mut e, a, _) = setup(false);
     let mut full = job(&e, a, 40., 0.);

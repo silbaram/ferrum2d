@@ -192,6 +192,18 @@ pub(in crate::engine) struct Search {
     pub(in crate::engine) work: u64,
 }
 
+fn surface_plane(surface: &Surface) -> (f32, f32, [f32; 3]) {
+    let [_, _, w, d] = surface.bounds;
+    let slope = (surface.heights[1] - surface.heights[0]) / if surface.ramp_x { w } else { d };
+    let scale = slope.hypot(1.);
+    let normal = if surface.ramp_x {
+        [-slope / scale, 1. / scale, 0.]
+    } else {
+        [0., 1. / scale, slope / scale]
+    };
+    (slope, scale, normal)
+}
+
 impl Search {
     pub(in crate::engine) fn new(
         runtime: &UnifiedPhysicsRuntime,
@@ -336,31 +348,101 @@ impl Search {
             .fold(f64::INFINITY, f64::min)
     }
 
-    fn on_uphill_surface(
+    fn allows_uphill_landing(
         &self,
         runtime: &UnifiedPhysicsRuntime,
         scene: &SpatialScene,
         start: Pose,
-        end: [f32; 3],
+        position: [f32; 3],
+        landed: Option<(u32, f32)>,
     ) -> bool {
+        let Ok(radius) = runtime.physics.character_crowd_radius(self.body) else {
+            return false;
+        };
+        let delta = std::array::from_fn(|i| position[i] - start.position[i]);
+        // Each probe has one surface scan in its work charge. Check the actual
+        // landing surface in that same scan, including after a saved search resumes.
+        let mut walkable = landed.is_none();
+        let mut uphill = false;
         scene.surfaces.iter().any(|surface| {
-            let travel = if surface.ramp_x {
-                end[0] - start.position[0]
-            } else {
-                start.position[2] - end[2]
-            };
-            if !surface.walkable || (surface.heights[1] - surface.heights[0]) * travel <= 0. {
-                return false;
-            }
-            // The top platform can already be the reported support while the capsule
-            // still follows the incline. Check the actual foot against its plane.
-            Self::support_plane(runtime, self.body, start, surface, true)
-                .ok()
-                .flatten()
-                .is_some_and(|(height, foot, scale)| {
-                    (height - foot).abs() <= 2. * self.skin * scale
-                })
+            walkable |= surface.walkable && landed.is_some_and(|(id, _)| id == surface.id);
+            uphill =
+                uphill || self.ramp_supports_step(runtime, surface, start, delta, radius, landed);
+            walkable && uphill
         })
+    }
+
+    fn ramp_supports_step(
+        &self,
+        runtime: &UnifiedPhysicsRuntime,
+        surface: &Surface,
+        start: Pose,
+        delta: [f32; 3],
+        radius: f32,
+        landed: Option<(u32, f32)>,
+    ) -> bool {
+        let [x, y, width, depth] = surface.bounds;
+        let (origin, span, side, breadth, travel, side_travel) = if surface.ramp_x {
+            (x, width, y, depth, delta[0], -delta[2])
+        } else {
+            (y, depth, x, width, -delta[2], delta[0])
+        };
+        let rise = surface.heights[1] - surface.heights[0];
+        if !surface.walkable || rise * travel <= 0. {
+            return false;
+        }
+        let (slope, scale, normal) = surface_plane(surface);
+        let Ok((_, foot)) = runtime
+            .physics
+            .character_plane_support(self.body, start, normal)
+        else {
+            return false;
+        };
+        let (along, across) = if surface.ramp_x {
+            (foot[0], -foot[2])
+        } else {
+            (-foot[2], foot[0])
+        };
+        if across < side || across >= side + breadth {
+            return false;
+        }
+        let sign = rise.signum();
+        let lip = if rise > 0. { origin + span } else { origin };
+        let tangent_to_lip = (lip - along) * sign;
+        let height = surface.heights[0] + slope * (along - origin);
+        let near_plane = (height - foot[1]).abs() <= 2. * self.skin * scale;
+        let on_face = along >= origin && along <= origin + span && near_plane;
+        // Beyond the finite face the lower cap rolls about the upper edge.
+        // Outside the plane's contact band, compare the radial normal's dot
+        // products with the incline normal and up to identify the uphill side.
+        let radial_run = tangent_to_lip + radius * slope.abs() / scale;
+        let radial_up = foot[1] + radius / scale - surface.heights[0].max(surface.heights[1]);
+        let on_lip = tangent_to_lip <= 0.
+            && radial_run >= 0.
+            && radial_up > 0.
+            && (radial_run.hypot(radial_up) - radius).abs() <= 2. * self.skin
+            && (near_plane || radial_run * slope.abs() + radial_up > radial_up * scale);
+        let crossing = across + side_travel * (tangent_to_lip / travel.abs()).clamp(0., 1.);
+        let end_run = travel.abs() - radial_run;
+        let end_across = across + side_travel;
+        let end_side_gap = end_across - end_across.clamp(side, side + breadth);
+        // Full-rise settling needs the airborne cap's footprint to still touch
+        // the finite edge. Farther landings cannot certify passage over the lip.
+        if end_run * end_run + end_side_gap * end_side_gap <= radius * radius
+            && travel.abs() >= tangent_to_lip
+            && crossing >= side
+            && crossing < side + breadth
+            && (on_face || on_lip)
+        {
+            return true;
+        }
+        // Away from the crest a grounded character should follow the grade.
+        // Allow only the contact band, even if this segment rose much farther.
+        on_face
+            && (origin..=origin + span).contains(&(along + travel))
+            && (side..side + breadth).contains(&(across + side_travel))
+            && (delta[1] - travel * slope).abs() <= 2. * self.skin
+            && landed.is_none_or(|(id, drop)| id == surface.id && drop <= 2. * self.skin)
     }
 
     fn support_plane(
@@ -371,13 +453,7 @@ impl Search {
         include_foot: bool,
     ) -> Result<Option<(f32, f32, f32)>, u32> {
         let [x, y, w, d] = surface.bounds;
-        let slope = (surface.heights[1] - surface.heights[0]) / if surface.ramp_x { w } else { d };
-        let scale = slope.hypot(1.);
-        let normal = if surface.ramp_x {
-            [-slope / scale, 1. / scale, 0.]
-        } else {
-            [0., 1. / scale, slope / scale]
-        };
+        let (slope, scale, normal) = surface_plane(surface);
         let (center, point) = runtime
             .physics
             .character_plane_support(body, seed, normal)
@@ -511,7 +587,8 @@ impl Search {
             if !self.probe_charge(remaining, scene.surfaces.len() as u64)? {
                 return Ok(None);
             }
-            let probe = if let Some(position) = edge.airborne_position.take() {
+            let airborne_position = edge.airborne_position.take();
+            let probe = if let Some(position) = airborne_position {
                 let airborne = Pose { position, ..start };
                 let rise = position[1] - start.position[1];
                 // Cast through the contact skin at the start height. Only the actual
@@ -542,7 +619,7 @@ impl Search {
                 if !moved.grounded
                     && moved.dropped_contacts == 0
                     && edge.advanced_uphill(moved.pose.position, x, z, distance)
-                    && self.on_uphill_surface(runtime, scene, start, moved.pose.position)
+                    && self.allows_uphill_landing(runtime, scene, start, moved.pose.position, None)
                 {
                     edge.airborne_position = Some(moved.pose.position);
                     continue;
@@ -560,7 +637,13 @@ impl Search {
             let Some(UnifiedTerrainSource::SpatialSurface { id }) = ground else {
                 return Ok(Some(false));
             };
-            if !scene.surfaces.iter().any(|s| s.walkable && s.id == id)
+            let supported = if let Some(position) = airborne_position {
+                let drop = position[1] - probe.pose.position[1];
+                self.allows_uphill_landing(runtime, scene, start, position, Some((id, drop)))
+            } else {
+                scene.surfaces.iter().any(|s| s.walkable && s.id == id)
+            };
+            if !supported
                 || (at_target(probe.pose)
                     && !edge.to.matches_ground(Some(id), probe.pose, &self.config))
             {
