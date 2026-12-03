@@ -325,6 +325,7 @@ impl Search {
         scene: &SpatialScene,
         seed: Pose,
         index: usize,
+        grid_neighbor: bool,
         remaining: &mut u64,
     ) -> Result<Option<Option<Point>>, u32> {
         let surface = &scene.surfaces[index];
@@ -348,7 +349,10 @@ impl Search {
             .physics
             .character_plane_support(self.body, seed, normal)
             .map_err(|_| 3u32)?;
-        if center[0] < x || center[0] >= x + w || -center[2] < y || -center[2] >= y + d {
+        let inside = |p: [f32; 3]| x <= p[0] && p[0] < x + w && y <= -p[2] && -p[2] < y + d;
+        // At a ramp seam the capsule can be supported by the inclined face
+        // before its center crosses the boundary. The cast below verifies it.
+        if !(inside(center) || grid_neighbor && inside(point)) {
             return Ok(Some(None));
         }
         let offset = if surface.ramp_x {
@@ -412,12 +416,32 @@ impl Search {
         edge: &mut Edge,
         remaining: &mut u64,
     ) -> Result<Option<bool>, u32> {
+        let tolerance = self.tolerance;
+        let at_target = |pose: Pose| {
+            (pose.position[0] - edge.to.pose.position[0])
+                .hypot(pose.position[2] - edge.to.pose.position[2])
+                <= tolerance
+        };
+        // An edge within the horizontal tolerance can finish without a probe.
+        if edge.segment == 1
+            && edge.corrections == 0
+            && at_target(edge.from.pose)
+            && !edge
+                .to
+                .matches_ground(Some(edge.from.surface), edge.from.pose, &self.config)
+        {
+            return Ok(Some(false));
+        }
         while edge.segment <= edge.count {
-            let f = edge.segment as f32 / edge.count as f32;
-            let x = edge.from.pose.position[0]
-                + (edge.to.pose.position[0] - edge.from.pose.position[0]) * f;
-            let z = edge.from.pose.position[2]
-                + (edge.to.pose.position[2] - edge.from.pose.position[2]) * f;
+            let [x, _, z] = if edge.segment == edge.count {
+                edge.to.pose.position
+            } else {
+                let f = edge.segment as f32 / edge.count as f32;
+                std::array::from_fn(|i| {
+                    edge.from.pose.position[i]
+                        + (edge.to.pose.position[i] - edge.from.pose.position[i]) * f
+                })
+            };
             let distance = (edge.pose.position[0] - x).hypot(edge.pose.position[2] - z);
             if distance <= self.tolerance {
                 if !self.charge(remaining, 1)? {
@@ -450,17 +474,19 @@ impl Search {
             let ground = probe
                 .ground
                 .and_then(|g| runtime.terrain.source(g.collider));
-            if !scene.surfaces.iter().any(|s| {
-                s.walkable && ground == Some(UnifiedTerrainSource::SpatialSurface { id: s.id })
-            }) {
+            let Some(UnifiedTerrainSource::SpatialSurface { id }) = ground else {
+                return Ok(Some(false));
+            };
+            if !scene.surfaces.iter().any(|s| s.walkable && s.id == id)
+                || (at_target(probe.pose)
+                    && !edge.to.matches_ground(Some(id), probe.pose, &self.config))
+            {
                 return Ok(Some(false));
             }
             edge.pose = probe.pose;
             edge.corrections += 1;
         }
-        Ok(Some(
-            (edge.pose.position[1] - edge.to.pose.position[1]).abs() <= self.tolerance * 4.,
-        ))
+        Ok(Some(true))
     }
 
     /// None is a real yield. All executed query/edge work is retained in this job.
@@ -577,7 +603,7 @@ impl Search {
                         }
                     } else {
                         let Some(point) =
-                            self.support(runtime, scene, self.seed, next, remaining)?
+                            self.support(runtime, scene, self.seed, next, false, remaining)?
                         else {
                             self.phase = Phase::GoalSupports { next };
                             return Ok(None);
@@ -683,7 +709,8 @@ impl Search {
                         self.phase = next.phase();
                         continue;
                     }
-                    let Some(point) = self.support(runtime, scene, at, surface, remaining)? else {
+                    let Some(point) = self.support(runtime, scene, at, surface, true, remaining)?
+                    else {
                         self.phase = restore.phase();
                         return Ok(None);
                     };

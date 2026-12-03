@@ -230,10 +230,9 @@ fn native_navigation_reaches_raised_floor_through_ramp() {
     assert_eq!(e.world.height_span(actor).unwrap().floor.0, 2);
 }
 
-#[test]
-fn known_gap_manual_ramp_climb_rejects_a_route_back_to_the_lower_floor() {
+fn ramp_course(gravity: f32) -> (Engine, Entity) {
     let mut e = spatial_engine(WorldConfig {
-        gravity: [0., -980., 0.],
+        gravity: [0., gravity, 0.],
         length_unit: 100.,
         ..WorldConfig::default()
     });
@@ -278,6 +277,12 @@ fn known_gap_manual_ramp_climb_rejects_a_route_back_to_the_lower_floor() {
     .unwrap();
     assert!(e.configure_spatial_actor(actor.id, actor.generation, 80., 10., 48.));
     tick(&mut e, 10);
+    (e, actor)
+}
+
+#[test]
+fn native_navigation_returns_to_lower_floor_after_manual_ramp_climb() {
+    let (mut e, actor) = ramp_course(-980.);
     let route = |e: &mut Engine, y, floor| {
         e.move_data_scene_spatial_actor_to(0., y, floor, 80., 1., 0., true)
     };
@@ -309,10 +314,98 @@ fn known_gap_manual_ramp_climb_rejects_a_route_back_to_the_lower_floor() {
         .unwrap();
     assert!((-at(&e, actor)[2] - 52.77).abs() < 0.1);
     assert_eq!(&support[1..], &[2., 1., 44.]);
-    // Known gap: row "직접 걸어 오른 위치에서의 공간 경로" under "물리·탐색 후속 후보" in
-    // docs/planning/feature-candidates.md. When fixed, expect acceptance and lower-floor arrival here.
-    assert!(!route(&mut e, -64., 0));
-    assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4); // noPath
+    assert!(route(&mut e, -64., 0));
+    tick(&mut e, 240);
+    assert_eq!(e.data_scene_spatial_move_status(), arrived);
+    let support = e
+        .query_unified_physics_character_support(&[actor.id, actor.generation])
+        .unwrap();
+    assert_eq!(&support[1..], &[2., 0., 0.]);
+    let [x, _, z] = at(&e, actor);
+    assert!(x.hypot(z - 64.) < 0.01);
+}
+
+#[test]
+fn native_navigation_reaches_upper_floor_from_spawn_on_both_grids() {
+    for cell in [1., 8.] {
+        let (mut e, actor) = ramp_course(-980.);
+        let support = e
+            .query_unified_physics_character_support(&[actor.id, actor.generation])
+            .unwrap();
+        assert!(support[0].abs() < 0.01);
+        assert_eq!(&support[1..], &[2., 0., 0.]);
+        assert!(
+            e.move_data_scene_spatial_actor_to(0., 52.77, 1, 80., cell, 0., true),
+            "grid {cell}"
+        );
+        tick(&mut e, 240);
+        let [x, _, z] = at(&e, actor);
+        assert_eq!(
+            e.data_scene_spatial_move_status(),
+            2,
+            "grid {cell}, pose {:?}",
+            at(&e, actor)
+        );
+        assert_eq!(e.world.height_span(actor).unwrap().floor.0, 1);
+        assert!(x.hypot(z + 52.77) < 0.01);
+    }
+}
+
+#[test]
+fn native_navigation_accepts_low_middle_and_high_grounded_capsules() {
+    for height in [0.01, 0.10, 0.19] {
+        // Weak gravity keeps the first post-teleport tick inside each requested band.
+        let (mut e, actor) = ramp_course(-1.);
+        let mut pose = e.unified_body_state(actor).unwrap().pose;
+        pose.position = [0., 12. + height, 64.];
+        e.set_unified_body_pose(actor, pose).unwrap();
+        tick(&mut e, 1);
+        let row = e
+            .query_unified_physics_character_support(&[actor.id, actor.generation])
+            .unwrap();
+        assert!((row[0] - height).abs() < 0.003, "{height}: {row:?}");
+        assert_eq!(&row[1..], &[2., 0., 0.]);
+        assert!(
+            e.move_data_scene_spatial_actor_to(0., 52.77, 1, 80., 1., 0., true),
+            "height {height}"
+        );
+        tick(&mut e, 240);
+        assert_eq!(e.data_scene_spatial_move_status(), 2, "height {height}");
+        assert_eq!(e.world.height_span(actor).unwrap().floor.0, 1);
+    }
+}
+
+#[test]
+fn native_navigation_distinguishes_overlapping_floors_at_the_same_xy() {
+    use super::navigation::{ActorNavigation, Point};
+    let (mut e, actor) = setup();
+    assert!(e.spatial_scene.configure_surfaces(
+        &[
+            -2., -2., 4., 4., -1., 0., 0., 1., 1., 1., 1., -2., -2., 4., 4., 4., 5., 5., 1., 1.,
+            1., 1.
+        ],
+        &[7, 0, 0, 1, 8, 1, 0, 9]
+    ));
+    tick(&mut e, 5);
+    for x in [0., 1.] {
+        assert!(!e.move_data_scene_spatial_actor_to(x, 0., 1, 2., 0.5, 0., true));
+        assert_eq!(e.data_scene_spatial_move_diagnostics()[1], 4);
+    }
+    assert!(navigate(&mut e, 0., 0.));
+    tick(&mut e, 1);
+    assert_eq!(e.data_scene_spatial_move_status(), 2);
+
+    // Test the follower independently: a stale waypoint may have the right
+    // height on the wrong surface, or the right surface at its former height.
+    let pose = e.unified_body_state(actor).unwrap().pose;
+    for (surface, dy) in [(8, 0.), (7, 5.)] {
+        let mut waypoint = Point { pose, surface };
+        waypoint.pose.position[1] += dy;
+        e.unified_physics.as_mut().unwrap().actor_navigation =
+            ActorNavigation::from_route(actor, [waypoint].into(), 2., 0.02, 0.001, pose);
+        tick(&mut e, 1);
+        assert_eq!(e.data_scene_spatial_move_status(), 3);
+    }
 }
 
 #[test]
