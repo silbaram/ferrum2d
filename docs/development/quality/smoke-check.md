@@ -206,11 +206,12 @@ route handoff·pause/remainder·checkpoint byte replay·이동 중 주기 공격
 | Rust 대량 오브젝트 | `pnpm smoke:mass-objects` | 실제 scenario seed/frame/suite hash와 구조적 budget |
 | 물리 | `pnpm smoke:physics`, `pnpm smoke:physics-replay`, `pnpm smoke:physics-scene` | fixed step·solid/tile candidate·CCD·debug line·collision pair와 replay state hash. `smoke:physics-replay`는 물리 smoke를 두 번 돌려 해시를 비교하고, 실제 Wasm legacy Engine에서 JSON replay 되감기를 검사한다. `smoke:physics-scene`은 실제 Wasm Engine에서 runtime 물리 장면 프로필의 native 선택·고정 간격·중력 진행·`clear()`를 검사하며 CI `validate`에서도 돈다 |
 | WebGL2 기본 경로 | `pnpm smoke:starter-runtime`, `pnpm smoke:browser-budget` | 실제 렌더 frame의 metric·픽셀·입력·오디오와 budget report |
-| 게임별 budget | `pnpm smoke:topdown-budget`, `pnpm smoke:topdown-mass-objects`, `pnpm smoke:topdown-tilemap-budget`, `pnpm smoke:breakout-budget`, `pnpm smoke:platformer-budget`, `pnpm smoke:physics-sandbox-budget` | 해당 시나리오의 native 상태·command·draw·프레임 측정 |
+| 게임별 budget | `pnpm smoke:topdown-budget`, `pnpm smoke:topdown-mass-objects`, `pnpm smoke:topdown-tilemap-budget`, `pnpm smoke:breakout-budget`, `pnpm smoke:platformer-budget`, `pnpm smoke:physics-sandbox-budget` | 해당 시나리오의 native 상태·command·draw·프레임과 실제 asset 로드 시간 측정 |
 | WebGPU optional | `pnpm smoke:lighting-webgpu`, `pnpm smoke:material-webgpu` | capability-aware 결과. 미지원/fallback과 실제 WebGPU 통과를 구분 |
 
 수치 상한은 `tests/smoke/runtime-budget-profiles.mjs`에 둔다. 문서에 과거 측정값을 새 상한으로 복제하지 않는다.
 `RuntimeProfiler`는 실제 frame을 bounded sample로 수집한다. metric 누락이나 0으로 채운 가짜 frame을 성공으로 처리하지 않는다.
+asset load 예산은 runtime profiler에 기록된 실제 asset 샘플이 하나 이상 있어야 측정한 것으로 본다. 샘플이 없으면 `missingMetric`으로 실패한다.
 보고서 형식은 `ferrum2d.browser-smoke.runtime-budget-report`이며, 출력 위치는
 `FERRUM_BROWSER_SMOKE_BUDGET_ARTIFACT_DIR`로 지정한다. `pnpm smoke:browser-local --group extended`는 `artifacts/browser-smoke-budgets/`에 쓴다.
 

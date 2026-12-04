@@ -1418,6 +1418,7 @@ async function bootstrap(): Promise<void> {
       }, lifetime.signal);
       lifetime.check();
       assets = await engine.loadAssets(manifest, (progress) => {
+        runtimeProfiler?.recordAssetProgress(progress);
         showAssetProgress(assetProgressLabel("assets", progress));
         loadingOverlay.update(progress);
       }, { signal: lifetime.signal });

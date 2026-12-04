@@ -94,6 +94,7 @@ mod runtime;
 mod runtime_checkpoint;
 pub use runtime_checkpoint::{EngineRuntimeCheckpoint, RuntimeCheckpointError};
 #[cfg(test)]
+#[path = "engine/legacy_fixture_tests.rs"]
 pub(crate) mod legacy_test_fixture;
 mod unified_physics;
 pub use unified_physics::{

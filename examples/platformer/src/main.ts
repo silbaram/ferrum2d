@@ -15,6 +15,7 @@ import "./styles.css";
 import { createGuidedGameSurface } from "../../shared/guidedGameSurface";
 import { createGameDetail, mountShellGameDetail } from "../../shared/gameDetail";
 import { createExampleLifetime } from "../../shared/exampleLifetime";
+import { loadProfiledTexture } from "../../shared/profiledTexture";
 
 function gameStateLabel(code: number): string {
   if (code === 0) return "Title";
@@ -106,7 +107,7 @@ async function bootstrap(): Promise<void> {
     runtime.engine.setViewportSize(800, 480);
     shell.attachRuntime(runtime);
     // Native fixtures supply their own tint; a white texel preserves those colors.
-    await runtime.renderer.loadTexture(0, new URL("../../shared/solid-white.png", import.meta.url).href, { signal: lifetime.signal });
+    await loadProfiledTexture(runtime, 0, new URL("../../shared/solid-white.png", import.meta.url).href, "solid-white", lifetime.signal);
     lifetime.check();
     runtime.engine.usePlatformerGame();
     runtimeEngine = runtime.engine;

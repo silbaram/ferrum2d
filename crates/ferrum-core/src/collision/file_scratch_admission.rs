@@ -253,4 +253,5 @@ pub(crate) fn unique_indices(
 }
 
 #[cfg(test)]
+#[path = "file_scratch_admission/support_tests.rs"]
 pub(crate) mod test_support;

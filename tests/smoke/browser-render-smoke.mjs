@@ -157,6 +157,11 @@ const RUNTIME_BUDGET_FIELDS = Object.freeze([
   ["maxAssetLoadElapsedMs", "asset load", "maxAssetLoadElapsedMs", "ms"],
   ["maxJsHeapUsedBytes", "JS heap used", "maxJsHeapUsedBytes", "bytes"],
 ]);
+
+// The profiler reports 0 ms when the runtime recorded no asset, so an asset
+// budget needs at least one real load sample to count as measured.
+const RUNTIME_BUDGET_SAMPLE_COUNTS = Object.freeze({ maxAssetLoadElapsedMs: "assetSampleCount" });
+
 const TOPDOWN_EFFECT_SMOKE_SPEC = {
   world: { width: 800, height: 480 },
   player: { speed: 180 },
@@ -3339,14 +3344,6 @@ async function smokeRuntimeBudget(page, timeoutMs, budget) {
     if (!profiler) {
       throw new Error("Runtime budget smoke requires window.ferrumRuntime.profiler.");
     }
-    profiler.recordAssetProgress?.({
-      loaded: 1,
-      total: 1,
-      elapsedMs: 0,
-      kind: "json",
-      name: "budget-smoke",
-      url: "memory://budget-smoke",
-    });
     const snapshot = profiler.snapshot();
     const memory = globalThis.performance?.memory;
     if (memory && Number.isFinite(memory.usedJSHeapSize)) {
@@ -3709,7 +3706,8 @@ function evaluateRuntimeBudgetSnapshot(snapshot, budget) {
     if (limit === undefined) {
       continue;
     }
-    if (actual === undefined) {
+    const sampleCount = RUNTIME_BUDGET_SAMPLE_COUNTS[id];
+    if (actual === undefined || (sampleCount !== undefined && !(snapshot[sampleCount] > 0))) {
       violations.push({ id, label, actual: null, limit, unit, reason: "missingMetric" });
       continue;
     }

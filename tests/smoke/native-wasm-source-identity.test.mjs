@@ -60,10 +60,7 @@ test("cfg(test)-only sources are outside the fingerprint, production look-alikes
   notEqual((await computeNativeWasmSourceIdentity(root)).fingerprint, original.fingerprint);
 });
 
-// Each excluded top test module must be declared behind #[cfg(test)] (directly,
-// via #[path], or as cfg(all(test, ...))). A new production module with a
-// test-like name fails here until it is added to the build.rs/mirror exception.
-test("every excluded Core and vendor source is a cfg(test) module", async () => {
+async function fingerprintedSources() {
   const core = path.join(repoRoot, "crates/ferrum-core");
   const files = [];
   async function walk(relative) {
@@ -75,26 +72,33 @@ test("every excluded Core and vendor source is a cfg(test) module", async () => 
   }
   for (const root of ["src", "vendor/rapier3d/src", "vendor/parry3d/src", "vendor/libm/src"]) await walk(root);
   const sources = new Map(await Promise.all(files.map(async name => [name, await readFile(path.join(core, name), "utf8")])));
-  const testName = part => { const stem = part.replace(/\.rs$/, ""); return stem === "tests" || stem.endsWith("_tests"); };
-  const cfgTest = attributes => /#\[cfg\(\s*(test\b|all\(\s*test\b)/.test(attributes);
-  const declared = top => {
-    for (const [name, text] of sources) {
-      const lines = text.split("\n");
-      for (let i = 0; i < lines.length; i++) {
-        const module = lines[i].match(/^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/);
-        if (!module) continue;
-        let k = i - 1, attributes = "";
-        while (k >= 0 && /^\s*(#\[|\)\)\]|feature|test,|\/\/)/.test(lines[k])) attributes = lines[k--] + attributes;
-        const pathAttribute = attributes.match(/#\[path\s*=\s*"([^"]+)"\]/);
-        const parent = name.endsWith("/mod.rs") || name.endsWith("/lib.rs") ? path.posix.dirname(name) : name.replace(/\.rs$/, "");
-        const targets = pathAttribute
-          ? [path.posix.join(path.posix.dirname(name), pathAttribute[1])]
-          : [path.posix.join(parent, module[1]), `${path.posix.join(parent, module[1])}.rs`, path.posix.join(parent, module[1], "mod.rs")];
-        if (targets.includes(top)) return cfgTest(attributes);
-      }
+  // Every out-of-line `mod name;` with its attributes and candidate targets.
+  const declarations = [];
+  for (const [name, text] of sources) {
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const module = lines[i].match(/^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/);
+      if (!module) continue;
+      let k = i - 1, attributes = "";
+      while (k >= 0 && /^\s*(#\[|\)\)\]|feature|test,|\/\/)/.test(lines[k])) attributes = lines[k--] + attributes;
+      const pathAttribute = attributes.match(/#\[path\s*=\s*"([^"]+)"\]/);
+      const parent = name.endsWith("/mod.rs") || name.endsWith("/lib.rs") ? path.posix.dirname(name) : name.replace(/\.rs$/, "");
+      const targets = pathAttribute
+        ? [path.posix.join(path.posix.dirname(name), pathAttribute[1])]
+        : [path.posix.join(parent, module[1]), `${path.posix.join(parent, module[1])}.rs`, path.posix.join(parent, module[1], "mod.rs")];
+      declarations.push({ at: `${name}:${i + 1}`, targets, cfgTest: /#\[cfg\(\s*(test\b|all\(\s*test\b)/.test(attributes) });
     }
-    return false;
-  };
+  }
+  return { files, sources, declarations };
+}
+
+// Each excluded top test module must be declared behind #[cfg(test)] (directly,
+// via #[path], or as cfg(all(test, ...))). A new production module with a
+// test-like name fails here until it is added to the build.rs/mirror exception.
+test("every excluded Core and vendor source is a cfg(test) module", async () => {
+  const { files, sources, declarations } = await fingerprintedSources();
+  const testName = part => { const stem = part.replace(/\.rs$/, ""); return stem === "tests" || stem.endsWith("_tests"); };
+  const declared = top => declarations.some(({ targets, cfgTest }) => targets.includes(top) && cfgTest);
   let excluded = 0;
   const checked = new Set();
   for (const name of files) {
@@ -108,6 +112,19 @@ test("every excluded Core and vendor source is a cfg(test) module", async () => 
   }
   equal(excluded > 100, true);
   for (const name of PRODUCTION_SOURCES_NAMED_LIKE_TESTS) equal(sources.has(name), true, name);
+});
+
+// The reverse direction: a Core cfg(test) module file must use a test name, or
+// editing it changes the fingerprint and rejects saves from the same production
+// code. Vendor files keep their upstream names (physics-engine.md vendor policy).
+test("every Core cfg(test) module file is excluded from the fingerprint", async () => {
+  const { sources, declarations } = await fingerprintedSources();
+  const misnamed = declarations
+    .filter(({ at, cfgTest }) => cfgTest && at.startsWith("src/") && !isTestOnlySource(at.replace(/:\d+$/, "")))
+    .map(({ at, targets }) => ({ at, file: targets.find(target => sources.has(target)) }))
+    .filter(({ file }) => file !== undefined && !isTestOnlySource(file))
+    .map(({ at, file }) => `${at} declares ${file}`);
+  equal(misnamed.join("\n"), "", "rename the file to tests.rs or *_tests.rs, or use #[path]");
 });
 
 test("Core, both vendors, lock and patch inputs plus added/removed Rust files invalidate reuse", async t => {

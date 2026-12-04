@@ -39,6 +39,7 @@ import {
 import "./styles.css";
 import { createExampleHeader } from "../../shared/exampleHeader";
 import { createExampleLifetime } from "../../shared/exampleLifetime";
+import { loadProfiledTexture } from "../../shared/profiledTexture";
 import sharedScenarios from "../../shared/physicsExamples.json";
 import { createScenarioDetail } from "./scenarioDetail";
 
@@ -1237,7 +1238,7 @@ async function initializeSandbox(lifetime: ReturnType<typeof createExampleLifeti
   lifetime.own(() => runtime?.destroy());
   runtime.engine.useDataScene();
   runtime.engine.pauseDataScene();
-  await runtime.renderer.loadTexture(0, new URL("../../shared/solid-white.png", import.meta.url).href, { signal: lifetime.signal });
+  await loadProfiledTexture(runtime, 0, new URL("../../shared/solid-white.png", import.meta.url).href, "solid-white", lifetime.signal);
   lifetime.check();
 
   const sandboxWindow = window as SandboxWindow;
