@@ -22,8 +22,10 @@ for (const [x, y] of [[29, 39], [279, 151]]) {
 }
 await mat.save('mat');
 
-for (const [name, x, y] of [['teal', 1, 2], ['amber', 49, 32]]) {
-  const card = image(root, 192, 140);
+// Each texture is one card and its shadow; the scene places the two cards so that they overlap.
+for (const name of ['teal', 'amber']) {
+  const x = 0, y = 0;
+  const card = image(root, 140, 104);
   const shape = (pts, c) => card.polygon(pts.map(([a, b]) => [x + a + 5, y + b + 5]), c);
   const stroke = (x0, y0, x1, y1, c) => card.line(x + 5 + x0, y + 5 + y0, x + 5 + x1, y + 5 + y1, c);
   card.rect(x + 3, y + 3, 137, 101, [12, 24, 32, 155]);

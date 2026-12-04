@@ -209,6 +209,25 @@ a.crumb:hover { color: var(--fg-1); }
 .pivot::before, .pivot::after { content: ""; position: absolute; background: var(--accent); }
 .pivot::before { left: -8px; top: -1px; width: 16px; height: 2px; }
 .pivot::after { left: -1px; top: -8px; width: 2px; height: 16px; }
+/* Layers: one tag per sprite with the engine's draw order and the sprite's layer and sort order. Each tag sits
+   where no card covers the map. A narrow view shrinks the tags and drops the background tag, which would run into the teal one. */
+.layer-tags { position: absolute; inset: 0; container-type: size; }
+.layer-tag { position: absolute; display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px 2px 3px; white-space: nowrap;
+  border: 1px solid var(--tag-color); border-radius: var(--radius-1); background: rgba(9, 14, 18, .86); color: var(--fg-2);
+  font: var(--fs-12)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.layer-tag[data-sprite=mat] { --tag-color: #8d9f8a; transform: translateX(-100%); }
+.layer-tag[data-sprite=teal] { --tag-color: #96cbca; transform: translateY(-100%); }
+.layer-tag[data-sprite=amber] { --tag-color: #e99a67; transform: translateX(-100%); }
+.layer-tag-order { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%;
+  background: var(--tag-color); color: #10171c; font-weight: 700; }
+.layer-tag-name { color: var(--fg-1); font-weight: 600; }
+/* The card drawn last, which is the one on top. */
+.layer-tag[data-top] { color: var(--fg-1); background: rgba(9, 14, 18, .95); box-shadow: 0 0 0 1px var(--tag-color), 0 0 14px rgba(0, 0, 0, .6); }
+@container (max-width: 440px) {
+  .layer-tag { gap: 4px; padding: 1px 6px 1px 2px; font-size: var(--fs-11); }
+  .layer-tag-order { min-width: 15px; height: 15px; }
+  .layer-tag[data-sprite=mat] { display: none; }
+}
 /* Trigger zone marker: lit while the robot is inside, from the engine's trigger events. */
 .zone-mark { position: absolute; border: 2px dashed transparent; border-radius: var(--radius-1); transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
 .zone-mark[data-inside=true] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 16px var(--accent-soft); }

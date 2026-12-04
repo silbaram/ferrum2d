@@ -28,7 +28,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Camera](https://silbaram.github.io/ferrum2d/?example=camera) | On a map larger than the screen, compare following and fixed cameras, follow time, zoom, and world bounds with a minimap. |
 | [Game UI and 9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) | Change the health HUD, resize both panels, and compare the corners. |
 | [Tile map](https://silbaram.github.io/ferrum2d/?example=tilemap) | Paint grass, path, water, and wall cells and watch the blocking cells and draw commands change. |
-| [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two postcards at the same position, or tap the view to swap them. |
+| [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two overlapping cards and read the engine's draw order on their tags, or tap the view to swap them. |
 | [Particles and VFX](https://silbaram.github.io/ferrum2d/?example=particles) | Tap the view for a single burst. Compare shrinking sparks and expanding dust, change the burst count, and watch existing particles expire after stopping. |
 | [Spatial audio](https://silbaram.github.io/ferrum2d/?example=audio) | Move a sound source and compare stereo position, distance, and volume. |
 | [Input](https://silbaram.github.io/ferrum2d/?example=input) | Map keyboard, gamepad, and on-screen controls to the same actions, leave a mark on each press, and turn input off. |

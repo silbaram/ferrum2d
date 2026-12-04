@@ -364,12 +364,18 @@ try {
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['주황 레이어', '주황 정렬 순서']);
-  await statusShows(/오브젝트 3.*그리기 명령 3.*앞면 주황 카드/);
+  await statusShows(/오브젝트 3.*그리기 명령 3.*맨 위 주황 카드/);
+  // One tag per sprite: the engine's draw order (from its render commands), then the scene's layer and sort order.
+  // The card drawn last is marked as the one on top.
+  const layerTags = expected => page.waitForFunction(rows => JSON.stringify([...document.querySelectorAll('.layer-tag')]
+    .map(tag => `${tag.textContent}${tag.hasAttribute('data-top') ? ' ^' : ''}`)) === JSON.stringify(rows), expected);
+  await layerTags(['1배경 · 레이어 0 · 순서 0', '2청록 · 레이어 2 · 순서 2', '3주황 · 레이어 2 · 순서 3 ^']);
   const amberLayer = page.locator('.field', {hasText: '주황 레이어'}).locator('input[type=number]');
   const amberSort = page.locator('.field', {hasText: '주황 정렬 순서'}).locator('input[type=number]');
   const layerInitialImage = await page.locator('.stage').screenshot();
   await amberLayer.fill('1'); await amberLayer.press('Enter');
-  await statusShows(/앞면 청록 카드/);
+  await statusShows(/맨 위 청록 카드/);
+  await layerTags(['1배경 · 레이어 0 · 순서 0', '3청록 · 레이어 2 · 순서 2 ^', '2주황 · 레이어 1 · 순서 3']);
   assert.notDeepEqual(await page.locator('.stage').screenshot(), layerInitialImage, 'the overlap changes when the layer changes');
   // A higher sort order cannot overcome a lower layer.
   await amberSort.fill('6'); await amberSort.press('Enter');
@@ -381,41 +387,60 @@ try {
     return visual?.layer === drawLayer && visual.sortOrder === sort;
   }, [layer, sortOrder]);
   await sortScene(1, 6);
-  assert.match(await page.locator('.sb').textContent(), /앞면 청록 카드/);
+  assert.match(await page.locator('.sb').textContent(), /맨 위 청록 카드/);
   assertSceneFit(await layerScene.textContent());
   await amberLayer.fill('2'); await amberLayer.press('Enter');
-  await statusShows(/앞면 주황 카드/);
+  await statusShows(/맨 위 주황 카드/);
   await amberSort.fill('1'); await amberSort.press('Enter');
-  await statusShows(/앞면 청록 카드/);
+  await statusShows(/맨 위 청록 카드/);
   await sortScene(2, 1);
+  await layerTags(['1배경 · 레이어 0 · 순서 0', '3청록 · 레이어 2 · 순서 2 ^', '2주황 · 레이어 2 · 순서 1']);
   await page.getByRole('tab', {name: '엔진'}).click();
   const pin = page.getByRole('button', {name: '현재 수치 고정해 비교'});
   await pin.click();
   await page.locator('.ex-canvas').click();
   await page.waitForFunction(() => [...document.querySelectorAll('.reading-comparison tbody tr')]
-    .some(row => row.textContent === '앞면청록 카드주황 카드'));
+    .some(row => row.textContent === '맨 위청록 카드주황 카드'));
   await language.selectOption('en');
-  const pinnedFront = page.getByRole('row', {name: 'Front Teal Card Amber Card'});
+  await layerTags(['1Background · layer 0 · order 0', '2Teal · layer 2 · order 2', '3Amber · layer 2 · order 3 ^']);
+  const pinnedFront = page.getByRole('row', {name: 'On Top Teal Card Amber Card'});
   assert.equal(await pinnedFront.getAttribute('data-changed'), 'true');
   const compareSize = page.viewportSize();
   await page.setViewportSize({width: 320, height: 844});
   assert(await pinnedFront.isVisible());
   assert.equal(await overflow(page), false);
+  // A narrow view keeps the card tags whole inside the picture and drops the background tag.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.ex-canvas').getBoundingClientRect();
+    const shown = [...document.querySelectorAll('.layer-tag')].filter(tag => tag.checkVisibility());
+    return shown.map(tag => tag.dataset.sprite).join() === 'teal,amber' && shown.every(tag => {
+      const box = tag.getBoundingClientRect();
+      return box.left >= canvas.left && box.top >= canvas.top && box.right <= canvas.right && box.bottom <= canvas.bottom;
+    });
+  });
   await page.setViewportSize(compareSize);
   await page.getByRole('button', {name: 'End comparison'}).click();
   await language.selectOption('ko');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   await sortScene(2, 3);
-  await statusShows(/앞면 주황 카드/);
+  await statusShows(/맨 위 주황 카드/);
   await page.locator('.ex-canvas').press('Enter');
   await sortScene(2, 1);
-  await statusShows(/앞면 청록 카드/);
+  await statusShows(/맨 위 청록 카드/);
+  // The tags are a reading aid in the "표시" menu; the reset shows them again.
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)), ['그리기 순서:true']);
+  await page.getByRole('menuitemcheckbox', {name: '그리기 순서'}).click();
+  await page.locator('.layer-tags[hidden]').waitFor({state: 'attached'});
+  await page.keyboard.press('Escape');
   await amberLayer.fill('3.6'); await amberLayer.press('Tab');
   await sortScene(4, 1);
   assert.equal(await amberLayer.inputValue(), '4');
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await sortScene(2, 3);
-  await statusShows(/앞면 주황 카드/);
+  await statusShows(/맨 위 주황 카드/);
+  assert.equal(await page.locator('.layer-tags').isVisible(), true);
+  await layerTags(['1배경 · 레이어 0 · 순서 0', '2청록 · 레이어 2 · 순서 2', '3주황 · 레이어 2 · 순서 3 ^']);
   assert.equal(await amberLayer.inputValue(), '2');
   assert.equal(await amberSort.inputValue(), '3');
 
@@ -2332,7 +2357,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, tap swap, pinned comparison, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, draw order tags, layer precedence, sort order, tap swap, pinned comparison, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

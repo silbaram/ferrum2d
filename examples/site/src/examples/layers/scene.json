@@ -40,15 +40,15 @@
           {
             "id": "teal",
             "prefab": "object",
-            "x": 320,
-            "y": 192,
+            "x": 270,
+            "y": 160,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
                   "texture": "teal",
-                  "width": 384,
-                  "height": 280,
+                  "width": 280,
+                  "height": 208,
                   "layer": 2,
                   "sortOrder": 2
                 },
@@ -60,15 +60,15 @@
           {
             "id": "amber",
             "prefab": "object",
-            "x": 320,
-            "y": 192,
+            "x": 366,
+            "y": 220,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
                   "texture": "amber",
-                  "width": 384,
-                  "height": 280,
+                  "width": 280,
+                  "height": 208,
                   "layer": 2,
                   "sortOrder": 3
                 },
