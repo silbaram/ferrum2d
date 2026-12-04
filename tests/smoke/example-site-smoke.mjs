@@ -388,6 +388,28 @@ try {
   await amberSort.fill('1'); await amberSort.press('Enter');
   await statusShows(/앞면 청록 카드/);
   await sortScene(2, 1);
+  await page.getByRole('tab', {name: '엔진'}).click();
+  const pin = page.getByRole('button', {name: '현재 수치 고정해 비교'});
+  await pin.click();
+  await page.locator('.ex-canvas').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.reading-comparison tbody tr')]
+    .some(row => row.textContent === '앞면청록 카드주황 카드'));
+  await language.selectOption('en');
+  const pinnedFront = page.getByRole('row', {name: 'Front Teal Card Amber Card'});
+  assert.equal(await pinnedFront.getAttribute('data-changed'), 'true');
+  const compareSize = page.viewportSize();
+  await page.setViewportSize({width: 320, height: 844});
+  assert(await pinnedFront.isVisible());
+  assert.equal(await overflow(page), false);
+  await page.setViewportSize(compareSize);
+  await page.getByRole('button', {name: 'End comparison'}).click();
+  await language.selectOption('ko');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await sortScene(2, 3);
+  await statusShows(/앞면 주황 카드/);
+  await page.locator('.ex-canvas').press('Enter');
+  await sortScene(2, 1);
+  await statusShows(/앞면 청록 카드/);
   await amberLayer.fill('3.6'); await amberLayer.press('Tab');
   await sortScene(4, 1);
   assert.equal(await amberLayer.inputValue(), '4');
@@ -468,6 +490,10 @@ try {
     return set?.initialClip === 1 && set.clips[1].fps === 4 && set.clips[1].loop === false;
   });
   assertSceneFit(await animationScene.textContent());
+  await page.waitForFunction(() => {
+    const strip = document.querySelector('.animation-strip');
+    return strip.style.getPropertyValue('--frame') === '5' && strip.style.backgroundPositionY === 'bottom';
+  });
   await statusShows(/클립 신호.*프레임 6 \/ 6.*표식 1.*재생 완료/);
   await page.getByRole('tab', {name: /^이벤트/}).click();
   assert.match(await page.locator('.event-log').textContent(), /별 점등신호/);
@@ -884,6 +910,9 @@ try {
   await rigidCanvas.click();
   await statusShows(/시작 속도 160 \/ 160/);
   await waitDifference('되튄 속도', 50);
+  const pathInLane = (pen, y) => pen.getContext('2d').getImageData(0, y, 640, 145).data.some((v, i) => i % 4 === 3 && v > 0);
+  const track = page.locator('.rigid-body-traces');
+  for (const top of [12, 174]) assert(await track.evaluate(pathInLane, top), 'each crate leaves its own measured path');
 
   await page.getByRole('button', {name: '마찰', exact: true}).click();
   await statusShows(/시작 속도 0 \/ 0.*이동 거리 0 \/ 0/);
@@ -933,6 +962,16 @@ try {
   const queryScene = page.locator('.dock-scene pre');
   assertSceneFit(await queryScene.textContent());
   assert.deepEqual(JSON.parse(await queryScene.textContent()).variables.map(variable => variable.default), [3, 24]);
+  // The dashed silhouette is centered at the first sweep distance, before the collider surface.
+  const impactOutline = await page.locator('.ex-overlay canvas').evaluate(canvas => {
+    const x = Math.round((180 + 26) * canvas.width / 640), y = Math.round((192 - 24) * canvas.height / 384);
+    const rgba = canvas.getContext('2d').getImageData(x - 5, y - 3, 11, 7).data;
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i] > 230 && rgba[i + 1] > 180 && rgba[i + 2] < 190 && rgba[i + 3] > 80) return true;
+    }
+    return false;
+  });
+  assert(impactOutline, 'the first hit draws the moving circle at its contact pose');
   const queryWithMarks = await page.locator('.stage').screenshot();
   await page.getByRole('button', {name: '표시'}).click();
   const queryOverlay = page.getByRole('menuitemcheckbox', {name: '검색 표시'});
@@ -1071,6 +1110,10 @@ try {
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['효과', '방출량', '방출']);
   await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 0.*방출 정지/);
+  await page.locator('.ex-canvas').click();
+  await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 12.*방출 정지/);
+  await page.locator('.ex-canvas').press('Enter');
+  await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 24.*방출 정지/);
   const idleParticles = await page.locator('.stage').screenshot();
   const emission = page.getByRole('switch', {name: '방출'});
   await emission.click();
@@ -1099,9 +1142,10 @@ try {
   await page.waitForURL(base + '?example=lighting');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['조명 적용', '광원 X', '빛 색']);
-  await statusShows(/광원 X 230.*빛 색 따뜻한 빛.*노멀 드로우 2/);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['조명 적용', '광원 X', '광원 Y', '빛 색']);
+  await statusShows(/광원 X 230.*광원 Y 118.*빛 색 따뜻한 빛.*노멀 드로우 2/);
   const lamp = page.locator('.field', {hasText: '광원 X'}).locator('input[type=number]');
+  const lampY = page.locator('.field', {hasText: '광원 Y'}).locator('input[type=number]');
   const lightToggle = page.getByRole('switch', {name: '조명 적용'});
   const warmLeft = await page.locator('.stage').screenshot();
   await lamp.fill('410'); await lamp.press('Enter');
@@ -1122,10 +1166,39 @@ try {
   assert.equal(lightingDocument.lighting.enabled, false);
   assert.equal(lightingDocument.lighting.pointLights[0].x, 410);
   assert.deepEqual(lightingDocument.lighting.pointLights[0].color, [0.28, 0.72, 1]);
+  await lightToggle.click();
+  const lampCanvas = page.locator('.ex-canvas');
+  const lampBox = await lampCanvas.boundingBox();
+  for (const y of [96, 288]) {
+    await page.mouse.move(lampBox.x + lampBox.width / 2, lampBox.y + lampBox.height * y / 384);
+    await page.waitForFunction(y => {
+      const {x, y: actualY} = JSON.parse(document.querySelector('.dock-scene pre').textContent).lighting.pointLights[0];
+      return Math.abs(x - 320) <= 2 && Math.abs(actualY - y) <= 2;
+    }, y);
+    const light = JSON.parse(await lightingScene.textContent()).lighting.pointLights[0];
+    assert.equal(Number(await lamp.inputValue()), light.x);
+    assert.equal(Number(await lampY.inputValue()), light.y);
+    await statusShows(new RegExp(`광원 X ${light.x}.*광원 Y ${light.y}.*노멀 드로우 2`));
+    // Compare the same two parts of the disc with the light above and below its center.
+    const {width, height, pixels} = decodePng(await lampCanvas.screenshot());
+    const brightness = fraction => {
+      let total = 0;
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const i = 4 * ((Math.round(height * fraction) + dy) * width + Math.round(width / 2) + dx);
+          total += pixels[i] + pixels[i + 1] + pixels[i + 2];
+        }
+      }
+      return total;
+    };
+    assert(y < 192 ? brightness(0.3) > brightness(0.7) : brightness(0.7) > brightness(0.3),
+      'the side nearest the pointer should be brighter');
+  }
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/광원 X 230.*빛 색 따뜻한 빛.*노멀 드로우 2/);
+  await statusShows(/광원 X 230.*광원 Y 118.*빛 색 따뜻한 빛.*노멀 드로우 2/);
   assert.equal(await lightToggle.getAttribute('aria-checked'), 'true');
   assert.equal(await lamp.inputValue(), '230');
+  assert.equal(await lampY.inputValue(), '118');
 
   await page.getByRole('button', {name: '다음 예제: 화면 후처리'}).click();
   await page.waitForURL(base + '?example=postprocess');
@@ -2259,7 +2332,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, reset), physics queries (ray, overlaps, sweep, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (presets, counts, stop, decay, reset), lighting (normals, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (overlap, layer precedence, sort order, tap swap, pinned comparison, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

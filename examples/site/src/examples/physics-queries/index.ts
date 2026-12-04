@@ -28,7 +28,7 @@ function queryFor(kind: number, radius: number): UnifiedPhysicsQuery {
 }
 
 type Point = { x: number; y: number };
-type Mark = { point: Point; distance?: number };
+type Mark = { point: Point; distance?: number; normal?: Point };
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
   const { canvas, overlay: mount, controls, signal } = host;
@@ -94,6 +94,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           const value = result.floats[row + QUERY.value]!;
           marks.push({
             point: { x: result.floats[row + QUERY.point]!, y: result.floats[row + QUERY.point + 1]! },
+            normal: { x: result.floats[row + QUERY.normal]!, y: result.floats[row + QUERY.normal + 1]! },
             distance: activeKind === 3 ? value * RANGE : value,
           });
         } else {
@@ -132,11 +133,29 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         pen.lineTo(end.x, end.y);
         pen.stroke();
       }
+      // A sweep returns travel to impact as well as the contact point on the collider.
+      const firstDistance = hits[0]?.distance;
+      if (activeKind === 3 && firstDistance !== undefined && firstDistance > 0) {
+        const impact = screen({ x: origin.x + firstDistance, y: origin.y });
+        pen.save();
+        pen.setLineDash([5, 3]);
+        pen.strokeStyle = "#ffe09a";
+        pen.beginPath();
+        pen.arc(impact.x, impact.y, radius, 0, Math.PI * 2);
+        pen.stroke();
+        pen.restore();
+      }
       pen.fillStyle = "#ffe09a";
       for (const hit of hits) {
         const point = screen(hit.point);
         pen.beginPath();
-        pen.arc(point.x, point.y, 5, 0, Math.PI * 2);
+        if (hit.normal) {
+          const tip = screen({ x: hit.point.x + hit.normal.x * 18, y: hit.point.y + hit.normal.y * 18 });
+          pen.strokeStyle = "#ffe09a";
+          pen.moveTo(point.x, point.y); pen.lineTo(tip.x, tip.y); pen.stroke();
+          pen.beginPath();
+        }
+        pen.arc(point.x, point.y, 4, 0, Math.PI * 2);
         pen.fill();
       }
     }

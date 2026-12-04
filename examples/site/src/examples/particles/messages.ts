@@ -9,7 +9,7 @@ export const particlesCopy = {
   about: {
     useCase: { ko: "충돌, 연기, 먼지처럼 많은 작은 그림을 움직일 때", en: "Animate many small sprites for hits, smoke, or dust." },
     steps: [
-      { ko: "방출을 켜서 불꽃을 뿌리세요.", en: "Enable emission to start the sparks." },
+      { ko: "화면을 눌러 불꽃 한 묶음을 쏘세요. 방출을 켜면 같은 양이 반복됩니다.", en: "Tap the view for a single burst. Enable emission to repeat it." },
       { ko: "먼지로 바꾸고 한 번에 나오는 수를 늘리세요.", en: "Switch to Dust and raise the particles per burst." },
       { ko: "방출을 끄고 상태 막대의 입자 수가 0으로 줄어드는지 보세요.", en: "Stop emitting and watch the live particle count reach zero." },
     ],
@@ -32,5 +32,5 @@ export const particlesControls = {
   stopped: { ko: "정지", en: "Stopped" },
   alive: { ko: "현재 입자", en: "Live Particles" },
   issued: { ko: "누적 방출", en: "Total Emitted" },
-  hint: { ko: "방출을 끄면 새 입자만 멈춥니다.", en: "Turning emission off stops new particles." },
+  hint: { ko: "화면을 누르거나 화면에 초점을 두고 Enter를 누르면 한 번 방출합니다.", en: "Tap the view or focus it and press Enter for one burst." },
 };

@@ -10,7 +10,7 @@ export const rigidBodiesCopy = {
     useCase: { ko: "게임 물체가 얼마큼 튀거나 미끄러질지 재질을 정할 때", en: "Tune how game objects bounce and slide." },
     steps: [
       { ko: "비교 항목을 고른 뒤 화면을 눌러 두 상자를 함께 출발시키세요.", en: "Choose a comparison, then click or tap the view to launch both crates." },
-      { ko: "상태 막대에서 시작 속도, 되튄 속도, 이동 거리를 비교하세요.", en: "Compare launch speed, rebound speed, and distance in the status bar." },
+      { ko: "두 궤적의 모양을 비교하세요. 상태 막대에는 시작 속도, 되튄 속도, 이동 거리가 남습니다.", en: "Compare the two paths. The status bar records launch speed, rebound speed, and distance." },
       { ko: "충격량을 바꾸고 다시 누르세요. 씬 파일에 상자의 재질과 밀도가 나옵니다.", en: "Change the impulse and run again. The scene file shows each crate's material and density." },
     ],
     reading: { ko: "각 수치는 위의 주황 상자, 아래의 초록 상자 순입니다. 질량 비교는 같은 모양에서 밀도만 바꿉니다.", en: "Values list the upper amber crate first and the lower mint crate second. The mass comparison changes density for otherwise identical shapes." },
@@ -30,6 +30,7 @@ export const rigidBodiesControls = {
   impulse: { ko: "충격량", en: "Impulse" },
   start: { ko: "시작 속도", en: "Launch Speed" },
   peak: { ko: "되튄 속도", en: "Rebound Speed" },
+  traces: { ko: "상자 궤적", en: "Crate Paths" },
   travel: { ko: "이동 거리", en: "Distance" },
-  hint: { ko: "화면을 누르면 처음 자리에서 같은 충격을 줍니다. 위 상자부터 수치를 읽으세요.", en: "Click or tap the view to apply the same impulse from the start. Read the upper crate's value first." },
+  hint: { ko: "화면을 누르거나 화면에서 Enter를 눌러 출발하세요. 수치는 위 상자부터 읽습니다.", en: "Tap the view or focus it and press Enter to launch. Read the upper crate’s value first." },
 };

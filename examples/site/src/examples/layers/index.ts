@@ -1,6 +1,6 @@
 import { createFerrumRuntime, decodeRenderCommands } from "@ferrum2d/ferrum-web/core";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
-import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
+import { createOwner, onCanvasActivate, type ExampleHost, type ExampleSession } from "../../example";
 import { layersControls as text } from "./messages";
 import scene from "./scene.json";
 
@@ -58,6 +58,12 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       onInput: value => { values.layer = value; apply(); } });
     const sort = host.controls.slider({ label: text.sort, min: 0, max: 6, step: 1, value: DEFAULTS.sortOrder,
       onInput: value => { values.sortOrder = value; apply(); } });
+    onCanvasActivate(host.canvas, host.signal, () => {
+      const amberInFront = values.layer > 2 || (values.layer === 2 && values.sortOrder >= 2);
+      values = { layer: 2, sortOrder: amberInFront ? 1 : 3 };
+      layer.set(values.layer); sort.set(values.sortOrder);
+      apply();
+    });
     host.controls.hint(text.hint);
     host.showScene(documentFor(values), "amber");
     runtime.start();
