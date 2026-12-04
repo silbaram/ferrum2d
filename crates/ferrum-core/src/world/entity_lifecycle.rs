@@ -146,4 +146,5 @@ impl World {
 }
 
 #[cfg(test)]
+#[path = "entity_lifecycle/file_roster_tests.rs"]
 mod file_roster_test;

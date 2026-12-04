@@ -63,6 +63,7 @@ mod controller_extension_tests;
 mod controller_settings;
 mod file_ordered;
 #[cfg(test)]
+#[path = "unified_physics/file_runtime_order_tests.rs"]
 mod file_runtime_order;
 mod prefab_controllers;
 pub(in crate::engine) use prefab_controllers::ActorPhysicsPrototype;
@@ -995,6 +996,7 @@ mod combat_action_tests;
 mod dash_tests;
 
 #[cfg(test)]
+#[path = "unified_physics/file_candidate_observation_tests.rs"]
 mod file_candidate_observation_fixture;
 mod file_observation_admission;
 #[cfg(test)]

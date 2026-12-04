@@ -59,6 +59,7 @@ pub use templates::{
 };
 
 #[cfg(test)]
+#[path = "world/checkpoint_tests.rs"]
 mod checkpoint;
 pub(crate) mod persistence;
 // Pending external-file admission building block; deliberately not wired into
