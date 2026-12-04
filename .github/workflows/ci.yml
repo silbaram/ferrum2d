@@ -240,6 +240,9 @@ jobs:
       - name: Public API surface guard
         run: pnpm validate:public-api-surface
 
+      - name: Docs and agent instruction links
+        run: pnpm validate:docs-links
+
       - name: Placement document save contracts
         run: pnpm smoke:placement-document-store
 

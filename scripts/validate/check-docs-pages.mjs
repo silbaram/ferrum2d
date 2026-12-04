@@ -4,6 +4,8 @@ import { markdownHeadingIds } from "../lib/markdown-heading-ids.mjs";
 
 const repoRoot = process.cwd();
 const docsDir = path.join(repoRoot, "docs");
+// Repository agent instructions link into docs and code, so check them with the docs.
+const agentDocDirs = [".agents/skills", ".claude/agents", ".claude/skills"].map((dir) => path.join(repoRoot, dir));
 const distPagesDir = path.join(repoRoot, "dist-pages");
 const shouldCheckDistPages = process.argv.includes("--dist-pages");
 
@@ -62,6 +64,7 @@ if (markdownResult.errors.length > 0 || (distResult && distResult.errors.length 
 console.log(JSON.stringify({
   ok: true,
   docsFiles: markdownResult.docsFiles,
+  agentFiles: markdownResult.agentFiles,
   markdownLinks: markdownResult.links,
   distPages: distResult
     ? {
@@ -73,18 +76,21 @@ console.log(JSON.stringify({
 }, null, 2));
 
 function checkMarkdownLinks() {
-  const docsFiles = collectFiles(docsDir)
-    .filter((filePath) => filePath.endsWith(".md"))
-    .sort();
+  const markdownFiles = (directory) => collectFiles(directory).filter((filePath) => filePath.endsWith(".md"));
+  const docsFiles = markdownFiles(docsDir).sort();
+  const agentFiles = agentDocDirs.filter((dir) => existsSync(dir)).flatMap(markdownFiles).sort();
   const headingIdsByFile = new Map();
-  for (const filePath of docsFiles) {
-    headingIdsByFile.set(filePath, markdownHeadingIds(readFileSync(filePath, "utf8")));
-  }
+  const headingIds = (filePath) => {
+    if (!headingIdsByFile.has(filePath)) {
+      headingIdsByFile.set(filePath, markdownHeadingIds(readFileSync(filePath, "utf8")));
+    }
+    return headingIdsByFile.get(filePath);
+  };
 
   const errors = [];
   let links = 0;
 
-  for (const filePath of docsFiles) {
+  for (const filePath of [...docsFiles, ...agentFiles]) {
     const source = stripFencedCode(readFileSync(filePath, "utf8"));
     const sourceDir = path.dirname(filePath);
     for (const link of markdownLinks(source)) {
@@ -103,20 +109,15 @@ function checkMarkdownLinks() {
         continue;
       }
       if (hash && targetFile.endsWith(".md")) {
-        const ids = headingIdsByFile.get(targetFile);
-        if (!ids) {
-          errors.push(`${displaySource}: cannot check heading for non-doc link "${link.href}"`);
-          continue;
-        }
         const id = decodeURIComponent(hash);
-        if (!ids.has(id)) {
+        if (!headingIds(targetFile).has(id)) {
           errors.push(`${displaySource}: missing heading "#${id}" in "${link.href}"`);
         }
       }
     }
   }
 
-  return { docsFiles: docsFiles.length, links, errors };
+  return { docsFiles: docsFiles.length, agentFiles: agentFiles.length, links, errors };
 }
 
 function checkDistPagesArtifact() {
