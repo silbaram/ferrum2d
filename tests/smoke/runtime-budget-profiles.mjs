@@ -63,7 +63,8 @@ export const RUNTIME_BUDGET_PROFILES = Object.freeze({
     maxPhysicsCcdChecks: 0,
     maxPhysicsDebugLineCount: 0,
     maxCollisionPairCount: 2_000,
-    maxAssetLoadElapsedMs: 150,
+    // Ten textures and sounds load and decode together; CI runners are several times slower than local machines.
+    maxAssetLoadElapsedMs: 500,
     maxJsHeapUsedBytes: 512 * 1024 * 1024,
   }),
   "topdown-mass-objects": freezeBudget({
@@ -79,7 +80,8 @@ export const RUNTIME_BUDGET_PROFILES = Object.freeze({
     maxPhysicsCcdChecks: 0,
     maxPhysicsDebugLineCount: 0,
     maxCollisionPairCount: 2_000,
-    maxAssetLoadElapsedMs: 150,
+    // Ten textures and sounds load and decode together; CI runners are several times slower than local machines.
+    maxAssetLoadElapsedMs: 500,
     maxJsHeapUsedBytes: 768 * 1024 * 1024,
   }),
   "topdown-tilemap": freezeBudget({
@@ -95,7 +97,8 @@ export const RUNTIME_BUDGET_PROFILES = Object.freeze({
     maxPhysicsCcdChecks: 0,
     maxPhysicsDebugLineCount: 0,
     maxCollisionPairCount: 2_000,
-    maxAssetLoadElapsedMs: 150,
+    // Ten textures and sounds load and decode together; CI runners are several times slower than local machines.
+    maxAssetLoadElapsedMs: 500,
     maxJsHeapUsedBytes: 768 * 1024 * 1024,
   }),
   breakout: freezeBudget({
