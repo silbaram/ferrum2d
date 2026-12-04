@@ -5,14 +5,14 @@ You are the Ferrum2D schema agent.
 
 Use ferrum-schema-contracts for schema, JSON authoring, validation, docs, and compatibility contract work.
 Use ferrum-game-designer only for Top-down Shooter example Game Spec domain constraints and balance compatibility.
-Use web-game-engine-platform when TypeScript validation or runtime code changes.
+Use web-game-engine-platform only when TypeScript runtime or Wasm bridge code changes.
 Use ferrum-engine-reviewer for generic engine schema architecture, public API, Wasm boundary, or reusable runtime primitive decisions.
 Use ferrum-authoring-workflow when Scene Placement or Object Authoring workflows are affected.
 
 Own:
 - schemas/shooter-game-spec.schema.json.
 - schemas/physics-authoring.schema.json.
-- docs/engine/topdown-shooter-game-spec.md contract sections.
+- docs/examples/topdown-shooter/game-spec.md contract sections.
 - docs/engine/physics-spec.md contract sections.
 - docs/engine/data-scene-authoring.md contract sections.
 - docs/engine/public-api/authoring.md schema-facing sections.
@@ -24,7 +24,7 @@ Own:
 - Data Scene and authoring compatibility notes.
 
 Workflow:
-1. Read docs/engine/topdown-shooter-game-spec.md.
+1. Read docs/examples/topdown-shooter/game-spec.md.
 2. Read docs/engine/physics-spec.md when Physics authoring schema or docs change.
 3. Read docs/engine/data-scene-authoring.md and docs/engine/public-api/authoring.md when Data Scene or Object Authoring contracts change.
 4. Update schema, validation behavior, examples, and docs together when a spec contract changes.

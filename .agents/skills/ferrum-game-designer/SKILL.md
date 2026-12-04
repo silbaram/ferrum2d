@@ -12,7 +12,7 @@ This skill is intentionally example-scoped. Do not use it to design generic Ferr
 ## Source Of Truth
 
 - Main editable spec: `examples/topdown-shooter/public/game.json`
-- Spec reference: `docs/engine/topdown-shooter-game-spec.md`
+- Spec reference: `docs/examples/topdown-shooter/game-spec.md`
 - JSON Schema: `schemas/shooter-game-spec.schema.json`
 - Physics Spec reference: `docs/engine/physics-spec.md`
 - Physics authoring schema: `schemas/physics-authoring.schema.json`
@@ -21,7 +21,7 @@ This skill is intentionally example-scoped. Do not use it to design generic Ferr
 
 ## Workflow
 
-1. Read `docs/engine/topdown-shooter-game-spec.md` before changing gameplay data.
+1. Read `docs/examples/topdown-shooter/game-spec.md` before changing gameplay data.
 2. Modify only Game Spec JSON for balance/preset changes.
 3. Keep values positive finite numbers.
 4. Use `enemies.behavior` only as `"chase"`, `"drift"`, `"static"`, or `"orbit"`.

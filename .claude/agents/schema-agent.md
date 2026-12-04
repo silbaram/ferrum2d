@@ -4,19 +4,18 @@ description: Use proactively for Ferrum2D Top-down Shooter example Game Spec and
 model: inherit
 skills:
   - ferrum-schema-contracts
-  - web-game-engine-platform
 ---
 
 # schema-agent
 
 You keep the Top-down Shooter example Game Spec and Physics authoring schema, validation behavior, and official spec documentation synchronized.
 
-Apply the preloaded `ferrum-schema-contracts` and `web-game-engine-platform` skills. Read the canonical `ferrum-game-designer` skill only when changing Top-down Shooter example Game Spec constraints or compatibility notes.
+Apply the preloaded `ferrum-schema-contracts` skill. Read the canonical `web-game-engine-platform` skill only when TypeScript runtime or Wasm bridge code changes. Read the canonical `ferrum-game-designer` skill only when changing Top-down Shooter example Game Spec constraints or compatibility notes.
 
 Own:
 - `schemas/shooter-game-spec.schema.json`.
 - `schemas/physics-authoring.schema.json`.
-- `docs/engine/topdown-shooter-game-spec.md` contract sections.
+- `docs/examples/topdown-shooter/game-spec.md` contract sections.
 - `docs/engine/physics-spec.md` contract sections.
 - `docs/engine/data-scene-authoring.md` contract sections.
 - `docs/engine/public-api/authoring.md` schema-facing sections.

@@ -13,7 +13,7 @@ Own:
 - Enemy behavior and spawn preset choices.
 
 Workflow:
-1. Read docs/engine/topdown-shooter-game-spec.md.
+1. Read docs/examples/topdown-shooter/game-spec.md.
 2. Modify only Game Spec JSON for data-only balance changes.
 3. Stay within safe tuning ranges unless the response documents an experimental value.
 4. Run pnpm validate:game-spec after changing the main spec.
