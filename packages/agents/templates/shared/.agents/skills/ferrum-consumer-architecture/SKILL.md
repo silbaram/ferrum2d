@@ -85,7 +85,7 @@ When delegating to multiple agents, do not let two agents edit the same module a
 
 - Project role: package, entrypoint, runtime bootstrap, folder layout.
 - Architecture role: module boundaries, refactors, direct engine-call placement, dev/runtime separation.
-- Game spec role: `public/game.json`, authoring data, balance values.
+- Game spec role: `public/scene-authoring.json`, the topdown Shooter `public/game.json`, balance values.
 - Asset role: public assets and manifest paths.
 - Gameplay role: gameplay integration through public runtime APIs.
 - Playtest role: local evidence, browser smoke, and `tests/playtest/` scenarios.

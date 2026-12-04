@@ -9,7 +9,7 @@ description: Use when playtesting or smoke-testing a Ferrum2D consumer game, inc
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-Record per-item review results with screenshots and actual input; exercise the game after automated validation.
+Report functional checks and play review separately. Record per-item review results with screenshots and actual input. Passing build, smoke or replay checks does not pass the play review.
 
 ## Scope
 

@@ -9,7 +9,7 @@ description: Use when preparing or verifying a Ferrum2D consumer game production
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-Record build results separately from browser play evidence.
+Record build results as functional evidence; they do not replace browser play review. Report items you did not check as not-reviewed.
 
 ## Scope
 

@@ -11,6 +11,9 @@ const markerStart = "<!-- ferrum2d-consumer-agents:start -->";
 const markerEnd = "<!-- ferrum2d-consumer-agents:end -->";
 
 const manifestName = ".agents/ferrum-consumer-manifest.json";
+// Installs from beta.10 and earlier have no manifest. A file whose bytes match a template shipped
+// by one of those releases is unedited (scripts/package/generate-agents-released-hashes.mjs).
+const releasedHashesFile = path.join(packageRoot, "bin/released-template-hashes.json");
 const instructionFiles = { codex: "AGENTS.md", claude: "CLAUDE.md", gemini: "GEMINI.md" };
 
 const roles = [
@@ -190,6 +193,7 @@ function updateInstructions(relative, bytes, block) {
 async function planInstall(root, { tools, instructions, force }) {
   const oldManifest = await readTarget(root, manifestName);
   const previous = readManifest(oldManifest);
+  const { files: released } = JSON.parse(await readFile(releasedHashesFile, "utf8"));
   const hashes = { ...previous };
   const templates = new Map();
   for (const scope of ["shared", ...tools]) await collectTemplates(path.join(templatesRoot, scope), templates);
@@ -198,7 +202,8 @@ async function planInstall(root, { tools, instructions, force }) {
     const current = await readTarget(root, relative);
     const hash = digest(bytes);
     const currentHash = current && digest(current);
-    if (current && currentHash !== hash && currentHash !== previous[relative] && !force) {
+    const unedited = currentHash === previous[relative] || released[relative]?.includes(currentHash);
+    if (current && currentHash !== hash && !unedited && !force) {
       actions.push({ action: "skip modified", relative });
       continue;
     }
@@ -282,8 +287,7 @@ function instructionsFor(tool) {
   const list = roles.map(([role, purpose]) => `- ${roleName(role)}: ${purpose}`).join("\n");
   return `# Ferrum2D Consumer Development
 
-Use these roles for games that depend on @ferrum2d/ferrum-web. Their shared skills are in .agents/skills/.
-${tool === "gemini" ? "Gemini reads GEMINI.md and .gemini/commands/ferrum/*.toml." : ""}
+Use these roles for games that depend on @ferrum2d/ferrum-web. Their shared skills are in .agents/skills/.${tool === "gemini" ? "\nGemini reads GEMINI.md and .gemini/commands/ferrum/*.toml." : ""}
 
 ${list}
 
@@ -296,7 +300,7 @@ Engine internals, publishing and release management are outside these roles.`;
 
 function printHelp() {
   console.log(`Usage:
-  npx --yes --allow-remote=root --package=https://github.com/silbaram/ferrum2d/releases/download/ferrum-web-v0.1.0-beta.10/ferrum2d-agents-0.1.0-beta.10.tgz ferrum2d-agents init [options]
+  npx --yes --allow-remote=root --package=<agents .tgz URL from the GitHub Release> ferrum2d-agents init [options]
 
 Options:
   --target <dir>             Project root to update. Default: .

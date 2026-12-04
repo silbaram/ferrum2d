@@ -98,6 +98,7 @@ const requiredPackedFiles = [
   "package/LICENSE",
   "package/README.md",
   "package/bin/ferrum2d-agents.mjs",
+  "package/bin/released-template-hashes.json",
   "package/templates/shared/.agents/harness/ferrum-game-development.md",
   `package/templates/shared/${presentationHarness}`,
   `package/templates/shared/${featureGuide}`,
@@ -261,7 +262,6 @@ async function checkTemplates() {
     assert(expectedCodexName !== undefined, `missing expected Codex name mapping for ${agent}`);
     const codexFile = path.join(templatesRoot, `codex/.codex/agents/${agent}.toml`);
     const codexSource = await readFile(codexFile, "utf8");
-
     assert(
       new RegExp(`^name\\s*=\\s*"${escapeRegExp(expectedCodexName)}"$`, "m").test(codexSource),
       `${path.relative(repoRoot, codexFile)} must define Codex name ${expectedCodexName}`,
@@ -271,10 +271,8 @@ async function checkTemplates() {
     assert(codexSource.includes(`.agents/skills/${expectedSkill}/SKILL.md`), `${path.relative(repoRoot, codexFile)} must reference ${expectedSkill}`);
     assert(codexSource.includes("Do not"), `${path.relative(repoRoot, codexFile)} must include boundaries`);
 
-
     const claudeFile = path.join(templatesRoot, `claude/.claude/agents/${agent}.md`);
     const claudeSource = await readFile(claudeFile, "utf8");
-
     assertFrontmatterField(claudeSource, "name", agent, claudeFile);
     assertFrontmatterExists(claudeSource, "description", claudeFile);
     const skillRefs = [...frontmatter(claudeSource, claudeFile).matchAll(/^\s*-\s+(ferrum-consumer-[a-z-]+)$/gm)].map((match) => match[1]);
@@ -282,8 +280,6 @@ async function checkTemplates() {
     assert(JSON.stringify(skillRefs) === JSON.stringify(allowedSkills), `${claudeFile} must reference ${allowedSkills.join(", ")}`);
     assert(skills.includes(skillRefs[0]), `${path.relative(repoRoot, claudeFile)} references unknown skill ${skillRefs[0]}`);
     assert(skillRefs[0] === expectedSkill, `${path.relative(repoRoot, claudeFile)} must reference ${expectedSkill}`);
-
-
   }
 
   const codexConfigFile = path.join(templatesRoot, "codex/.codex/config.toml");
@@ -296,14 +292,12 @@ async function checkTemplates() {
     assert(expectedSkill !== undefined, `missing expected Gemini skill mapping for ${command}`);
     const geminiFile = path.join(templatesRoot, `gemini/.gemini/commands/ferrum/${command}.toml`);
     const geminiSource = await readFile(geminiFile, "utf8");
-
     assert(/^description\s*=\s*"/m.test(geminiSource), `${path.relative(repoRoot, geminiFile)} must define Gemini command description`);
     assert(/^prompt\s*=\s*"""/m.test(geminiSource), `${path.relative(repoRoot, geminiFile)} must define Gemini command prompt`);
     assert(
       geminiSource.includes(`.agents/skills/${expectedSkill}/SKILL.md`),
       `${path.relative(repoRoot, geminiFile)} must reference canonical ${expectedSkill} skill`,
     );
-
   }
 
   const geminiAgentsPath = path.join(templatesRoot, "gemini/.gemini/agents");

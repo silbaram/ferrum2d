@@ -77,6 +77,22 @@ test("legacy install adopts equal files, reports edited config and updates only 
   assert(instructions.startsWith("before\n") && instructions.endsWith("\nafter\n") && !instructions.includes("old block"));
 });
 
+test("legacy install refreshes files that match a released template and keeps edited ones", async t => {
+  const p = await project(t);
+  await p.run();
+  await rm(p.file(manifest));
+  const releasedFile = path.join(p.pkg, "bin/released-template-hashes.json");
+  const released = JSON.parse(await readFile(releasedFile, "utf8"));
+  released.files[guide] = [createHash("sha256").update("released guide").digest("hex")];
+  await writeFile(releasedFile, JSON.stringify(released));
+  await p.put(guide, "released guide");
+  await p.put(replay, "my changes");
+  const log = await p.run();
+  assert(log.includes("replace: " + guide) && log.includes("skip modified: " + replay));
+  assert.equal(await p.read(guide), await readFile(path.join(p.pkg, "templates/shared", guide), "utf8"));
+  assert.equal(await p.read(replay), "my changes");
+});
+
 test("incomplete instruction block rejects the entire plan before changing files", async t => {
   const p = await project(t);
   await p.put("CLAUDE.md", "custom\n<!-- ferrum2d-consumer-agents:start -->");

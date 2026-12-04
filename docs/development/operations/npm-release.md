@@ -128,7 +128,7 @@ node scripts/package/check-release-candidate.mjs --version x.y.z-beta.N --tag fe
 pnpm release:local-check
 ```
 
-`pnpm release:candidate-check`는 현재 root package와 네 release package의 base version, candidate beta semver, expected tag, `private: true`, `publishConfig.access: "public"`, `publishConfig.tag: "beta"`, `CHANGELOG.md`의 `Unreleased` staging section, release note template, `release:local-check`/`release:publish-check` gate 존재 여부를 확인한다. 이 명령은 네 package의 `private: true`를 유지해야 통과한다.
+`pnpm release:candidate-check`는 현재 root package와 네 release package의 base version, candidate beta semver, expected tag, `private: true`, `publishConfig.access: "public"`, `publishConfig.tag: "beta"`, `CHANGELOG.md`의 `Unreleased` staging section, release note template, `release:local-check`/`release:publish-check` gate 존재 여부를 확인한다. 소비자 기능 안내서, agents README, AI 기능 찾기 문서의 기준 버전과 고정 태그가 후보와 같은지도 확인한다. `--version`을 주지 않으면 `CHANGELOG.md`의 가장 최근 beta 절을 후보로 쓴다. 이 명령은 네 package의 `private: true`를 유지해야 통과한다.
 
 `CI`의 `validate`는 `main` 대상 PR과 수동 `workflow_dispatch`에서 실행한다.
 `ferrum-web-v*` 태그를 선택해 수동 실행하면 candidate metadata와 패키지 산출물, 소비자 설치·빌드(브라우저 제외)를 검증한다.

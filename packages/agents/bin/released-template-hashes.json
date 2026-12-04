@@ -1,0 +1,170 @@
+{
+  "formatVersion": 1,
+  "throughTag": "ferrum-web-v0.1.0-beta.10",
+  "files": {
+    ".agents/harness/ferrum-feature-guide.md": [
+      "047fdca47d98d196793607a35645683df859d9fb6fb9598d0cf98d703974932e",
+      "18d9862d88b4193b08a9498bc6538aa48090bf7c55ae4d613684fb771cd9e245",
+      "56e3494d4aeb8a52064519cba290271e77ac840a932fd000a807d769e9d5af1e"
+    ],
+    ".agents/harness/ferrum-game-development.md": [
+      "042a2191c8217b287a14d43743e8ee6bc8c5c18d0bc18e6b698b38ae73ea749b",
+      "086bdb98727dc5cdc8fd4ebcfa032d646fe5024a2f436467367c84be82ab7671",
+      "22186b8d79000f6187a997a8c648460b74adbb6c8779bd8ff6d3ed61a4c19e64",
+      "650f6e2f24fdcc25d25f097be2fb3b93d3a12afb76f25c9ae236112eb17665ed",
+      "738fd99705d28c14093b7591d89214686486052798e112c1097ca667afb70943"
+    ],
+    ".agents/harness/ferrum-game-presentation.md": [
+      "48d4af756c86f2c77f3492dbcb3bc18b6da3d1df7bc3be16f10fd75280666453",
+      "87c7a28c3c307be58b6a629288119e7878f09067bab131c540b4a39ff670d6f0"
+    ],
+    ".agents/harness/ferrum-runtime-replay.md": [
+      "8f53e0d349dac84af70b5a763f6966c77a0c3f31bdd9b632c5caaa2b645c196d"
+    ],
+    ".agents/skills/ferrum-consumer-architecture/SKILL.md": [
+      "0aedd0808ef3ae6c88118e8150b9dd39ae9636418f58e92d279b5c7e19dc4c0a",
+      "23aa43a85985fc3d3989ac26fab4c503e77a8e734dc55eef35ab6d1c2bea22f6"
+    ],
+    ".agents/skills/ferrum-consumer-asset-pipeline/SKILL.md": [
+      "466e0267761871a73c4983436f359e61cd8f3fec3c0115afbf8e5554280d486b",
+      "a965419a41385c59c92a58c140da7f78099b0e8037edae469d12cccd899f4234",
+      "f78bd5884aa762760a0c975a551ce661177aab6c643be3867ca1eac0b98d1334"
+    ],
+    ".agents/skills/ferrum-consumer-build/SKILL.md": [
+      "8edd6b5dbed76ed5979f4492d76adcc201c9bed871262d5c41b4567f833c1807",
+      "a56dc98f87e43d67e3eab68bdc25a70ab0ae1c812addade029d9c9256188ac3e"
+    ],
+    ".agents/skills/ferrum-consumer-game-spec/SKILL.md": [
+      "2bca5f4a30a83b217d778adeaf5d4a4548d2d14e4669de0be27889820c239491",
+      "4ab38e1bb2e1da933f2fd8b7919bc614e22078a372a150fc49ea2050a372ff2b"
+    ],
+    ".agents/skills/ferrum-consumer-gameplay/SKILL.md": [
+      "3aa5a286f8d63caba403ef7acfeaa20a152f5d753c858c7c3789b1ee2e0ca14d",
+      "d12246b4aa2bdf2e0119d6807f1508c6bb64c6e9fad22a0cd79598a10ab1c3c5",
+      "e69f23887b198fce6f3b7b77f887684f94bdc580f342910368ced7a58a5dcd1e"
+    ],
+    ".agents/skills/ferrum-consumer-pixel-art/SKILL.md": [
+      "98a6fb5f6bda027415acccfc820d99007f600ba31dfe307efd0e91ed4d13b553"
+    ],
+    ".agents/skills/ferrum-consumer-playtest/SKILL.md": [
+      "13307f9872d049b6950f3d00d65a599c0cefc69940ab7efed6573d7a277c5ba6",
+      "6dbd54160f0c5632ed154f98988158a73a6424c312addceab45e8482532270f4"
+    ],
+    ".agents/skills/ferrum-consumer-project/SKILL.md": [
+      "70f10d3b310df4cae1d2bc23754d312bbca6451efd3c67d8e8069d486beb0153",
+      "9650800d0250ac8019bc4b77ed5726bbfe73820be36fd5e1609c47d66bc9cd0b"
+    ],
+    ".claude/agents/consumer-architecture-agent.md": [
+      "7e3ad09f77d97e81e64b2dee46a03c8524d7431a759214cac1736aa301d32e15",
+      "f66a7b72f9155d4942b39f2a1dde9a966f7dd391f29af69e8da5988a64aa30a2"
+    ],
+    ".claude/agents/consumer-asset-agent.md": [
+      "05ab8613441e79cae124c8b107a0929e1000a883387dc101df85ce74fe0c0be1",
+      "60246998b7ee78059674adcbf76ed68830ce2bcca25f09c30dec737ba97e35fd"
+    ],
+    ".claude/agents/consumer-build-agent.md": [
+      "d77a69b0b66a980d1d829f1981941f6cf7c4227dc6c545abdcbda602c9b00331",
+      "ed25993bbb8d920a2aa3c3a66c83b8a5cacc59b99fcd5f1d0ee62c2bfac5863c"
+    ],
+    ".claude/agents/consumer-game-spec-agent.md": [
+      "56ca3a41a9630db7af69cac3ebc85ea9d4ca0e8a994e3a9a33b062e8adf07456",
+      "bf5701a72e223f4531bdf3e05bb09167ffb0c478daf20a8435c86127133a3157"
+    ],
+    ".claude/agents/consumer-gameplay-agent.md": [
+      "41078d702e92c8cbc0edfa5948c06377e4e4e2e8a48be5634ef97afa49260071",
+      "474ea2be6fc0313733922a9d8599b667d1b0085b143d20eefd8f2b4c4da4ebb4"
+    ],
+    ".claude/agents/consumer-playtest-agent.md": [
+      "041853704f52a6741c3e1c7ee73210b4aa3b43ffd7dc1055c3ffdc1e7b0e8641",
+      "2260edd0982831674c1eb440d3e90b0ce647de7873c698554fa59e364f381849"
+    ],
+    ".claude/agents/consumer-project-agent.md": [
+      "573a070e617e30d9358e4fa08cf95fca445313f26c7b646b0cc22a7e8834a846",
+      "841b513f8833442131e5f5bb6c7126ce0f680ef64d88b22bb0f9faca158b97f6"
+    ],
+    ".claude/skills/ferrum-consumer-architecture/SKILL.md": [
+      "9edfb4dec5ccbf0813274b6c017c09a02d1426dc0baa0855be0a086c6c600234"
+    ],
+    ".claude/skills/ferrum-consumer-asset-pipeline/SKILL.md": [
+      "ce8234f41365833b9a60fe46a98a5ff50bf63276c34c4a63a1508a195747a6d8"
+    ],
+    ".claude/skills/ferrum-consumer-build/SKILL.md": [
+      "6ef75c869fe409595b051e0eb9ec61800361879733ed5a36633b50fe5c1dd6dc"
+    ],
+    ".claude/skills/ferrum-consumer-game-spec/SKILL.md": [
+      "0ab3913b5a4bde6c726451a7bc293746032afaa2dba963da88b1c4f6a44eb813"
+    ],
+    ".claude/skills/ferrum-consumer-gameplay/SKILL.md": [
+      "fe86b8d5c7f608fdd7b23b5909e8ec485b58f8efc105c0a03084573226c912f5"
+    ],
+    ".claude/skills/ferrum-consumer-pixel-art/SKILL.md": [
+      "6be5fc55305bb7bc4ce6d108495a6ed3c0fc4f4c2bd35dd119b75d33b8969a28"
+    ],
+    ".claude/skills/ferrum-consumer-playtest/SKILL.md": [
+      "2145aad8dc570f03be9873cfcda4c3de423028fe205f3afa2abf2c0177d185b8"
+    ],
+    ".claude/skills/ferrum-consumer-project/SKILL.md": [
+      "e3510cd027442e7ee2286663cfe277e9368906379a5b7a90441e7d810e655db6"
+    ],
+    ".codex/agents/consumer-architecture-agent.toml": [
+      "19d8db60d1146c50006f8bd4ac81c4da1b484cf9f11336f54148be9694a9dddc",
+      "3597cb6042dac83c24370e1811d3aa56ce3cf1dc26bc6a9fd3dce9cd9f94d237"
+    ],
+    ".codex/agents/consumer-asset-agent.toml": [
+      "047660237dd69e41bf974fa288461e255ebe35c187afcc9eff178f67b5c7c048",
+      "67269aaa8fe05441320c0e471c25678c57a639563a9cc3849d8f76d2c419f8d9"
+    ],
+    ".codex/agents/consumer-build-agent.toml": [
+      "316fd2eca5701de47dab4a55ffbaae3899178a7c14a064b1aa7e1240c4cabee4",
+      "934d9c004a5d71c5928a86b7d9d9d573d80bd77017aa5721d0f4a4397b520b2d"
+    ],
+    ".codex/agents/consumer-game-spec-agent.toml": [
+      "7da499509848b066e31d7b6461334e2f9889e4735c9d0f4a479e2b7ab2f3e00a",
+      "d89c3a53d8bea2bf03550469eabffbf3c11123c16ea2b18b32f211942cbaea99"
+    ],
+    ".codex/agents/consumer-gameplay-agent.toml": [
+      "30ec2425131fdb09041a5e2b623e06ca9dcf091a3cdb16931558c4e1cbaf97c7",
+      "82b23ec46083e71f4d6d6e6f24c6258b1d76640246981e4210c361981a6e36c6"
+    ],
+    ".codex/agents/consumer-playtest-agent.toml": [
+      "4cba70c6f0687b9d4ec079493e3035b82bbf3a2377ee19a03085041586ff5621",
+      "b426848d00c4398811ae516ae2abe06a73f8b4a2c3bcc8c1f10eaec259c0641e"
+    ],
+    ".codex/agents/consumer-project-agent.toml": [
+      "978d78d40f865e5c27e5280459b8e08ecf1e586b50cd86a5178d0c0483298e3d",
+      "b1a893f3f5239344fbdf3c2923576fa70303da7d6688aaa75aa80958e5fcaaac"
+    ],
+    ".codex/config.toml": [
+      "69885d30e9f95e17382b5ef5c4afa13b040f2bc5417d860d85192b9127d39b2e"
+    ],
+    ".gemini/commands/ferrum/architecture.toml": [
+      "259f9e6a8c1e0ce3abf2cbc9369a5001418a98f26053b4a1e27f9aee16a178e0",
+      "a631eaf024bfc6e1f7e36ff43dcf32a5426280513e499d2cc859d07e607ce3b8"
+    ],
+    ".gemini/commands/ferrum/assets.toml": [
+      "34a4b34e45f6332a5858e0eb38f9639b776d6d16d0f5f076c08d9eb7c0d3021a",
+      "38116771638a6ca9f74955f37d5acf3ca7dc94d7df4600d449267fa9d5e23148",
+      "5f566d3fab03d6b6df1d3245d0cdf585b83c8fbdaa428248ece2d7b1f2d7965b"
+    ],
+    ".gemini/commands/ferrum/build.toml": [
+      "05313e90a97d865e8ab4ad4556f19f3a44ad89ce5d34b885a359a6da0fa1de6b",
+      "d867c2b23ad400ead4c2cc901e371310fa57c0532374b54a58ee1fbfa062a2f0"
+    ],
+    ".gemini/commands/ferrum/game-spec.toml": [
+      "bb1d397bd836062b3a1ff6e6c411e4d655ea3b9fcf421c8e240a4e5afa793d94",
+      "ce0962766280c7553b843ef354a861cb25879472d0c501a3aecdce9fc3be9317"
+    ],
+    ".gemini/commands/ferrum/gameplay.toml": [
+      "7e86e67376155f04cd2071ab838b2a72c0cb5b25ca0c3b4ece6eb408dcfd4af2",
+      "b451d251115c538b6631953b4a36bcd68d5ebee08ffc5c487cc3f118a35a20a2"
+    ],
+    ".gemini/commands/ferrum/playtest.toml": [
+      "1aed227e05e78e1e4d077635f59d09c9aeaac645b909058e36a70973332e72c0",
+      "452a834666b6e79e36525937932bede10ed9480e270a682208a403f22f743282"
+    ],
+    ".gemini/commands/ferrum/project.toml": [
+      "2a1d16a2a5617585277fd0fd60e90821bd25a02ed67922892b98aeff309e07f1",
+      "b8344f83f4d4e3ec39104ad915d05035eef04e35a4dd11eb60cb315c6812e1c1"
+    ]
+  }
+}

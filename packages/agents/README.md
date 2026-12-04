@@ -33,6 +33,6 @@ npx --yes --allow-remote=root "$ferrum_agents_url" init --tools codex,claude,gem
 
 이 설치기는 `.agents/ferrum-consumer-manifest.json`에 패키지 버전과 설치 파일별 SHA-256을 기록한다.
 같은 도구를 다시 설치하면 수정하지 않은 파일은 갱신하고 템플릿에서 빠진 원본은 삭제한다. 직접 수정한 파일은 경로를 출력하고 보존한다.
-이전 설치에 manifest가 없으면 새 템플릿과 바이트가 같은 파일만 인수한다. 다른 파일은 비교·병합하거나 검토 후 `--force`로 교체한다.
+이전 설치에 manifest가 없으면 beta.10 이하 릴리스가 배포한 템플릿과 바이트가 같은 파일을 수정하지 않은 파일로 보고 갱신한다. 그 밖의 파일은 직접 수정한 파일로 보고 보존한다. 비교·병합하거나 검토 후 `--force`로 교체한다.
 루트 지침은 양쪽 표식 안만 갱신한다. 표식이 깨졌으면 먼저 복구한다. 기존 Codex 설정을 유지할 때는 `[agents]`를 직접 병합한다.
 `--dry-run`으로 파일별 계획을 확인하고, `--tools`로 대상을 고르거나 `--no-instructions`로 루트 지침을 제외할 수 있다.
