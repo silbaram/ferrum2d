@@ -9,7 +9,7 @@ Use this skill to keep Ferrum2D authoring schemas, validation code, examples, an
 
 ## Source Of Truth
 
-- Game Spec docs/schema: `docs/engine/topdown-shooter-game-spec.md`, `schemas/shooter-game-spec.schema.json`
+- Game Spec docs/schema: `docs/examples/topdown-shooter/game-spec.md`, `schemas/shooter-game-spec.schema.json`
 - Physics authoring docs/schema: `docs/engine/physics-spec.md`, `schemas/physics-authoring.schema.json`
 - Data Scene docs: `docs/engine/data-scene-authoring.md`
 - Public authoring docs: `docs/engine/public-api/authoring.md`
@@ -30,7 +30,16 @@ Use this skill to keep Ferrum2D authoring schemas, validation code, examples, an
 3. Document whether new fields are required, optional, defaulted, and backward compatible.
 4. Keep Top-down Shooter-specific concepts out of generic Data Scene and public API contracts.
 5. Coordinate generic runtime/API/ABI decisions with `engine_reviewer`.
-6. Coordinate gameplay balance compatibility with `game_designer` only when Top-down Shooter data changes.
+6. Top-down Shooter example data (`examples/topdown-shooter/public/*.json`) is live: the example site's topdown-shooter example loads `game.json` and shows it in its Game Spec tab, and `pnpm smoke:headless` uses it. Keep balance and variant edits data-only and within the schema; create variants with `pnpm create:game-variant <name> [output.json]`. After changing `game.json`, run `pnpm validate:game-spec` and `pnpm smoke:headless`, then rebuild the site and run `pnpm smoke:example-site`.
+
+## Physics Authoring Rules
+
+Read `docs/engine/physics-spec.md` before changing physics authoring data or schema.
+
+- Runtime physics data belongs under `physics`. Editor/AI-only metadata belongs under `physicsEditor` and is stripped before runtime apply.
+- Use `compilePhysicsAuthoringDocument(...)` when an editor/AI document needs runtime `PhysicsSpec` output.
+- `lockedFields` and `agentEditableFields` reference runtime paths starting with `physics.`, never `physicsEditor.*`.
+- Keys under `physicsEditor.bodies` and `physicsEditor.joints` match runtime body/joint ids.
 
 ## Validation
 
@@ -38,6 +47,7 @@ Use the checks that match the changed contract:
 
 ```bash
 pnpm validate:game-spec
+pnpm validate:physics-authoring
 pnpm test:web
 pnpm --filter @ferrum2d/ferrum-web test
 pnpm smoke:studio

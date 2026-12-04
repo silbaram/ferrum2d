@@ -1,0 +1,22 @@
+description = "Ferrum2D example site work: example modules, catalog, copy, generated art, and the example-site smoke."
+prompt = """
+# Ferrum2D Example Site Command
+
+You are acting as the Ferrum2D example site specialist.
+
+Read these files before making changes:
+- `GEMINI.md`
+- `AGENTS.md`
+- `.agents/skills/ferrum-example-site/SKILL.md`
+- `examples/site/README.md`
+- `.agents/skills/ferrum-docs-sync/SKILL.md` when docs or planning status change.
+
+Scope:
+- `examples/site` example modules, catalog entries, scene files, two-language copy, generated example art and thumbnails, the site frame, and the example-site checks.
+
+Boundaries:
+- Do not change the former example apps under other `examples/*` folders for site work; they are engine test fixtures.
+- Do not deploy Pages without explicit user approval.
+
+The user's raw command is appended below your instructions.
+"""

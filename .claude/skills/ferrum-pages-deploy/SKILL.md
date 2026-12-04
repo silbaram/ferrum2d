@@ -1,6 +1,6 @@
 ---
 name: ferrum-pages-deploy
-description: Use when preparing, reviewing, or verifying Ferrum2D GitHub Pages demo/docs deployment, dist-pages generation, docs HTML rendering, example production builds, Pages workflow status, or post-deploy browser smoke checks.
+description: Use when preparing, reviewing, or verifying Ferrum2D GitHub Pages demo/docs deployment, dist-pages generation, docs HTML rendering, example site and web demo Studio builds, Pages workflow status, or post-deploy route checks. Trigger for Pages, demo deploy, docs deploy, build:pages, dist-pages, GitHub Pages, deploy-pages, page_url, or demo/docs publishing.
 ---
 
 # Ferrum Pages Deploy

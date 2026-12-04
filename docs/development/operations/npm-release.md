@@ -108,8 +108,8 @@ pnpm smoke:browser
 Rust/Wasm 경계를 바꾼 릴리스 후보는 추가로 Rust formatting과 clippy를 확인한다.
 
 ```bash
-cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --check
-cargo clippy --manifest-path crates/ferrum-core/Cargo.toml -- -D warnings
+cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --all -- --check
+cargo clippy --manifest-path crates/ferrum-core/Cargo.toml --all-targets -- -D warnings
 ```
 
 ## 릴리스 메타데이터 자동 검증
