@@ -40,9 +40,12 @@ create-game의 경량 Studio 페이지와 독립 Studio 앱의 기능 범위를 
 - `packages/agents`
 - `apps/studio`
 - `apps/studio-desktop`
-- `examples/topdown-shooter`
+- `examples/site` (예제 사이트, GitHub Pages 첫 화면)
+- `examples/*` (그 밖의 예제 앱. Pages에 공개하지 않는 엔진 검사 데이터)
+- `schemas`
 - `docs`
 - `scripts`
+- `tests`
 
 위 경로를 기준으로 문서/코드/예제를 배치하며, 구조 변경이 필요할 경우 먼저 문서 합의를 수행한다.
 
@@ -55,7 +58,7 @@ AI 에이전트/스킬 설정은 다음 경로를 기준으로 분리한다.
 - Claude project agents: `.claude/agents/*.md`
 - Claude skill wrappers: `.claude/skills/*/SKILL.md`
 - Gemini CLI official context: `GEMINI.md`
-- Gemini CLI official custom commands: `.gemini/commands/*.toml`
+- Gemini CLI official custom commands: `.gemini/commands/ferrum/*.toml`
 - Claude 진입 지침: `CLAUDE.md`
 - Gemini 진입 지침: `GEMINI.md`
 - 배포용 consumer agent/skill 템플릿: `packages/agents/templates/**`
@@ -91,23 +94,13 @@ Rust/Wasm ↔ TypeScript 경계에서 다음 규칙을 반드시 지킨다.
 
 현재 개발 단계는 **MVP 개발 완료, 상용제품 기능 개발** 이다.
 
-주의: 아래 MVP baseline은 최소 완료 기준이며, 현재 코드베이스는 물리 authoring/solver, 범용 gameplay/FSM, 콘텐츠 런타임 라이브러리, create-game 템플릿, agent workflow, browser smoke/runtime budget 검증까지 확장된 상용제품 기능 개발 브랜치다. 신규 작업은 "MVP 직후"가 아니라 문서화된 roadmap과 planning 후보의 현재 상태를 기준으로 판단한다.
+코드베이스는 MVP를 넘어 다음까지 확장돼 있다.
+- 통합 물리(Rapier3D 기반)와 캐릭터, HD-2D 공간 씬, 선택 WebGPU 렌더러
+- 범용 gameplay/FSM, 콘텐츠 런타임 라이브러리
+- create-game 템플릿, Ferrum2D Studio, 예제 사이트
+- agent workflow, browser smoke/runtime budget 검증
 
-완료된 항목:
-
-- ✅ monorepo bootstrap
-- ✅ Rust/Wasm bridge
-- ✅ TypeScript GameLoop
-- ✅ WebGL2 renderer basic
-- ✅ sprite renderer
-- ✅ optional WebGPU renderer
-- ✅ opt-in physics replay Worker client
-- ✅ render command buffer
-- ✅ input
-- ✅ world/entity
-- ✅ AABB collision
-- ✅ Top-down Shooter baseline example
-- ✅ Product Alpha starter/runtime/API 기반
+신규 작업은 문서화된 roadmap과 `docs/planning` 후보의 현재 상태를 기준으로 판단한다. 기능 구조는 `docs/development/architecture/architecture.md`를 따른다.
 
 현재 허용 범위:
 
@@ -123,37 +116,14 @@ Rust/Wasm ↔ TypeScript 경계에서 다음 규칙을 반드시 지킨다.
 - 문서 동기화
 - roadmap에 명시된 제품 기능
 
-다음 금지 범위:
+다음은 별도 설계/승인 없이 구현하지 않는다:
 
-- 별도 설계/승인 없는 전체 게임 루프 Worker 이전/Wasm threads
-- 별도 설계/승인 없는 visual editor
-- 별도 설계/승인 없는 Behavior Recipe Body Editor, FSM/action graph/timeline visual editor
-- 별도 설계/승인 없는 multiplayer
-- 별도 설계/승인 없는 complex physics
-
-## Completed MVP Baseline
-
-완료된 MVP 기준 기능:
-
-- Rust/Wasm 엔진 업데이트 루프
-- TypeScript 게임 루프
-- WebGL2 스프라이트 렌더링
-- Rust → TypeScript 렌더 커맨드 버퍼 전달
-- 키보드/마우스 입력
-- AABB 충돌
-- 기본 에셋 로딩
-- 기본 오디오 재생
-- 씬 전환
-- 2D 탑다운 슈터 예제
-
-현재 제품 범위에서 별도 설계/승인 전 구현하지 않는 항목:
-
-- 3D 렌더링
+- 전체 게임 루프 Worker 이전, Wasm threads
 - visual editor
-- 멀티플레이어
-- 전체 게임 루프 Worker 이전
-- Wasm threads
-- 복잡한 물리 엔진
+- Behavior Recipe Body Editor, FSM/action graph/timeline visual editor
+- multiplayer
+- 승인된 통합 물리(`docs/development/architecture/physics-engine.md`) 범위를 넘는 물리 기능
+- HD-2D 공간 씬(`docs/engine/data-scene-spatial.md`) 범위를 넘는 범용 3D 렌더링
 - 스켈레탈 애니메이션
 
 ## Working Rules
@@ -171,9 +141,10 @@ Rust/Wasm ↔ TypeScript 경계에서 다음 규칙을 반드시 지킨다.
 
 로컬 기본 검증(권장):
 
-- `cargo fmt`
-- `cargo clippy`
+- `cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --all -- --check`
+- `cargo clippy --manifest-path crates/ferrum-core/Cargo.toml --all-targets -- -D warnings`
 - `cargo test --manifest-path crates/ferrum-core/Cargo.toml`
+- 저장소 루트에는 `Cargo.toml`이 없으므로 `cargo` 명령에는 manifest 경로를 준다. Studio desktop을 바꿨으면 같은 세 명령을 `apps/studio-desktop/src-tauri/Cargo.toml`로 실행한다.
 - `pnpm format` (사용 가능한 경우)
 - `pnpm lint` (사용 가능한 경우)
 - `pnpm test` (사용 가능한 경우)
