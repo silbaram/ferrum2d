@@ -16,7 +16,7 @@ description: Use when reviewing Ferrum2D engine architecture, Rust and SDK owner
   consumer. Check whether the existing ABI and lifetime tests exercise the
   changed path. For a public change, compare the exported signature and behavior
   with the documented entry point.
-  [Boundary regressions](../../../docs/development/quality/smoke-check.md#rust--typescript-역할-경계-회귀) ·
+  [Boundary regressions](../../../docs/development/quality/smoke-check.md#rust-typescript-역할-경계-회귀) ·
   [SDK exports](../../../packages/ferrum-web/package.json) · [Public API](../../../docs/engine/public-api.md)
 - For design or hot-path findings, identify the concrete cost or behavior a caller
   can observe. For example, check whether a new capability forces every custom

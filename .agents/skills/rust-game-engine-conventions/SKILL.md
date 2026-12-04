@@ -55,8 +55,8 @@ the browser SDK's Wasm artifact. [WASI runner](../../../scripts/validate/run-nat
   [Map codec](../../../crates/ferrum-core/src/checkpoint_codec.rs) · [Rapier features](../../../crates/ferrum-core/Cargo.toml)
 - Treat file and checkpoint input as untrusted. Admit references and logical work
   before replacing live state. Nested decodes share the outer limits and usage.
-  Check size arithmetic, charge the decode budget and use fallible reservation for
-  input-sized storage. Preserve the distinction between exceeding a limit and an
+  Check size arithmetic, charge the decode budget and use `try_reserve` or
+  `try_reserve_exact` for input-sized storage. Preserve the distinction between exceeding a limit and an
   allocator failure.
   [Root admission](../../../crates/ferrum-core/src/engine/file_root_admission.rs) ·
   [Decode accounting](../../../crates/ferrum-core/src/checkpoint_decode.rs) · [Collection codecs](../../../crates/ferrum-core/src/checkpoint_codec.rs)
@@ -74,7 +74,8 @@ the browser SDK's Wasm artifact. [WASI runner](../../../scripts/validate/run-nat
 - Put test-only modules behind `#[cfg(test)]` in `tests.rs`, `*_tests.rs` or their
   module directories. The collector excludes these names with a documented
   upstream production exception. Run `node --test tests/smoke/native-wasm-source-identity.test.mjs`
-  to check excluded modules against their declarations.
+  to check excluded modules against their declarations. An inline test in a
+  production file still changes the fingerprint when edited.
   [Naming rule](../../../crates/ferrum-core/build.rs) · [Identity tests](../../../tests/smoke/native-wasm-source-identity.test.mjs)
 - Leave Rapier, Parry and libm out of routine formatting and cleanup. For an
   intentional vendor patch, record changed files and reasons in that crate's

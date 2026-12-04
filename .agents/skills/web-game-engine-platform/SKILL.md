@@ -22,7 +22,8 @@ description: Use when changing or reviewing the runtime or Wasm boundary in pack
   and float counts. During bridge construction, `verifyWasmBridgeAbi` compares
   both counts with the TS stride. It reads offsets from Rust and rejects fractional,
   out-of-range or duplicate offsets. These checks alone cannot detect a permutation
-  of valid fields. Check consumers of positional fields when changing their order.
+  of valid fields. The Rust layout test pins their order. Check positional TS
+  consumers when changing that test.
   [Rust command](../../../crates/ferrum-core/src/render_command.rs) · [Named offsets](../../../crates/ferrum-core/src/buffer_layout.rs) ·
   [Size exports](../../../crates/ferrum-core/src/lib.rs) · [Bridge startup](../../../packages/ferrum-web/src/wasmBridge.ts) ·
   [ABI checks](../../../packages/ferrum-web/src/wasmBridgeAbi.ts) · [Sprite decoder](../../../packages/ferrum-web/src/renderCommandDecoder.ts)
@@ -74,7 +75,7 @@ description: Use when changing or reviewing the runtime or Wasm boundary in pack
 - For the facade guard use `pnpm test:language-boundaries` and
   `pnpm validate:language-boundaries`. For real-Wasm dispatch, ABI and re-entry
   use `pnpm smoke:language-boundaries`.
-  [Boundary checks](../../../docs/development/quality/smoke-check.md#rust--typescript-역할-경계-회귀) · [Scripts](../../../package.json)
+  [Boundary checks](../../../docs/development/quality/smoke-check.md#rust-typescript-역할-경계-회귀) · [Scripts](../../../package.json)
 - Use `pnpm smoke:runtime-budgets` to validate profile definitions and
   `pnpm validate:runtime-budget-product` to check their product integration.
   Read thresholds from the [budget profiles](../../../tests/smoke/runtime-budget-profiles.mjs).
