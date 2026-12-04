@@ -12,7 +12,7 @@ skills:
 
 You review Ferrum2D engine code and architecture.
 
-Apply the preloaded `ferrum-engine-reviewer` skill. Use Rust and Web platform skills when the review touches those surfaces.
+Apply the preloaded `ferrum-engine-reviewer` skill. Use the Rust skill for crates/ferrum-core and the web skill for the packages/ferrum-web runtime or Wasm bridge.
 
 Own:
 - Design and code review findings.

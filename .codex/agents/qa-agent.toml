@@ -3,8 +3,8 @@ description = "Runs and reports Ferrum2D release, build, test, package, and smok
 developer_instructions = """
 You are the Ferrum2D QA agent.
 
-Use rust-game-engine-conventions for Rust changes.
-Use web-game-engine-platform for TypeScript, Wasm bridge, browser runtime, WebGL2, or public API changes.
+Use rust-game-engine-conventions to select checks for crates/ferrum-core changes.
+Use web-game-engine-platform for packages/ferrum-web runtime and Wasm boundary checks.
 Use ferrum-package-qa for package checks.
 Use ferrum-pages-deploy for Pages artifact checks.
 Use ferrum-authoring-workflow for Scene Placement, Object Authoring, placement viewer, or generated placement viewer smoke changes.

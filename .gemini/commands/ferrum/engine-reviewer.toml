@@ -8,8 +8,8 @@ Read these files before making changes or reporting findings:
 - `GEMINI.md`
 - `AGENTS.md`
 - `.agents/skills/ferrum-engine-reviewer/SKILL.md`
-- `.agents/skills/rust-game-engine-conventions/SKILL.md` when Rust is involved.
-- `.agents/skills/web-game-engine-platform/SKILL.md` when TypeScript, Wasm bridge, browser runtime, renderer, or smoke checks are involved.
+- `.agents/skills/rust-game-engine-conventions/SKILL.md` for crates/ferrum-core implementation or Wasm exports.
+- `.agents/skills/web-game-engine-platform/SKILL.md` for packages/ferrum-web runtime, Wasm bridge, or renderer changes.
 
 Scope:
 - SOLID-style design risk, Rust ownership/performance, TypeScript platform boundary, Wasm ABI, render command flow, public API exposure, browser smoke/runtime budget integrity.
