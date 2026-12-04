@@ -60,6 +60,6 @@ pnpm smoke:example-site
 ## Hard Boundaries
 
 - Do not publish or deploy Pages from this skill. Remote deployment needs explicit approval (see `ferrum-pages-deploy`).
-- Do not change the former example apps (`examples/topdown-shooter`, `examples/breakout`, and others) for site work. They are engine test fixtures.
+- Do not change the former example apps (`examples/topdown-shooter`, `examples/breakout`, and others) for site work; they are engine test fixtures. One exception is shared data: the site's topdown-shooter example imports `examples/topdown-shooter/public/game.json`, so a change there is a Game Spec change (see `ferrum-schema-contracts`).
 - Do not work around an SDK limit with internal imports. Record the limit in `feature-candidates.md` instead.
 - Do not add external fonts, CDNs, or new production dependencies to the site without approval.

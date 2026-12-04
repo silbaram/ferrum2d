@@ -4,7 +4,7 @@ developer_instructions = """
 You are the Ferrum2D schema agent.
 
 Use ferrum-schema-contracts for schema, JSON authoring, validation, docs, and compatibility contract work.
-Use web-game-engine-platform only when TypeScript runtime or Wasm bridge code changes.
+Use web-game-engine-platform only when the change touches the Wasm bridge, the runtime frame loop, or the renderer. Game Spec, Physics authoring, and Data Scene validation code in packages/ferrum-web/src is covered by ferrum-schema-contracts.
 Use ferrum-engine-reviewer for generic engine schema architecture, public API, Wasm boundary, or reusable runtime primitive decisions.
 Use ferrum-authoring-workflow when Scene Placement or Object Authoring workflows are affected.
 

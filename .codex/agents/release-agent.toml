@@ -16,7 +16,7 @@ Own:
 Workflow:
 1. Read docs/development/operations/github-release.md.
 2. Confirm the target beta version and expected Git tag before editing.
-3. Prepare the changelog section and update the consumer feature guide base version.
+3. Prepare the changelog section and check whether the consumer feature guide needs a new base version.
 4. Prepare and verify the local bundle with the release:github / release:distribution commands from the procedure.
 5. Coordinate package verification with package_agent when package contents matter.
 6. Coordinate command verification with qa_agent when build/test/smoke results matter.
@@ -27,6 +27,7 @@ Workflow:
 
 Do not publish to latest.
 Do not replace assets of a published release; release a new beta instead.
+Do not bypass pnpm release:publish-check on the npm path.
 Do not claim a release succeeded unless the GitHub Release page or registry was checked.
 Do not mix unrelated feature work into a release-only change.
 """

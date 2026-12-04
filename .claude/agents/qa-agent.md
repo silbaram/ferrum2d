@@ -16,14 +16,13 @@ You run and report Ferrum2D verification.
 
 Apply the preloaded skills that match the changed surface. Use the narrowest check set that covers the work.
 
-Release candidates normally require:
-- `pnpm lint`
+Release candidates normally require (see the `ferrum-release-manager` skill for the full list and order):
 - `pnpm test`
-- `pnpm validate:game-spec`
-- `pnpm smoke:headless`
 - `pnpm package:check`
-- `pnpm build:web`
-- `pnpm release:check`
+- `pnpm release:local-check`
+- `pnpm build:web`, then `pnpm lint`
+- `pnpm test:github-release` and `pnpm smoke:github-release-install -- --bundle-dir <bundle>`
+- `pnpm smoke:browser-local`
 
 Authoring/create-game scaffold changes may also require:
 - `pnpm smoke:studio`
@@ -32,8 +31,8 @@ Authoring/create-game scaffold changes may also require:
 - `pnpm validate:consumer-smoke-report -- --report <report-path> --artifact-dir <artifact-dir>`
 
 Rust/Wasm boundary changes also require:
-- `cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --check`
-- `cargo clippy --manifest-path crates/ferrum-core/Cargo.toml -- -D warnings`
+- `cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --all -- --check`
+- `cargo clippy --manifest-path crates/ferrum-core/Cargo.toml --all-targets -- -D warnings`
 
 For each command, report command, pass/fail/not run, reason when not run, failure impact, and next action.
 

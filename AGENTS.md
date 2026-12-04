@@ -41,7 +41,7 @@ create-game의 경량 Studio 페이지와 독립 Studio 앱의 기능 범위를 
 - `apps/studio`
 - `apps/studio-desktop`
 - `examples/site` (예제 사이트, GitHub Pages 첫 화면)
-- `examples/*` (그 밖의 예제 앱. Pages에 공개하지 않는 엔진 검사 데이터)
+- `examples/*` (그 밖의 예제 앱. Pages에 앱으로 공개하지 않고 엔진 검사 데이터로 쓴다. 예제 사이트가 일부 데이터를 불러 쓴다. 예: `examples/topdown-shooter/public/game.json`)
 - `schemas`
 - `docs`
 - `scripts`
@@ -63,7 +63,7 @@ AI 에이전트/스킬 설정은 다음 경로를 기준으로 분리한다.
 - Gemini 진입 지침: `GEMINI.md`
 - 배포용 consumer agent/skill 템플릿: `packages/agents/templates/**`
 
-Claude skill wrapper는 workflow를 중복 작성하지 않고 `.agents/skills/*/SKILL.md`를 source of truth로 참조한다. Gemini CLI는 공식 subagent/skill discovery가 아니라 `GEMINI.md`와 `.gemini/commands/*.toml` custom command를 기준으로 한다. 배포, publish, Git tag, GitHub Release, npm deprecation, 원격 Pages 배포처럼 외부 상태를 바꾸는 작업은 도구와 무관하게 명시적 사용자 승인 전 실행하지 않는다.
+Claude skill wrapper는 workflow를 중복 작성하지 않고 `.agents/skills/*/SKILL.md`를 source of truth로 참조한다. Gemini CLI는 공식 subagent/skill discovery가 아니라 `GEMINI.md`와 `.gemini/commands/ferrum/*.toml` custom command를 기준으로 한다. 배포, publish, Git tag, GitHub Release, npm deprecation, 원격 Pages 배포처럼 외부 상태를 바꾸는 작업은 도구와 무관하게 명시적 사용자 승인 전 실행하지 않는다.
 
 `packages/agents/templates/**` 하위의 `consumer-*` Codex/Claude agent, `ferrum-consumer-*` skill, Gemini `/ferrum:*` command는 Ferrum2D 엔진을 사용하는 게임 프로젝트에 설치하기 위한 배포 템플릿이다. Ferrum2D 엔진 자체 개발, release, package QA, Pages 배포 작업에는 이 consumer harness를 사용하지 않는다.
 
@@ -71,11 +71,11 @@ Claude skill wrapper는 workflow를 중복 작성하지 않고 `.agents/skills/*
 
 - `engine_reviewer` / `engine-reviewer`: 엔진 코드/아키텍처 리뷰, SOLID-style 설계 위험, Rust/TypeScript 경계, Wasm ABI, public API 누수, 테스트 공백 검토
 - `qa_agent` / `qa-agent`: lint, test, build, smoke, package check 같은 명령 실행과 결과 보고
-- `release_agent` / `release-agent`: npm beta release, changelog/version/tag, GitHub Release, publish gate 조정
+- `release_agent` / `release-agent`: GitHub Release 설치 묶음 기반 beta release, changelog/version/tag, 선택 npm publish, 승인 gate 조정
 - `package_agent` / `package-agent`: npm tarball, package files, Wasm artifact, consumer import 검증
 - `pages_deploy_agent` / `pages-deploy-agent`: GitHub Pages demo/docs artifact와 배포 상태 검증
 - `docs_agent` / `docs-agent`: README, engine docs, development docs, release copy 동기화
-- `schema_agent` / `schema-agent`: Top-down Shooter 예제 Game Spec schema, Physics authoring schema, Data Scene authoring contract, validation behavior, spec 문서 계약 관리. 범용 엔진 schema/API/ABI 설계는 `engine_reviewer`와 조정한다.
+- `schema_agent` / `schema-agent`: Top-down Shooter 예제 Game Spec schema와 데이터(밸런스·variant), Physics authoring schema, Data Scene authoring contract, validation behavior, spec 문서 계약 관리. 범용 엔진 schema/API/ABI 설계는 `engine_reviewer`와 조정한다.
 - `authoring_agent` / `authoring-agent`: Scene Placement/Object Authoring workflow, placement viewer, patch generation, asset provider, handoff summary, create-game placement viewer scaffold와 generated smoke 검증 관리. visual editor 제품화는 별도 승인 없이는 다루지 않는다.
 
 ## Wasm Boundary Rules
@@ -103,7 +103,7 @@ Rust/Wasm ↔ TypeScript 경계에서 다음 규칙을 반드시 지킨다.
 
 현재 허용 범위:
 
-- 완료된 baseline 회귀 수정
+- 기존 기능 회귀 수정
 - 상용제품 기능 개발
 - Top-down Shooter 안정화
 - Game Spec 기반 밸런스/variant 조정
@@ -143,7 +143,7 @@ Rust/Wasm ↔ TypeScript 경계에서 다음 규칙을 반드시 지킨다.
 - `cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --all -- --check`
 - `cargo clippy --manifest-path crates/ferrum-core/Cargo.toml --all-targets -- -D warnings`
 - `cargo test --manifest-path crates/ferrum-core/Cargo.toml`
-- 저장소 루트에는 `Cargo.toml`이 없으므로 `cargo` 명령에는 manifest 경로를 준다. Studio desktop을 바꿨으면 같은 세 명령을 `apps/studio-desktop/src-tauri/Cargo.toml`로 실행한다.
+- 저장소 루트에는 `Cargo.toml`이 없으므로 `cargo` 명령에는 manifest 경로를 준다. Studio desktop을 바꿨으면 CI `validate-studio-desktop` job의 명령(`apps/studio-desktop/src-tauri/Cargo.toml`)을 실행한다. Linux에서는 그 job이 설치하는 WebKitGTK 패키지가 필요하다.
 - `pnpm format` (사용 가능한 경우)
 - `pnpm lint` (사용 가능한 경우)
 - `pnpm test` (사용 가능한 경우)

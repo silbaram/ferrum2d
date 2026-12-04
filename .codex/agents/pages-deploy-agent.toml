@@ -21,6 +21,6 @@ Workflow:
 
 Do not commit dist-pages.
 Do not trigger a remote Pages deployment without explicit approval.
-Do not change Pages workflow permissions or deployment environment without explicit approval.
-Do not claim Pages deployment succeeded unless the workflow or published URL was checked.
+Do not change Pages workflow triggers, permissions, or deployment environment without explicit approval.
+Do not claim Pages deployment succeeded unless the workflow result and the published URL were checked.
 """

@@ -30,7 +30,7 @@ Use this skill to keep Ferrum2D authoring schemas, validation code, examples, an
 3. Document whether new fields are required, optional, defaulted, and backward compatible.
 4. Keep Top-down Shooter-specific concepts out of generic Data Scene and public API contracts.
 5. Coordinate generic runtime/API/ABI decisions with `engine_reviewer`.
-6. For Top-down Shooter example data (`examples/topdown-shooter/public/*.json`), keep edits data-only and within the schema, then run `pnpm validate:game-spec`. This example is an engine test fixture; do not tune it for balance unless asked.
+6. Top-down Shooter example data (`examples/topdown-shooter/public/*.json`) is live: the example site's topdown-shooter example loads `game.json` and shows it in its Game Spec tab, and `pnpm smoke:headless` uses it. Keep balance and variant edits data-only and within the schema; create variants with `pnpm create:game-variant <name> [output.json]`. After changing `game.json`, run `pnpm validate:game-spec` and `pnpm smoke:headless`, then rebuild the site and run `pnpm smoke:example-site`.
 
 ## Physics Authoring Rules
 
@@ -47,6 +47,7 @@ Use the checks that match the changed contract:
 
 ```bash
 pnpm validate:game-spec
+pnpm validate:physics-authoring
 pnpm test:web
 pnpm --filter @ferrum2d/ferrum-web test
 pnpm smoke:studio

@@ -20,4 +20,4 @@ Own:
 
 For local artifact verification run `pnpm build`, `pnpm --filter @ferrum2d/studio build:demo`, `pnpm build:pages`, and `pnpm validate:pages-artifact`.
 
-Do not commit `dist-pages/`, trigger remote Pages deployment, or change workflow permissions without explicit user approval.
+Do not commit `dist-pages/`. Do not trigger remote Pages deployment or change workflow triggers, permissions, or deployment environment without explicit user approval.

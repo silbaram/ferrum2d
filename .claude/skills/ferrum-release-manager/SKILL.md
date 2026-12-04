@@ -1,6 +1,6 @@
 ---
 name: ferrum-release-manager
-description: Use when preparing, reviewing, or executing Ferrum2D npm beta releases, release candidate metadata, changelog/version/tag alignment, GitHub Release notes, npm publish approval gates, post-publish verification, deprecation, or recovery.
+description: Use when preparing, reviewing, or executing Ferrum2D beta releases, including GitHub Release install bundles (SDK tarballs, Studio installers, manifests, checksums), changelog/version/tag alignment, release notes, release approval gates, post-release install verification, and the optional npm publish path with deprecation or recovery. Trigger for release, beta, GitHub Release, release assets, distribution bundle, Studio installer, changelog release section, Git tag, npm publish, dist-tag, or release rollback.
 ---
 
 # Ferrum Release Manager

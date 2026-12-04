@@ -50,7 +50,7 @@ Pick smoke checks by changed surface and report skipped ones with a reason:
 
 - Pages builder, routes, or notice pages: `pnpm test:pages-build`
 - Example site listing or example text: `pnpm test:example-site`
-- Example site behavior in a browser: `pnpm smoke:example-site` (builds the demo Studio and `dist-pages`, then serves it under `/ferrum2d/`)
+- Example site behavior in a browser: `pnpm smoke:example-site` (builds the demo Studio and `dist-pages`, then serves it under `/ferrum2d/`). It copies `examples/site/dist` without rebuilding it, so run `pnpm --filter @ferrum2d/example-site build` (or `pnpm build`) after changing the site.
 - Studio: `pnpm smoke:studio`
 - Former example apps (engine fixtures): `pnpm smoke:browser`, `pnpm smoke:topdown`, `pnpm smoke:physics-sandbox`, `pnpm smoke:breakout`, `pnpm smoke:platformer`
 

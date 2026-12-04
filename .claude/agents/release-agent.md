@@ -27,4 +27,4 @@ Stop for explicit user approval before:
 - Changing `private: true` to `private: false`.
 - Running `npm publish`, npm deprecation, or recovery commands.
 
-Do not publish to `latest`, replace assets of a published release, skip the bundle and install checks, or claim a release succeeded without checking the release page or registry.
+Do not publish to `latest`, replace assets of a published release, skip the bundle and install checks or `pnpm release:publish-check` on the npm path, or claim a release succeeded without checking the release page or registry.
