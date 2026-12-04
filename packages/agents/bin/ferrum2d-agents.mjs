@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,6 +9,9 @@ const templatesRoot = path.join(packageRoot, "templates");
 const allowedTools = new Set(["codex", "claude", "gemini"]);
 const markerStart = "<!-- ferrum2d-consumer-agents:start -->";
 const markerEnd = "<!-- ferrum2d-consumer-agents:end -->";
+
+const manifestName = ".agents/ferrum-consumer-manifest.json";
+const instructionFiles = { codex: "AGENTS.md", claude: "CLAUDE.md", gemini: "GEMINI.md" };
 
 const roles = [
   ["project", "project setup, Vite/TypeScript and scripts"],
@@ -104,6 +108,7 @@ function requireValue(args, index, optionName) {
 
 function parseTools(value) {
   const tools = value.split(",").map((tool) => tool.trim().toLowerCase()).filter(Boolean);
+  if (!tools.length) throw new Error("--tools requires at least one tool");
   const expanded = tools.includes("all") ? ["codex", "claude", "gemini"] : tools;
   for (const tool of expanded) {
     if (!allowedTools.has(tool)) {
@@ -113,146 +118,159 @@ function parseTools(value) {
   return [...new Set(expanded)];
 }
 
-async function initAgents({ dryRun, force, instructions, target, tools }) {
-  const targetRoot = path.resolve(process.cwd(), target);
-  if (!dryRun) {
-    await mkdir(targetRoot, { recursive: true });
-  }
+function digest(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
 
-  const copyPlans = [
-    { from: path.join(templatesRoot, "shared"), tools: ["codex", "claude", "gemini"] },
-  ];
-  if (tools.includes("codex")) {
-    copyPlans.push({ from: path.join(templatesRoot, "codex"), tools: ["codex"] });
-  }
-  if (tools.includes("claude")) {
-    copyPlans.push({ from: path.join(templatesRoot, "claude"), tools: ["claude"] });
-  }
-  if (tools.includes("gemini")) {
-    copyPlans.push({ from: path.join(templatesRoot, "gemini"), tools: ["gemini"] });
-  }
+async function existing(pathname) {
+  try { return await lstat(pathname); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+}
 
-  const results = [];
-  for (const plan of copyPlans) {
-    if (!plan.tools.some((tool) => tools.includes(tool))) continue;
-    results.push(...await copyTree(plan.from, targetRoot, { dryRun, force }));
+// Never follow a managed directory or file through a symlink in the game project.
+async function readTarget(root, relative) {
+  let current = root;
+  const parts = relative.split("/");
+  for (const [index, part] of parts.entries()) {
+    current = path.join(current, part);
+    const stats = await existing(current);
+    if (!stats) return undefined;
+    if (index === parts.length - 1 && stats.isFile()) return readFile(current);
+    if (!stats.isDirectory() || index === parts.length - 1) throw new Error(`Unexpected file type: ${relative}`);
   }
+}
 
+function ownerOf(relative) {
+  if (relative.includes("\\") || relative.split("/").some(part => !part || part === "." || part === "..")) return;
+  if (/^\.agents\/(skills|harness)\//.test(relative)) return "shared";
+  for (const [tool, name] of Object.entries(instructionFiles)) {
+    if (relative === name) return tool;
+  }
+  if (relative === ".codex/config.toml" || relative.startsWith(".codex/agents/")) return "codex";
+  if (/^\.claude\/(agents|skills)\//.test(relative)) return "claude";
+  if (relative.startsWith(".gemini/commands/ferrum/")) return "gemini";
+}
+
+function readManifest(bytes) {
+  if (!bytes) return {};
+  const data = JSON.parse(bytes);
+  if (data.formatVersion !== 1 || typeof data.packageVersion !== "string" ||
+      !data.files || typeof data.files !== "object" || Array.isArray(data.files)) {
+    throw new Error(`Invalid manifest: ${manifestName}`);
+  }
+  for (const [relative, hash] of Object.entries(data.files)) {
+    if (!ownerOf(relative) || typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)) {
+      throw new Error(`Invalid manifest entry: ${relative}`);
+    }
+  }
+  return data.files;
+}
+
+async function collectTemplates(directory, files, prefix = "") {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const relative = prefix + entry.name;
+    const source = path.join(directory, entry.name);
+    if (entry.isDirectory()) await collectTemplates(source, files, relative + "/");
+    else if (entry.isFile()) files.set(relative, await readFile(source));
+  }
+}
+
+function updateInstructions(relative, bytes, block) {
+  const managed = `${markerStart}\n${block.trim()}\n${markerEnd}`;
+  if (!bytes) return managed + "\n";
+  const current = bytes.toString("utf8");
+  const start = current.indexOf(markerStart), end = current.indexOf(markerEnd);
+  if (start === -1 && end === -1) return current + (current.endsWith("\n") ? "\n" : "\n\n") + managed + "\n";
+  if (start === -1 || end < start || start !== current.lastIndexOf(markerStart) || end !== current.lastIndexOf(markerEnd)) {
+    throw new Error(`Incomplete or duplicate managed block in ${relative}. Repair its start and end markers before rerunning init.`);
+  }
+  return current.slice(0, start) + managed + current.slice(end + markerEnd.length);
+}
+
+async function planInstall(root, { tools, instructions, force }) {
+  const oldManifest = await readTarget(root, manifestName);
+  const previous = readManifest(oldManifest);
+  const hashes = { ...previous };
+  const templates = new Map();
+  for (const scope of ["shared", ...tools]) await collectTemplates(path.join(templatesRoot, scope), templates);
+  const actions = [];
+  for (const [relative, bytes] of templates) {
+    const current = await readTarget(root, relative);
+    const hash = digest(bytes);
+    const currentHash = current && digest(current);
+    if (current && currentHash !== hash && currentHash !== previous[relative] && !force) {
+      actions.push({ action: "skip modified", relative });
+      continue;
+    }
+    hashes[relative] = hash;
+    actions.push({ action: currentHash === hash ? "unchanged" : current ? "replace" : "create", relative, bytes });
+  }
+  for (const relative of Object.keys(previous)) {
+    const owner = ownerOf(relative);
+    if (templates.has(relative) || Object.values(instructionFiles).includes(relative) || (owner !== "shared" && !tools.includes(owner))) continue;
+    const current = await readTarget(root, relative);
+    if (current && digest(current) !== previous[relative]) {
+      actions.push({ action: "keep removed, modified", relative });
+      continue;
+    }
+    if (current) actions.push({ action: "delete", relative });
+    delete hashes[relative];
+  }
   if (instructions) {
-    if (tools.includes("codex")) {
-      results.push(await upsertInstructionFile(path.join(targetRoot, "AGENTS.md"), instructionsFor("codex"), { dryRun, force }));
-    }
-    if (tools.includes("claude")) {
-      results.push(await upsertInstructionFile(path.join(targetRoot, "CLAUDE.md"), instructionsFor("claude"), { dryRun, force }));
-    }
-    if (tools.includes("gemini")) {
-      results.push(await upsertInstructionFile(path.join(targetRoot, "GEMINI.md"), instructionsFor("gemini"), { dryRun, force }));
+    for (const tool of tools) {
+      const relative = instructionFiles[tool];
+      const current = await readTarget(root, relative);
+      const bytes = Buffer.from(updateInstructions(relative, current, instructionsFor(tool)));
+      hashes[relative] = digest(bytes);
+      actions.push({ action: current?.equals(bytes) ? "unchanged" : current ? "replace block" : "create", relative, bytes });
     }
   }
-
-  reportResults(results, targetRoot, dryRun);
+  const { version } = JSON.parse(await readFile(path.join(packageRoot, "package.json"), "utf8"));
+  const files = Object.fromEntries(Object.entries(hashes).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  const bytes = Buffer.from(JSON.stringify({ formatVersion: 1, packageVersion: version, files }, null, 2) + "\n");
+  actions.push({ action: oldManifest?.equals(bytes) ? "unchanged" : oldManifest ? "replace" : "create", relative: manifestName, bytes });
+  return actions;
 }
 
-async function copyTree(sourceRoot, targetRoot, options, prefix = "") {
-  const entries = await readdir(sourceRoot, { withFileTypes: true });
-  const results = [];
-
-  for (const entry of entries) {
-    const sourcePath = path.join(sourceRoot, entry.name);
-    const relativePath = path.join(prefix, entry.name);
-    const targetPath = path.join(targetRoot, relativePath);
-    if (entry.isDirectory()) {
-      results.push(...await copyTree(sourcePath, targetRoot, options, relativePath));
-      continue;
-    }
-    if (!entry.isFile()) {
-      continue;
-    }
-    results.push(await copyFile(sourcePath, targetPath, options));
-  }
-
-  return results;
-}
-
-async function copyFile(sourcePath, targetPath, { dryRun, force }) {
-  const relativeTarget = path.relative(process.cwd(), targetPath);
-  const exists = await fileExists(targetPath);
-  if (exists && !force) {
-    return { action: "skip", path: relativeTarget, reason: "exists" };
-  }
-  if (!dryRun) {
-    await mkdir(path.dirname(targetPath), { recursive: true });
-    await writeFile(targetPath, await readFile(sourcePath, "utf8"));
-  }
-  return { action: exists ? "replace" : "create", path: relativeTarget };
-}
-
-async function upsertInstructionFile(filePath, block, { dryRun, force }) {
-  const relativePath = path.relative(process.cwd(), filePath);
-  const markedBlock = `${markerStart}\n${block.trim()}\n${markerEnd}\n`;
-  const exists = await fileExists(filePath);
-  if (!exists) {
-    if (!dryRun) {
-      await writeFile(filePath, `${markedBlock}`);
-    }
-    return { action: "create", path: relativePath };
-  }
-
-  const current = await readFile(filePath, "utf8");
-  const start = current.indexOf(markerStart);
-  const end = current.indexOf(markerEnd);
-  if (start !== -1 && end !== -1 && end > start) {
-    if (!force) {
-      return { action: "skip", path: relativePath, reason: "instruction block exists" };
-    }
-    const next = `${current.slice(0, start)}${markedBlock}${current.slice(end + markerEnd.length).replace(/^\n/, "")}`;
-    if (!dryRun) {
-      await writeFile(filePath, next);
-    }
-    return { action: "replace", path: relativePath };
-  }
-
-  if (!dryRun) {
-    const separator = current.endsWith("\n") ? "\n" : "\n\n";
-    await writeFile(filePath, `${current}${separator}${markedBlock}`);
-  }
-  return { action: "append", path: relativePath };
-}
-
-async function fileExists(filePath) {
+async function writeAtomic(file, bytes) {
+  await mkdir(path.dirname(file), { recursive: true });
+  const temp = `${file}.${randomUUID()}.tmp`;
   try {
-    const stats = await stat(filePath);
-    return stats.isFile();
-  } catch (error) {
-    if (error?.code === "ENOENT") return false;
-    throw error;
+    await writeFile(temp, bytes, { flag: "wx", mode: (await existing(file))?.mode });
+    await rename(temp, file);
+  } finally {
+    await rm(temp, { force: true });
   }
 }
 
-function reportResults(results, targetRoot, dryRun) {
-  const summary = new Map();
-  for (const result of results) {
-    summary.set(result.action, (summary.get(result.action) ?? 0) + 1);
-  }
-  const prefix = dryRun ? "Dry run complete" : "Ferrum2D consumer agents installed";
-  console.log(`${prefix}: ${targetRoot}`);
-  for (const [action, count] of summary) {
-    console.log(`  ${action}: ${count}`);
-  }
-  const skipped = results.filter((result) => result.action === "skip");
-  if (skipped.length > 0) {
-    console.log("");
-    console.log("Skipped files:");
-    for (const result of skipped) {
-      console.log(`  ${result.path} (${result.reason})`);
+async function initAgents(options) {
+  const root = path.resolve(options.target);
+  const apply = async () => {
+    const actions = await planInstall(root, options);
+    for (const { action, relative, bytes } of actions) {
+      console.log(`${action}: ${relative}`);
+      if (action === "skip modified") {
+        console.log(relative === ".codex/config.toml"
+          ? "  Merge the [agents] settings manually, or review the file before replacing it with --force."
+          : "  Review local edits before replacing this file with --force.");
+      }
+      if (options.dryRun) continue;
+      const target = path.join(root, relative);
+      if (action === "delete") await unlink(target);
+      else if (bytes && action !== "unchanged") await writeAtomic(target, bytes);
     }
-    console.log("");
-    console.log(dryRun
-      ? "Existing files would be preserved; their instructions may differ from this package."
-      : "Existing files were preserved; their instructions may differ from this package.");
-    console.log("For updates, run init --target <empty-directory> with the same --tools selection, then compare and merge the instructions.");
-    console.log("--force replaces template files and managed instruction blocks. Review and back up customizations before using it.");
-  }
+    console.log(`${options.dryRun ? "Dry run complete" : "Ferrum2D consumer agents installed"}: ${root}`);
+  };
+  if (options.dryRun) return apply();
+  await mkdir(root, { recursive: true });
+  const lock = path.join(root, ".ferrum-consumer-install.lock");
+  // Serialize changes to a manifest shared by all three tools.
+  const handle = await open(lock, "wx").catch(error => {
+    if (error.code !== "EEXIST") throw error;
+    throw new Error(`Install lock exists at ${lock}. If no installer is running, remove the stale lock and retry.`);
+  });
+  try { await apply(); }
+  finally { await handle.close(); await unlink(lock); }
 }
 
 function instructionsFor(tool) {

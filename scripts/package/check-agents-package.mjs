@@ -364,7 +364,7 @@ async function checkInstallerOutput() {
 
     // A setup-only install must contain AI instructions and nothing that starts a game.
     const expectedInstalledFiles = expectedTemplateFiles.map((file) => file.slice(file.indexOf("/") + 1));
-    const expectedOutput = [...expectedInstalledFiles, "AGENTS.md", "CLAUDE.md", "GEMINI.md"].sort();
+    const expectedOutput = [...expectedInstalledFiles, ".agents/ferrum-consumer-manifest.json", "AGENTS.md", "CLAUDE.md", "GEMINI.md"].sort();
     assert(
       JSON.stringify(await listFilesRecursive(targetRoot)) === JSON.stringify(expectedOutput),
       "agents init must only create the approved instruction files, without game sources or scripts",
@@ -392,11 +392,12 @@ async function checkInstallerOutput() {
       const file = path.join(targetRoot, name);
       await writeFile(file, `User-owned instruction.\n${await readFile(file, "utf8")}`);
     }
-    const before = await Promise.all(expectedOutput.map((file) => readFile(path.join(targetRoot, file), "utf8")));
+    const consumerFiles = expectedOutput.filter(file => file !== ".agents/ferrum-consumer-manifest.json");
+    const before = await Promise.all(consumerFiles.map((file) => readFile(path.join(targetRoot, file), "utf8")));
     const repeated = await run(process.execPath, [cliPath, "init", "--target", targetRoot, "--tools", "all"], repoRoot);
     assert(repeated.code === 0, `repeated agents init failed: ${repeated.stderr}`);
     assert(JSON.stringify(await listFilesRecursive(targetRoot)) === JSON.stringify(expectedOutput), "repeated init must not create extra files");
-    const after = await Promise.all(expectedOutput.map((file) => readFile(path.join(targetRoot, file), "utf8")));
+    const after = await Promise.all(consumerFiles.map((file) => readFile(path.join(targetRoot, file), "utf8")));
     assert(JSON.stringify(after) === JSON.stringify(before), "repeated init must preserve existing consumer instructions");
 
     await checkExistingProjectUpgrade(cliPath, path.join(tempDir, "existing-game"), expectedOutput);
@@ -427,7 +428,7 @@ async function checkExistingProjectUpgrade(cliPath, targetRoot, expectedOutput) 
   const args = [cliPath, "init", "--target", targetRoot, "--tools", "all"];
   const dryRun = await run(process.execPath, [...args, "--dry-run"], repoRoot);
   assert(dryRun.code === 0, `existing project dry-run failed: ${dryRun.stderr}`);
-  assert(dryRun.stdout.includes("Existing files would be preserved"), "dry-run must explain that existing instructions are not upgraded");
+  assert(dryRun.stdout.includes("skip modified: .agents/harness/ferrum-game-development.md"), "dry-run must explain that existing instructions are not upgraded");
   assert(
     JSON.stringify(await listFilesRecursive(targetRoot)) === JSON.stringify(Object.keys(legacyFiles).sort()),
     "existing project dry-run must not create files",
@@ -436,10 +437,15 @@ async function checkExistingProjectUpgrade(cliPath, targetRoot, expectedOutput) 
 
   const result = await run(process.execPath, args, repoRoot);
   assert(result.code === 0, `existing project install failed: ${result.stderr}`);
-  assert(result.stdout.includes("Existing files were preserved"), "update must report that existing instructions were preserved");
-  assert(result.stdout.includes("init --target <empty-directory>") && result.stdout.includes("compare and merge"), "update must offer a non-destructive migration path");
+  assert(result.stdout.includes("skip modified: .agents/harness/ferrum-game-development.md"), "update must report that existing instructions were preserved");
+  assert(result.stdout.includes("Review local edits") && result.stdout.includes("--force"), "update must offer a non-destructive migration path");
   assert(!result.stdout.includes("Pass --force to replace managed files."), "update must not recommend an unreviewed force overwrite");
-  await assertLegacyFilesPreserved();
+  for (const [file, original] of Object.entries(legacyFiles)) {
+    const actual = await readFile(path.join(targetRoot, file), "utf8");
+    if (/^(AGENTS|CLAUDE|GEMINI)\.md$/.test(file)) {
+      assert(actual.startsWith("User instructions before the block.") && actual.endsWith("User instructions after the block.\n") && actual.includes(featureGuide), `refresh managed block in ${file}`);
+    } else assert(actual === original, `preserve legacy file ${file}`);
+  }
   assert(
     await readFile(path.join(targetRoot, presentationHarness), "utf8") ===
       await readFile(path.join(templatesRoot, "shared", presentationHarness), "utf8"),
