@@ -5,7 +5,7 @@
 //   the stretched direction (grass rows across the top, edge columns down the sides), and the center is one
 //   flat color, so the block can be stretched to any size without blurring details.
 // - platform.png (48 × 16): a riveted metal plate for 9-slice; the rivets sit in the corners, which never stretch.
-// - sky.png (1 × 64): a vertical gradient stretched behind the level.
+// - sky.png (320 × 192): a distant valley behind the level.
 import {copyFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {exampleFolder, image} from './site-art-kit.mjs';
@@ -41,14 +41,30 @@ await copyFile(fileURLToPath(new URL('../../examples/starter-runtime/public/play
   await plate.save('platform');
 }
 
-// Sky: light near the horizon, deeper at the top.
+// Distant scenery stays lighter than the traversable foreground and has no crisp platform edges.
 {
-  const sky = image(root, 1, 64);
-  const top = [92, 148, 214], bottom = [186, 222, 247];
-  for (let y = 0; y < 64; y++) {
-    const t = y / 63;
-    sky.point(0, y, [0, 1, 2].map(k => Math.round(top[k] + (bottom[k] - top[k]) * t)).concat(255));
+  const sky = image(root, 320, 192);
+  for (let y = 0; y < 192; y++) {
+    const t = y / 191;
+    sky.rect(0, y, 320, 1, [Math.round(102 + 125 * t), Math.round(156 + 61 * t), Math.round(187 - 2 * t), 255]);
+  }
+  sky.ellipse(251, 39, 13, 13, 'f5e3b5');
+  for (const [x, y, w] of [[48, 43, 29], [91, 29, 16], [215, 51, 33]]) {
+    sky.ellipse(x, y, w, 2, 'd6e0d4'); sky.ellipse(x - 3, y - 2, w >> 1, 3, 'd6e0d4');
+  }
+  for (const [base, amp, period, color] of [[121, 18, 33, 'a3babe'], [139, 24, 41, '91acad'], [159, 17, 28, '799c98']]) {
+    for (let x = 0; x < 320; x++) {
+      const y = Math.round(base + amp * Math.cos(x / period + base) + 7 * Math.cos(x / 14));
+      sky.rect(x, y, 1, 192 - y, color);
+    }
+  }
+  // A viaduct with open arches gives the hills scale.
+  for (let x = 39; x < 149; x++) {
+    const top = 145 - Math.round((x - 39) / 14);
+    const offset = ((x - 39) % 16) - 8;
+    const arch = Math.round(Math.sqrt(Math.max(0, 49 - offset * offset)));
+    sky.rect(x, top, 1, arch ? 11 - arch : 28, '849f99');
   }
   await sky.save('sky');
 }
-console.log('Movement example art: ground block, moving platform and sky drawn; the playground robot copied.');
+console.log('Movement example art: ground block, moving platform and valley drawn; the playground robot copied.');

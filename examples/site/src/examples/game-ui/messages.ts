@@ -3,7 +3,7 @@ export const gameUiCopy = {
   summary: { ko: "체력 HUD를 바꾸고 일반 확대와 9-slice 창을 비교합니다.", en: "Change a health HUD and compare a stretched panel with a 9-slice panel." },
   observe: [
     { ko: "HUD는 장면 위에 체력 값을 보여 줍니다.", en: "The HUD shows health above the scene." },
-    { ko: "왼쪽 창은 그림 전체가 늘어나 모서리도 커집니다.", en: "On the left, stretching the whole image enlarges its corners." },
+    { ko: "너비만 늘려 보세요. 왼쪽 창의 청록색 모서리 장식도 옆으로 늘어납니다.", en: "Increase just the width. The turquoise corner stones stretch sideways on the left." },
     { ko: "오른쪽은 크기가 달라져도 모서리의 크기가 유지됩니다.", en: "On the right, the corners retain their size as the panel changes." },
   ],
   about: {

@@ -27,7 +27,37 @@ export function image(root, width, height) {
     pixels[i + 3] = Math.round(out * 255);
   };
   const rect = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) point(i, j, c); };
-  return {width, height, pixels, point, rect, save: name => writeFile(root + name + '.png', encodePngRgba(width, height, pixels))};
+  const line = (x0, y0, x1, y1, ink) => {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= steps; i++) {
+      const t = steps ? i / steps : 0;
+      point(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), ink);
+    }
+  };
+  const polygon = (vertices, ink) => {
+    const rows = vertices.map(([, y]) => y);
+    for (let y = Math.max(0, Math.floor(Math.min(...rows))); y < Math.min(height, Math.max(...rows)); y++) {
+      const scan = y + 0.5;
+      const crossings = [];
+      for (let i = 0; i < vertices.length; i++) {
+        const [x0, y0] = vertices[i], [x1, y1] = vertices[(i + 1) % vertices.length];
+        if ((y0 > scan) !== (y1 > scan)) crossings.push(x0 + (scan - y0) * (x1 - x0) / (y1 - y0));
+      }
+      crossings.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < crossings.length; i += 2) {
+        const left = Math.max(0, Math.ceil(crossings[i] - 0.5));
+        rect(left, y, Math.min(width, Math.ceil(crossings[i + 1] - 0.5)) - left, 1, ink);
+      }
+    }
+  };
+  const ellipse = (cx, cy, rx, ry, ink) => {
+    for (let y = -ry; y <= ry; y++) {
+      const span = Math.floor(rx * Math.sqrt(1 - (y / ry) ** 2));
+      rect(cx - span, cy + y, 2 * span + 1, 1, ink);
+    }
+  };
+  return {width, height, pixels, point, rect, line, polygon, ellipse,
+    save: name => writeFile(root + name + '.png', encodePngRgba(width, height, pixels))};
 }
 
 /** Small seeded generator (mulberry32) so random details are the same on every build. */

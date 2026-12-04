@@ -24,6 +24,24 @@ const image = (width, height) => imageIn(root, width, height);
     const edge = Math.min(x, y, 575 - x);
     if (edge < 12) field.point(x, y, [4, 8, 14, Math.round(120 * (1 - edge / 12) ** 2)]);
   }
+  // A distant ringed planet gives the arena depth without competing with the white ball.
+  const cx = 421, cy = 203;
+  for (let x = -95; x <= 95; x++) {
+    const span = Math.sqrt(1 - (x / 95) ** 2);
+    const tilt = x * -.23;
+    field.rect(cx + x, cy + Math.round(tilt - span * 15), 1, 3, '2b3a51');
+  }
+  for (let y = -43; y <= 43; y++) for (let x = -43; x <= 43; x++) {
+    if (x * x + y * y > 43 ** 2) continue;
+    const band = Math.sin((y + 5 * Math.cos(x / 26) + x * .15) / 5);
+    const light = Math.max(0, 1 - Math.hypot(x + 19, y + 20) / 69);
+    field.point(cx + x, cy + y, [Math.round(25 + 15 * light + 4 * band), Math.round(35 + 16 * light + 3 * band), Math.round(52 + 17 * light), 255]);
+  }
+  for (let x = -95; x <= 95; x++) {
+    const y = -x * .23 + Math.sqrt(1 - (x / 95) ** 2) * 15;
+    field.rect(cx + x, cy + Math.round(y), 1, 3, '455061');
+    field.point(cx + x, cy + Math.round(y) + 4, '313e52');
+  }
   await field.save('field');
 }
 
@@ -48,6 +66,9 @@ const image = (width, height) => imageIn(root, width, height);
   brick.rect(1, 1, 50, 2, 'ffffff'); brick.rect(1, 1, 2, 16, 'f1f4f7');
   brick.rect(1, 14, 50, 3, '9ea6b0'); brick.rect(49, 3, 2, 12, 'b3bac3');
   brick.rect(4, 4, 6, 1, 'ffffff'); brick.rect(4, 5, 2, 1, 'ffffff');
+  brick.polygon([[7, 4], [19, 4], [12, 12], [3, 12]], 'e1e6eb');
+  brick.polygon([[31, 4], [47, 4], [47, 6], [40, 12], [25, 12]], 'cbd2da');
+  brick.line(8, 12, 43, 12, 'bec7d1');
   await brick.save('brick');
 }
 
