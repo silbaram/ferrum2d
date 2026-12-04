@@ -282,6 +282,11 @@ a.crumb:hover { color: var(--fg-1); }
 .code .ln.hl { background: var(--code-selection); box-shadow: inset 2px 0 var(--accent); }
 .dock-api, .dock-engine { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--sp-4); margin: 0; }
 .dock-api dt { color: var(--code-function); font-family: var(--ff-mono); }
+.reading-comparison { border-collapse: collapse; width: 100%; max-width: 44rem; margin-bottom: var(--sp-3); }
+.reading-comparison th, .reading-comparison td { padding: 3px 8px; border-bottom: 1px solid var(--border); text-align: start; overflow-wrap: anywhere; }
+.reading-comparison tbody th { font-weight: 400; color: var(--fg-2); }
+.reading-comparison td { font-family: var(--ff-mono); font-variant-numeric: tabular-nums; }
+.reading-comparison [data-changed=true] td:last-child { color: var(--accent); font-weight: 650; }
 .dock-engine dt { color: var(--fg-3); }
 .dock-engine dd { color: var(--fg-1); font-family: var(--ff-mono); font-variant-numeric: tabular-nums; }
 .dock-api dd, .dock-engine dd { margin: 0; }
