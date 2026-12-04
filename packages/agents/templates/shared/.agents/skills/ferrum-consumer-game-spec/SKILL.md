@@ -11,6 +11,8 @@ Read `.agents/harness/ferrum-game-presentation.md` before working: respect the i
 
 Check layout, sizes and camera settings in the playable scene.
 
+Start with the [feature guide](../../harness/ferrum-feature-guide.md). Edit `public/scene-authoring.json` for scene data in all four templates. Only the topdown template ships the Shooter Game Spec `public/game.json`; use its Shooter-specific content and tuning helpers there.
+
 ## Scope
 
 This skill is for game-side `game.json`, Behavior Recipe data, projectile/weapon authoring definitions, or equivalent Ferrum2D game spec data in applications that consume `@ferrum2d/ferrum-web`.
@@ -28,7 +30,7 @@ Do not use it for:
 
 ## Workflow
 
-1. Locate the game spec file, usually `public/game.json`.
+1. Locate the scene document or, for topdown Shooter rules, its Game Spec.
 2. If the task changes weapons/projectiles or behavior profiles, also locate app-owned authoring data in `src/` that uses public helpers such as `compileWeaponProfiles(...)` or `behaviorRecipeCommandsForEntity(...)`.
 3. If the task changes localized text, dialogue graph nodes, or cutscene dialogue commands, keep those edits under the Game Spec `content` namespace when the project uses `public/game.json`.
 4. Preserve valid JSON/TypeScript and small diffs.

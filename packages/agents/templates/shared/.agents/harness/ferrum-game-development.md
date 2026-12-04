@@ -79,6 +79,8 @@ Use `ferrum-consumer-architecture` when a task changes file layout, grows `src/m
 
 Generated projects from `@ferrum2d/create-game` include:
 
+- `npm run ferrum:check`: run validation, assets, authoring, both replays and the production build.
+- `npm run ferrum:deploy-report`: inspect the local deployment artifact after building.
 - `npm run ferrum:report`: print package, asset, spec, and validation context for agents.
 - `npm run ferrum:asset-report`: print texture, audio, localization, atlas metadata, and Game Spec asset status when the project includes `scripts/ferrum-assets.mjs`.
 - `npm run ferrum:asset-validate`: validate asset manifests through the public `@ferrum2d/ferrum-web` entrypoint when the project includes `scripts/ferrum-assets.mjs`.

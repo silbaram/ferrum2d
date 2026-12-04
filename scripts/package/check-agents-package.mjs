@@ -286,7 +286,8 @@ async function checkTemplates() {
     assertFrontmatterField(claudeSource, "name", agent, claudeFile);
     assertFrontmatterExists(claudeSource, "description", claudeFile);
     const skillRefs = [...frontmatter(claudeSource, claudeFile).matchAll(/^\s*-\s+(ferrum-consumer-[a-z-]+)$/gm)].map((match) => match[1]);
-    assert(skillRefs.length === 1, `${path.relative(repoRoot, claudeFile)} must reference exactly one skill`);
+    const allowedSkills = agent === "consumer-asset-agent" ? [expectedSkill, "ferrum-consumer-pixel-art"] : [expectedSkill];
+    assert(JSON.stringify(skillRefs) === JSON.stringify(allowedSkills), `${claudeFile} must reference ${allowedSkills.join(", ")}`);
     assert(skills.includes(skillRefs[0]), `${path.relative(repoRoot, claudeFile)} references unknown skill ${skillRefs[0]}`);
     assert(skillRefs[0] === expectedSkill, `${path.relative(repoRoot, claudeFile)} must reference ${expectedSkill}`);
     if (agent === "consumer-gameplay-agent") {

@@ -11,6 +11,8 @@ Read `.agents/harness/ferrum-game-presentation.md` before working: respect the i
 
 Check feedback for movement and interactions, blocked panel input, and alignment after resizing.
 
+Start with the [feature guide](../../harness/ferrum-feature-guide.md). Edit `public/scene-authoring.json` for scene data in all four templates. Only the topdown template ships the Shooter Game Spec `public/game.json`; use its Shooter-specific content and tuning helpers there.
+
 ## Scope
 
 This skill is for application gameplay code around the Ferrum2D runtime.
@@ -42,7 +44,7 @@ Do not use it for:
 11. Treat authoring/replay reports as machine-readable evidence only after checking `format`, `version`, `ok`, and failure `reports[]` entries with `path`, `message`, and `suggestion`.
 12. For placement-driven behavior edits, use `gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.instances[]` or the placement viewer handoff JSON to confirm the selected `instanceId`, role, prefab/ObjectDefinition, behavior profiles, `behaviorBindings[].recipeId`/`bindingPath`/`behaviorRecipePath`, command types, visual/collider summary, and runtime entity handle before editing behavior data.
 13. After applying data-driven gameplay changes, run `npm run ferrum:replay-report` when the project provides it, or hand off to playtest for deterministic replay evidence.
-14. When the generated template-surface replay is not enough, use `.agents/harness/ferrum-runtime-replay.md` to add a project-specific deterministic runtime replay runner and fixture.
+14. When the generated template-surface replay is not enough, use `.agents/harness/ferrum-runtime-replay.md` to run the configured runtime scenario or extend it for the requested behavior.
 15. If the project provides a local report artifact validator, run it after generating report artifacts. Do not require Ferrum2D engine workspace schema files in ordinary consumer projects.
 16. Validate with `npm run ferrum:smoke` when available, otherwise run build and, when possible, a browser smoke pass.
 
@@ -71,6 +73,7 @@ When the user selects an object in a placement viewer or names a scene object id
 - Treat `updateBehaviorBinding` as a Behavior Binding reference patch. It can attach or detach an existing recipe id, but it is not a behavior recipe body edit.
 - Use `behaviorBindings[].recipeId`, `bindingPath`, and `behaviorRecipePath` from the report or handoff as evidence for the agent-owned behavior target before editing `behaviorRecipes.entities`.
 - Attach or change behavior by editing `sceneComposition.prefabs.<id>.props.behaviorRecipes` and `behaviorRecipes.entities`, then rerun `npm run ferrum:authoring-report`.
+- Apply the exported patch with `mergeScenePlacementPatch` from `@ferrum2d/ferrum-web/authoring` and inspect the resulting document before saving.
 - If a placement patch renames or removes an instance, use `previewScenePlacementBindingMigration(...)` or the report evidence to identify behavior references that need an agent-owned migration.
 - If the selected instance came from a draft ObjectDefinition, confirm the resolved `prefab`, `visual`, and `collider` in the handoff/report before attaching behavior to that prefab or to a specific instance.
 - Do not add per-frame TypeScript queries to chase selected objects; use public behavior recipe/runtime facade support or report the missing engine capability.

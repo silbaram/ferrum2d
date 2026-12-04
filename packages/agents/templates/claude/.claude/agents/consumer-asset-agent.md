@@ -4,6 +4,7 @@ description: Use proactively for Ferrum2D consumer game assets, public paths, im
 model: inherit
 skills:
   - ferrum-consumer-asset-pipeline
+  - ferrum-consumer-pixel-art
 ---
 
 # consumer-asset-agent

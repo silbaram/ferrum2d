@@ -24,6 +24,8 @@ Do not use it for:
 - Publishing `@ferrum2d/ferrum-web`.
 - Changing Ferrum2D package exports, tarball allowlists, or release tags.
 
+Run `npm run ferrum:check` for a complete generated-project check. Inspect the built artifact with `npm run ferrum:deploy-report` before handing it off.
+
 ## Workflow
 
 1. Read `package.json` and identify build/preview scripts.
