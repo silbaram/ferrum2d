@@ -2,22 +2,23 @@
 
 ## 목적
 - MVP 개발 완료 이후 상용제품 기능 개발 단계의 일관된 코드 품질을 유지한다.
-- 아키텍처 경계(Rust core / TS layer / WebGL2)를 침범하지 않도록 검증한다.
+- 아키텍처 경계(Rust core / TS layer / WebGL2·WebGPU renderer)를 침범하지 않도록 검증한다.
 - Codex가 만든 변경사항을 다시 리뷰할 때 동일한 기준으로 결함, 리스크, 테스트 공백을 찾는다.
 
 ## 리뷰 체크리스트
 
 ### 1) 범위 적합성
 - 변경사항이 현재 제품 목표, 로드맵, 사용자-facing 가치와 연결되는가?
-- 별도 설계/승인 없는 Out-of-Scope(전체 게임 루프 Worker 이전/3D/Editor)가 섞여 있지 않은가?
-- networking, multiplayer, complex ECS, complex physics가 승인된 제품 기능 범위 없이 끼어들지 않았는가?
+- `AGENTS.md` Current Milestone의 별도 설계/승인 항목(전체 게임 루프 Worker 이전, visual editor, multiplayer,
+  승인된 통합 물리·HD-2D 공간 씬 범위를 넘는 물리·3D 렌더링 등)이 승인 없이 섞여 있지 않은가?
+- networking이나 범용 ECS가 승인된 제품 기능 범위 없이 끼어들지 않았는가?
 
 ### 2) 아키텍처 경계
 - Rust core가 웹 플랫폼 API에 직접 의존하지 않는가?
 - Rust core가 simulation state, entity, collision, game state를 소유하는가?
 - TypeScript 레이어가 browser API, input, asset/audio loading, Wasm 호출 순서를 담당하는가?
-- WebGL2 구현 세부사항이 renderer 내부에 캡슐화되어 있는가?
-- Rust에서 render/audio command만 만들고 WebGL/Web Audio를 직접 호출하지 않는가?
+- WebGL2·WebGPU 구현 세부사항이 각 renderer 내부에 캡슐화되어 있는가?
+- Rust에서 render/audio command만 만들고 WebGL·WebGPU·Web Audio를 직접 호출하지 않는가?
 
 ### 3) JS/Wasm 경계와 ABI
 - 프레임 hot path에서 entity별 JS/Wasm 왕복 호출이 없는가?

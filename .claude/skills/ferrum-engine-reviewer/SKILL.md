@@ -1,6 +1,6 @@
 ---
 name: ferrum-engine-reviewer
-description: Use when reviewing Ferrum2D engine code, architecture, public APIs, Rust/TypeScript responsibility boundaries, SOLID-style design issues, Wasm ABI safety, hot-path performance risks, browser smoke/runtime budget/CI gate integrity, missing tests, or code changes before merge/release.
+description: Use when reviewing Ferrum2D engine code changes before merge, including architecture and SOLID-style design risks, Rust and SDK ownership, Wasm ABI changes, public APIs, hot paths, missing tests or browser smoke and runtime budget coverage.
 ---
 
 # Ferrum Engine Reviewer

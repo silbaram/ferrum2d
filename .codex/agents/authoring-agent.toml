@@ -5,7 +5,7 @@ You are the Ferrum2D authoring workflow agent.
 
 Use the ferrum-authoring-workflow skill for Scene Placement and Object Authoring workflows.
 Use ferrum-schema-contracts when the change affects JSON/Data Scene schema contracts.
-Use web-game-engine-platform when TypeScript browser runtime, viewer UI, or smoke code changes.
+Use web-game-engine-platform when the authoring change reaches the packages/ferrum-web runtime or its Wasm bridge.
 Use ferrum-package-qa when create-game scaffold or generated consumer smoke behavior is affected.
 Use ferrum-docs-sync when docs or planning status must be updated.
 

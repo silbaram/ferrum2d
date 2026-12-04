@@ -97,6 +97,8 @@ pnpm build:pages
 pnpm validate:pages-artifact
 ```
 
+`pnpm validate:docs-links`는 `docs/`와 `.agents/skills`, `.claude/agents`, `.claude/skills`의 Markdown 링크와 heading을 검사한다.
+
 `pnpm smoke:check`는 넓은 로컬 회귀 묶음이다. 모든 선택형·실기기·native GUI 검증을 포함하는 명령은 아니다.
 변경 영역에 해당하는 gate를 아래에서 선택한다. 선행 build를 생략하는 옵션은 같은 소스의 검증 결과가 있을 때만 사용한다.
 
@@ -134,7 +136,7 @@ Rust·Wasm·SDK·TypeScript·패키지 검사와 짧은 브라우저 검사 여�
 | `validate-rust` | Core Rust 형식·Clippy·전체 테스트, vendor 물리 회귀, Rust test harness guard, 물리·runtime budget·대량 객체 smoke |
 | `validate-wasi` | WASI 실행기 계약과 Rust-only WASI 전체 테스트 |
 | `validate-studio-desktop` | Studio desktop Rust 형식·Clippy·저장 계약 테스트·tile map 저장 빌드 |
-| `validate` | Wasm 빌드, SDK·TypeScript·Studio·예제·패키지 검사, 짧은 브라우저 검사 |
+| `validate` | Wasm 빌드, SDK·TypeScript·Studio·예제·패키지 검사, 문서·agent 지침 링크, 짧은 브라우저 검사 |
 
 각 job은 `Swatinem/rust-cache@v2`(`cache-on-failure: true`)로 자기가 쓰는 Rust `target` 폴더를 캐시한다.
 Rust 버전은 `ci.yml`의 `CI_RUST_TOOLCHAIN`으로 고정한다. 새 버전으로 올릴 때는 새 Clippy lint와 폐기된 API를 먼저 정리하고

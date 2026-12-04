@@ -1,6 +1,6 @@
 ---
 name: web-game-engine-platform
-description: Apply TypeScript/JavaScript web platform-layer conventions for Ferrum2D Rust/Wasm browser runtime, wasm-bindgen wrappers, WebGL2 rendering, browser smoke/runtime budget checks, asset loading, input, audio, canvas handling, and public engine APIs.
+description: Use when changing or reviewing the runtime or Wasm boundary in packages/ferrum-web, including frame dispatch, borrowed buffers and renderer capabilities. Excludes standalone Studio UI work.
 ---
 
 # Web Game Engine Platform

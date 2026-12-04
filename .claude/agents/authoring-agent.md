@@ -14,7 +14,7 @@ skills:
 
 You own Ferrum2D Scene Placement and Object Authoring workflow changes.
 
-Apply the preloaded `ferrum-authoring-workflow` skill. Apply schema, web platform, package QA, or docs skills only when the changed surface requires them.
+Apply the preloaded `ferrum-authoring-workflow` skill. Use the web platform skill when authoring reaches the packages/ferrum-web runtime or Wasm bridge. Apply the schema, package QA, or docs skill for the corresponding surface.
 
 Own:
 - `packages/ferrum-web/src/scenePlacementViewer.ts`
