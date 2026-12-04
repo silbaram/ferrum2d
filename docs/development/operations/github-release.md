@@ -34,11 +34,14 @@ node packages/create-game/bin/create-game.mjs ../my-game \
 
 ## 배포자 로컬 준비
 
+소비자 기능 안내서, agents README와 AI 기능 찾기 문서의 기준 버전과 고정 링크를 후보 버전으로 갱신한다. 후보 검사에서 세 문서와 태그가 일치해야 한다.
+
 엔진을 빌드할 수 있는 Rust stable, Wasm target, wasm-pack, Node.js 24 이상과 pnpm 환경에서 실행한다.
 
 ```bash
 ferrum_candidate_version="<준비할 새 x.y.z-beta.N 버전>"
 pnpm install
+pnpm release:candidate-check --version "$ferrum_candidate_version"
 pnpm test:github-release
 pnpm release:github:prepare -- --version "$ferrum_candidate_version"
 ```

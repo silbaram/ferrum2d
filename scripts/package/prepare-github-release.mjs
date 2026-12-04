@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { githubRelease } from "../../packages/create-game/bin/github-release.mjs";
+import { checkGuideVersions } from "./consumer-guide-checks.mjs";
 import { run } from "./package-check-helpers.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -28,6 +29,8 @@ export async function prepareGithubRelease(options) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
+  const guideErrors = checkGuideVersions(repoRoot, release.version);
+  if (guideErrors.length) throw new Error(guideErrors.join("\n"));
   const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
   if (!options.skipBuild) {
     await required(pnpm, ["build:wasm"], repoRoot);

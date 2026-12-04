@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { checkGuideVersions, checkTemplateReferences } from "./consumer-guide-checks.mjs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -160,6 +161,16 @@ if (verifyPack) {
 console.log("packages/agents package check ok");
 
 async function checkTemplates() {
+  const catalog = await readJson(path.join(repoRoot, "packages/create-game/templates/manifest.json"));
+  const manifests = await Promise.all(catalog.templates.map(async ({ id }) => [
+    id, (await readJson(path.join(repoRoot, "packages/create-game/templates", id, "package.json"))).scripts,
+  ]));
+  const errors = checkGuideVersions(repoRoot);
+  for (const file of expectedTemplateFiles) {
+    const source = await readFile(path.join(templatesRoot, file), "utf8");
+    errors.push(...checkTemplateReferences(file, source, manifests));
+  }
+  assert(!errors.length, errors.join("\n"));
   await assertTemplateFileAllowlist();
   const gameDevelopmentHarnessFile = path.join(templatesRoot, "shared/.agents/harness/ferrum-game-development.md");
   const runtimeReplayHarnessFile = path.join(templatesRoot, "shared/.agents/harness/ferrum-runtime-replay.md");

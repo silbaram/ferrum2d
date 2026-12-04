@@ -33,7 +33,7 @@ Use this skill for Ferrum2D release work. The default distribution path is a Git
 2. Inspect `git status --short` and identify unrelated work. Public candidates are prepared from a clean, committed source.
 3. Confirm the target beta version and tag. It must be a version that has not been published.
 4. Move the relevant `CHANGELOG.md` entries from `Unreleased` to `## x.y.z-beta.N - YYYY-MM-DD`.
-5. Check whether the consumer feature guide (`packages/agents/templates/shared/.agents/harness/ferrum-feature-guide.md`) needs a new base version and pinned links for this candidate, and report it if it does. The agents package ships this guide with every release.
+5. Update the consumer feature guide, agents README and `docs/engine/ai-feature-guide.md` to the candidate baseline and pin their release references to its tag. The candidate check rejects stale instructions.
 6. Run `node scripts/package/check-release-candidate.mjs --version <candidate> --tag ferrum-web-v<candidate>` and `pnpm release:local-check`. `pnpm release:candidate-check` takes the same flags without `--`; the script rejects a literal `--`.
 7. Prepare and verify the local bundle:
    - SDK only: `pnpm test:github-release`, then `pnpm release:github:prepare -- --version <candidate>`.

@@ -6,7 +6,7 @@ AI가 게임 요구사항을 Ferrum2D의 기존 기능과 연결할 때 읽는 �
 이 파일은 기능별 목적, 공개 API, 사용 조건, 상세 reference와 검증 절차를 제공한다.
 
 전체 기능 설명의 canonical 원본은
-[배포용 기능 안내서](https://github.com/silbaram/ferrum2d/blob/main/packages/agents/templates/shared/.agents/harness/ferrum-feature-guide.md)다.
+[배포용 기능 안내서](https://raw.githubusercontent.com/silbaram/ferrum2d/main/packages/agents/templates/shared/.agents/harness/ferrum-feature-guide.md)다.
 내용을 이 문서나 도구별 skill에 복제하지 않는다. 저장소 checkout에서는
 `packages/agents/templates/shared/.agents/harness/ferrum-feature-guide.md`를 읽는다.
 
@@ -20,7 +20,7 @@ AI가 게임 요구사항을 Ferrum2D의 기존 기능과 연결할 때 읽는 �
 5. 프로젝트에 정의된 검증 명령과 브라우저 조작으로 확인한다.
 
 기능 안내서의 현재 기능 기준은 **엔진 `0.1.0-beta.10`**다. 안내서 자체의 배포와 엔진 기능의
-도입 버전은 별개다. [beta.10 공개 API](https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api.md)를 사용한다. 위 canonical 링크는 개발 중인 `main`이며 설치 버전의 기능 증거가 아니다.
+도입 버전은 별개다. [beta.10 공개 API](https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api.md)를 사용한다. 배포 전 템플릿과 설치한 버전이 다르면 태그 문서를 따른다.
 안내서는 **agents `0.1.0-beta.6`부터 포함**된다. beta.6의 runtime API는 beta.5와 같으며,
 기존 beta.5 agents tarball에는 이 안내서가 없다. 이전 지침을 사용하는 프로젝트는
 안내서와 연결 지침을 비교·병합하고 설치된 API와 대조한다.
