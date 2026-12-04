@@ -25,6 +25,7 @@ Use this skill to keep Ferrum2D documentation aligned with verified behavior. Pr
 - Pages build/deploy behavior: coordinate with `ferrum-pages-deploy`.
 - Package artifact behavior: coordinate with `ferrum-package-qa`.
 - Authoring workflow behavior: coordinate with `ferrum-authoring-workflow`.
+- Example site examples and their docs: coordinate with `ferrum-example-site`.
 
 ## Workflow
 
