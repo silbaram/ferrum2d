@@ -367,7 +367,7 @@ async function writePartialFailedArtifact(artifactDir, { includeForbiddenSnapsho
         },
         agents: {
           tools: ["codex", "claude", "gemini"],
-          expectedFilesChecked: 43,
+          expectedFilesChecked: 46,
           unsupportedGeminiWrappersAbsent: true,
         },
         reports: {},
@@ -476,7 +476,7 @@ function createPassedReportWithNotConfiguredRuntime({ artifactDir }) {
         },
         agents: {
           tools: ["codex", "claude", "gemini"],
-          expectedFilesChecked: 43,
+          expectedFilesChecked: 46,
           unsupportedGeminiWrappersAbsent: true,
         },
         reports: {
@@ -567,7 +567,7 @@ function createPassedReportWithNotConfiguredGameplayReplay({ artifactDir }) {
     },
     agents: {
       tools: ["codex", "claude", "gemini"],
-      expectedFilesChecked: 43,
+      expectedFilesChecked: 46,
       unsupportedGeminiWrappersAbsent: true,
     },
     reports: {

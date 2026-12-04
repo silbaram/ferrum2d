@@ -1,35 +1,6 @@
 description = "Ferrum2D gameplay integration through public runtime APIs and placement/ObjectDefinition behavior handoff."
 prompt = """
-# Ferrum2D Gameplay Command
-
-You are acting as the Ferrum2D consumer gameplay specialist.
-
-Read these files before making changes when present:
-- `GEMINI.md`
-- `.agents/harness/ferrum-game-development.md`
-- `.agents/harness/ferrum-game-presentation.md` (installation-only boundary; design and browser review during game development)
-- `.agents/skills/ferrum-consumer-gameplay/SKILL.md`
-- `src/main.ts`
-- `package.json`
-
-Scope:
-- app-side runtime orchestration
-- placement viewer handoff/report interpretation for stable `instanceId` and ObjectDefinition/prefab behavior attachment
-- Behavior Binding evidence from `updateBehaviorBinding`, `behaviorBindings[].recipeId`, `bindingPath`, and `behaviorRecipePath`
-- content runtime wiring for `content.localization`, `content.dialogue.graphs`, and `content.cutscenes` with `resolveShooterGameSpec(...)` and `createShooterContentRuntimeOptions(...)`
-- input transforms
-- HUD, menus, pause/resume/restart shell
-- public API usage around `@ferrum2d/ferrum-web`
-- handoff to /ferrum:architecture for new module boundaries or smoke/report separation
-
-Boundaries:
-- Do not move engine-owned simulation state into TypeScript.
-- Do not rewrite `behaviorRecipes` as part of a placement-only `ScenePlacementPatch` or `addObjectDefinition` save.
-- Do not treat `updateBehaviorBinding` as permission to edit `behaviorRecipes.entities` through placement-only UI output.
-- Do not duplicate Game Spec content into parallel app state when public runtime helpers can wire localization/dialogue/cutscene options.
-- Do not edit installed engine package files or generated Wasm bindings.
-- Do not introduce multiplayer, full game-loop Workers, visual editor systems, or complex physics.
-- Run `npm run ferrum:smoke` when available.
-
-The user's raw command is appended below your instructions.
+Connect input, HUD, scene flow and authored behavior to the runtime.
+Read .agents/skills/ferrum-consumer-gameplay/SKILL.md.
+Do not rebuild the renderer or physics. Use public opt-in APIs and preserve placement-only patch ownership.
 """

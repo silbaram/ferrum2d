@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-architecture
-description: Use when designing, refactoring, or reviewing Ferrum2D consumer game application structure: src/main.ts bootstrap-only entrypoints, runtime/game/assets/ui/dev/playtest module boundaries, public @ferrum2d/ferrum-web API seams, and separation of demo/smoke/report code from shippable gameplay. Do not use for Ferrum2D engine internals.
+description: Use when designing, refactoring, or reviewing Ferrum2D consumer game application structure, including src/main.ts bootstrap-only entrypoints, runtime/game/assets/ui/dev/playtest module boundaries, public @ferrum2d/ferrum-web API seams, and separation of demo/smoke/report code from shippable gameplay. Do not use for Ferrum2D engine internals.
 ---
 
 # Ferrum Consumer Architecture
@@ -9,7 +9,7 @@ description: Use when designing, refactoring, or reviewing Ferrum2D consumer gam
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-모듈 분리와 화면 구성은 별도로 판단한다. runtime의 카메라·좌표 변환과 UI의 입력/포커스 경계를 명확히 하고, 공통 기준으로 실제 플레이 화면도 검토한다.
+Keep camera, coordinate transforms and UI input ownership clear during play review.
 
 ## Scope
 
@@ -23,8 +23,11 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine source, Rust/Wasm internals, renderer implementation, package release metadata, or installed package files.
-- Introducing a visual editor, scripting/plugin runtime, multiplayer, full game-loop Worker migration, WebGPU renderer work, or complex physics.
-- Importing `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, generated Wasm bindings, or `@ferrum2d/ferrum-web/src/*`.
+- Adding multiplayer, full game-loop Workers or editor/plugin systems.
+
+Use the public `rendererPreference: "webgpu"` and unified physics options when needed. Keep renderer and physics implementation in the engine.
+
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Target Layout
 
@@ -66,7 +69,7 @@ tests/
 6. Keep UI modules calling app-owned gameplay functions; avoid scattering `runtime.engine.*` calls across unrelated UI files.
 7. Keep smoke globals, replay reports, debug panels, and browser test hooks in `src/dev/` or test-only modules. They may observe runtime state but should not own core gameplay behavior.
 8. Preserve hot-path discipline: no per-entity JS/Wasm calls in frame loops, no DOM mutation inside per-entity simulation, and no duplicated TypeScript collision/damage simulation for engine-owned behavior.
-9. Use only public imports from `@ferrum2d/ferrum-web`. If the architecture needs an internal engine symbol, stop and document the engine capability gap.
+9. Use purpose-specific public SDK subpaths. If the architecture needs an internal engine symbol, stop and document the engine capability gap.
 10. Validate with the narrowest available commands: `npm run ferrum:validate`, `npm run ferrum:authoring-report`, `npm run ferrum:replay-report`, `npm run ferrum:smoke`, and `npm run build` as applicable.
 
 ## Module Ownership
@@ -80,13 +83,13 @@ tests/
 
 When delegating to multiple agents, do not let two agents edit the same module at once. Use this split:
 
-- `consumer_project_agent`: package, entrypoint, runtime bootstrap, folder layout.
-- `consumer_architecture_agent`: module boundaries, refactors, direct engine-call placement, dev/runtime separation.
-- `consumer_game_spec_agent`: `public/game.json`, authoring data, balance values.
-- `consumer_asset_agent`: public assets and manifest paths.
-- `consumer_gameplay_agent`: gameplay integration through public runtime APIs.
-- `consumer_playtest_agent`: local evidence, browser smoke, and `tests/playtest/` scenarios.
-- `consumer_build_agent`: production build and static artifact checks.
+- Project role: package, entrypoint, runtime bootstrap, folder layout.
+- Architecture role: module boundaries, refactors, direct engine-call placement, dev/runtime separation.
+- Game spec role: `public/scene-authoring.json`, the topdown Shooter `public/game.json`, balance values.
+- Asset role: public assets and manifest paths.
+- Gameplay role: gameplay integration through public runtime APIs.
+- Playtest role: local evidence, browser smoke, and `tests/playtest/` scenarios.
+- Build role: production build and static artifact checks.
 
 ## Review Checklist
 

@@ -4,7 +4,7 @@ Use this harness when a consumer game needs deterministic replay evidence beyond
 
 ## Purpose
 
-Generated `@ferrum2d/create-game` templates include `npm run ferrum:replay-report` and committed template-surface fixtures. Those fixtures prove the generated project contract, package scripts, and public replay helper shape. They do not prove a game-specific runtime sequence unless the project adds its own runner.
+Generated `@ferrum2d/create-game` templates include `npm run ferrum:replay-report` and committed template-surface fixtures. Those fixtures prove the generated project contract, package scripts, and public replay helper shape. All four templates also ship a configured fixed-step runner, recipe and committed runtime fixture.
 
 Project-specific runtime replay should stay agent-first:
 
@@ -16,29 +16,27 @@ Project-specific runtime replay should stay agent-first:
 
 ## Public API Boundary
 
-Consumer replay harnesses must import needed helpers from the package public entrypoint only. The replay comparison core normally uses:
+Consumer replay harnesses must import needed helpers from purpose-specific public subpaths. The replay comparison core normally uses:
 
 ```js
 import {
   compareGameplayReplayRuns,
   createGameplayReplayRun,
   hashGameStateSnapshot,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/quality";
 ```
 
-Do not import from `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, `@ferrum2d/ferrum-web/src/*`, generated Wasm bindings, or an engine workspace checkout.
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Fixture Contract
 
 A project-specific replay fixture should be a committed JSON file under `public/` or another project-owned test fixture directory. Keep it separate from ad hoc browser screenshots or profiler output.
 
-Minimum fixture shape:
+Committed fixture fields (the recipe supplies the timestep and capture frames):
 
 - `format`: project-specific stable format string.
 - `version`: positive integer.
 - `scenario`: stable scenario id.
-- `fixedDelta`: fixed timestep used by the runner.
-- `captureFrames`: sorted frame numbers captured by the runner.
 - `coverageTagDefinitionsPath`: relative path to the coverage vocabulary file when the project provides one.
 - `coverageTags`: active coverage tags used by the fixture.
 - `replay`: `GameplayReplayRun` from `createGameplayReplayRun(...)`.
@@ -72,15 +70,15 @@ Expected report fields:
 
 On mismatch, include a report entry with:
 
-- `kind`: `error`
+- `kind`: `runtime-gameplay-replay`
 - `code`: stable project-owned code, for example `FERRUM_CONSUMER_RUNTIME_REPLAY_MISMATCH`
-- `path`: `runtimeGameplayReplay.snapshots.N.snapshot...` when available
+- `path`: `gameplayReplay.snapshots.N.snapshot...` when available
 - `message`
 - `expected`
 - `actual`
 - `suggestion`
 
-If the runtime runner is still scaffolded, report `runtimeGameplayReplay.status: "not-configured"` with a machine-actionable diagnostic such as `FERRUM_CONSUMER_RUNTIME_REPLAY_NOT_CONFIGURED`. If the harness can compute an updated fixture without changing external state, include a `patchCandidate` or equivalent JSON value in stdout. Do not overwrite fixtures unless the user explicitly runs `npm run ferrum:update-runtime-replay-fixture`.
+Each template runs its recipe at a fixed timestep and pauses at its capture frames. In the current generator, the runner hashes the bytes from `captureForComparison()` with SHA-256 and records the digest and byte length in `custom.nativeRuntime`. These comparison bytes exclude build identifiers and cannot be loaded as a save. The beta.10 runner used build-specific Native save bytes. When moving to the comparison format, inspect the mismatch and its patch candidate in `runtimeGameplayReplay.replayFixturePatches`, run `npm run ferrum:update-runtime-replay-fixture` once, then rerun the report. A later build change alone does not change the comparison hash. Install matching generator scripts and SDK together.
 
 ## Runner Rules
 

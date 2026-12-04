@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-build
-description: Use when preparing or verifying a Ferrum2D consumer game production build or static deploy artifact: npm scripts, Vite base paths, dist output, asset URLs, preview checks, and deploy notes. Do not use for Ferrum2D engine package publishing.
+description: Use when preparing or verifying a Ferrum2D consumer game production build or static deploy artifact, including npm scripts, Vite base paths, dist output, asset URLs, preview checks, and deploy notes. Do not use for Ferrum2D engine package publishing.
 ---
 
 # Ferrum Consumer Build
@@ -9,7 +9,7 @@ description: Use when preparing or verifying a Ferrum2D consumer game production
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-빌드 결과는 기능 검증에 기록한다. 브라우저 플레이 경험 검수를 대신하지 않으며, 직접 확인하지 않은 항목은 공통 기준의 not-reviewed로 보고한다.
+Record build results as functional evidence; they do not replace browser play review. Report items you did not check as not-reviewed.
 
 ## Scope
 
@@ -23,6 +23,8 @@ Use it for:
 Do not use it for:
 - Publishing `@ferrum2d/ferrum-web`.
 - Changing Ferrum2D package exports, tarball allowlists, or release tags.
+
+Run `npm run ferrum:check` for a complete generated-project check. Inspect the built artifact with `npm run ferrum:deploy-report` before handing it off.
 
 ## Workflow
 

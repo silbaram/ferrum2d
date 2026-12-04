@@ -9,7 +9,9 @@ description: Use when authoring, tuning, validating, or reviewing Ferrum2D consu
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-화면에 영향을 주는 크기·배치·카메라 데이터 변경은 공통 기준의 해당 플레이 검수 항목과 연결한다.
+Check layout, sizes and camera settings in the playable scene.
+
+Start with the [feature guide](../../harness/ferrum-feature-guide.md). Edit `public/scene-authoring.json` for scene data in all four templates. Only the topdown template ships the Shooter Game Spec `public/game.json`; use its Shooter-specific content and tuning helpers there.
 
 ## Scope
 
@@ -24,11 +26,13 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine schema, parser, Rust simulation, or validation implementation.
-- Adding scripting, plugin systems, editor behavior, multiplayer, Workers, WebGPU, or complex physics.
+- Adding multiplayer, full game-loop Workers or editor/plugin systems.
+
+Use the public `rendererPreference: "webgpu"` and unified physics options when needed. Keep renderer and physics implementation in the engine.
 
 ## Workflow
 
-1. Locate the game spec file, usually `public/game.json`.
+1. Locate the scene document or, for topdown Shooter rules, its Game Spec.
 2. If the task changes weapons/projectiles or behavior profiles, also locate app-owned authoring data in `src/` that uses public helpers such as `compileWeaponProfiles(...)` or `behaviorRecipeCommandsForEntity(...)`.
 3. If the task changes localized text, dialogue graph nodes, or cutscene dialogue commands, keep those edits under the Game Spec `content` namespace when the project uses `public/game.json`.
 4. Preserve valid JSON/TypeScript and small diffs.

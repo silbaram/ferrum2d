@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-playtest
-description: Use when playtesting or smoke-testing a Ferrum2D consumer game: local dev server checks, browser behavior, debug overlay evidence, frame stats, input flow, asset load failures, and regression notes. Do not use for engine CI ownership.
+description: Use when playtesting or smoke-testing a Ferrum2D consumer game, including local dev server checks, browser behavior, debug overlay evidence, frame stats, input flow, asset load failures, and regression notes. Do not use for engine CI ownership.
 ---
 
 # Ferrum Consumer Playtest
@@ -9,7 +9,7 @@ description: Use when playtesting or smoke-testing a Ferrum2D consumer game: loc
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-기능 검증과 플레이 경험 검수를 별도로 보고한다. 공통 기준의 항목별 상태와 스크린샷·실제 조작 증거를 남긴다. build/smoke/replay 통과만으로 경험 검수를 통과시키지 않는다.
+Report functional checks and play review separately. Record per-item review results with screenshots and actual input. Passing build, smoke or replay checks does not pass the play review.
 
 ## Scope
 

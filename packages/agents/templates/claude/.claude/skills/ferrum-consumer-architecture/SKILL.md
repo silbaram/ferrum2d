@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-architecture
-description: Use when designing, refactoring, or reviewing Ferrum2D consumer game application structure: bootstrap-only entrypoints, runtime/game/assets/ui/dev/playtest boundaries, public API seams, and separation of smoke/report code from shippable gameplay.
+description: Use when designing, refactoring, or reviewing Ferrum2D consumer game application structure, including src/main.ts bootstrap-only entrypoints, runtime/game/assets/ui/dev/playtest module boundaries, public @ferrum2d/ferrum-web API seams, and separation of demo/smoke/report code from shippable gameplay. Do not use for Ferrum2D engine internals.
 ---
 
 # Ferrum Consumer Architecture

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { checkGuideVersions } from "./consumer-guide-checks.mjs";
 import { readFileSync } from "node:fs";
 
 const rootPackageJson = JSON.parse(readFileSync("package.json", "utf8"));
@@ -37,12 +38,15 @@ const stableVersionPattern = /^\d+\.\d+\.\d+$/;
 const baseVersion = stableVersionPattern.test(runtimePackageJson.version)
   ? runtimePackageJson.version
   : baseVersionFromBeta(runtimePackageJson.version);
-const candidateVersion = args.version ?? `${baseVersion}-beta.0`;
+const latestDocumentedBeta = changelog.match(/^## (\d+\.\d+\.\d+-beta\.\d+) - /m)?.[1];
+const candidateVersion = args.version ?? args.tag?.replace(/^ferrum-web-v/, "") ?? latestDocumentedBeta;
+assert(candidateVersion, "provide --version when the changelog has no beta release");
 const candidateTag = args.tag ?? `ferrum-web-v${candidateVersion}`;
 
 const errors = [
   ...checkPackageMetadata(),
   ...checkCandidateMetadata(),
+  ...checkGuideVersions(".", candidateVersion),
   ...checkChangelog(),
   ...checkDocsAndScripts(),
 ];

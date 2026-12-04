@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-asset-pipeline
-description: Use when adding, organizing, validating, or debugging assets in a Ferrum2D consumer game: public asset paths, texture and audio manifests, atlas metadata, preload behavior, cache-safe paths, and build output asset checks. Do not use for engine asset loader internals.
+description: Use when adding, organizing, validating, or debugging assets in a Ferrum2D consumer game, including public asset paths, texture and audio manifests, atlas metadata, preload behavior, cache-safe paths, and build output asset checks. Do not use for engine asset loader internals.
 ---
 
 # Ferrum Consumer Asset Pipeline
@@ -9,7 +9,7 @@ description: Use when adding, organizing, validating, or debugging assets in a F
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-실제 표시 크기에서 조작 대상과 상호작용 오브젝트의 가독성을 확인한다. 공통 기준에 따라 배경·가림·움직임·수집 후 변화에 필요한 레이어를 정한다.
+Check the readability of assets at their actual display size and with occlusion.
 
 ## Scope
 
@@ -24,7 +24,8 @@ Use it for:
 Do not use it for:
 - Editing Ferrum2D engine asset loader internals.
 - Committing generated build output or cache directories.
-- Importing from `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, or `@ferrum2d/ferrum-web/src/*`.
+
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Workflow
 
@@ -33,12 +34,12 @@ Do not use it for:
 3. Verify manifest keys match the names used by runtime code and game spec data.
 4. Prefer explicit startup diagnostics for missing assets.
 5. Avoid very large unoptimized assets unless the user asked for high fidelity and accepts the cost.
-6. For raw sprite folders, run the project-owned texture packing script when available, usually `npm run pack:textures`; if none exists, add or propose an app-owned script that imports public helpers from `@ferrum2d/ferrum-web`, such as `packTextureAtlas(...)` and `textureAtlasDocumentToShooterAtlas(...)`.
+6. For raw sprite folders, run the project-owned texture packing script when available, usually `npm run pack:textures`; if none exists, add or propose an app-owned script that imports public helpers from `@ferrum2d/ferrum-web/labs`, such as `packTextureAtlas(...)` and `textureAtlasDocumentToShooterAtlas(...)`.
 7. For Aseprite, Tiled, or LDtk inputs, convert through public helpers such as `importAsepriteAtlas(...)`, `importTiledGameSpec(...)`, or `importLDtkGameSpec(...)`, then merge the generated `atlas`, `tilemap`, or frame metadata into the app's Game Spec or asset manifest.
 8. For audio, keep stable sound ids or names in an app-owned manifest, keep files under a deployed public path such as `public/assets/audio/`, and verify the runtime decode/load path through `AudioAssetLoader` or the app's audio facade.
 9. For localization, prefer `public/game.json` `content.localization` when the project uses Game Spec content; otherwise keep a single app-owned localization JSON and load it through `LocalizationBundle`.
 10. Run `npm run ferrum:asset-report` when available to inspect texture, audio, localization, atlas metadata, and Game Spec asset status.
-11. Run `npm run ferrum:asset-validate` when available to validate asset manifests through the public `@ferrum2d/ferrum-web` entrypoint.
+11. Run `npm run ferrum:asset-validate` when available to validate asset manifests using purpose-specific public SDK subpaths.
 12. Run `npm run ferrum:report` when available to inspect wider package/spec status.
 13. Run `npm run ferrum:validate` after changing `public/game.json`, atlas metadata, tilemap data, or content localization.
 14. Build the project and confirm required assets are present in the output.

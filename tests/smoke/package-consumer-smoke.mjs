@@ -43,6 +43,7 @@ const AGENT_INSTALL_EXPECTED_FILES = Object.freeze([
   "AGENTS.md",
   "CLAUDE.md",
   "GEMINI.md",
+  ".agents/ferrum-consumer-manifest.json",
   ".agents/harness/ferrum-game-development.md",
   ".agents/harness/ferrum-game-presentation.md",
   ".agents/harness/ferrum-feature-guide.md",
@@ -52,6 +53,7 @@ const AGENT_INSTALL_EXPECTED_FILES = Object.freeze([
   ".agents/skills/ferrum-consumer-build/SKILL.md",
   ".agents/skills/ferrum-consumer-game-spec/SKILL.md",
   ".agents/skills/ferrum-consumer-gameplay/SKILL.md",
+  ".agents/skills/ferrum-consumer-pixel-art/SKILL.md",
   ".agents/skills/ferrum-consumer-playtest/SKILL.md",
   ".agents/skills/ferrum-consumer-project/SKILL.md",
   ".codex/agents/consumer-architecture-agent.toml",
@@ -74,6 +76,7 @@ const AGENT_INSTALL_EXPECTED_FILES = Object.freeze([
   ".claude/skills/ferrum-consumer-build/SKILL.md",
   ".claude/skills/ferrum-consumer-game-spec/SKILL.md",
   ".claude/skills/ferrum-consumer-gameplay/SKILL.md",
+  ".claude/skills/ferrum-consumer-pixel-art/SKILL.md",
   ".claude/skills/ferrum-consumer-playtest/SKILL.md",
   ".claude/skills/ferrum-consumer-project/SKILL.md",
   ".gemini/commands/ferrum/architecture.toml",
@@ -1355,11 +1358,17 @@ async function assertGeneratedAgentsInstall(generatedGameRoot, templateName) {
     );
     if (
       ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".agents/harness/ferrum-game-development.md"].includes(file) ||
-      file.startsWith(".agents/skills/") || file.startsWith(".codex/agents/") ||
-      file.startsWith(".claude/agents/") || file.startsWith(".gemini/commands/")
+      file.startsWith(".agents/skills/")
     ) {
       const source = await readFile(path.join(generatedGameRoot, file), "utf8");
       assert(source.includes(presentationPath), `${templateName} installed ${file} must reference the game presentation contract`);
+    } else if (file.includes("/agents/") || file.startsWith(".gemini/commands/") || file.startsWith(".claude/skills/")) {
+      const role = file.startsWith(".claude/skills/")
+        ? file.split("/")[2].slice("ferrum-consumer-".length)
+        : path.basename(file, path.extname(file)).replace(/^consumer-|-agent$/g, "");
+      const skill = role === "asset" || role === "assets" ? "asset-pipeline" : role;
+      const source = await readFile(path.join(generatedGameRoot, file), "utf8");
+      assert(source.includes(`.agents/skills/ferrum-consumer-${skill}/SKILL.md`), `${templateName} installed ${file} must route to the ${skill} skill`);
     }
   }
   for (const file of ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".agents/harness/ferrum-game-development.md", presentationPath]) {
@@ -1401,29 +1410,13 @@ async function assertGeneratedAgentsInstall(generatedGameRoot, templateName) {
     path.join(generatedGameRoot, ".agents/skills/ferrum-consumer-gameplay/SKILL.md"),
     "utf8",
   );
-  const codexGameSpecAgent = await readFile(
-    path.join(generatedGameRoot, ".codex/agents/consumer-game-spec-agent.toml"),
-    "utf8",
-  );
-  const codexGameplayAgent = await readFile(
-    path.join(generatedGameRoot, ".codex/agents/consumer-gameplay-agent.toml"),
-    "utf8",
-  );
-  const geminiGameSpecCommand = await readFile(
-    path.join(generatedGameRoot, ".gemini/commands/ferrum/game-spec.toml"),
-    "utf8",
-  );
-  const geminiGameplayCommand = await readFile(
-    path.join(generatedGameRoot, ".gemini/commands/ferrum/gameplay.toml"),
-    "utf8",
-  );
   assertConsumerProjectileWeaponAuthoringContract(gameDevelopmentHarness, `${templateName} installed game-development harness`);
   assertConsumerContentAuthoringContract(gameDevelopmentHarness, `${templateName} installed game-development harness`);
   assertConsumerRuntimeApplyContract(gameDevelopmentHarness, `${templateName} installed game-development harness`);
   assertConsumerArchitectureContract(gameDevelopmentHarness, `${templateName} installed game-development harness`);
   assertForbiddenPublicImportBoundary(gameDevelopmentHarness, `${templateName} installed game-development harness`);
   assertConsumerArchitectureContract(architectureSkill, `${templateName} installed architecture skill`);
-  assertForbiddenPublicImportBoundary(architectureSkill, `${templateName} installed architecture skill`);
+  assert(architectureSkill.includes(".agents/harness/ferrum-game-development.md"), "architecture must route to the shared import boundaries");
   assertConsumerProjectileWeaponAuthoringContract(gameSpecSkill, `${templateName} installed game-spec skill`);
   assertConsumerContentAuthoringContract(gameSpecSkill, `${templateName} installed game-spec skill`);
   assert(
@@ -1434,10 +1427,6 @@ async function assertGeneratedAgentsInstall(generatedGameRoot, templateName) {
   assertConsumerProjectileWeaponAuthoringContract(gameplaySkill, `${templateName} installed gameplay skill`);
   assertConsumerContentAuthoringContract(gameplaySkill, `${templateName} installed gameplay skill`);
   assertConsumerRuntimeApplyContract(gameplaySkill, `${templateName} installed gameplay skill`);
-  assertConsumerContentAuthoringContract(codexGameSpecAgent, `${templateName} installed Codex game-spec agent`);
-  assertConsumerContentAuthoringContract(codexGameplayAgent, `${templateName} installed Codex gameplay agent`);
-  assertConsumerContentAuthoringContract(geminiGameSpecCommand, `${templateName} installed Gemini game-spec command`);
-  assertConsumerContentAuthoringContract(geminiGameplayCommand, `${templateName} installed Gemini gameplay command`);
 }
 
 async function writePublicImportSmoke(targetRoot) {

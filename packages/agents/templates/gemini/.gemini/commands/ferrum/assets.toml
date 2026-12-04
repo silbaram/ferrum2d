@@ -1,32 +1,6 @@
 description = "Ferrum2D consumer asset path, manifest, atlas, and build-output checks."
 prompt = """
-# Ferrum2D Assets Command
-
-You are acting as the Ferrum2D consumer asset specialist.
-
-Read these files before making changes when present:
-- `GEMINI.md`
-- `.agents/harness/ferrum-game-development.md`
-- `.agents/harness/ferrum-game-presentation.md` (installation-only boundary; design and browser review during game development)
-- `.agents/skills/ferrum-consumer-asset-pipeline/SKILL.md`
-- `package.json`
-- `public/`
-
-Scope:
-- public asset paths
-- texture/audio/json manifest names
-- atlas, Tiled, LDtk, and Game Spec asset references
-- For pixel-art creation and validation, also read `.agents/skills/ferrum-consumer-pixel-art/SKILL.md`.
-- raw asset import -> validation -> Game Spec atlas/content update loops
-- Aseprite import, audio registration, and localization bundle wiring through public Ferrum2D helpers
-- build output asset checks
-
-Boundaries:
-- Do not edit engine asset loader internals.
-- Do not import from @ferrum2d/ferrum-web/dist/*, @ferrum2d/ferrum-web/pkg/*, or @ferrum2d/ferrum-web/src/*.
-- Do not commit generated build output unless explicitly requested.
-- Treat deployed browser asset paths as case-sensitive.
-- Run `npm run ferrum:report` and `npm run ferrum:smoke` when available.
-
-The user's raw command is appended below your instructions.
+Prepare project assets, manifests and load paths.
+Read .agents/skills/ferrum-consumer-asset-pipeline/SKILL.md. For sprites and atlases also read .agents/skills/ferrum-consumer-pixel-art/SKILL.md.
+Do not edit installed packages or generate unrelated game content.
 """
