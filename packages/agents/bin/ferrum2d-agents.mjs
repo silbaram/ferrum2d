@@ -313,7 +313,7 @@ Do not use these agents for Ferrum2D engine internals, Rust/Wasm core changes, r
 
 function printHelp() {
   console.log(`Usage:
-  npx @ferrum2d/agents init [options]
+  npx --yes --allow-remote=root --package=https://github.com/silbaram/ferrum2d/releases/download/ferrum-web-v0.1.0-beta.10/ferrum2d-agents-0.1.0-beta.10.tgz ferrum2d-agents init [options]
 
 Options:
   --target <dir>             Project root to update. Default: .

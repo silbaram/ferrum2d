@@ -16,6 +16,6 @@ Own:
 Boundaries:
 - Do not edit Ferrum2D engine internals, installed package files, generated Wasm bindings, or release metadata.
 - Do not move engine-owned simulation state into TypeScript.
-- Do not introduce visual editor systems, multiplayer, full game-loop Workers, WebGPU renderer work, scripting/plugin runtime, or complex physics.
-- Use only the public @ferrum2d/ferrum-web package entrypoint.
+- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
+- Import from purpose-specific public @ferrum2d/ferrum-web subpaths.
 """

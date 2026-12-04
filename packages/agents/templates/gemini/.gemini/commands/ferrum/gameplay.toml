@@ -28,7 +28,7 @@ Boundaries:
 - Do not treat `updateBehaviorBinding` as permission to edit `behaviorRecipes.entities` through placement-only UI output.
 - Do not duplicate Game Spec content into parallel app state when public runtime helpers can wire localization/dialogue/cutscene options.
 - Do not edit installed engine package files or generated Wasm bindings.
-- Do not introduce multiplayer, full game-loop Workers, visual editor systems, or complex physics.
+- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
 - Run `npm run ferrum:smoke` when available.
 
 The user's raw command is appended below your instructions.

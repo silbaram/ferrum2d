@@ -2,7 +2,7 @@
 
 게임 요구사항을 엔진 기능으로 연결할 때 먼저 읽는 consumer 안내서다. API 전체 명세는 아니며,
 필요한 기능을 고른 다음 설치된 공개 타입과 같은 버전의 상세 문서로 정확한 인자를 확인한다.
-아래 기능 설명의 기준은 **엔진 `0.1.0-beta.7`**다. 이 안내서가 있다는 사실만으로 설치된
+아래 기능 설명의 기준은 **엔진 `0.1.0-beta.10`**다. 이 안내서가 있다는 사실만으로 설치된
 엔진이 모든 기능을 지원한다고 판단하지 않는다. guide/agents와 runtime은 각각 확인한다.
 안내서는 **agents `0.1.0-beta.6`부터 제공**한다. beta.6은 AI 안내서/지침 배포이며 runtime API는 beta.5와 같다.
 
@@ -20,7 +20,7 @@
 4. **기능 선택:** 아래 표에서 요구사항을 찾아 엔진이 이미 제공하는 기능을 먼저 조합한다.
    필요한 입력값·에셋·지원 범위와 선택한 API를 짧게 기록한다. 모든 문서를 한꺼번에 읽을
    필요는 없으며 해당 기능의 reference를 확인한다.
-5. **버전별 상세 문서:** 아래 링크는 beta.7에 고정돼 있다. 다른 릴리즈라면 출처가 확인된
+5. **버전별 상세 문서:** 아래 링크는 beta.10에 고정돼 있다. 다른 릴리즈라면 출처가 확인된
    저장소와 tag의 동일 문서 경로를 사용한다. 공식 tag 형식은 `ferrum-web-v<version>`이다.
    `main`이나 planning 문서를 설치 버전의 기능 증거로 삼지 않는다. 로컬 `0.1.0` 빌드는
    특정 beta로 환산하지 말고 설치 타입과 빌드 출처 commit을 확인한다.
@@ -57,7 +57,7 @@
 | 이미지·색·크기·피벗·가림 순서 | `/authoring` `resolveDataSceneComponentsSpec`, `components.visual` | `texture`, `width/height`, `originX/Y`, `tint`, `layer`, `depthSort`. 배경과 월드 band를 구분 | [Native actor][native] |
 | 캐릭터 이미지와 충돌체를 같이 이동 | `components.visual`, `collider`, `body`; `/core` 물리 API | sprite와 body를 같은 entity에 조립. body 종류·충돌 layer·heightSpan 설정. TS에서 별도 좌표를 매 프레임 복제하지 않음 | [Native actor][native], [Physics][physics] |
 | 대기·걷기·방향별 애니메이션 | `visual.animationSet`; `engine.configureDataSceneSpriteAnimation`, `updateDataSceneSpriteAnimations` | atlas UV frame, clip id/fps, flip, pause/seek를 사용. beta.7의 주인공은 `configureDataSceneMovementAnimation`으로 이동과 자동 연결; 여러 actor 수동 변경은 batch | [표현 확장][presentation] |
-| Data Scene 조사·수집·이동·진행 저장 | `gameplay.primaryActor`, `navigation`; `engine.moveDataSceneActorTo`, `configureDataSceneMovementAnimation`; `captureGameStateSnapshot` | beta.7부터 제공. 아래 Data Scene 절의 actor/body/격자 및 저장 제외 범위를 확인 | [Data Scene][scene], [Core][core] |
+| Data Scene 조사·수집·이동·진행 저장 | `gameplay.primaryActor`, `navigation`; `engine.moveDataSceneActorTo`, `configureDataSceneMovementAnimation`; `captureGameStateSnapshot` | beta.7부터 제공. 평면 격자와 저장 범위를 확인 | [Data Scene][scene], [Core][core] |
 | 추적·순찰·발사·상태 전환 | `/authoring` `resolveBehaviorRecipeDocument`, `resolveBehaviorStateMachineDocument`, `applyGameplayBehaviorCommands` | 지원 recipe/FSM 조건·action으로 구성. 복잡한 NPC 판단이 자동 제공된다고 가정하지 않음 | [Authoring][authoring], [Runtime 확장][runtime] |
 | 무기·투사체·쿨다운 구성 | `/authoring` `ProjectileDefinition`, `WeaponDefinition`, `compileWeaponProfiles`, `behaviorRecipeCommandsForEntity` | 정의를 runtime command로 변환해 적용. TS frame loop에서 충돌·피해 판정을 중복 구현하지 않음 | [Authoring][authoring] |
 | 내장 슈터·플랫포머·벽돌깨기에서 시작 | `/starter-scenes` `resolveShooterGameSpec`; `engine.usePlatformerGame`, `useBreakoutGame` | 해당 starter의 입력·상태·spec 계약을 따른다. `setGameSpec`은 진행 상태를 초기화할 수 있음 | [Starter scenes][starters] |
@@ -72,6 +72,7 @@
 | 캐릭터 추적·zoom·클릭 월드 좌표 | `/core` `createDataSceneView`; `view.setCamera`, `setZoom`, `pointerToWorld`, `snapshot` | 표시된 frame의 카메라/좌표 snapshot을 공유. CSS 픽셀·DPR·물리 좌표 구분 | [Native actor][native] |
 | HD-2D처럼 지면과 직립 캐릭터 표현 | `visual.projection: "ground" / "upright"`, `depthSort: "hd2d"`; `view.setGroundYScale` | 2.5D 지면 Y 압축이다. 물리 좌표 유지, 발 피벗 권장. 3D 원근·카메라 회전 아님 | [표현 확장][presentation] |
 | 태양과 캐릭터/나무 지면 그림자 | `view.setSun`, `view.lighting`; `visual.shadow.shape`의 `ellipse`, `box`, `alpha` | 태양과 caster를 함께 설정. alpha는 현재 frame의 투명도 사용. 3D 높이·receiver 모델 아님 | [표현 확장][presentation] |
+| 입체 표면과 심도 표현 | `spatial.environment`, `loadSpatialGlb` | 정적 모델과 노멀맵, 지형·빌보드 그림자, 카메라 거리 기반 DOF를 지원한다. 모델 재질과 광원 범위를 확인한다 | [공간 씬][spatial] |
 | 횃불·점광원·차폐물 | `/labs` `normalizeLightingScene`; `renderer.setLighting`, `view.lighting` | light/occluder를 같은 좌표계로 변환. 태양의 sprite 그림자와 별도 경로 | [사용자 설명서][user], [Labs][labs] |
 | 피격 flash·outline·파티클·화면 연출 | `/labs` `resolveSpriteMaterialPreset`, `ParticleVfxEmitter`; `/authoring` `resolvePostProcessPasses` | gameplay 결과와 presentation 분리. 전역 sprite material은 지면 그림자에도 영향. WebGPU의 post-process 지원 범위 확인 | [Labs][labs], [사용자 설명서][user] |
 | 이름표·데미지 숫자·HUD | `engine.loadBitmapFont`, `setWorldText`; `/core` `UiOverlay` 또는 앱 HTML/CSS | 월드 글자와 화면 고정 HUD 구분. `ui: false`는 기본 overlay만 끄며 앱 HUD·입력·canvas를 제거하지 않음 | [Core][core], [사용자 설명서][user] |
@@ -81,7 +82,7 @@
 
 | 하고 싶은 일 | 기능과 시작 API/설정 | 준비할 것·주의할 점 | 상세 문서 |
 | --- | --- | --- | --- |
-| 충돌·센서·강체·조인트·공간 질의 | `/core` `resolvePhysicsSpec`, `createPhysicsWorldFromSpec`; `engine` body/query API | 지원 collider, raycast/shape cast, timestep/CCD/layer 범위를 확인. 3D 또는 무제한 복잡 물리 아님 | [Physics][physics] |
+| 충돌·센서·강체·조인트·공간 질의 | `/core` `resolvePhysicsSpec`, `createPhysicsWorldFromSpec`; `engine` body/query API | 지원 collider, raycast/shape cast, timestep/CCD/layer 범위를 확인. 통합 월드의 형상·축은 [공간 씬][spatial] 참조 | [Physics][physics] |
 | PNG/atlas·Tiled·LDtk·Aseprite 가져오기 | `/core` `AssetLoader`; `/labs` `packTextureAtlas`; `/starter-scenes` `importAsepriteAtlas`, `importTiledGameSpec`, `importLDtkGameSpec` | 원본 → 지원 manifest/spec 변환 → 검증 → 로딩. 각 도구의 모든 포맷 기능을 지원하는 것은 아님 | [Starter scenes][starters], [Labs][labs] |
 | 로딩 화면·압축 텍스처·캐시 | `/core` `preloadAssetManifest`, `LoadingOverlay`, `createKtx2Transcoder`; `/labs` `IndexedDbAssetCache` | URL·배포 base·압축 형식/renderer 지원·cache 무효화 정책 확인 | [Core][core], [Labs][labs] |
 | 효과음·배경음·음량 | `/core` `AudioAssetLoader`, `AudioManager`, `SoundRegistry` | sound manifest/ID, audio bus 설정. 브라우저 오디오는 사용자 조작 후 재생 가능 여부 확인 | [사용자 설명서][user] |
@@ -95,6 +96,10 @@
 사용한다. 위치·visual/collider/layer·ObjectDefinition·기존 recipe 참조를 다루는 보조 도구이며,
 행동/FSM 본문을 편집하는 전체 visual editor는 아니다. 설치만 요청받았을 때 추가하지 않는다.
 
+평면 탐험 씬은 주인공과 조사 입력을 연결하고 캐릭터 폭을 반영한 XY 격자를 작성한다.
+`moveDataSceneActorTo`는 격자 위의 평면 이동에 쓴다. Native 물리가 있는 씬의 저장에는 Native 게임 파일을 쓴다.
+JSON 진행 저장 범위와 문서 재적용 뒤 필요한 입력·애니메이션 연결은 [Data Scene][scene]에서 확인한다.
+
 ## 4. 최근 기능의 최소 버전
 
 | 기능 | 제공 시작 | 이전 버전에서의 처리 |
@@ -104,6 +109,9 @@
 | 임의 키 code, action edge, input context/차단 | `0.1.0-beta.4` | legacy 입력을 새 계약으로 오인하지 않음 |
 | sprite alpha 윤곽 지면 그림자 | `0.1.0-beta.5` | ellipse/box 사용 또는 사용자 요청 범위 안에서 업그레이드 |
 | Data Scene 조사·수집·격자 길찾기·자동 이동·이동 애니메이션·진행 저장 | `0.1.0-beta.7` | 해당 API/authoring 필드와 Data Scene v3 저장을 쓰기 전에 업그레이드 |
+| GPU 시간과 Wasm 확보 용량 | `0.1.0-beta.8` | 타이머 지원과 유효한 표본을 확인 |
+| HD-2D 공간 씬과 정적 모델 | `0.1.0-beta.9` | 평면 투영과 공간 카메라 설정을 구분 |
+| 통합 Native 물리와 게임 파일 | `0.1.0-beta.10` | 설치 빌드에 맞는 저장본을 사용 |
 
 모든 API의 도입 버전 목록은 아니다. 나머지 기능도 설치된 타입과 같은 버전의 문서를 확인한다.
 업그레이드할 때 JS/Wasm을 같은 runtime 패키지로 교체하고, agents의 기존 파일은 자동으로
@@ -176,9 +184,7 @@ const animationSet = resolveDataSceneSpriteAnimationSet({
 
 ## 6. 지원하지 않거나 별도 설계가 필요한 것
 
-- 범용 3D mesh/model 렌더링, 원근 3D 카메라, 3D 물리, skeletal animation.
-- normal map 조명, 높이·층별 shadow receiver, 차폐 광선, view-depth 기반 DOF는 C1 후속 설계다.
-  기존 2D light/occluder, `depthSort`, post-process blur와 구분하고 구현된 것으로 보고하지 않는다.
+- 범용 3D 엔진과 스켈레탈 애니메이션. HD-2D 공간 씬의 정적 모델·직교 및 원근 카메라 지원 범위는 [공간 씬][spatial]에서 확인한다.
 - multiplayer/netcode, 전체 게임 루프 Worker 이전, Wasm threads. `PhysicsReplayWorkerClient`는
   별도 replay 도구이며 전체 게임 Worker 지원을 뜻하지 않는다.
 - 완성된 범용 RPG·인벤토리·제작·퀘스트 게임. 제공 primitive/content를 조합해 게임 규칙과 UI를
@@ -200,54 +206,16 @@ const animationSet = resolveDataSceneSpriteAnimationSet({
 상세 개발 절차는 `.agents/harness/ferrum-game-development.md`, 화면 검수는
 `.agents/harness/ferrum-game-presentation.md`, replay는 `.agents/harness/ferrum-runtime-replay.md`를 따른다.
 
-[core]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/public-api/core.md
-[authoring]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/public-api/authoring.md
-[starters]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/public-api/starter-scenes.md
-[labs]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/public-api/labs.md
-[quality]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/public-api/quality.md
-[scene]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/data-scene-authoring.md
-[native]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/data-scene-native-runtime.md
-[presentation]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/data-scene-presentation.md
-[input]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/input-actions.md
-[physics]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/physics-spec.md
-[runtime]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/runtime-extensibility.md
-[user]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.7/docs/engine/user-guide.md
-
-
-## 7. Data Scene 탐험 기능 (beta.7부터)
-
-아래 기능은 `0.1.0-beta.7`부터 제공한다. beta.6 이하에는 없으므로 설치된 public 타입에
-`configureDataSceneGameplay`와 `configureDataSceneNavigation`이 있는지 먼저 확인한다.
-이전 패키지에 JSON 필드만 추가해 적용했다고 보고하지 않는다.
-
-- 자동 조사/수집: Scene Authoring `gameplay.primaryActor`로 instance를 연결한다. 입력 조사는 optional
-  `interactionInputActionId`와 엔진 input binding을 별도로 설정하며 recipe action token과 구분한다.
-  generic item은 양수 ID·`despawn: true`이며 collisionPickup이 실제 overlap 후 이벤트와 제거를 수행한다.
-- 길찾기: optional `navigation`에 최대 4096칸 단일 XY grid와 0=막힘/양수=비용을 작성한다.
-  `queryTilemapNavigationPath/Waypoint`, `setDataSceneNavigationCost`를 사용한다. collider 자동 추출과
-  층간 경로는 지원하지 않는다. 캐릭터 폭과 여유를 포함한 grid를 작성한다.
-- 목적지 이동: 설치 타입에서 `moveDataSceneActorTo`를 확인한 뒤 `{ x, y, speed }`로 시작한다.
-  primary actor에 활성 native kinematic body와 non-trigger AABB 하나가 필요하다. Rust가 경로를 따라
-  이동하며 primary AABB solid에 막히면 blocked로 정지한다. `dataSceneMoveStatus`/`cancelDataSceneMove`로
-  상태/취소를 제어한다. 기본 W/A/S/D 취소, pause 유지, complete 취소, grid 변경 시 재탐색을 지원한다.
-  클릭 좌표는 `DataSceneView.pointerToWorld`로 변환한다. 다중 actor·복합 도형 회피는 별도다.
-  작은 격자에서도 코너를 유지한다. 큰 원점 탓에 float32 셀 중심이 다른 칸으로 반올림되는 경로는
-  false로 거절하므로 월드 원점/셀 크기를 조정한다. `arrivalRadius: 0`은 float32 목적지까지 이동한다.
-- 이동 애니메이션: 설치 타입에서 `configureDataSceneMovementAnimation`을 확인한다. 주인공의
-  `visual.animationSet` 또는 runtime clip을 먼저 설치하고 idle/walk 각각 up/down/left/right의
-  `{ clip, flipX?, flipY? }`를 연결한다. Rust가 경로 이동/도착/막힘 및 수동 velocity 이동에 맞춰
-  자동 전환한다. +Y=down, 초기 방향=down이며 좌우 공용 clip은 flip만 바꾸고 시간을 유지한다.
-  주인공에 성공한 수동 playback 명령/clip 재설정은 자동 연결을 해제하므로 공격·대화 연출 뒤
-  다시 연결한다. `false`는 현재 playback을 보존하고 해제한다. gameplay 재설정/문서 재적용/restore
-  후에는 다시 연결해야 한다. 진행 snapshot은 이 연결과 runtime playback을 저장하지 않는다.
-- 지원 진단: `gameplay` opt-in의 미지원 이동/공격/비-pickup collision recipe는 사전 거절한다.
-  기존 primitive command의 등록 성공과 scene에서 실제 실행됨을 구분한다.
-- 저장: `captureGameStateSnapshot`의 `includeDataSceneState: true`와
-  `includeDataSceneProgress: true`, 동일 `dataSceneAuthoringDocument`를 함께 지정하면 authored entity
-  제거·once interaction consumed·현재 navigation을 복원한다. 기본 binding으로 전체 apply한 단일 문서만
-  지원하며 누적 apply/외부 binding override 후 capture는 거절한다. 위치·이동 경로/상태·timer·추가 spawn은 저장하지 않는다.
-  Data Scene v3를 생성하고 기존 v2를 읽는다. 새 엔진의 입력 바인딩은 게임이 다시 설정한다.
-
-상세 계약과 실행 예제는 엔진 저장소의 `docs/engine/data-scene-authoring.md` 및
-`tests/smoke/data-scene-gameplay-probe.mjs`에 있다. 소비자 프로젝트에서는 설치 출처 commit의 문서를 확인한다.
-위 표의 beta.7 문서 링크에 상세 설정과 지원 범위가 포함되어 있다.
+[core]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api/core.md
+[authoring]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api/authoring.md
+[starters]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api/starter-scenes.md
+[labs]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api/labs.md
+[quality]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api/quality.md
+[scene]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/data-scene-authoring.md
+[native]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/data-scene-native-runtime.md
+[presentation]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/data-scene-presentation.md
+[input]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/input-actions.md
+[physics]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/physics-spec.md
+[runtime]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/runtime-extensibility.md
+[user]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/user-guide.md
+[spatial]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/data-scene-spatial.md

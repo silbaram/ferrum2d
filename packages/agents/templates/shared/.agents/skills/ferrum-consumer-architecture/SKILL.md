@@ -9,7 +9,7 @@ description: Use when designing, refactoring, or reviewing Ferrum2D consumer gam
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-모듈 분리와 화면 구성은 별도로 판단한다. runtime의 카메라·좌표 변환과 UI의 입력/포커스 경계를 명확히 하고, 공통 기준으로 실제 플레이 화면도 검토한다.
+Keep camera, coordinate transforms and UI input ownership clear during play review.
 
 ## Scope
 
@@ -23,7 +23,7 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine source, Rust/Wasm internals, renderer implementation, package release metadata, or installed package files.
-- Introducing a visual editor, scripting/plugin runtime, multiplayer, full game-loop Worker migration, WebGPU renderer work, or complex physics.
+- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
 - Importing `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, generated Wasm bindings, or `@ferrum2d/ferrum-web/src/*`.
 
 ## Target Layout

@@ -19,3 +19,5 @@ Use placement viewer handoff/report evidence to attach behavior to stable `insta
 Hand off to `consumer-architecture-agent` when gameplay work needs new modules, repeated runtime adapters, or smoke/report separation.
 
 Do not move engine-owned simulation into TypeScript, rewrite `behaviorRecipes` as part of a placement-only save, edit installed engine files, or introduce unapproved engine features.
+
+Use public WebGPU and unified physics options for rendering and simulation.

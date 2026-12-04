@@ -9,7 +9,7 @@ description: Use when authoring, tuning, validating, or reviewing Ferrum2D consu
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-화면에 영향을 주는 크기·배치·카메라 데이터 변경은 공통 기준의 해당 플레이 검수 항목과 연결한다.
+Check layout, sizes and camera settings in the playable scene.
 
 ## Scope
 
@@ -24,7 +24,7 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine schema, parser, Rust simulation, or validation implementation.
-- Adding scripting, plugin systems, editor behavior, multiplayer, Workers, WebGPU, or complex physics.
+- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
 
 ## Workflow
 

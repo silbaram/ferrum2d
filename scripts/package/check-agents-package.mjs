@@ -527,8 +527,8 @@ function assertRuntimeReplayHarnessContract(source, filePath) {
   );
   assert(
     source.includes("FERRUM_CONSUMER_RUNTIME_REPLAY_MISMATCH") &&
-      source.includes("FERRUM_CONSUMER_RUNTIME_REPLAY_NOT_CONFIGURED") &&
-      source.includes("patchCandidate") &&
+      source.includes("captureForComparison()") &&
+      source.includes("patch candidate") &&
       source.includes("ferrum:update-runtime-replay-fixture"),
     `${path.relative(repoRoot, filePath)} must describe mismatch diagnostics and explicit fixture updates`,
   );
@@ -578,7 +578,7 @@ function assertConsumerPlacementAuthoringContract(source, filePath) {
       source.includes("instanceId") &&
       source.includes("ObjectDefinition") &&
       source.includes("addObjectDefinition") &&
-      source.includes("sceneComposition.prefabs[]") &&
+      source.includes("sceneComposition.prefabs.<id>") &&
       source.includes("previewScenePlacementBindingMigration") &&
       source.includes("behaviorRecipes"),
     `${path.relative(repoRoot, filePath)} must document placement-driven behavior authoring workflow`,

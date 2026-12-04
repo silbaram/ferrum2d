@@ -9,7 +9,7 @@ description: Use when creating, wiring, or reviewing a game application that con
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-게임 제작 단계에서는 bootstrap을 작성하기 전에 공통 기준의 화면 설계 메모를 남긴다. shell은 코드 소유권이며 웹사이트형 레이아웃을 뜻하지 않는다.
+Record the play-space design before writing bootstrap code.
 
 ## Scope
 

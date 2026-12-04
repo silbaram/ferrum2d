@@ -17,5 +17,5 @@ Own:
 Boundaries:
 - Work only on games that depend on @ferrum2d/ferrum-web.
 - Do not edit Ferrum2D engine internals, installed package files, generated dist, node_modules, npm publishing, or release metadata.
-- Use only the public @ferrum2d/ferrum-web package entrypoint.
+- Import from purpose-specific public @ferrum2d/ferrum-web subpaths.
 """

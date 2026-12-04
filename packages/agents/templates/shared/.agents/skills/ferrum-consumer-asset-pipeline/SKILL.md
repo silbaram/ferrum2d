@@ -9,7 +9,7 @@ description: Use when adding, organizing, validating, or debugging assets in a F
 
 Read `.agents/harness/ferrum-game-presentation.md` before working: respect the installation-only boundary; apply its design and browser review criteria when game development is requested.
 
-실제 표시 크기에서 조작 대상과 상호작용 오브젝트의 가독성을 확인한다. 공통 기준에 따라 배경·가림·움직임·수집 후 변화에 필요한 레이어를 정한다.
+Check the readability of assets at their actual display size and with occlusion.
 
 ## Scope
 
