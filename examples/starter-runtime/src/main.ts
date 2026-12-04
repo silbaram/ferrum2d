@@ -1,6 +1,7 @@
 import { startEnginePlayground } from "./enginePlayground";
 import { startFeatureLab } from "./featureLab";
 import { createExampleLifetime } from "../../shared/exampleLifetime";
+import { loadProfiledTexture } from "../../shared/profiledTexture";
 import {
   captureGameStateSnapshot,
   createFerrumRuntime,
@@ -582,10 +583,12 @@ function starterControlButton(
 async function loadStarterRuntimeProjectileTextures(runtime: FerrumRuntime, signal: AbortSignal): Promise<void> {
   await Promise.all(STARTER_WEAPON_PROFILE_IDS.map(async (profileId) => {
     const profile = STARTER_WEAPON_PROFILE_CATALOG[profileId];
-    await runtime.renderer.loadTexture(
+    await loadProfiledTexture(
+      runtime,
       profile.visual.textureId,
       starterRuntimeProjectileTextureDataUrl(profileId),
-      { signal },
+      `projectile-${profileId}`,
+      signal,
     );
   }));
 }
