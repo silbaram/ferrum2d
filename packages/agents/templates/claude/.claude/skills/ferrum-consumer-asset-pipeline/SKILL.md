@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-asset-pipeline
-description: Use when adding, organizing, validating, or debugging assets in a Ferrum2D consumer game: public asset paths, texture and audio manifests, atlas metadata, preload behavior, cache-safe paths, and build output asset checks.
+description: Use when adding, organizing, validating, or debugging assets in a Ferrum2D consumer game: public asset paths, texture and audio manifests, atlas metadata, preload behavior, cache-safe paths, and build output asset checks. Do not use for engine asset loader internals.
 ---
 
 # Ferrum Consumer Asset Pipeline

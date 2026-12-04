@@ -24,7 +24,7 @@ Use it for:
 Do not use it for:
 - Editing Ferrum2D engine asset loader internals.
 - Committing generated build output or cache directories.
-- Importing from `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, or `@ferrum2d/ferrum-web/src/*`.
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Workflow
 

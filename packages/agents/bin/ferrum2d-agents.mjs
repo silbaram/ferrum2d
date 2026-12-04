@@ -9,6 +9,16 @@ const allowedTools = new Set(["codex", "claude", "gemini"]);
 const markerStart = "<!-- ferrum2d-consumer-agents:start -->";
 const markerEnd = "<!-- ferrum2d-consumer-agents:end -->";
 
+const roles = [
+  ["project", "project setup, Vite/TypeScript and scripts"],
+  ["architecture", "module boundaries and public API seams"],
+  ["game-spec", "scene-authoring.json and topdown Shooter game.json"],
+  ["asset", "assets, manifests and loading paths; use ferrum-consumer-pixel-art for pixel assets"],
+  ["gameplay", "gameplay through public APIs"],
+  ["playtest", "browser playtests, smoke and debug evidence"],
+  ["build", "production builds and local deployment artifacts"],
+];
+
 try {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -130,13 +140,13 @@ async function initAgents({ dryRun, force, instructions, target, tools }) {
 
   if (instructions) {
     if (tools.includes("codex")) {
-      results.push(await upsertInstructionFile(path.join(targetRoot, "AGENTS.md"), codexInstructions(), { dryRun, force }));
+      results.push(await upsertInstructionFile(path.join(targetRoot, "AGENTS.md"), instructionsFor("codex"), { dryRun, force }));
     }
     if (tools.includes("claude")) {
-      results.push(await upsertInstructionFile(path.join(targetRoot, "CLAUDE.md"), claudeInstructions(), { dryRun, force }));
+      results.push(await upsertInstructionFile(path.join(targetRoot, "CLAUDE.md"), instructionsFor("claude"), { dryRun, force }));
     }
     if (tools.includes("gemini")) {
-      results.push(await upsertInstructionFile(path.join(targetRoot, "GEMINI.md"), geminiInstructions(), { dryRun, force }));
+      results.push(await upsertInstructionFile(path.join(targetRoot, "GEMINI.md"), instructionsFor("gemini"), { dryRun, force }));
     }
   }
 
@@ -245,76 +255,25 @@ function reportResults(results, targetRoot, dryRun) {
   }
 }
 
-function codexInstructions() {
-  return `
-# Ferrum2D Consumer Development
+function instructionsFor(tool) {
+  const roleName = role => {
+    if (tool === "gemini") return "/ferrum:" + (role === "asset" ? "assets" : role);
+    const name = `consumer-${role}-agent`;
+    return tool === "codex" ? name.replaceAll("-", "_") : name;
+  };
+  const list = roles.map(([role, purpose]) => `- ${roleName(role)}: ${purpose}`).join("\n");
+  return `# Ferrum2D Consumer Development
 
-Use these agents only for games that depend on @ferrum2d/ferrum-web.
+Use these roles for games that depend on @ferrum2d/ferrum-web. Their shared skills are in .agents/skills/.
+${tool === "gemini" ? "Gemini reads GEMINI.md and .gemini/commands/ferrum/*.toml." : ""}
 
-- consumer_project_agent: project setup, Vite/TypeScript runtime wiring, package scripts.
-- consumer_architecture_agent: module boundaries, bootstrap-only entrypoints, public API seams.
-- consumer_game_spec_agent: game.json and Ferrum2D Game Spec changes.
-- consumer_asset_agent: public assets, texture/audio manifests, loading paths.
-- consumer_gameplay_agent: game-side gameplay integration through public APIs.
-- consumer_playtest_agent: local playtest, smoke checks, debug overlay evidence.
-- consumer_build_agent: production build, static deploy artifact checks.
+${list}
 
-Use ferrum-consumer-pixel-art with the asset role for pixel sources and atlas checks.
+Read .agents/harness/ferrum-feature-guide.md and verify the installed runtime version, public types and matching release documents before implementing a feature.
+Read .agents/harness/ferrum-game-presentation.md for the installation-only boundary and browser review.
+Read .agents/harness/ferrum-game-development.md for the shared workflow. Use npm run ferrum:check for a full generated-project check and npm run ferrum:deploy-report for the built artifact. Use npm run ferrum:report, npm run ferrum:validate and npm run ferrum:smoke when available. For data-driven changes, use npm run ferrum:authoring-report and npm run ferrum:replay-report. Inspect format, version, ok and failure path/message/suggestion before reporting success.
 
-Before implementing game features, read .agents/harness/ferrum-feature-guide.md and verify the installed runtime version, public types, and matching release documentation. Do not infer support from the guide alone.
-
-Read .agents/harness/ferrum-game-presentation.md for the installation-only boundary and the shared game design/browser review contract.
-
-Read .agents/harness/ferrum-game-development.md for the shared harness. Prefer npm run ferrum:check for the complete check and npm run ferrum:deploy-report for the built artifact. Use npm run ferrum:report, npm run ferrum:validate, and npm run ferrum:smoke when those scripts are available. For data-driven gameplay changes, also prefer npm run ferrum:authoring-report and npm run ferrum:replay-report when the project provides them. Treat report output as evidence after checking format, version, ok, and failure reports with path/message/suggestion.
-
-Do not use these agents for Ferrum2D engine internals, Rust/Wasm core changes, renderer implementation, npm package publishing, or release management.
-`;
-}
-
-function claudeInstructions() {
-  return `
-# Ferrum2D Consumer Development
-
-Use the consumer-* project agents and ferrum-consumer-* skills only for games that depend on @ferrum2d/ferrum-web.
-
-- consumer-project-agent: project setup, Vite/TypeScript runtime wiring, package scripts.
-- consumer-architecture-agent: module boundaries, bootstrap-only entrypoints, public API seams.
-- consumer-game-spec-agent: game.json and Ferrum2D Game Spec changes.
-- consumer-asset-agent: public assets, texture/audio manifests, loading paths.
-- consumer-gameplay-agent: game-side gameplay integration through public APIs.
-- consumer-playtest-agent: local playtest, smoke checks, debug overlay evidence.
-- consumer-build-agent: production build, static deploy artifact checks.
-
-Use ferrum-consumer-pixel-art with the asset role for pixel sources and atlas checks.
-
-Before implementing game features, read .agents/harness/ferrum-feature-guide.md and verify the installed runtime version, public types, and matching release documentation. Do not infer support from the guide alone.
-
-Read .agents/harness/ferrum-game-presentation.md for the installation-only boundary and the shared game design/browser review contract.
-
-Read .agents/harness/ferrum-game-development.md for the shared harness. Prefer npm run ferrum:check for the complete check and npm run ferrum:deploy-report for the built artifact. Use npm run ferrum:report, npm run ferrum:validate, and npm run ferrum:smoke when those scripts are available. For data-driven gameplay changes, also prefer npm run ferrum:authoring-report and npm run ferrum:replay-report when the project provides them. Treat report output as evidence after checking format, version, ok, and failure reports with path/message/suggestion.
-
-Do not use these agents for Ferrum2D engine internals, Rust/Wasm core changes, renderer implementation, npm package publishing, or release management.
-`;
-}
-
-function geminiInstructions() {
-  return `
-# Ferrum2D Consumer Development
-
-Use GEMINI.md plus the /ferrum:* project commands for games that depend on @ferrum2d/ferrum-web.
-
-Gemini CLI officially discovers project context through GEMINI.md and project commands through .gemini/commands/*.toml. Ferrum2D installs /ferrum:project, /ferrum:architecture, /ferrum:game-spec, /ferrum:assets, /ferrum:gameplay, /ferrum:playtest, and /ferrum:build commands. Shared skill instructions are installed under .agents/skills/ and referenced by those commands; do not add duplicate .gemini/skills wrappers unless Gemini changes its discovery rules.
-
-Use ferrum-consumer-pixel-art with the asset role for pixel sources and atlas checks.
-
-Before implementing game features, read .agents/harness/ferrum-feature-guide.md and verify the installed runtime version, public types, and matching release documentation. Do not infer support from the guide alone.
-
-Read .agents/harness/ferrum-game-presentation.md for the installation-only boundary and the shared game design/browser review contract.
-
-Read .agents/harness/ferrum-game-development.md for the shared harness. Prefer npm run ferrum:check for the complete check and npm run ferrum:deploy-report for the built artifact. Use npm run ferrum:report, npm run ferrum:validate, and npm run ferrum:smoke when those scripts are available. For data-driven gameplay changes, also prefer npm run ferrum:authoring-report and npm run ferrum:replay-report when the project provides them. Treat report output as evidence after checking format, version, ok, and failure reports with path/message/suggestion.
-
-Do not use these agents for Ferrum2D engine internals, Rust/Wasm core changes, renderer implementation, npm package publishing, or release management.
-`;
+Engine internals, publishing and release management are outside these roles.`;
 }
 
 function printHelp() {

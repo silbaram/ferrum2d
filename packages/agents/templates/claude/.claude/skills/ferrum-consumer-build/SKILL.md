@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-build
-description: Use when preparing or verifying a Ferrum2D consumer game production build or static deploy artifact: npm scripts, Vite base paths, dist output, asset URLs, preview checks, and deploy notes.
+description: Use when preparing or verifying a Ferrum2D consumer game production build or static deploy artifact: npm scripts, Vite base paths, dist output, asset URLs, preview checks, and deploy notes. Do not use for Ferrum2D engine package publishing.
 ---
 
 # Ferrum Consumer Build

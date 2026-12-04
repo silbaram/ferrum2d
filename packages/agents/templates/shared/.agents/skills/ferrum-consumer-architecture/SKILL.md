@@ -24,7 +24,7 @@ Use it for:
 Do not use it for:
 - Editing Ferrum2D engine source, Rust/Wasm internals, renderer implementation, package release metadata, or installed package files.
 - Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
-- Importing `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, generated Wasm bindings, or `@ferrum2d/ferrum-web/src/*`.
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Target Layout
 
@@ -80,13 +80,13 @@ tests/
 
 When delegating to multiple agents, do not let two agents edit the same module at once. Use this split:
 
-- `consumer_project_agent`: package, entrypoint, runtime bootstrap, folder layout.
-- `consumer_architecture_agent`: module boundaries, refactors, direct engine-call placement, dev/runtime separation.
-- `consumer_game_spec_agent`: `public/game.json`, authoring data, balance values.
-- `consumer_asset_agent`: public assets and manifest paths.
-- `consumer_gameplay_agent`: gameplay integration through public runtime APIs.
-- `consumer_playtest_agent`: local evidence, browser smoke, and `tests/playtest/` scenarios.
-- `consumer_build_agent`: production build and static artifact checks.
+- Project role: package, entrypoint, runtime bootstrap, folder layout.
+- Architecture role: module boundaries, refactors, direct engine-call placement, dev/runtime separation.
+- Game spec role: `public/game.json`, authoring data, balance values.
+- Asset role: public assets and manifest paths.
+- Gameplay role: gameplay integration through public runtime APIs.
+- Playtest role: local evidence, browser smoke, and `tests/playtest/` scenarios.
+- Build role: production build and static artifact checks.
 
 ## Review Checklist
 

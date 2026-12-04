@@ -23,7 +23,7 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine source, Rust/Wasm internals, renderer implementation, release packaging, or npm publishing.
-- Importing `@ferrum2d/ferrum-web/dist/*`, `pkg/*`, generated wasm-bindgen files, or `src/*`.
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Workflow
 

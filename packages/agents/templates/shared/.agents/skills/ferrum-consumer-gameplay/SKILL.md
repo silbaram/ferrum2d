@@ -103,6 +103,6 @@ Use explicit `dialogueGraphId` or `cutsceneId` when a project has multiple candi
 
 Project-specific replay harnesses must use the public `@ferrum2d/ferrum-web/quality` subpath. The expected public helpers are `createGameplayReplayRun(...)`, `compareGameplayReplayRuns(...)`, and `hashGameStateSnapshot(...)`.
 
-Do not import `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, `@ferrum2d/ferrum-web/src/*`, generated Wasm bindings, or Ferrum2D engine workspace files into a consumer game. Replay fixtures should capture canonical gameplay state only and should keep render/audio/wall-clock/debug data outside the replay hash.
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 If the public API cannot express the requested gameplay, stop and document the missing engine capability.

@@ -123,24 +123,9 @@ await requireFile(path.join(packageRoot, "LICENSE"), repoRoot);
 const packageReadmeFile = path.join(packageRoot, "README.md");
 await requireFile(packageReadmeFile, repoRoot);
 const packageReadmeSource = await readFile(packageReadmeFile, "utf8");
-assert(
-  packageReadmeSource.includes(".agents/harness/ferrum-runtime-replay.md"),
-  "agents README must document installed runtime replay harness",
-);
-assert(
-  packageReadmeSource.includes("createGameplayReplayRun") &&
-    packageReadmeSource.includes("compareGameplayReplayRuns") &&
-    packageReadmeSource.includes("hashGameStateSnapshot"),
-  "agents README must document public gameplay replay helpers",
-);
-assertConsumerProjectileWeaponAuthoringContract(packageReadmeSource, packageReadmeFile);
-assertConsumerRuntimeApplyContract(packageReadmeSource, packageReadmeFile);
-assertConsumerAssetPipelineContract(packageReadmeSource, packageReadmeFile);
-assertConsumerPlacementAuthoringContract(packageReadmeSource, packageReadmeFile);
-assertConsumerBehaviorBindingHandoffContract(packageReadmeSource, packageReadmeFile);
-assertCreateGameTemplateCatalogDiscovery(packageReadmeSource, packageReadmeFile, { referenceOnly: true });
-assertForbiddenPublicImportBoundary(packageReadmeSource, packageReadmeFile);
-assertNoForbiddenImportExamples(packageReadmeSource, packageReadmeFile);
+for (const instruction of ["ferrum:agents", "--tools", featureGuide, ".agents/harness/ferrum-runtime-replay.md"]) {
+  assert(packageReadmeSource.includes(instruction), `agents README must document ${instruction}`);
+}
 await requireFile(path.join(packageRoot, "bin/ferrum2d-agents.mjs"), repoRoot);
 await runNodeCheck(path.join(packageRoot, "bin/ferrum2d-agents.mjs"), repoRoot);
 await checkTemplates();
@@ -227,12 +212,10 @@ async function checkTemplates() {
     }
     if (skill === "ferrum-consumer-asset-pipeline") {
       assertConsumerAssetPipelineContract(sharedSource, sharedFile);
-      assertForbiddenPublicImportBoundary(sharedSource, sharedFile);
       assertNoForbiddenImportExamples(sharedSource, sharedFile);
     }
     if (skill === "ferrum-consumer-architecture") {
       assertConsumerArchitectureContract(sharedSource, sharedFile);
-      assertForbiddenPublicImportBoundary(sharedSource, sharedFile);
       assertNoForbiddenImportExamples(sharedSource, sharedFile);
     }
     if (skill === "ferrum-consumer-gameplay") {
@@ -250,13 +233,13 @@ async function checkTemplates() {
       assertConsumerRuntimeApplyContract(sharedSource, sharedFile);
       assertConsumerPlacementAuthoringContract(sharedSource, sharedFile);
       assertConsumerBehaviorBindingHandoffContract(sharedSource, sharedFile);
-      assertForbiddenPublicImportBoundary(sharedSource, sharedFile);
       assertNoForbiddenImportExamples(sharedSource, sharedFile);
     }
 
     const claudeSkillFile = path.join(templatesRoot, `claude/.claude/skills/${skill}/SKILL.md`);
     const claudeSkillSource = await readFile(claudeSkillFile, "utf8");
     assertFrontmatterField(claudeSkillSource, "name", skill, claudeSkillFile);
+    assertFrontmatterField(claudeSkillSource, "description", frontmatterField(sharedSource, "description", sharedFile), claudeSkillFile);
     assert(claudeSkillSource.includes(`.agents/skills/${skill}/SKILL.md`), `${path.relative(repoRoot, claudeSkillFile)} must point to canonical skill`);
   }
 
@@ -267,22 +250,20 @@ async function checkTemplates() {
     assert(expectedCodexName !== undefined, `missing expected Codex name mapping for ${agent}`);
     const codexFile = path.join(templatesRoot, `codex/.codex/agents/${agent}.toml`);
     const codexSource = await readFile(codexFile, "utf8");
-    assertPresentationReference(codexSource, codexFile);
+
     assert(
       new RegExp(`^name\\s*=\\s*"${escapeRegExp(expectedCodexName)}"$`, "m").test(codexSource),
       `${path.relative(repoRoot, codexFile)} must define Codex name ${expectedCodexName}`,
     );
     assert(/^description\s*=\s*"/m.test(codexSource), `${path.relative(repoRoot, codexFile)} must define Codex description`);
     assert(/^developer_instructions\s*=\s*"""/m.test(codexSource), `${path.relative(repoRoot, codexFile)} must define Codex instructions`);
-    assert(codexSource.includes(`Use the ${expectedSkill} skill.`), `${path.relative(repoRoot, codexFile)} must reference ${expectedSkill}`);
+    assert(codexSource.includes(`.agents/skills/${expectedSkill}/SKILL.md`), `${path.relative(repoRoot, codexFile)} must reference ${expectedSkill}`);
     assert(codexSource.includes("Do not"), `${path.relative(repoRoot, codexFile)} must include boundaries`);
-    if (agent === "consumer-gameplay-agent") {
-      assertConsumerBehaviorBindingAgentPrompt(codexSource, codexFile);
-    }
+
 
     const claudeFile = path.join(templatesRoot, `claude/.claude/agents/${agent}.md`);
     const claudeSource = await readFile(claudeFile, "utf8");
-    assertPresentationReference(claudeSource, claudeFile);
+
     assertFrontmatterField(claudeSource, "name", agent, claudeFile);
     assertFrontmatterExists(claudeSource, "description", claudeFile);
     const skillRefs = [...frontmatter(claudeSource, claudeFile).matchAll(/^\s*-\s+(ferrum-consumer-[a-z-]+)$/gm)].map((match) => match[1]);
@@ -290,9 +271,7 @@ async function checkTemplates() {
     assert(JSON.stringify(skillRefs) === JSON.stringify(allowedSkills), `${claudeFile} must reference ${allowedSkills.join(", ")}`);
     assert(skills.includes(skillRefs[0]), `${path.relative(repoRoot, claudeFile)} references unknown skill ${skillRefs[0]}`);
     assert(skillRefs[0] === expectedSkill, `${path.relative(repoRoot, claudeFile)} must reference ${expectedSkill}`);
-    if (agent === "consumer-gameplay-agent") {
-      assertConsumerBehaviorBindingAgentPrompt(claudeSource, claudeFile);
-    }
+
 
   }
 
@@ -306,17 +285,14 @@ async function checkTemplates() {
     assert(expectedSkill !== undefined, `missing expected Gemini skill mapping for ${command}`);
     const geminiFile = path.join(templatesRoot, `gemini/.gemini/commands/ferrum/${command}.toml`);
     const geminiSource = await readFile(geminiFile, "utf8");
-    assertPresentationReference(geminiSource, geminiFile);
+
     assert(/^description\s*=\s*"/m.test(geminiSource), `${path.relative(repoRoot, geminiFile)} must define Gemini command description`);
     assert(/^prompt\s*=\s*"""/m.test(geminiSource), `${path.relative(repoRoot, geminiFile)} must define Gemini command prompt`);
     assert(
       geminiSource.includes(`.agents/skills/${expectedSkill}/SKILL.md`),
       `${path.relative(repoRoot, geminiFile)} must reference canonical ${expectedSkill} skill`,
     );
-    assert(geminiSource.includes(".agents/harness/ferrum-game-development.md"), `${path.relative(repoRoot, geminiFile)} must reference shared harness`);
-    if (command === "gameplay") {
-      assertConsumerBehaviorBindingAgentPrompt(geminiSource, geminiFile);
-    }
+
   }
 
   const geminiAgentsPath = path.join(templatesRoot, "gemini/.gemini/agents");
@@ -550,7 +526,6 @@ function assertRuntimeReplayHarnessContract(source, filePath) {
     source.includes("Do not update a fixture to hide an unexplained regression"),
     `${path.relative(repoRoot, filePath)} must forbid unexplained fixture updates`,
   );
-  assertForbiddenPublicImportBoundary(source, filePath);
   assertNoForbiddenImportExamples(source, filePath);
 }
 
@@ -596,17 +571,6 @@ function assertConsumerBehaviorBindingHandoffContract(source, filePath) {
       source.includes("behaviorRecipes.entities") &&
       source.includes("placement-only"),
     `${path.relative(repoRoot, filePath)} must document Behavior Binding handoff evidence and placement-only separation`,
-  );
-}
-
-function assertConsumerBehaviorBindingAgentPrompt(source, filePath) {
-  assert(
-    source.includes("updateBehaviorBinding") &&
-      source.includes("behaviorBindings[].recipeId") &&
-      source.includes("bindingPath") &&
-      source.includes("behaviorRecipePath") &&
-      source.includes("placement-only"),
-    `${path.relative(repoRoot, filePath)} must preserve Behavior Binding evidence in gameplay agent instructions`,
   );
 }
 

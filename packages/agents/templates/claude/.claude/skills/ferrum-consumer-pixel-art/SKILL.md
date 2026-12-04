@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-pixel-art
-description: Create, edit and validate Ferrum2D consumer pixel-art sprites, tags, tile atlases and pixel-perfect presentation.
+description: Use when creating or validating pixel sprites, frame tags, tile atlases and pixel-perfect presentation in a Ferrum2D consumer game. Do not use for engine internals or image-generation services.
 ---
 
 # Ferrum Consumer Pixel Art

@@ -26,7 +26,7 @@ import {
 } from "@ferrum2d/ferrum-web/quality";
 ```
 
-Do not import from `@ferrum2d/ferrum-web/dist/*`, `@ferrum2d/ferrum-web/pkg/*`, `@ferrum2d/ferrum-web/src/*`, generated Wasm bindings, or an engine workspace checkout.
+Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Fixture Contract
 
