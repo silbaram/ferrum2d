@@ -527,7 +527,7 @@ function assertRuntimeReplayHarnessContract(source, filePath) {
     `${path.relative(repoRoot, filePath)} must describe mismatch diagnostics and explicit fixture updates`,
   );
   assert(
-    source.includes("runtimeGameplayReplay.snapshots.N.snapshot") &&
+    source.includes("gameplayReplay.snapshots.N.snapshot") &&
       source.includes("format") &&
       source.includes("version") &&
       source.includes("ok") &&

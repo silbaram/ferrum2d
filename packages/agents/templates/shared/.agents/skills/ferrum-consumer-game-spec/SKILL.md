@@ -26,7 +26,9 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine schema, parser, Rust simulation, or validation implementation.
-- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
+- Adding multiplayer, full game-loop Workers or editor/plugin systems.
+
+Use the public `rendererPreference: "webgpu"` and unified physics options when needed. Keep renderer and physics implementation in the engine.
 
 ## Workflow
 

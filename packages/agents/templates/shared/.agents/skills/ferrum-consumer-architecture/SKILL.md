@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-architecture
-description: Use when designing, refactoring, or reviewing Ferrum2D consumer game application structure: src/main.ts bootstrap-only entrypoints, runtime/game/assets/ui/dev/playtest module boundaries, public @ferrum2d/ferrum-web API seams, and separation of demo/smoke/report code from shippable gameplay. Do not use for Ferrum2D engine internals.
+description: Use when designing, refactoring, or reviewing Ferrum2D consumer game application structure, including src/main.ts bootstrap-only entrypoints, runtime/game/assets/ui/dev/playtest module boundaries, public @ferrum2d/ferrum-web API seams, and separation of demo/smoke/report code from shippable gameplay. Do not use for Ferrum2D engine internals.
 ---
 
 # Ferrum Consumer Architecture
@@ -23,7 +23,10 @@ Use it for:
 
 Do not use it for:
 - Editing Ferrum2D engine source, Rust/Wasm internals, renderer implementation, package release metadata, or installed package files.
-- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
+- Adding multiplayer, full game-loop Workers or editor/plugin systems.
+
+Use the public `rendererPreference: "webgpu"` and unified physics options when needed. Keep renderer and physics implementation in the engine.
+
 Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 
 ## Target Layout
@@ -66,7 +69,7 @@ tests/
 6. Keep UI modules calling app-owned gameplay functions; avoid scattering `runtime.engine.*` calls across unrelated UI files.
 7. Keep smoke globals, replay reports, debug panels, and browser test hooks in `src/dev/` or test-only modules. They may observe runtime state but should not own core gameplay behavior.
 8. Preserve hot-path discipline: no per-entity JS/Wasm calls in frame loops, no DOM mutation inside per-entity simulation, and no duplicated TypeScript collision/damage simulation for engine-owned behavior.
-9. Use only public imports from `@ferrum2d/ferrum-web`. If the architecture needs an internal engine symbol, stop and document the engine capability gap.
+9. Use purpose-specific public SDK subpaths. If the architecture needs an internal engine symbol, stop and document the engine capability gap.
 10. Validate with the narrowest available commands: `npm run ferrum:validate`, `npm run ferrum:authoring-report`, `npm run ferrum:replay-report`, `npm run ferrum:smoke`, and `npm run build` as applicable.
 
 ## Module Ownership

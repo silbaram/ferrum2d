@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-playtest
-description: Use when playtesting or smoke-testing a Ferrum2D consumer game: local dev server checks, browser behavior, debug overlay evidence, frame stats, input flow, asset load failures, and regression notes. Do not use for engine CI ownership.
+description: Use when playtesting or smoke-testing a Ferrum2D consumer game, including local dev server checks, browser behavior, debug overlay evidence, frame stats, input flow, asset load failures, and regression notes. Do not use for engine CI ownership.
 ---
 
 # Ferrum Consumer Playtest

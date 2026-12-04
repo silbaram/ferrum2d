@@ -32,7 +32,7 @@ Follow the public import boundaries in `.agents/harness/ferrum-game-development.
 
 A project-specific replay fixture should be a committed JSON file under `public/` or another project-owned test fixture directory. Keep it separate from ad hoc browser screenshots or profiler output.
 
-Minimum fixture shape:
+Committed fixture fields (the recipe supplies the timestep and capture frames):
 
 - `format`: project-specific stable format string.
 - `version`: positive integer.
@@ -70,15 +70,15 @@ Expected report fields:
 
 On mismatch, include a report entry with:
 
-- `kind`: `error`
+- `kind`: `runtime-gameplay-replay`
 - `code`: stable project-owned code, for example `FERRUM_CONSUMER_RUNTIME_REPLAY_MISMATCH`
-- `path`: `runtimeGameplayReplay.snapshots.N.snapshot...` when available
+- `path`: `gameplayReplay.snapshots.N.snapshot...` when available
 - `message`
 - `expected`
 - `actual`
 - `suggestion`
 
-Each template runs its recipe at a fixed timestep and pauses at its capture frames. In the current generator, the runner hashes the bytes from `captureForComparison()` with SHA-256 and records the digest and byte length in `custom.nativeRuntime`. These comparison bytes exclude build identifiers and cannot be loaded as a save. The beta.10 runner used build-specific Native save bytes. When moving to the comparison format, inspect the mismatch and its patch candidate, run `npm run ferrum:update-runtime-replay-fixture` once, then rerun the report. A later build change alone does not change the comparison hash. Install matching generator scripts and SDK together.
+Each template runs its recipe at a fixed timestep and pauses at its capture frames. In the current generator, the runner hashes the bytes from `captureForComparison()` with SHA-256 and records the digest and byte length in `custom.nativeRuntime`. These comparison bytes exclude build identifiers and cannot be loaded as a save. The beta.10 runner used build-specific Native save bytes. When moving to the comparison format, inspect the mismatch and its patch candidate in `runtimeGameplayReplay.replayFixturePatches`, run `npm run ferrum:update-runtime-replay-fixture` once, then rerun the report. A later build change alone does not change the comparison hash. Install matching generator scripts and SDK together.
 
 ## Runner Rules
 

@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-project
-description: Use when creating, wiring, or reviewing a game application that consumes @ferrum2d/ferrum-web: Vite/TypeScript setup, canvas/runtime bootstrap, package scripts, project layout, and public API integration. Do not use for Ferrum2D engine internals.
+description: Use when creating, wiring, or reviewing a game application that consumes @ferrum2d/ferrum-web, including Vite/TypeScript setup, canvas/runtime bootstrap, package scripts, project layout, and public API integration. Do not use for Ferrum2D engine internals.
 ---
 
 # Ferrum Consumer Project

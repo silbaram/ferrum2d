@@ -1,6 +1,6 @@
 ---
 name: ferrum-consumer-gameplay
-description: Use when implementing gameplay in a game that consumes @ferrum2d/ferrum-web: input-to-runtime integration, HUD updates, game-side state coordination, simple rules, scene flow, and public API orchestration. Do not use for Ferrum2D engine simulation internals.
+description: Use when implementing gameplay in a game that consumes @ferrum2d/ferrum-web, including input-to-runtime integration, HUD updates, game-side state coordination, simple rules, scene flow, and public API orchestration. Do not use for Ferrum2D engine simulation internals.
 ---
 
 # Ferrum Consumer Gameplay
@@ -27,7 +27,9 @@ Use it for:
 Do not use it for:
 - Moving core simulation ownership into TypeScript when Ferrum2D owns that behavior.
 - Editing installed engine package files or generated Wasm bindings.
-- Keep multiplayer, full game-loop Workers, and editor or plugin systems outside this role. Use the public rendererPreference: "webgpu" and unified physics options when needed. Do not implement a renderer or physics backend in game code.
+- Adding multiplayer, full game-loop Workers or editor/plugin systems.
+
+Use the public `rendererPreference: "webgpu"` and unified physics options when needed. Keep renderer and physics implementation in the engine.
 
 ## Workflow
 
@@ -102,6 +104,7 @@ Use explicit `dialogueGraphId` or `cutsceneId` when a project has multiple candi
 ## Runtime Replay Harness
 
 Project-specific replay harnesses must use the public `@ferrum2d/ferrum-web/quality` subpath. The expected public helpers are `createGameplayReplayRun(...)`, `compareGameplayReplayRuns(...)`, and `hashGameStateSnapshot(...)`.
+
 
 Follow the public import boundaries in `.agents/harness/ferrum-game-development.md`.
 

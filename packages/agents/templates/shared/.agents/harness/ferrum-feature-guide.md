@@ -15,8 +15,7 @@
    dependency URL, `ferrumGithubRelease`, `FERRUM_INSTALL.md`는 배포 출처와 대조한다.
    서로 다르면 설치/lockfile 상태부터 확인하며, 임의로 재설치하거나 최신 API를 가정하지 않는다.
 3. **공개 계약:** 설치 패키지 `package.json.exports`의 `types`가 가리키는 `.d.ts`를 읽어
-   함수·옵션·주석을 확인한다. `dist/*.d.ts`를 파일로 읽는 것은 허용하지만 게임에서
-   `@ferrum2d/ferrum-web/dist/*`, `/pkg/*`, `/src/*`를 import하거나 수정하지 않는다.
+   함수·옵션·주석을 확인한다. 선언 파일은 참조용으로 읽고, 게임 코드에서는 아래의 공개 하위 경로로 가져온다.
 4. **기능 선택:** 아래 표에서 요구사항을 찾아 엔진이 이미 제공하는 기능을 먼저 조합한다.
    필요한 입력값·에셋·지원 범위와 선택한 API를 짧게 기록한다. 모든 문서를 한꺼번에 읽을
    필요는 없으며 해당 기능의 reference를 확인한다.
@@ -75,7 +74,8 @@
 | HD-2D처럼 지면과 직립 캐릭터 표현 | `visual.projection: "ground" / "upright"`, `depthSort: "hd2d"`; `view.setGroundYScale` | 2.5D 지면 Y 압축이다. 물리 좌표 유지, 발 피벗 권장. 3D 원근·카메라 회전 아님 | [표현 확장][presentation] |
 | 태양과 캐릭터/나무 지면 그림자 | `view.setSun`, `view.lighting`; `visual.shadow.shape`의 `ellipse`, `box`, `alpha` | 태양과 caster를 함께 설정. alpha는 현재 frame의 투명도 사용. 3D 높이·receiver 모델 아님 | [표현 확장][presentation] |
 | HD-2D 지형·빌보드와 정적 모델 | `resolveDataSceneSpatialSpec`, `resolveSpatialCameraSpec`, `loadSpatialGlb` | 직교·원근 투영을 선택하고 모델의 충돌체와 보행면을 별도로 작성한다 | [공간 씬][spatial] |
-| 입체 표면과 심도 표현 | `spatial.environment`, `loadSpatialGlb` | 정적 모델과 노멀맵, 지형·빌보드 그림자, 거리 안개와 카메라 거리 기반 DOF를 지원한다. 모델 재질과 광원 범위를 확인한다 | [공간 씬][spatial] |
+| 입체 표면과 심도 표현 | `spatial.environment`, `loadSpatialGlb` | 노멀맵, 높이에 따른 조명 차폐·그림자, 거리 안개와 DOF를 설정한다. 모델 재질과 광원 범위를 확인한다 | [공간 씬][spatial] |
+| 평면 스프라이트의 노멀맵 조명 | `engine.configureSpriteNormalMaterials` | 색 그림과 대응하는 노멀맵을 연결해 점광원의 방향에 따라 표면을 밝힌다 | [Core][core] |
 | 횃불·점광원·차폐물 | `/labs` `normalizeLightingScene`; `renderer.setLighting`, `view.lighting` | light/occluder를 같은 좌표계로 변환. 태양의 sprite 그림자와 별도 경로 | [사용자 설명서][user], [Labs][labs] |
 | 피격 flash·outline·파티클·화면 연출 | `/labs` `resolveSpriteMaterialPreset`, `ParticleVfxEmitter`; `/authoring` `resolvePostProcessPasses` | gameplay 결과와 presentation 분리. 전역 sprite material은 지면 그림자에도 영향. WebGPU의 post-process 지원 범위 확인 | [Labs][labs], [사용자 설명서][user] |
 | 이름표·데미지 숫자·HUD | `engine.loadBitmapFont`, `setWorldText`; `/core` `UiOverlay` 또는 앱 HTML/CSS | 월드 글자와 화면 고정 HUD 구분. `ui: false`는 기본 overlay만 끄며 앱 HUD·입력·canvas를 제거하지 않음 | [Core][core], [사용자 설명서][user] |
