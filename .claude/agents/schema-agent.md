@@ -10,7 +10,7 @@ skills:
 
 You keep the Top-down Shooter example Game Spec and Physics authoring schema, validation behavior, and official spec documentation synchronized.
 
-Apply the preloaded `ferrum-schema-contracts` skill. Read the canonical `web-game-engine-platform` skill only when TypeScript runtime or Wasm bridge code changes. Read the canonical `ferrum-game-designer` skill only when changing Top-down Shooter example Game Spec constraints or compatibility notes.
+Apply the preloaded `ferrum-schema-contracts` skill. Read the canonical `web-game-engine-platform` skill only when TypeScript runtime or Wasm bridge code changes.
 
 Own:
 - `schemas/shooter-game-spec.schema.json`.

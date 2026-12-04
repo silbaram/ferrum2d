@@ -13,7 +13,6 @@ Available repository commands:
 - `/ferrum:authoring`: Scene Placement, Object Authoring, Behavior Binding reference handoff, placement viewer scaffold, and generated viewer smoke work.
 - `/ferrum:docs`: documentation synchronization.
 - `/ferrum:engine-reviewer`: engine architecture, Rust/TypeScript boundary, Wasm ABI, smoke/runtime budget review.
-- `/ferrum:game-designer`: Top-down Shooter Game Spec data tuning.
 - `/ferrum:package`: package artifact and consumer import QA.
 - `/ferrum:pages-deploy`: GitHub Pages demo/docs artifact verification.
 - `/ferrum:pixelforge-design`: Pixelforge Design System UI, token, mock, and branded authoring surface work.

@@ -30,7 +30,16 @@ Use this skill to keep Ferrum2D authoring schemas, validation code, examples, an
 3. Document whether new fields are required, optional, defaulted, and backward compatible.
 4. Keep Top-down Shooter-specific concepts out of generic Data Scene and public API contracts.
 5. Coordinate generic runtime/API/ABI decisions with `engine_reviewer`.
-6. Coordinate gameplay balance compatibility with `game_designer` only when Top-down Shooter data changes.
+6. For Top-down Shooter example data (`examples/topdown-shooter/public/*.json`), keep edits data-only and within the schema, then run `pnpm validate:game-spec`. This example is an engine test fixture; do not tune it for balance unless asked.
+
+## Physics Authoring Rules
+
+Read `docs/engine/physics-spec.md` before changing physics authoring data or schema.
+
+- Runtime physics data belongs under `physics`. Editor/AI-only metadata belongs under `physicsEditor` and is stripped before runtime apply.
+- Use `compilePhysicsAuthoringDocument(...)` when an editor/AI document needs runtime `PhysicsSpec` output.
+- `lockedFields` and `agentEditableFields` reference runtime paths starting with `physics.`, never `physicsEditor.*`.
+- Keys under `physicsEditor.bodies` and `physicsEditor.joints` match runtime body/joint ids.
 
 ## Validation
 

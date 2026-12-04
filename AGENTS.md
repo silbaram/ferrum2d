@@ -75,7 +75,6 @@ Claude skill wrapper는 workflow를 중복 작성하지 않고 `.agents/skills/*
 - `package_agent` / `package-agent`: npm tarball, package files, Wasm artifact, consumer import 검증
 - `pages_deploy_agent` / `pages-deploy-agent`: GitHub Pages demo/docs artifact와 배포 상태 검증
 - `docs_agent` / `docs-agent`: README, engine docs, development docs, release copy 동기화
-- `game_designer` / `game-designer`: Top-down Shooter 예제 Game Spec 데이터 튜닝. 범용 엔진 runtime/API/schema 설계에는 사용하지 않는다.
 - `schema_agent` / `schema-agent`: Top-down Shooter 예제 Game Spec schema, Physics authoring schema, Data Scene authoring contract, validation behavior, spec 문서 계약 관리. 범용 엔진 schema/API/ABI 설계는 `engine_reviewer`와 조정한다.
 - `authoring_agent` / `authoring-agent`: Scene Placement/Object Authoring workflow, placement viewer, patch generation, asset provider, handoff summary, create-game placement viewer scaffold와 generated smoke 검증 관리. visual editor 제품화는 별도 승인 없이는 다루지 않는다.
 
