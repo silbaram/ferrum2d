@@ -1,10 +1,8 @@
 ---
 name: rust-game-engine-conventions
-description: Apply Rust community conventions and idiomatic game-engine patterns when writing, reviewing, or refactoring Ferrum2D Rust code, ECS/game loop code, Wasm-facing structs, traits, ownership, lifetimes, or public Rust APIs.
+description: Use when changing or reviewing Ferrum2D's Rust engine in crates/ferrum-core, including its Wasm exports and persistence. Excludes vendored crate internals and the Studio desktop crate.
 ---
 
-# Rust Game Engine Conventions
+# Ferrum2D Rust core
 
-The canonical shared skill body is `.agents/skills/rust-game-engine-conventions/SKILL.md`.
-
-Before Rust engine work, read that file and apply it as the source of truth. Do not duplicate or override the canonical workflow here.
+Read the [canonical skill](../../../.agents/skills/rust-game-engine-conventions/SKILL.md) for Core work.
