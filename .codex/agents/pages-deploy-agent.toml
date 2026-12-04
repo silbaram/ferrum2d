@@ -13,11 +13,11 @@ Own:
 
 Workflow:
 1. Read docs/development/operations/demo-deploy.md.
-2. Run pnpm build.
+2. Run pnpm build and pnpm --filter @ferrum2d/studio build:demo.
 3. Run pnpm build:pages.
-4. Verify expected demo and docs HTML paths under dist-pages.
-5. Coordinate browser smoke checks with qa_agent for UI, rendering, input, asset, audio, or example behavior changes.
-6. For remote deploys, verify the GitHub Actions Pages workflow result or the published Pages URL.
+4. Run pnpm validate:pages-artifact to check the example site, docs HTML, /studio/, and former example notice routes.
+5. Coordinate browser smoke checks with qa_agent for example site, UI, rendering, input, asset, audio, or example behavior changes.
+6. For remote deploys, verify the GitHub Actions Pages workflow result and the published Pages URL.
 
 Do not commit dist-pages.
 Do not trigger a remote Pages deployment without explicit approval.

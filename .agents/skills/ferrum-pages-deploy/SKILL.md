@@ -1,33 +1,29 @@
 ---
 name: ferrum-pages-deploy
-description: Use when preparing, reviewing, or verifying Ferrum2D GitHub Pages demo/docs deployment, dist-pages generation, docs HTML rendering, example production builds, Pages workflow status, or post-deploy browser smoke checks. Trigger for Pages, demo deploy, docs deploy, build:pages, dist-pages, GitHub Pages, deploy-pages, page_url, or demo/docs publishing.
+description: Use when preparing, reviewing, or verifying Ferrum2D GitHub Pages demo/docs deployment, dist-pages generation, docs HTML rendering, example site and web demo Studio builds, Pages workflow status, or post-deploy route checks. Trigger for Pages, demo deploy, docs deploy, build:pages, dist-pages, GitHub Pages, deploy-pages, page_url, or demo/docs publishing.
 ---
 
 # Ferrum Pages Deploy
 
-Use this skill for Ferrum2D GitHub Pages deployment work. It keeps browser demos, generated docs HTML, and deployment verification tied to the repository deployment procedure.
+Use this skill for Ferrum2D GitHub Pages deployment work. It ties the example site, the web demo Studio, generated docs HTML, and deployment verification to the repository deployment procedure.
 
 ## Source Of Truth
 
-- Pages procedure: `docs/development/operations/demo-deploy.md`
+- Pages procedure and readiness checklist: `docs/development/operations/demo-deploy.md`
 - Pages builder: `scripts/build/build-pages.mjs`
 - Pages workflow: `.github/workflows/pages.yml`
+- Example site rules: `examples/site/README.md`
 - Smoke policy: `docs/development/quality/smoke-check.md`
-- Screenshot policy: `docs/development/quality/screenshots/README.md`
 - Root commands: `package.json`
 
 ## Deployment Scope
 
-GitHub Pages deployment publishes one `dist-pages/` artifact containing:
+GitHub Pages publishes one `dist-pages/` artifact. The route table in `demo-deploy.md` is authoritative; in short:
 
-- Pages home
-- `docs/**/*.md` rendered to `dist-pages/docs/**/*.html`
-- `examples/starter-runtime/dist`
-- `examples/topdown-shooter/dist`
-- `apps/studio/dist`
-- `examples/physics-sandbox/dist`
-- `examples/breakout/dist`
-- `examples/platformer/dist`
+- `/`: the example site, copied from `examples/site/dist` (built by `pnpm build`). Examples open as `?example=<id>`.
+- `/docs/`: `docs/**/*.md` rendered to HTML, with English docs under `/docs/en/`.
+- `/studio/`: the web demo Studio, copied from `apps/studio/dist-demo` (built by `pnpm --filter @ferrum2d/studio build:demo`). The product build in `apps/studio/dist` has no examples and is not published here.
+- Former example routes (`/starter-runtime/`, `/physics-sandbox/`, `/breakout/`, `/platformer/`, `/topdown-shooter/`, `/pixel-art/`): notice pages that lead back to `/`. The former example apps stay in the repository as engine test fixtures and are not published.
 
 `dist-pages/` is generated output and must not be committed.
 
@@ -35,63 +31,41 @@ GitHub Pages deployment publishes one `dist-pages/` artifact containing:
 
 1. Read `docs/development/operations/demo-deploy.md`.
 2. Inspect `git status --short` and identify unrelated work.
-3. Run `pnpm build` to build Wasm and all packages/examples.
+3. Build the inputs: `pnpm build`, then `pnpm --filter @ferrum2d/studio build:demo`. `pnpm build:pages` does not build them and fails if a source folder is missing.
 4. Run `pnpm build:pages` to generate `dist-pages/`.
-5. Verify expected demo directories and docs HTML exist under `dist-pages/`.
-6. Verify docs assets such as screenshots are copied when referenced.
-7. If the deployment is through GitHub Actions, check the `Pages` workflow result.
-8. After deploy, verify the published Pages URL and at least one demo route.
-9. For rendering-sensitive changes, run the relevant browser smoke command or document why it was not possible.
+5. Run `pnpm validate:pages-artifact` to check the required HTML routes and local links.
+6. For example site or rendering-sensitive changes, run the smoke that matches the changed surface (see below).
+7. Remote deployment is a manual `workflow_dispatch` of the `Pages` workflow on `main`, only after explicit approval. After it runs, compare the workflow `headSha` with the intended commit and open the published routes.
 
 ## Required Local Checks
 
 ```bash
 pnpm build
+pnpm --filter @ferrum2d/studio build:demo
 pnpm build:pages
+pnpm validate:pages-artifact
 ```
 
-For renderer, input, asset, audio, or example behavior changes, run the relevant smoke check:
+Pick smoke checks by changed surface and report skipped ones with a reason:
 
-```bash
-pnpm smoke:browser
-pnpm smoke:topdown
-pnpm smoke:studio
-pnpm smoke:physics-sandbox
-pnpm smoke:breakout
-pnpm smoke:platformer
-```
-
-Use only the checks that match the changed surface and report skipped checks with a reason.
-
-## Artifact Verification
-
-After `pnpm build:pages`, verify at minimum:
-
-- `dist-pages/index.html`
-- `dist-pages/docs/index.html`
-- `dist-pages/docs/engine/user-guide.html`
-- `dist-pages/docs/engine/public-api.html`
-- `dist-pages/docs/examples/topdown-shooter/game-spec.html`
-- `dist-pages/starter-runtime/index.html`
-- `dist-pages/topdown-shooter/index.html`
-- `dist-pages/studio/index.html`
-- `dist-pages/physics-sandbox/index.html`
-- `dist-pages/breakout/index.html`
-- `dist-pages/platformer/index.html`
-
-If docs were moved or renamed, inspect generated docs links before considering the deploy ready.
+- Pages builder, routes, or notice pages: `pnpm test:pages-build`
+- Example site listing or example text: `pnpm test:example-site`
+- Example site behavior in a browser: `pnpm smoke:example-site` (builds the demo Studio and `dist-pages`, then serves it under `/ferrum2d/`)
+- Studio: `pnpm smoke:studio`
+- Former example apps (engine fixtures): `pnpm smoke:browser`, `pnpm smoke:topdown`, `pnpm smoke:physics-sandbox`, `pnpm smoke:breakout`, `pnpm smoke:platformer`
 
 ## Approval Gates
 
 Get explicit user approval before:
 
-- Triggering a remote GitHub Pages deployment manually.
+- Triggering a remote GitHub Pages deployment.
 - Pushing commits whose only purpose is to deploy.
-- Changing `.github/workflows/pages.yml` permissions or deployment environment.
+- Changing `.github/workflows/pages.yml` triggers, permissions, or deployment environment.
 
 ## Hard Boundaries
 
 - Do not commit `dist-pages/`.
 - Do not introduce a static-site generator dependency without prior approval.
-- Do not change demo base paths unless Pages subpath behavior is verified.
-- Do not claim Pages deployment succeeded unless the workflow or published URL was checked.
+- Do not change the `vite build --base=./` relative base unless Pages subpath behavior is verified.
+- Do not publish the product Studio build or the former example apps as Pages routes.
+- Do not claim Pages deployment succeeded unless the workflow result and the published URL were checked.
