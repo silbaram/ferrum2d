@@ -11,9 +11,10 @@ description: Use when changing or reviewing the runtime or Wasm boundary in pack
   `/core` and `/authoring` resolve to compiled entry points. The SDK build runs
   `tsc` with `src` as its root and writes JS and declarations into `dist`.
   [Exports and build](../../../packages/ferrum-web/package.json) · [Compiler settings](../../../packages/ferrum-web/tsconfig.json)
-- When changing the Wasm contract, regenerate the bindings with `pnpm build:wasm`.
-  The script builds Core with wasm-pack's web target into `packages/ferrum-web/pkg`,
-  then generates the bindings factory. Run `pnpm test:web` against that artifact.
+- Run `pnpm build:wasm` when the Core artifact is missing or stale. It writes
+  the web-target Wasm and bindings to `packages/ferrum-web/pkg` and generates the
+  bindings factory. With a current `pkg`, `pnpm test:web` rebuilds the SDK's `dist`
+  before running the SDK tests.
   [Wasm build](../../../scripts/build/build-wasm.mjs) · [SDK checks](../../../package.json)
 
 ## Check both ends of a buffer change
@@ -73,9 +74,10 @@ description: Use when changing or reviewing the runtime or Wasm boundary in pack
 ## Select checks for the change
 
 - For the facade guard use `pnpm test:language-boundaries` and
-  `pnpm validate:language-boundaries`. For real-Wasm dispatch, ABI and re-entry
-  use `pnpm smoke:language-boundaries`.
-  [Boundary checks](../../../docs/development/quality/smoke-check.md#rust-typescript-역할-경계-회귀) · [Scripts](../../../package.json)
+  `pnpm validate:language-boundaries`. After the SDK build above, run
+  `pnpm smoke:language-boundaries` for dispatch, ABI and re-entry. The probe
+  imports the compiled SDK and Wasm directly, including for TS-only edits.
+  [Native probe](../../../tests/smoke/language-boundaries-native.mjs) · [Boundary checks](../../../docs/development/quality/smoke-check.md#rust-typescript-역할-경계-회귀) · [Scripts](../../../package.json)
 - Use `pnpm smoke:runtime-budgets` to validate profile definitions and
   `pnpm validate:runtime-budget-product` to check their product integration.
   Read thresholds from the [budget profiles](../../../tests/smoke/runtime-budget-profiles.mjs).

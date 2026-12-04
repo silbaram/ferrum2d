@@ -36,10 +36,11 @@ the browser SDK's Wasm artifact. [WASI runner](../../../scripts/validate/run-nat
   `std::time::Instant` in native timing tests.
   [SDK clock](../../../packages/ferrum-web/src/gameLoop.ts) · [Frame entry](../../../crates/ferrum-core/src/engine/runtime.rs) ·
   [Fixed timestep](../../../crates/ferrum-core/src/physics/fixed_timestep.rs) · [Timing test](../../../crates/ferrum-core/src/physics3d/character_crowd_benchmark_tests.rs)
-- Keep domain errors typed. Checkpoint operations distinguish capacity, corruption,
-  build mismatch and physics errors in `RuntimeCheckpointError`. Checked frame and
-  manual-step Wasm exports return `Result<(), String>` so the Rust borrow ends before
-  wasm-bindgen raises the JS exception.
+- Keep checkpoint errors typed inside Core. The Wasm capture export returns
+  `Option<EngineRuntimeCheckpoint>` and restore returns a boolean. An in-memory
+  checkpoint belongs to its originating Engine, even within the same build.
+  Checked frame and manual-step exports return `Result<(), String>` so the Rust
+  borrow ends before wasm-bindgen raises the JS exception.
   [Checkpoint errors](../../../crates/ferrum-core/src/engine/runtime_checkpoint.rs) ·
   [Wasm entries](../../../crates/ferrum-core/src/engine/runtime.rs) · [Checked entry contract](../../../docs/development/architecture/architecture.md#프레임-순서)
 - Keep browser APIs on the platform side. Core has no direct `web-sys` or `js-sys`
@@ -56,8 +57,9 @@ the browser SDK's Wasm artifact. [WASI runner](../../../scripts/validate/run-nat
 - Treat file and checkpoint input as untrusted. Admit references and logical work
   before replacing live state. Nested decodes share the outer limits and usage.
   Check size arithmetic, charge the decode budget and use `try_reserve` or
-  `try_reserve_exact` for input-sized storage. Preserve the distinction between exceeding a limit and an
-  allocator failure.
+  `try_reserve_exact` for input-sized storage. The decoder distinguishes quota
+  exhaustion from allocation failure internally. The checkpoint codec maps both
+  to `RuntimeCheckpointError::Capacity`.
   [Root admission](../../../crates/ferrum-core/src/engine/file_root_admission.rs) ·
   [Decode accounting](../../../crates/ferrum-core/src/checkpoint_decode.rs) · [Collection codecs](../../../crates/ferrum-core/src/checkpoint_codec.rs)
 
