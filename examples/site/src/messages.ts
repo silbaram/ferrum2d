@@ -87,6 +87,11 @@ export const frameText = {
   expandInspector: { ko: "인스펙터 펼치기", en: "Expand Inspector" },
   inspectorWidth: { ko: "인스펙터 너비", en: "Inspector Width" },
   try: { ko: "해 보기", en: "Try It" },
+  pinReadings: { ko: "현재 수치 고정해 비교", en: "Pin readings to compare" },
+  clearComparison: { ko: "비교 끝내기", en: "End comparison" },
+  metric: { ko: "항목", en: "Metric" },
+  pinned: { ko: "고정값", en: "Pinned" },
+  current: { ko: "현재값", en: "Live" },
   observe: { ko: "볼 것", en: "What to Look For" },
   runState: {
     loading: { ko: "불러오는 중", en: "Loading" },

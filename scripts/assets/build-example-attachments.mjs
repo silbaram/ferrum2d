@@ -18,7 +18,7 @@ const trolleyParts = [
   {color: [.13, .50, .46, 1], boxes: [[-2, 7, 0, 62, 7, 30]]},
   {color: [.30, .76, .66, 1], boxes: [[0, 14, -14, 64, 3, 3], [0, 14, 14, 64, 3, 3],
     [28, 14, -10, 4, 18, 4], [28, 14, 10, 4, 18, 4], [28, 30, 0, 5, 4, 28]]},
-  {color: [.90, .79, .48, 1], boxes: [[6, 14, 0, 12, .5, 6], [11, 14, 0, 3, .5, 12]]},
+  {color: [.90, .79, .48, 1], boxes: [[6, 14, 0, 12, .5, 6], [11, 14, 0, 3, .5, 12], [28, 32, 0, 5.5, 2.5, 12]]},
 ];
 
 /** Writes a GLB made of colored boxes: [x, bottom y, z, width, height, depth] per box, one material per part. */
@@ -75,7 +75,11 @@ await writeBoxModel('cart.glb', trolleyParts);
 await writeBoxModel('crate.glb', [
   {color: [.71, .43, .2, 1], boxes: [[0, 0, 0, 16, 14, 16]]},
   {color: [.4, .22, .12, 1], boxes: [[0, 2, 0, 16.6, 2, 16.6], [0, 10, 0, 16.6, 2, 16.6]]},
-  {color: [.93, .7, .4, 1], boxes: [[0, 14, 0, 12, .5, 12]]},
+  // The off-center waybill makes the orientation of a square load visible during a turn.
+  {color: [.93, .74, .47, 1], boxes: [[0, 14, 0, 14, .5, 14], [3, 1, -8, 3, 12, 1]]},
+  {color: [.36, .26, .24, 1], boxes: [[-3, 14.5, 0, 2, .4, 14]]},
+  {color: [.97, .91, .73, 1], boxes: [[3, 14.5, -2, 5, .4, 6]]},
+  {color: [.69, .36, .24, 1], boxes: [[3, 14.9, -3, 3, .3, 1], [2.5, 14.9, -1, 2, .3, 1]]},
 ]);
 
 // Spatial models still need a sprite component; this transparent pixel fills it.

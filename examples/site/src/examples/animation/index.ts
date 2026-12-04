@@ -1,6 +1,6 @@
 import { createFerrumRuntime, type PhysicsEntityHandle } from "@ferrum2d/ferrum-web/core";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
-import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
+import { createOwner, onCanvasActivate, type ExampleHost, type ExampleSession } from "../../example";
 import { animationControls as text } from "./messages";
 import scene from "./scene.json";
 
@@ -27,6 +27,21 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let values = { ...DEFAULTS }, markers = 0, last = -Infinity, queued = 0;
     let beacon: PhysicsEntityHandle | undefined;
     const url = (file: string) => new URL(`examples/animation/${file}.png`, document.baseURI).href;
+    const strip = document.createElement("div");
+    strip.className = "animation-strip";
+    strip.setAttribute("aria-hidden", "true");
+    strip.style.backgroundImage = `url("${url("beacon-sheet")}")`;
+    host.overlay.append(strip);
+    owner.own(() => strip.remove());
+    const resetDisplay = () => {
+      strip.hidden = false;
+      host.display([{ label: text.strip, value: true, onChange: show => { strip.hidden = !show; } }]);
+    };
+    resetDisplay();
+    const showFrame = (clip: number, frame: number) => {
+      strip.style.backgroundPositionY = clip === 0 ? "top" : "bottom";
+      strip.style.setProperty("--frame", String(frame));
+    };
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true, autostart: false,
       assets: { textures: { observatory: url("observatory"), beaconSheet: url("beacon-sheet") } },
@@ -35,6 +50,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         if (!beacon) return;
         for (const event of frame.gameplayEvents) {
           if (event.actorId !== beacon.entityId || event.actorGeneration !== beacon.entityGeneration) continue;
+          if (event.kind === "spriteAnimationFrame") showFrame(event.tokenId, event.payloadBits);
           if (event.kind === "spriteAnimationFrame" && event.payloadBits === 2) {
             markers++;
             host.event({ kind: text.marker, detail: CLIPS[event.tokenId]! });
@@ -46,6 +62,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         last = now;
         const state = engine.dataSceneSpriteAnimationState(beacon);
         if (!state) return;
+        showFrame(state.clip, state.frame);
         const resources = runtime.renderer.resourceStats?.();
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount,
@@ -73,6 +90,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         const document = documentFor(values);
         dataScene.reapply(document);
         beacon = dataScene.result.entityHandles.beacon!;
+        showFrame(values.clip, 0);
         markers = 0;
         last = -Infinity;
         host.showScene(document, "beacon");
@@ -90,17 +108,18 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     });
     const loop = controls.toggle({ label: text.loop, value: DEFAULTS.loop, onChange: value => { values.loop = value; apply(); } });
     controls.hint(text.hint);
-    canvas.addEventListener("pointerdown", event => {
-      if (event.button === 0 && beacon) {
-        if (!engine.updateDataSceneSpriteAnimations([{ entity: beacon, clip: values.clip, restart: true }])) {
-          throw new Error("The selected animation could not restart.");
-        }
+    onCanvasActivate(canvas, signal, () => {
+      if (!beacon) return;
+      if (!engine.updateDataSceneSpriteAnimations([{ entity: beacon, clip: values.clip, restart: true }])) {
+        throw new Error("The selected animation could not restart.");
       }
-    }, { signal });
+      showFrame(values.clip, 0);
+    });
     host.showScene(documentFor(values), "beacon");
     runtime.start();
     return {
       reset() {
+        resetDisplay();
         values = { ...DEFAULTS };
         clip.set("0"); speed.set(DEFAULTS.fps); loop.set(DEFAULTS.loop);
         apply();

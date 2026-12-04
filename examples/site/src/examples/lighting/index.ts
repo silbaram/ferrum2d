@@ -7,46 +7,63 @@ import scene from "./scene.json";
 const COLORS = [
   { label: text.warm, rgb: [1, 0.63, 0.27] },
   { label: text.cool, rgb: [0.28, 0.72, 1] },
-];
-const DEFAULTS = { enabled: true, x: 230, color: 0 };
-
-function documentFor(values: typeof DEFAULTS): SceneAuthoringDocumentSpec {
-  const document = structuredClone(scene);
-  const light = document.lighting.pointLights[0]!;
-  document.lighting.enabled = values.enabled;
-  light.x = values.x;
-  light.color = COLORS[values.color]!.rgb;
-  return document as unknown as SceneAuthoringDocumentSpec;
-}
+] as const;
+const DEFAULT_LIGHT = scene.lighting.pointLights[0]!;
+const { width, height } = scene.display.fit;
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
   const { canvas, controls, signal } = host;
   const owner = createOwner(signal);
   try {
-    let values = { ...DEFAULTS }, applied = documentFor(values), appliedColor = DEFAULTS.color;
-    let queued = 0, lastReport = -Infinity;
+    const liveScene = structuredClone(scene) as unknown as SceneAuthoringDocumentSpec;
+    const lighting = liveScene.lighting!;
+    const light = lighting.pointLights![0]!;
+    let colorIndex = 0;
+    let sceneChanged = false;
+    let lastReport = -Infinity;
+    let pointer: { x: number; y: number } | undefined;
     const url = (file: string) => new URL(`examples/lighting/${file}.png`, document.baseURI).href;
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true, autostart: false,
-      dataScene: applied,
+      dataScene: liveScene,
       assets: {
         textures: { room: url("room"), ceramic: url("ceramic"), normal: url("ceramic-normal") },
         textureOptions: { normal: { colorSpace: "none" } },
       },
-      lighting: frame => canvas.clientWidth > 0 && canvas.clientHeight > 0
-        ? view.lighting(applied.lighting!, view.snapshot(frame))
-        : false,
-      onFrame: ({ frame, fps, rendererStats }) => {
+      lighting: frame => {
+        if (!canvas.clientWidth || !canvas.clientHeight) return false;
+        const snapshot = view.snapshot(frame);
+        if (pointer) {
+          const world = view.pointerToWorld(pointer, snapshot);
+          pointer = undefined;
+          const x = Math.max(0, Math.min(width, Math.round(world.x)));
+          const y = Math.max(0, Math.min(height, Math.round(world.y)));
+          if (x !== light.x || y !== light.y) {
+            light.x = x;
+            light.y = y;
+            positionX.set(x);
+            positionY.set(y);
+            sceneChanged = true;
+          }
+        }
+        return view.lighting(lighting, snapshot);
+      },
+      onFrame: ({ fps, frame, rendererStats }) => {
         const now = performance.now();
         if (now - lastReport < 200) return;
         lastReport = now;
+        if (sceneChanged) {
+          host.showScene(liveScene, "ceramic");
+          sceneChanged = false;
+        }
         const resources = runtime.renderer.resourceStats?.();
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount,
           drawCalls: rendererStats.drawCalls, textures: resources?.textureCount, textureBytes: resources?.textureBytes,
           extra: [
-            { label: text.position, value: applied.lighting!.pointLights![0]!.x },
-            { label: text.color, value: applied.lighting!.enabled ? COLORS[appliedColor]!.label : text.original },
+            { label: text.position, value: light.x },
+            { label: text.positionY, value: light.y },
+            { label: text.color, value: lighting.enabled ? COLORS[colorIndex]!.label : text.original },
             { label: text.normals, value: rendererStats.normalDrawCalls ?? 0 },
           ],
         });
@@ -58,38 +75,45 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     if (!dataScene || rendererBackend === "custom") throw new Error("Expected a Data Scene and an owned renderer.");
     const renderer = rendererBackend;
     const { view } = dataScene;
-    const apply = () => {
-      if (queued) return;
-      queued = requestAnimationFrame(() => {
-        queued = 0;
-        if (signal.aborted) return;
-        const document = documentFor(values);
-        dataScene.reapply(document);
-        applied = document; appliedColor = values.color;
-        host.showScene(document, "ceramic");
-      });
-    };
-    owner.own(() => cancelAnimationFrame(queued));
     const enabled = controls.toggle({
-      label: text.enabled, value: DEFAULTS.enabled,
-      onChange: value => { values.enabled = value; apply(); },
+      label: text.enabled, value: scene.lighting.enabled,
+      onChange: value => { lighting.enabled = value; sceneChanged = true; },
     });
-    const position = controls.slider({
-      label: text.position, min: 140, max: 500, step: 10, value: DEFAULTS.x,
-      onInput: value => { values.x = value; apply(); },
+    const positionX = controls.slider({
+      label: text.position, min: 0, max: width, step: 1, value: light.x,
+      onInput: value => { pointer = undefined; light.x = value; sceneChanged = true; },
+    });
+    const positionY = controls.slider({
+      label: text.positionY, min: 0, max: height, step: 1, value: light.y,
+      onInput: value => { pointer = undefined; light.y = value; sceneChanged = true; },
     });
     const color = controls.choice({
       label: text.color, value: "0",
       options: COLORS.map((item, i) => ({ value: String(i), text: item.label })),
-      onChange: value => { values.color = Number(value); apply(); },
+      onChange: value => { colorIndex = Number(value); light.color = COLORS[colorIndex]!.rgb; sceneChanged = true; },
     });
+    const followPointer = (event: PointerEvent) => {
+      if (event.isPrimary) pointer = { x: event.clientX, y: event.clientY };
+    };
+    canvas.dataset.cursor = "crosshair";
+    canvas.addEventListener("pointerdown", followPointer, { signal });
+    canvas.addEventListener("pointermove", followPointer, { signal });
     controls.hint(text.hint);
-    host.showScene(applied, "ceramic");
+    host.showScene(liveScene, "ceramic");
     runtime.start();
     return {
       reset() {
-        values = { ...DEFAULTS };
-        enabled.set(DEFAULTS.enabled); position.set(DEFAULTS.x); color.set("0"); apply();
+        pointer = undefined;
+        lighting.enabled = scene.lighting.enabled;
+        light.x = DEFAULT_LIGHT.x;
+        light.y = DEFAULT_LIGHT.y;
+        colorIndex = 0;
+        light.color = COLORS[0].rgb;
+        enabled.set(lighting.enabled);
+        positionX.set(light.x);
+        positionY.set(light.y);
+        color.set("0");
+        sceneChanged = true;
       },
       destroy: owner.destroy,
     };

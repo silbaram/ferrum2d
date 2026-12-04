@@ -11,7 +11,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 
 ## Three experiments to try first
 
-1. **Normal lighting:** move the light and toggle normals to compare depth on the same image.
+1. **Normal lighting:** move the light with the pointer and toggle lighting to compare depth on the same image.
 2. **Navigation:** click beyond a wall and watch the character walk around it.
 3. **9-slice:** resize a dialogue box and compare ordinary stretching with preserved corners.
 
@@ -19,17 +19,17 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 
 | Experiment | What to try and observe |
 | --- | --- |
-| [Sprite animation](https://silbaram.github.io/ferrum2d/?example=animation) | Switch the idle and signal clips, change their frame rate and looping, and see the star marker and one-shot completion. |
+| [Sprite animation](https://silbaram.github.io/ferrum2d/?example=animation) | Switch the idle and signal clips, change their frame rate and looping, follow the current frame on the strip, and see the star marker and one-shot completion. |
 | [Navigation and obstacles](https://silbaram.github.io/ferrum2d/?example=navigation) | Pick a destination across a wall and edit cells to see the new native route. |
-| [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass. |
+| [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass, and compare the paths they leave. |
 | [Character movement](https://silbaram.github.io/ferrum2d/?example=movement) | In a side view, change the step limit and jump height, compare 30° and 65° slopes, and ride a moving platform. |
-| [Normal-map lighting](https://silbaram.github.io/ferrum2d/?example=lighting) | Move a point light and compare lighting with and without surface normals. |
+| [Normal-map lighting](https://silbaram.github.io/ferrum2d/?example=lighting) | Move a point light with the pointer or its X and Y values, switch warm and cool light, and compare with lighting off. |
 | [Post-processing](https://silbaram.github.io/ferrum2d/?example=postprocess) | Compare the original with bloom, CRT, and vignette. Change strength and count the applied passes. |
 | [Camera](https://silbaram.github.io/ferrum2d/?example=camera) | On a map larger than the screen, compare following and fixed cameras, follow time, zoom, and world bounds with a minimap. |
 | [Game UI and 9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) | Change the health HUD, resize both panels, and compare the corners. |
 | [Tile map](https://silbaram.github.io/ferrum2d/?example=tilemap) | Paint grass, path, water, and wall cells and watch the blocking cells and draw commands change. |
-| [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two cards at the same position. |
-| [Particles and VFX](https://silbaram.github.io/ferrum2d/?example=particles) | Compare shrinking sparks and expanding dust. Change the burst count and watch existing particles expire after stopping. |
+| [Drawing layers](https://silbaram.github.io/ferrum2d/?example=layers) | Change the layer and sort order of two postcards at the same position, or tap the view to swap them. |
+| [Particles and VFX](https://silbaram.github.io/ferrum2d/?example=particles) | Tap the view for a single burst. Compare shrinking sparks and expanding dust, change the burst count, and watch existing particles expire after stopping. |
 | [Spatial audio](https://silbaram.github.io/ferrum2d/?example=audio) | Move a sound source and compare stereo position, distance, and volume. |
 | [Input](https://silbaram.github.io/ferrum2d/?example=input) | Map keyboard, gamepad, and on-screen controls to the same actions, leave a mark on each press, and turn input off. |
 | [Scene transitions](https://silbaram.github.io/ferrum2d/?example=scene-transition) | Fade between the yard and garden, load the garden on its first visit, and reuse it on return. |
@@ -48,7 +48,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [HD-2D lights and shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | Compare point and sun lighting, billboard and volume shadows, and hard and PCF edges. |
 | [Spatial screen effects](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | Combine distance fog, bloom, ambient occlusion, depth of field, and ACES tone mapping. |
 | [Destructible terrain](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | Erase a mask, drop a ball through the opening, and observe collider chunk updates. |
-| [Rays and area queries](https://silbaram.github.io/ferrum2d/?example=physics-queries) | Compare rays, circle and rectangle overlaps, and sweeping-circle hits. |
+| [Rays and area queries](https://silbaram.github.io/ferrum2d/?example=physics-queries) | Compare rays, circle and rectangle overlaps, and sweeping-circle hits, with contact normals and the circle at its first impact. |
 | [Joints](https://silbaram.github.io/ferrum2d/?example=joints) | Drag the weight or anchor and compare six joint types. |
 | [High-speed Collision](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | Toggle continuous collision detection and compare how many balls pass through a thin wall. |
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
@@ -57,7 +57,8 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare objects, commands, draw calls, and FPS when sprites share or alternate textures. |
 | [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 
-Reset each experiment to compare again. For exact options, see the [shared references](../README.md#shared-detailed-references).
+Reset each experiment to compare again. In the Engine tab, pin the current readings to compare them with the values after a change.
+For exact options, see the [shared references](../README.md#shared-detailed-references).
 Give an agent [AI Game Development](ai-game-development.md) when you want a feature implemented in your game.
 
 ## Games and Studio

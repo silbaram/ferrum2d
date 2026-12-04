@@ -24,40 +24,35 @@ const tile = index => {
   };
 };
 
-// Grass: a flat green with short blades in two tones and a few small flowers.
+// Low-contrast meadow tufts leave the robot and input marks visible at small scales.
 {
-  const grass = tile(0), next = random(31);
-  grass.rect(0, 0, SIZE, SIZE, '3f8f4a');
-  for (let n = 0; n < 70; n++) {
-    const x = Math.floor(next() * SIZE), y = Math.floor(next() * SIZE), tone = next();
-    grass.point(x, y, tone < 0.5 ? '4fa35a' : '357c40');
-    if (tone < 0.35) grass.point(x, y - 1, '62b66b');
-  }
-  for (const [x, y, c] of [[7, 9, 'f3e27a'], [22, 20, 'f7f4ef'], [26, 6, 'f3e27a']]) {
-    grass.point(x, y, c); grass.point(x + 1, y, c); grass.point(x, y + 1, c); grass.point(x + 1, y + 1, '2f6f38');
+  const grass = tile(0);
+  grass.rect(0, 0, SIZE, SIZE, '688765');
+  for (const [x, y] of [[3, 6], [22, 14], [10, 25], [31, 30]]) {
+    grass.rect(x, y, 4, 1, '53765d');
+    grass.rect(x, y - 1, 2, 1, '87a073'); grass.point(x + 2, y - 2, '91a77a');
   }
 }
-
-// Dirt path: warm brown with darker grains and pale pebbles.
+// Exposed flat stones in a warm dirt path.
 {
-  const path = tile(1), next = random(32);
-  path.rect(0, 0, SIZE, SIZE, 'a8784c');
-  for (let n = 0; n < 90; n++) path.point(Math.floor(next() * SIZE), Math.floor(next() * SIZE), next() < 0.6 ? '93673f' : 'b98a5b');
-  for (let n = 0; n < 6; n++) {
-    const x = Math.floor(next() * SIZE), y = Math.floor(next() * SIZE);
-    path.rect(x, y, 2, 2, 'd6b48a'); path.point(x + 1, y + 1, '8a5f39');
+  const path = tile(1);
+  path.rect(0, 0, SIZE, SIZE, 'bd9a72');
+  for (const [x, y, w] of [[1, 4, 8], [18, 11, 6], [10, 22, 10], [27, 31, 4]]) {
+    path.rect(x + 1, y, w, 1, 'cfae81'); path.rect(x, y + 1, w + 2, 1, 'c6a57e');
+    path.rect(x + 2, y + 2, w - 2, 1, 'ac8a69');
   }
 }
-
-// Water: blue with horizontal ripple highlights that wrap across tiles.
+// Curved ribbons cross the tile seam and read as water even beside the similarly bright grass.
 {
-  const water = tile(2), next = random(33);
-  water.rect(0, 0, SIZE, SIZE, '2f6fb0');
-  for (let y = 0; y < SIZE; y++) if (y % 2) water.rect(0, y, SIZE, 1, '2b67a5');
-  for (const [x, y, w] of [[3, 5, 7], [18, 9, 9], [9, 16, 6], [24, 22, 8], [2, 27, 6], [14, 29, 5]]) {
-    water.rect(x, y, w, 1, '78b4e6'); water.rect(x + 1, y + 1, w - 2, 1, '4f8fcf');
+  const water = tile(2);
+  water.rect(0, 0, SIZE, SIZE, '427e87');
+  for (const [start, y, w] of [[-4, 5, 14], [14, 15, 11], [4, 25, 7]]) {
+    for (let i = 0; i < w; i++) {
+      const row = y + Math.round(1.4 * Math.sin(i / w * Math.PI * 1.5));
+      water.point(start + i, row + 1, '549496');
+      water.point(start + i, row, i > 2 && i < w - 2 ? '87b7ac' : '65a2a0');
+    }
   }
-  for (let n = 0; n < 8; n++) water.point(Math.floor(next() * SIZE), Math.floor(next() * SIZE), 'a9d4f5');
 }
 
 // Stone wall: grey bricks in offset rows, light from the top left, dark mortar lines.

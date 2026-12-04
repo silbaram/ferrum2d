@@ -22,7 +22,20 @@ for (const [name, color, edge] of [
       panel.point(x, y, border ? edge : color);
     }
   }
-  panel.rect(11, 15, 10, 2, edge);
-  panel.rect(15, 11, 2, 10, edge);
+  if (name === 'disk') {
+    for (const radius of [10, 6, 2]) {
+      panel.ellipse(16, 16, radius, radius, edge);
+      if (radius > 2) panel.ellipse(16, 16, radius - 1, radius - 1, color);
+    }
+  } else if (name === 'block') {
+    panel.polygon([[4, 5], [11, 5], [27, 21], [27, 28], [21, 28], [4, 11]], edge);
+    panel.line(6, 23, 23, 6, edge);
+    for (const u of [4, 26]) for (const v of [4, 26]) panel.rect(u, v, 2, 2, '4e5053');
+  } else {
+    panel.rect(5, 5, 22, 22, '4a5175');
+    for (const v of [8, 13, 18, 23]) {
+      panel.line(8, v, 24, v, edge); panel.line(8, v + 1, 23, v + 1, color);
+    }
+  }
   await panel.save(name);
 }

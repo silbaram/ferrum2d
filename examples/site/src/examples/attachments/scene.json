@@ -59,8 +59,8 @@
       { "id": "dash-right", "floorId": 1, "x": 56, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] }
     ],
     "models": {
-      "cart": { "asset": "cart", "contentId": "ed2128d60cae998a9bc8efd415290d4d66062b8eba0300430449bdf554978664" },
-      "cargo": { "asset": "crate", "contentId": "9433ddd295c0c9a4fd7e571b8c40f55fcdf455f8c31c9d1f07f2fa190e2dac43" }
+      "cart": { "asset": "cart", "contentId": "c5e4fe45dc2a49db74eeaa0569418be1650e08efa94465239a0d3a46699f3de7" },
+      "cargo": { "asset": "crate", "contentId": "562363efcf939416a66fd9f526766025f24abde8b9f9b24664bfe878d55c15df" }
     },
     "billboards": {},
     "attachments": { "cargo": { "parent": "cart", "x": -16, "elevation": 14 } }

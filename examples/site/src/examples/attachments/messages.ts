@@ -2,7 +2,7 @@ export const attachmentsCopy = {
   title: { ko: "부모·자식 연결", en: "Parent–Child Attachments" },
   summary: { ko: "수레를 옮기거나 돌려서 짐이 따라오는지 보세요.", en: "Move or turn the cart and see how its cargo follows." },
   observe: [
-    { ko: "짐을 연결하면 수레와 함께 움직이고, 수레를 돌리면 짐도 같이 돌며 수레 위 자리를 지킵니다.", en: "Attached cargo moves with the cart and turns with it, keeping its spot on the cart." },
+    { ko: "짐을 연결하고 수레를 돌려 보세요. 상자 위의 흰 배송표도 함께 돌며 수레 위 자리를 지킵니다.", en: "Turn the cart with its cargo attached. The white label on top turns with the cart and keeps its place on the deck." },
     { ko: "연결을 끄고 수레를 움직이면 짐은 그 자리에 남습니다.", en: "Detach the cargo and move the cart. The cargo stays in place." },
     { ko: "다시 연결하면 짐은 수레 위의 원래 자리로 돌아갑니다.", en: "Reattach the cargo and it returns to its original spot on the cart." },
   ],

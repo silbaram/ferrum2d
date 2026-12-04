@@ -11,7 +11,7 @@
 
 ## 먼저 해볼 세 가지
 
-1. **노멀 조명:** 광원을 움직이고 노멀 적용을 바꿔 같은 그림이 어떻게 입체적으로 보이는지 비교합니다.
+1. **노멀 조명:** 포인터로 광원을 움직이고 조명 적용을 바꿔 같은 그림이 어떻게 입체적으로 보이는지 비교합니다.
 2. **길 찾기:** 벽 반대편을 클릭하고 캐릭터가 장애물을 돌아가는지 봅니다.
 3. **9-slice:** 대화창을 늘려 일반 확대와 모서리 보존의 차이를 비교합니다.
 
@@ -19,17 +19,17 @@
 
 | 실험 | 바로 열기 | 바꿔볼 설정 |
 | --- | --- | --- |
-| 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/?example=animation) | 대기·신호 클립, 초당 프레임, 반복, 별 점등 표식과 단발 완료 |
+| 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/?example=animation) | 대기·신호 클립, 초당 프레임, 반복, 지금 칸을 보여 주는 프레임 띠, 별 점등 표식과 단발 완료 |
 | 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=navigation) | 벽 너머 목적지와 벽 칸을 바꾼 뒤의 경로 |
-| 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 같은 충격으로 반발·마찰·질량 비교 |
+| 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 같은 충격으로 반발·마찰·질량과 두 상자가 남긴 궤적 비교 |
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
-| 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 노멀 적용, 광원 위치, 원본 색상 |
+| 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 포인터나 X·Y 값으로 광원 위치, 따뜻한·차가운 빛, 조명을 끈 원본 |
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 원본과 Bloom·CRT·Vignette, 강도와 후처리 패스 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면보다 큰 지도에서 추적/고정, 따라가는 시간, 확대, 월드 경계, 미니맵 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/?example=game-ui) | 체력 HUD, 창의 너비·높이, 일반 확대와 9-slice 모서리 비교 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 풀·흙길·물·돌벽 붓으로 칸 칠하기, 막는 칸과 그리기 명령 수 |
-| 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 같은 위치에 놓은 카드 두 장의 레이어와 정렬 순서 |
-| 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/?example=particles) | 불꽃과 먼지, 방출량 변경, 정지 뒤 입자 수 |
+| 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 같은 좌표에 놓은 엽서 두 장의 레이어와 정렬 순서, 화면을 눌러 앞뒤 바꾸기 |
+| 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/?example=particles) | 화면을 눌러 한 묶음 방출, 불꽃과 먼지, 방출량 변경, 정지 뒤 입자 수 |
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/?example=audio) | 음원 좌우·거리·볼륨, 재생/정지 |
 | 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 키보드·게임패드·화면 조이스틱을 같은 액션으로, 누른 순간 표식, 입력 끄기 |
 | 씬 전환과 페이드 | [열기](https://silbaram.github.io/ferrum2d/?example=scene-transition) | 마당과 정원의 왕복, 페이드, 첫 방문의 그림 로딩과 재사용 |
@@ -48,7 +48,7 @@
 | HD-2D 조명과 그림자 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | 등불에 점광원·태양을 비추고 평면·부피 그림자와 hard·PCF 경계를 비교한다. |
 | HD-2D 화면 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | 안개·Bloom·AO·DOF·ACES를 따로 켜거나 조합해 적용한다. |
 | 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
-| 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 광선·원·사각형·이동 원으로 충돌체 찾기 |
+| 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 광선·원·사각형·이동 원으로 충돌체 찾기, 접촉 법선과 이동 원이 처음 닿는 자리 |
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 추나 고정점을 끌어 여섯 가지 관절의 움직임 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
@@ -57,7 +57,8 @@
 | 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 오브젝트 수, 그리기 명령, 텍스처를 섞을 때 드로우 콜과 FPS 비교 |
 | 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 
-각 실험은 초기화해 다시 비교할 수 있습니다. API와 설정값이 필요하면
+각 실험은 초기화해 다시 비교할 수 있습니다. 아래 패널의 엔진 탭에서 지금 수치를 고정하면 설정을 바꾼 뒤의 값과 나란히 볼 수 있습니다.
+API와 설정값이 필요하면
 [공통 상세 참조](../README.md#공통-상세-참조)를, AI에게 기능 구현을 맡기려면 [AI 게임 개발 안내](ai-game-development.md)를 사용하세요.
 
 ## 게임과 Studio

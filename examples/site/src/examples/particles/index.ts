@@ -1,7 +1,7 @@
 import { createFerrumRuntime } from "@ferrum2d/ferrum-web/core";
 import { ParticleVfxEmitter, particleVfxPreset } from "@ferrum2d/ferrum-web/labs";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
-import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
+import { createOwner, onCanvasActivate, type ExampleHost, type ExampleSession } from "../../example";
 import { particlesControls as text } from "./messages";
 import scene from "./scene.json";
 
@@ -68,8 +68,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           particle: {
             ...profile.particle, burstCount: Number(dataScene.variables.get("emitter.burstCount")),
             ...(dust
-              ? { lifetime: [0.55, 0.85], speed: [20, 55], startSize: [10, 14], endSize: [28, 38] }
-              : { lifetime: [0.24, 0.42], speed: [80, 154], startSize: [7, 11] }),
+              ? { lifetime: [0.75, 1.1], speed: [26, 64], accelerationY: -95, startSize: [10, 14], endSize: [32, 44] }
+              : { lifetime: [0.48, 0.72], speed: [90, 175], accelerationY: -215, damping: 1.1, startSize: [9, 14] }),
           },
           emitter: { mode: "loop", intervalSeconds: dust ? 0.26 : 0.34, maxBurstsPerUpdate: 1, autostart: false },
         },
@@ -101,6 +101,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const emit = host.controls.toggle({ label: text.emit, value: DEFAULTS.emitting,
       onChange: value => { values.emitting = value; runEmitter(value); } });
     host.controls.hint(text.hint);
+    onCanvasActivate(host.canvas, host.signal, () => { emitter.trigger(X, Y); });
     setup();
     host.showScene(documentFor(values), "bench");
     runtime.start();

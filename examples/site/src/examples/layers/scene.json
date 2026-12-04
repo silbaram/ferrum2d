@@ -47,8 +47,8 @@
                 "visual": {
                   "kind": "sprite",
                   "texture": "teal",
-                  "width": 256,
-                  "height": 208,
+                  "width": 384,
+                  "height": 280,
                   "layer": 2,
                   "sortOrder": 2
                 },
@@ -67,8 +67,8 @@
                 "visual": {
                   "kind": "sprite",
                   "texture": "amber",
-                  "width": 256,
-                  "height": 208,
+                  "width": 384,
+                  "height": 280,
                   "layer": 2,
                   "sortOrder": 3
                 },

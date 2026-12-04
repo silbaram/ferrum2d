@@ -4,7 +4,7 @@ export const physicsQueriesCopy = {
   observe: [
     { ko: "광선은 맞은 위치와 거리를 돌려줍니다.", en: "The ray reports hit positions and distances." },
     { ko: "원과 사각형은 지금 겹치는 충돌체를 찾습니다.", en: "The circle and rectangle find overlapping colliders." },
-    { ko: "원을 오른쪽으로 밀면 처음 닿는 지점이 표시됩니다.", en: "Sweep a circle to the right to see the first contact point." },
+    { ko: "이동 원의 점선은 처음 닿을 때의 원이고, 노란 점은 물체와 닿은 자리입니다.", en: "The dashed circle shows the sweep at first impact. The yellow dot marks contact with the collider." },
   ],
   about: {
     useCase: { ko: "멀리 맞힐 대상, 가까운 물체, 이동 중 막힐 곳을 찾을 때", en: "Find distant targets, nearby objects, or where a moving shape would stop." },
@@ -13,7 +13,7 @@ export const physicsQueriesCopy = {
       { ko: "검색 모양과 크기를 바꾸며 어떤 물체가 잡히는지 비교하세요.", en: "Change the query type and size to see which objects are found." },
       { ko: "광선이나 이동 원에서 첫 번째 표식의 거리를 읽으세요.", en: "Read the distance to the first marker with the ray or sweep." },
     ],
-    reading: { ko: "색 테두리는 검색 모양입니다. 노란 표식과 상태 막대는 엔진이 돌려준 결과입니다.", en: "The colored outline shows the query shape. Yellow markers and the status values come from engine hits." },
+    reading: { ko: "색 테두리는 검색 모양입니다. 노란 점에서 뻗는 짧은 선은 엔진이 돌려준 접촉 법선입니다.", en: "The colored outline shows the query shape. The short line from each yellow contact dot shows the normal returned by the engine." },
   },
   api: [
     { name: "createUnifiedPhysicsQueryBatch", text: { ko: "검색 종류를 숫자 버퍼로 준비합니다.", en: "Prepares the query in reusable numeric buffers." } },

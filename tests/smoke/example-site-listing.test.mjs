@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -113,5 +114,15 @@ test("catalog entries carry the data the frame and list need", () => {
   for (const tool of tools) {
     assert(tool.title.ko && tool.title.en && tool.summary.ko && tool.summary.en, `${tool.id} copy`);
     if (tool.thumbnail) assert(existsSync(new URL(`../../examples/site/public/${tool.thumbnail}`, import.meta.url)), `${tool.id} thumbnail`);
+  }
+});
+
+test("example scenes pin the content of their spatial models", async () => {
+  for (const example of examples.filter(item => item.viewport)) {
+    const scene = JSON.parse(await readFile(new URL(`../../examples/site/src/examples/${example.id}/scene.json`, import.meta.url)));
+    for (const model of Object.values(scene.spatial?.models ?? {})) {
+      const glb = await readFile(new URL(`../../examples/site/public/examples/${example.id}/${model.asset}.glb`, import.meta.url));
+      assert.equal(createHash("sha256").update(glb).digest("hex"), model.contentId, `${example.id}/${model.asset}`);
+    }
   }
 });

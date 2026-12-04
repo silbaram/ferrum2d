@@ -116,6 +116,22 @@ export type ExampleStart = (host: ExampleHost) => Promise<ExampleSession>;
  */
 export const siteUi = { theme: { font: "13px/1.35 var(--ff-ui)" } } as const;
 
+/** Runs a single scene action from a primary tap or the keyboard when the canvas has focus. */
+export function onCanvasActivate(canvas: HTMLCanvasElement, signal: AbortSignal, activate: () => void): void {
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-keyshortcuts", "Enter Space");
+  canvas.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    canvas.focus({ preventScroll: true });
+    activate();
+  }, { signal });
+  canvas.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    if (!event.repeat) activate();
+  }, { signal });
+}
+
 /** Cleanup that also covers resources created after the example already left. */
 export function createOwner(signal: AbortSignal) {
   const disposers: (() => void)[] = [];

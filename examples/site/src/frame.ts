@@ -308,6 +308,17 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
     const marked = pre.querySelector<HTMLElement>(".hl");
     if (marked) panel.scrollTop = Math.max(0, marked.offsetTop - wrap.offsetTop - 8);
   };
+  let pinned: EngineNumbers | undefined;
+  const compareTools = el("div", "dock-tools");
+  const compare = el("button", "btn small"); compare.type = "button";
+  const compareLabel = uiText(text.pinReadings);
+  compare.append(compareLabel);
+  compareTools.append(compare);
+  const readingBody = el("div");
+  compare.addEventListener("click", () => {
+    pinned = !pinned && numbers ? structuredClone(numbers) : undefined;
+    renderTab();
+  });
   const renderTab = () => {
     if (!current) return;
     if (current === "about") {
@@ -360,24 +371,49 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
         setUiText(content, source);
       }, () => setUiText(content, text.sourceError));
     } else {
-      const list = el("dl", "dock-engine");
       const canvas = stage.querySelector("canvas");
-      const rows: [string, string][] = [
-        [translate(text.status), translate(text.runState[state]) + (state === "error" ? ` · ${failure}` : "")],
-        [translate(text.renderer), numbers ? rendererNames[numbers.renderer] + (numbers.renderer === renderer ? "" : translate(text.rendererFallback(rendererNames[renderer]))) : "—"],
-        ["FPS", numbers ? numbers.fps.toFixed(1) : "—"],
-        [translate(text.entities), numbers ? String(numbers.entities) : "—"],
-        [translate(text.commands), numbers ? String(numbers.commands) : "—"],
-        [translate(text.drawCalls), numbers ? String(numbers.drawCalls) : "—"],
-        [translate(text.textures), numbers?.textures === undefined ? "—" : translate(text.textureCount(numbers.textures))
-          + (numbers.textureBytes === undefined ? "" : ` · ${(numbers.textureBytes / 1024).toFixed(1)} KiB`)],
-        ...(numbers?.extra ?? []).map(item => [translate(item.label), extraValue(item.value)] as [string, string]),
-        example.viewport ? [translate(text.aspect), `${aspect.width} : ${aspect.height}`]
-          : [translate(text.world), `${example.world.width} × ${example.world.height}`],
-        [translate(text.canvas), canvas ? `${canvas.clientWidth} × ${canvas.clientHeight} CSS px · ${canvas.width} × ${canvas.height} px` : "—"],
+      const readings = (sample: EngineNumbers | undefined): [string, string][] => [
+        [translate(text.renderer), sample ? rendererNames[sample.renderer] + (sample.renderer === renderer ? "" : translate(text.rendererFallback(rendererNames[renderer]))) : "—"],
+        ["FPS", sample ? sample.fps.toFixed(1) : "—"],
+        [translate(text.entities), sample ? String(sample.entities) : "—"],
+        [translate(text.commands), sample ? String(sample.commands) : "—"],
+        [translate(text.drawCalls), sample ? String(sample.drawCalls) : "—"],
+        [translate(text.textures), sample?.textures === undefined ? "—" : translate(text.textureCount(sample.textures))
+          + (sample.textureBytes === undefined ? "" : ` · ${(sample.textureBytes / 1024).toFixed(1)} KiB`)],
+        ...(sample?.extra ?? []).map(item => [translate(item.label), extraValue(item.value)] as [string, string]),
       ];
-      for (const [key, value] of rows) list.append(el("dt", undefined, key), el("dd", undefined, value));
-      panel.replaceChildren(list);
+      const live = readings(numbers);
+      const list = el("dl", "dock-engine");
+      const statusText = translate(text.runState[state]) + (state === "error" ? ` · ${failure}` : "");
+      list.append(el("dt", undefined, text.status), el("dd", undefined, statusText));
+      if (!pinned) for (const [key, value] of live) list.append(el("dt", undefined, key), el("dd", undefined, value));
+      list.append(
+        el("dt", undefined, example.viewport ? text.aspect : text.world),
+        el("dd", undefined, example.viewport ? `${aspect.width} : ${aspect.height}` : `${example.world.width} × ${example.world.height}`),
+        el("dt", undefined, text.canvas),
+        el("dd", undefined, canvas ? `${canvas.clientWidth} × ${canvas.clientHeight} CSS px · ${canvas.width} × ${canvas.height} px` : "—"),
+      );
+      if (compareTools.parentElement !== panel) panel.replaceChildren(compareTools, readingBody);
+      compare.disabled = !numbers;
+      setUiText(compareLabel, pinned ? text.clearComparison : text.pinReadings);
+      readingBody.replaceChildren(list);
+      if (pinned) {
+        const table = el("table", "reading-comparison");
+        const preset = new Map(readings(pinned)), latest = new Map(live);
+        const head = table.createTHead().insertRow();
+        for (const label of [text.metric, text.pinned, text.current]) {
+          const cell = el("th", undefined, label); cell.scope = "col"; head.append(cell);
+        }
+        const body = table.createTBody();
+        for (const key of new Set([...latest.keys(), ...preset.keys()])) {
+          const row = body.insertRow(), title = el("th", undefined, key);
+          title.scope = "row";
+          const before = preset.get(key) ?? "—", after = latest.get(key) ?? "—";
+          row.dataset.changed = String(before !== after);
+          row.append(title, el("td", undefined, before), el("td", undefined, after));
+        }
+        readingBody.prepend(table);
+      }
     }
   };
   const setTab = (id: TabId | undefined) => {
@@ -436,7 +472,7 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
     const attempt: Run = { controller: new AbortController() };
     active = attempt;
     const { signal } = attempt.controller;
-    numbers = undefined;
+    numbers = undefined; pinned = undefined;
     events = []; eventTotal = 0; eventCount.textContent = ""; startedAt = performance.now();
     if (current === "events") renderTab();
     showDisplay([]);
@@ -491,6 +527,8 @@ export function mountExample(main: HTMLElement, options: FrameOptions): { refres
     if (!session) return;
     // A reset starts over running.
     if (paused) { paused = false; showPaused(); session.setPaused?.(false); }
+    pinned = undefined;
+    if (current === "engine") renderTab();
     session.reset();
   });
   pause.addEventListener("click", () => {

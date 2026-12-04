@@ -1,6 +1,6 @@
 export const layersCopy = {
   title: { ko: "레이어와 그리기 순서", en: "Layers and Draw Order" },
-  summary: { ko: "같은 위치에 놓은 카드 두 장의 앞뒤를 바꿉니다.", en: "Swap the order of two cards anchored at the same position." },
+  summary: { ko: "산과 협곡 엽서는 같은 좌표에 있습니다. 어느 풍경이 앞에 보일지 바꿔 보세요.", en: "Choose which landscape appears in front. The alpine and canyon postcards share one anchor." },
   observe: [
     { ko: "레이어 번호가 큰 카드가 앞에 옵니다.", en: "The higher layer appears in front." },
     { ko: "레이어가 같을 때는 정렬 순서가 큰 카드가 앞에 옵니다.", en: "On the same layer, the higher sort order appears in front." },
@@ -27,5 +27,5 @@ export const layersControls = {
   front: { ko: "앞면", en: "Front" },
   teal: { ko: "청록 카드", en: "Teal Card" },
   amber: { ko: "주황 카드", en: "Amber Card" },
-  hint: { ko: "청록 카드는 레이어 2, 정렬 순서 2입니다.", en: "The teal card has layer 2 and sort order 2." },
+  hint: { ko: "화면을 누르거나 화면에서 Enter를 누르면 두 엽서가 레이어 2에서 앞뒤를 바꿉니다.", en: "Tap the view or focus it and press Enter to swap the postcards on layer 2." },
 };
