@@ -1981,54 +1981,77 @@ try {
   assert.deepEqual(JSON.parse(await postScene.textContent()).variables.map(variable => variable.default), [0, 60, true]);
 
   const soundDownloads = [];
-  const watchSound = request => { if (request.url().endsWith('/examples/audio/beacon.wav')) soundDownloads.push(request.url()); };
+  const watchSound = request => { if (/\/examples\/audio\/\w+\.wav$/.test(request.url())) soundDownloads.push(request.url().split('/').pop()); };
   page.on('request', watchSound);
   await page.getByRole('button', {name: '다음 예제: 소리'}).click();
   await page.waitForURL(base + '?example=audio');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['재생', '음원 X', '앞 거리']);
-  await statusShows(/재생 정지.*방향 왼쪽.*음원 거리 178.*활성 음성 0/);
-  assert.equal(soundDownloads.length, 0, 'the audio asset waits for a gesture');
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['재생', '거리 감쇠', '기준 거리', '패닝']);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  // The scout robot listens from (320, 290); the campfire at (128, 256) is the nearest of the three sources.
+  await statusShows(/재생 정지.*가까운 소리 모닥불.*거리 195.*활성 음성 0/);
+  assert.equal(soundDownloads.length, 0, 'the sounds wait for a gesture');
   await page.evaluate(() => {
     window.examplePanners = [];
     const create = AudioContext.prototype.createPanner;
     AudioContext.prototype.createPanner = function () {
       const node = create.call(this);
+      window.exampleAudioContext = this;
       window.examplePanners.push(node);
       return node;
     };
-    window.restoreExamplePanner = () => { AudioContext.prototype.createPanner = create; delete window.examplePanners; };
+    window.restoreExamplePanner = () => {
+      AudioContext.prototype.createPanner = create;
+      delete window.examplePanners; delete window.exampleAudioContext;
+    };
   });
   const audioToggle = page.getByRole('switch', {name: '재생'});
   await audioToggle.click();
-  await statusShows(/재생 공간 재생.*방향 왼쪽.*음원 거리 178.*활성 음성 1/);
-  assert.equal(soundDownloads.length, 1);
-  const sourceX = page.locator('.field', {hasText: '음원 X'}).locator('input[type=number]');
-  const sourceDepth = page.locator('.field', {hasText: '앞 거리'}).locator('input[type=number]');
-  await sourceX.fill('450'); await sourceX.press('Enter');
-  await statusShows(/재생 공간 재생.*방향 오른쪽.*음원 거리 191.*활성 음성 1/);
-  await sourceDepth.fill('60'); await sourceDepth.press('Enter');
-  await statusShows(/재생 공간 재생.*방향 오른쪽.*음원 거리 143.*활성 음성 1/);
-  const panners = await page.evaluate(() => window.examplePanners.map(node => ({
-    x: node.positionX.value, y: node.positionY.value, z: node.positionZ.value,
-    model: node.distanceModel, reference: node.refDistance, panning: node.panningModel,
+  await statusShows(/재생 공간 재생.*가까운 소리 모닥불.*거리 195.*활성 음성 3/);
+  assert.deepEqual(soundDownloads.sort(), ['bird.wav', 'fire.wav', 'stream.wav']);
+  const readPanners = () => page.evaluate(() => window.examplePanners.map(node => ({
+    x: node.positionX.value, z: node.positionZ.value, model: node.distanceModel, reference: node.refDistance, panning: node.panningModel,
   })));
-  assert.deepEqual(panners, [{x: 450, y: 0, z: 210, model: 'inverse', reference: 48, panning: 'equalpower'}], 'the real PannerNode moves without creating another voice');
+  // Scene y maps to audio -z; the three sources stay where the scene puts them.
+  assert.deepEqual(await readPanners(), [
+    {x: 538, z: -140, model: 'inverse', reference: 48, panning: 'equalpower'},
+    {x: 128, z: -256, model: 'inverse', reference: 48, panning: 'equalpower'},
+    {x: 480, z: -92, model: 'inverse', reference: 48, panning: 'equalpower'},
+  ]);
+  const clearing = page.locator('.ex-canvas');
+  const clearingBox = await clearing.boundingBox();
+  await page.mouse.click(clearingBox.x + clearingBox.width * 500 / 640, clearingBox.y + clearingBox.height * 200 / 384);
+  await statusShows(/재생 공간 재생.*가까운 소리 시냇물.*거리 7\d(?!\d).*활성 음성 3/);
+  // The listener walked with the robot.
+  const listener = await page.evaluate(() => [window.exampleAudioContext.listener.positionX.value, window.exampleAudioContext.listener.positionZ.value]);
+  assert(Math.abs(listener[0] - 500) <= 4 && Math.abs(listener[1] + 200) <= 4, `listener ${listener}`);
+  const ranges = await clearing.screenshot();
+  await page.getByRole('button', {name: '직선', exact: true}).click();
+  const reference = page.locator('.field', {hasText: '기준 거리'}).locator('input[type=number]');
+  await reference.fill('80'); await reference.press('Enter');
+  await page.getByRole('button', {name: 'HRTF', exact: true}).click();
+  await statusShows(/재생 공간 재생.*활성 음성 3/);
+  // New settings start the voices again rather than adding more.
+  assert.deepEqual((await readPanners()).slice(-3).map(({model, reference, panning}) => [model, reference, panning]),
+    [['linear', 80, 'HRTF'], ['linear', 80, 'HRTF'], ['linear', 80, 'HRTF']]);
+  await page.waitForTimeout(200);
+  assert.notDeepEqual(await clearing.screenshot(), ranges, 'the rings follow the distance model and reference');
   await page.evaluate(() => { window.restoreExamplePanner(); delete window.restoreExamplePanner; });
   page.off('request', watchSound);
-  await page.getByRole('tab', {name: '씬 파일'}).click();
   const audioScene = page.locator('.dock-scene pre');
   assertSceneFit(await audioScene.textContent());
-  const audioSource = JSON.parse(await audioScene.textContent()).sceneComposition.fragments.main.instances.find(item => item.id === 'source');
-  assert.deepEqual([audioSource.x, audioSource.y], [450, 210]);
+  const audioDocument = JSON.parse(await audioScene.textContent());
+  assert.equal(audioDocument.gameplay.primaryActor, 'scout');
+  assert.deepEqual(audioDocument.sceneComposition.fragments.main.instances.filter(item => item.id.startsWith('ring-')).map(item => [item.x, item.y]),
+    [[538, 140], [128, 256], [480, 92]]);
   await audioToggle.click();
   await statusShows(/재생 정지.*활성 음성 0/);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/재생 정지.*방향 왼쪽.*음원 거리 178.*활성 음성 0/);
-  assert.equal(await sourceX.inputValue(), '210');
-  assert.equal(await sourceDepth.inputValue(), '140');
+  await statusShows(/재생 정지.*가까운 소리 모닥불.*거리 195.*활성 음성 0/);
+  assert.equal(await reference.inputValue(), '48');
   assert.equal(await audioToggle.getAttribute('aria-checked'), 'false');
+  assert.equal(await page.getByRole('button', {name: '역수', exact: true}).getAttribute('aria-pressed'), 'true');
 
   await page.getByRole('button', {name: '다음 예제: 상호작용과 트리거'}).click();
   await page.waitForURL(base + '?example=interaction');
