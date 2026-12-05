@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Original, deterministic art for the example site's "벽돌 깨기" game demo. No downloaded assets.
-// field, wall, paddle, ball, miss and spark are drawn here, shown at 1×. Bricks come from sheets:
+// Single centred 1× textures: field 576 × 352, wall 16 × 16, paddle 24 × 12, ball 12 × 12, miss 576 × 8, spark 10 × 10.
+// Bricks and powerups use the cell centre as their pivot.
 // bricks.png 52 × 18 cells, 5 columns × 3 rows (260 × 54): columns red, orange, yellow, green, blue (one per brick row,
 // top first); rows 0 whole, 1 cracked, 2 badly broken (the top two brick rows take three and two hits).
 // steel.png 52 × 18: an unbreakable riveted steel brick.
@@ -8,7 +9,6 @@
 // (more balls, three dots), 2 orange (slow ball, an hourglass).
 import {rm} from 'node:fs/promises';
 import {exampleFolder, image as imageIn, random} from './site-art-kit.mjs';
-import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('breakout');
 await rm(`${root}brick.png`, {force: true});
@@ -113,26 +113,88 @@ const image = (width, height) => imageIn(root, width, height);
   await spark.save('spark');
 }
 
-// Placeholder art: replaced by the drawn bricks and capsules (docs/planning/codex-art/27-breakout.md).
-const BRICK_COLORS = [['ff8a80', 'c85a52', 'ffc4bf'], ['ffb26b', 'c47e3c', 'ffd9b0'], ['ffe082', 'c4a84c', 'fff0c2'],
-  ['a5e8a0', '6aa866', 'd4f6d0'], ['80d8ff', '4aa0c8', 'c4ecff']];
-await placeholder(root, 'bricks', {width: 52, height: 18, columns: 5, rows: 3, shape: 'fill', color: '00000000', paint(bricks) {
-  for (const [column, [face, dark, light]] of BRICK_COLORS.entries()) for (let row = 0; row < 3; row++) {
-    const x = column * 52, y = row * 18;
-    bricks.rect(x, y, 52, 18, [0, 0, 0, 150]); bricks.rect(x + 1, y + 1, 50, 16, face);
-    bricks.rect(x + 1, y + 1, 50, 2, light); bricks.rect(x + 1, y + 14, 50, 3, dark);
-    if (row >= 1) { bricks.line(x + 14, y + 2, x + 20, y + 9, '2a2a30'); bricks.line(x + 20, y + 9, x + 17, y + 15, '2a2a30'); }
-    if (row === 2) { bricks.line(x + 34, y + 2, x + 30, y + 8, '2a2a30'); bricks.line(x + 30, y + 8, x + 38, y + 15, '2a2a30'); bricks.rect(x + 24, y + 6, 4, 4, dark); }
+const palette = [
+  ['ff8a80', 'b35c64', 'ffd0bc'], ['ffb26b', 'b97c53', 'ffdcac'],
+  ['ffe082', 'bb9d59', 'fff0b1'], ['a5e8a0', '669e78', 'd9f5b8'], ['80d8ff', '559ab7', 'c8f2f8'],
+];
+const bricks = image(260, 54);
+for (const [column, [face, shade, glint]] of palette.entries()) {
+  for (let stage = 0; stage < 3; stage++) {
+    const ox = column * 52, oy = stage * 18;
+    for (let y = 0; y < 18; y++)
+      for (let x = 0; x < 52; x++) {
+        const corner = Math.min(x, 51 - x) + Math.min(y, 17 - y);
+        const chip = stage === 2 && (Math.abs(x - 17) + y < 4 || Math.abs(x - 38) + 17 - y < 5 || Math.abs(y - 9) + 51 - x < 3);
+        if (corner < 2 || chip)
+          continue;
+        let color = face;
+        if (corner === 2 || x === 0 || x === 51 || y === 0 || y === 17)
+          color = '33414a';
+        else if (y > 12 || x > 48)
+          color = shade;
+        else if (y === 2 || x === 2 && y < 12)
+          color = glint;
+        bricks.point(ox + x, oy + y, color);
+      }
+    bricks.line(ox + 5, oy + 4, ox + 15, oy + 4, glint);
+    bricks.line(ox + 23, oy + 13, ox + 45, oy + 13, shade);
+    const fissure = points => {
+      for (let n = 1; n < points.length; n++) {
+        const [a, b] = points[n - 1], [c, d] = points[n];
+        bricks.line(ox + a + 1, oy + b, ox + c + 1, oy + d, glint);
+        bricks.line(ox + a, oy + b, ox + c, oy + d, '66585c');
+      }
+    };
+    if (stage >= 1) {
+      fissure([[17, stage === 2 ? 4 : 1], [20, 5], [17, 8], [22, 12], [21, 16]]);
+      fissure([[18, 8], [12, 9], [10, 11]]);
+    }
+    if (stage === 2) {
+      fissure([[35, 1], [33, 5], [35, 8], [31, 10], [37, 14]]);
+      fissure([[33, 6], [27, 5], [25, 7]]);
+      bricks.line(ox + 46, oy + 11, ox + 49, oy + 10, shade);
+    }
   }
-}});
-await placeholder(root, 'steel', {width: 52, height: 18, shape: 'fill', color: '00000000', paint(steel) {
-  steel.rect(0, 0, 52, 18, [0, 0, 0, 160]); steel.rect(1, 1, 50, 16, '8a96a4'); steel.rect(1, 1, 50, 2, 'c8d0da'); steel.rect(1, 14, 50, 3, '5a6470');
-  for (const [x, y] of [[4, 4], [46, 4], [4, 11], [46, 11]]) steel.rect(x, y, 2, 2, 'e0e6ee');
-}});
-await placeholder(root, 'powerups', {width: 20, height: 12, columns: 3, shape: 'plate', color: ['4a8ae8', '4ac86a', 'e8964a'], paint(powerups) {
-  powerups.rect(4, 5, 12, 2, 'ffffff'); powerups.rect(3, 4, 2, 4, 'ffffff'); powerups.rect(15, 4, 2, 4, 'ffffff');
-  for (const x of [25, 29, 33]) powerups.rect(x, 5, 2, 2, 'ffffff');
-  powerups.polygon([[46, 2], [54, 2], [50, 6]], 'ffffff'); powerups.polygon([[46, 10], [54, 10], [50, 6]], 'ffffff');
-}});
+}
+await bricks.save('bricks');
 
-console.log('Breakout example art: field, wall, paddle, ball, miss line and spark; placeholder bricks, steel and capsules.');
+const steel = image(52, 18);
+steel.polygon([[2, 0], [49, 0], [52, 3], [52, 15], [49, 18], [2, 18], [0, 15], [0, 2]], '2c3946');
+steel.rect(2, 2, 48, 14, '8596a3');
+steel.rect(3, 2, 46, 2, 'c2d0cd');
+steel.rect(2, 13, 47, 3, '516574');
+steel.rect(9, 5, 34, 7, '586b79');
+steel.rect(10, 6, 32, 5, '788d97');
+for (const x of [14, 21, 28, 35])
+  steel.line(x, 10, x + 3, 6, 'a7b7b8');
+for (const x of [5, 46])
+  for (const y of [5, 12]) {
+    steel.ellipse(x, y, 2, 2, '475968');
+    steel.rect(x - 1, y - 1, 2, 2, 'd1d8ca');
+  }
+await steel.save('steel');
+
+const caps = image(60, 12);
+for (const [n, [light, shade]] of [['77b9df', '416387'], ['96d494', '497968'], ['f3b465', 'aa7047']].entries()) {
+  const x = n * 20;
+  caps.polygon([[x, 4], [x + 4, 0], [x + 16, 0], [x + 20, 4], [x + 20, 8], [x + 16, 12], [x + 4, 12], [x, 8]], '293d4b');
+  caps.rect(x + 2, 4, 16, 5, shade);
+  caps.rect(x + 4, 2, 12, 8, shade);
+  caps.rect(x + 4, 2, 12, 2, light);
+  caps.rect(x + 2, 4, 2, 3, light);
+}
+const enamel = 'fff6d8';
+caps.line(5, 6, 14, 6, enamel);
+for (const [x, d] of [[4, 1], [15, -1]]) {
+  caps.line(x, 6, x + 2 * d, 4, enamel);
+  caps.line(x, 6, x + 2 * d, 8, enamel);
+}
+for (const [x, y] of [[26, 7], [30, 4], [33, 7]])
+  caps.ellipse(x, y, 1, 1, enamel);
+caps.line(46, 3, 53, 3, enamel);
+caps.line(46, 9, 53, 9, enamel);
+caps.line(47, 4, 52, 8, enamel);
+caps.line(52, 4, 47, 8, enamel);
+await caps.save('powerups');
+
+console.log('Breakout example art: field, wall, paddle, ball, miss line, spark, bricks, steel and capsules.');
