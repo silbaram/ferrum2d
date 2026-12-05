@@ -1,38 +1,67 @@
+type Text2 = { ko: string; en: string };
+
 export const animationCopy = {
   title: { ko: "스프라이트 애니메이션", en: "Sprite Animation" },
-  summary: { ko: "관측소의 신호등에서 클립과 재생 속도를 바꿔 보세요.", en: "Change the weather beacon's animation clip and playback speed." },
+  summary: {
+    ko: "마을 광장에서 풍차, 흔들리는 등불, 고양이, 걷는 아이, 상자가 저마다 다른 방식으로 프레임을 넘깁니다.",
+    en: "In a village square, a windmill, swinging lanterns, a cat, a walking kid, and a chest each step through their frames in their own way.",
+  },
   observe: [
-    { ko: "아래 필름띠에서 지금 재생하는 칸을 보세요. 대기는 렌즈가 돌고, 신호는 반사판이 펼쳐집니다.", en: "The strip highlights the frame on screen. Idle rotates the lens cage and Signal opens the reflectors." },
-    { ko: "반복을 끄면 끝 프레임에서 멈춥니다.", en: "Turn looping off to hold on the last frame." },
-    { ko: "별이 켜지는 세 번째 프레임에서 이벤트가 남습니다.", en: "The event log marks the third frame, when the star lights up." },
+    { ko: "등불 셋은 같은 클립을 다른 프레임에서 시작해 서로 어긋나게 흔들립니다. 왕복 재생이라 끝에서 되돌아옵니다.", en: "The three lanterns share one clip but start on different frames, so they swing out of step. Ping-pong playback turns them back at each end." },
+    { ko: "고양이는 프레임마다 머무는 시간이 다릅니다. 오래 바라보다가 빠르게 눈을 깜빡이고 꼬리를 흔듭니다.", en: "Each of the cat's frames stays for its own time: a long stare, a quick blink, then a tail flick." },
+    { ko: "아이를 거꾸로 재생하면 앞으로 가면서 다리는 뒤로 걷습니다. 가장자리에서는 flipX로 돌아섭니다.", en: "Play the kid in reverse and the legs walk backward while the kid moves forward. At each edge flipX turns the kid around." },
   ],
   about: {
-    useCase: { ko: "캐릭터 동작이나 기계처럼 그림 여러 장을 차례로 보일 때", en: "Play a sequence of drawings for a character or machine." },
+    useCase: { ko: "캐릭터 동작, 돌아가는 기계, 흔들리는 장식처럼 그림 여러 장을 차례로 보일 때", en: "Play a sequence of drawings for a character, a turning machine, or a swinging decoration." },
     steps: [
-      { ko: "신호를 골라 주황색 클립으로 바꾸세요.", en: "Choose Signal to switch to the orange clip." },
-      { ko: "초당 프레임을 줄여 별이 켜지는 장면을 보세요.", en: "Lower the frame rate to see the star turn on." },
-      { ko: "반복을 끄고 재생이 끝날 때까지 기다리세요. 캔버스를 누르면 다시 재생합니다.", en: "Turn off looping and wait for the clip to finish. Click or tap the canvas to play it again." },
+      { ko: "장면에서 풍차·등불·고양이·아이를 누르거나 고르기에서 골라, 방향과 빠르기를 바꿔 보세요.", en: "Tap the mill, the lanterns, the cat, or the kid (or use Select), then change Direction and Speed." },
+      { ko: "멈춤을 켜고 프레임을 옮기거나 ←·→로 한 칸씩 넘겨 보세요. 아래 필름띠가 지금 칸을 표시합니다.", en: "Turn on Pause, then move Frame or press ← and → to step one frame at a time. The strip below marks the current frame." },
+      { ko: "상자를 누르거나 Enter를 누르면 한 번만 재생하는 클립으로 열리고 닫힙니다. 끝나면 이벤트 기록에 남습니다.", en: "Tap the chest or press Enter to open or close it with a clip that plays once. Each finish shows in the event log." },
     ],
-    reading: { ko: "프레임 번호와 완료 상태는 엔진에서 읽습니다. 표식은 세 번째 프레임에 들어간 횟수입니다.", en: "The engine reports the frame and completion state. Markers count entries into the third frame." },
+    reading: {
+      ko: "클립마다 fps나 frameDurationsMs(프레임별 밀리초) 중 하나를 씁니다. 방향은 클립 정의라서, 풍차·등불·고양이·아이는 같은 프레임으로 앞으로(0)·거꾸로(1)·왕복(2) 클립을 두고 "
+        + "updateDataSceneSpriteAnimations의 clip과 restart: false로 지금 시간을 유지한 채 바꿉니다. 같은 호출의 frame·paused·flipX로 프레임 넘기기, 멈춤, 돌아서기를 합니다. "
+        + "빠르기는 클립의 fps나 프레임 시간을 바꾼 씬 문서를 다시 적용하고, 그 전의 프레임과 멈춤을 되돌려 놓습니다. "
+        + "아이와 상자의 클립은 emitEvents로 프레임 진입과 재생 완료를 frame.gameplayEvents에 보내며, 발걸음은 발이 닿는 3번째·7번째 프레임에 들어간 횟수입니다.",
+      en: "Each clip uses either fps or frameDurationsMs (milliseconds per frame). Direction belongs to the clip, so the windmill, lanterns, cat, and kid each have forward (0), reverse (1), and ping-pong (2) clips over the same frames, "
+        + "and updateDataSceneSpriteAnimations switches clip with restart: false to keep the current time. The same call's frame, paused, and flipX step frames, pause, and turn around. "
+        + "Speed reapplies the scene document with new fps or frame times, then puts back each frame and pause. "
+        + "The kid's and the chest's clips set emitEvents to send frame entries and completion to frame.gameplayEvents; Steps counts entries into frames 3 and 7, where a foot lands.",
+    },
   },
   api: [
-    { name: "components.visual.animationSet", text: { ko: "시트 좌표, 재생 속도, 반복 여부를 씬 문서에 적습니다.", en: "Defines sheet coordinates, playback rate, and looping in the scene." } },
-    { name: "engine.dataSceneSpriteAnimationState", text: { ko: "현재 프레임과 완료 여부를 읽습니다.", en: "Reads the current frame and completion state." } },
-    { name: "frame.gameplayEvents", text: { ko: "프레임 진입과 재생 완료를 받습니다.", en: "Receives frame entries and playback completion." } },
+    { name: "components.visual.animationSet", text: { ko: "시트의 프레임 좌표, fps 또는 frameDurationsMs, loop, direction, emitEvents를 클립마다 적습니다.", en: "Gives each clip its frame coordinates, fps or frameDurationsMs, loop, direction, and emitEvents." } },
+    { name: "engine.updateDataSceneSpriteAnimations([{ entity, clip, restart, frame, paused, flipX }])", text: { ko: "클립을 바꾸고, 프레임을 정하고, 멈추고, 좌우를 뒤집습니다.", en: "Switches clips, sets frames, pauses, and flips." } },
+    { name: "engine.dataSceneSpriteAnimationState", text: { ko: "지금 클립, 프레임, 멈춤과 완료 여부를 읽습니다.", en: "Reads the current clip, frame, pause, and completion." } },
+    { name: "frame.gameplayEvents", text: { ko: "spriteAnimationFrame(프레임 진입)과 spriteAnimationCompleted(재생 완료)를 받습니다.", en: "Receives spriteAnimationFrame (frame entries) and spriteAnimationCompleted (completion)." } },
   ],
 };
 
 export const animationControls = {
-  clip: { ko: "클립", en: "Clip" },
-  idle: { ko: "대기", en: "Idle" },
-  signal: { ko: "신호", en: "Signal" },
-  fps: { ko: "초당 프레임", en: "Frames per Second" },
-  loop: { ko: "반복", en: "Loop" },
-  hint: { ko: "화면을 누르거나 화면에서 Enter를 누르면 처음부터 재생합니다.", en: "Tap the view or focus it and press Enter to restart the clip." },
+  select: { ko: "고르기", en: "Select" },
+  blades: { ko: "풍차", en: "Mill" }, lanterns: { ko: "등불", en: "Lanterns" }, cat: { ko: "고양이", en: "Cat" }, kid: { ko: "아이", en: "Kid" },
+  chest: { ko: "상자", en: "Chest" },
+  direction: { ko: "방향", en: "Direction" },
+  // English shows the clip's direction value itself.
+  forward: { ko: "앞으로", en: "forward" }, reverse: { ko: "거꾸로", en: "reverse" }, pingpong: { ko: "왕복", en: "pingpong" },
+  speed: { ko: "빠르기", en: "Speed" },
+  pause: { ko: "멈춤", en: "Pause" },
   frame: { ko: "프레임", en: "Frame" },
-  markers: { ko: "표식", en: "Markers" },
-  strip: { ko: "프레임 띠", en: "Frame Strip" },
-  marker: { ko: "별 점등", en: "Star lit" },
-  playing: { ko: "재생 중", en: "Playing" },
+  hint: { ko: "장면에서 누르면 고릅니다. ←·→ 한 프레임, Space 멈춤, Enter 상자 열고 닫기.", en: "Tap something to select it. ← and → step a frame, Space pauses, Enter opens or closes the chest." },
+  strip: { ko: "필름띠", en: "Frame Strip" },
+  labels: { ko: "이름표", en: "Labels" },
+  selected: { ko: "고른 것", en: "Selected" },
+  clip: { ko: "클립", en: "Clip" },
+  state: { ko: "상태", en: "State" },
+  playing: { ko: "재생 중", en: "Playing" }, paused: { ko: "멈춤", en: "Paused" },
+  steps: { ko: "발걸음", en: "Steps" },
   finished: { ko: "재생 완료", en: "Finished" },
+  opened: { ko: "상자 열기", en: "Chest open" }, closed: { ko: "상자 닫기", en: "Chest close" },
+  once: { ko: "한 번", en: "once" },
+  durations: { ko: "칸마다 시간", en: "per-frame times" },
+  starts: { ko: "시작 1·4·7", en: "starts 1, 4, 7" },
+  caption: (name: Text2, direction: Text2, timing: Text2, extra?: Text2) => ({
+    ko: [name.ko, direction.ko, timing.ko, extra?.ko].filter(Boolean).join(" · "),
+    en: [name.en, direction.en, timing.en, extra?.en].filter(Boolean).join(" · "),
+  }),
 };

@@ -194,15 +194,6 @@ a.crumb:hover { color: var(--fg-1); }
 .ex-canvas[data-cursor=grabbing] { cursor: grabbing; }
 .ex-canvas[data-cursor=crosshair] { cursor: crosshair; }
 .rigid-body-traces { width: 100%; height: 100%; }
-.animation-strip {
-  position: absolute; bottom: 2%; left: 50%; transform: translateX(-50%);
-  width: min(42%, 228px); aspect-ratio: 6; background: #253049 center top / 100% 200%;
-  border-radius: 2px; box-shadow: 0 0 0 1px #b4aa98; image-rendering: pixelated;
-}
-.animation-strip::after {
-  content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / 6);
-  box-shadow: inset 0 0 0 2px #ffe6a7; transform: translateX(calc(var(--frame, 0) * 100%));
-}
 .ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
 /* Sprite drawing: the selected sticker's drawn rectangle and name, and the sheet cell it uses. */
 .sprite-marks { position: absolute; inset: 0; }
@@ -235,6 +226,24 @@ a.crumb:hover { color: var(--fg-1); }
 @container (max-width: 560px) {
   .material-panel { padding: 2px 5px; font-size: 10px; }
   .material-title { display: none; }
+}
+/* Sprite animation: a label over each animated thing, and the selected one's frames with the current frame outlined. */
+.anim-label { position: absolute; left: 0; top: 0; padding: 0 6px; border: 1px solid transparent; border-radius: var(--radius-1); white-space: nowrap;
+  background: rgba(9, 14, 18, .78); color: var(--fg-2); font: var(--fs-11)/1.6 var(--ff-ui); }
+.anim-label[data-selected=true] { border-color: #ffd45e; color: #ffe7a3; }
+.anim-label[hidden], .anim-strip[hidden] { display: none; }
+.anim-strip { position: absolute; left: 50%; bottom: 8px; display: flex; gap: 2px; padding: 3px; translate: -50% 0; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background: rgba(9, 14, 18, .82); }
+.anim-cell { position: relative; height: 32px; aspect-ratio: var(--aspect, 1); background: #33475a no-repeat 0 0 / 800% 100%; image-rendering: pixelated; }
+.anim-cell[data-current=true] { box-shadow: inset 0 0 0 2px #ffd45e; }
+.anim-cell b { position: absolute; right: 2px; bottom: 0; color: #e8eef2; font: 600 9px/1.2 var(--ff-mono); text-shadow: 0 0 2px #000, 0 0 2px #000; }
+@container (max-width: 560px) {
+  .anim-label { padding: 0 4px; font-size: 10px; line-height: 1.4; }
+  .anim-cell { height: 24px; }
+  .anim-cell b { display: none; }
+}
+@container (max-width: 400px) {
+  .anim-label { display: none; }
 }
 /* Pixel post-processing: the palette table, each color as a chip with its original on top and what it shows below. */
 .palette-panel { position: absolute; right: 8px; bottom: 8px; padding: 3px 7px 5px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
