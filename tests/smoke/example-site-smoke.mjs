@@ -1831,35 +1831,36 @@ try {
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.equal(await liveContexts(page), 1, 'leaving destructible terrain releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['효과', '방출량', '방출']);
-  await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 0.*방출 정지/);
-  await page.locator('.ex-canvas').click();
-  await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 12.*방출 정지/);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['모닥불 세기', '바람', '날씨', '분수']);
+  // The campfire, chimney and fountain loop from the start, under the engine's particle limit.
+  await statusShows(/현재 입자 [1-9]\d+ \/ 512.*누적 방출 [1-9]\d+.*바람 20.*불꽃놀이 0/);
+  const issuedParticles = async () => Number((await page.locator('.sb').textContent()).match(/누적 방출 (\d+)/)?.[1]);
+  const particlesCanvas = await page.locator('.ex-canvas').boundingBox();
+  // A press on the night sky sends up a rocket; its trail, 36 stars and a ring follow.
+  const beforeFirework = await issuedParticles();
+  await page.mouse.click(particlesCanvas.x + particlesCanvas.width * 200 / 640, particlesCanvas.y + particlesCanvas.height * 80 / 384);
+  await statusShows(/불꽃놀이 1/);
+  await page.waitForFunction(before => Number(document.querySelector('.sb').textContent.match(/누적 방출 (\d+)/)[1]) >= before + 38, beforeFirework);
   await page.locator('.ex-canvas').press('Enter');
-  await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 24.*방출 정지/);
-  const idleParticles = await page.locator('.stage').screenshot();
-  const emission = page.getByRole('switch', {name: '방출'});
-  await emission.click();
-  await statusShows(/효과 불꽃.*현재 입자 [1-9]\d*.*방출 중/);
-  assert.notDeepEqual(await page.locator('.stage').screenshot(), idleParticles);
-  await page.getByRole('button', {name: '먼지', exact: true}).click();
-  const particleCount = page.locator('.field', {hasText: '방출량'}).locator('input[type=number]');
-  await particleCount.fill('24'); await particleCount.press('Enter');
-  await statusShows(/효과 먼지.*현재 입자 [1-9]\d*.*누적 방출 (24|48|72|96|1[0-9][0-9]).*방출 중/);
+  await statusShows(/불꽃놀이 2/);
+  // With the campfire out, the fountain off and clear weather, only the chimney keeps smoking.
+  const particleField = label => page.locator('.field', {hasText: label}).locator('input[type=number]');
+  await particleField('모닥불 세기').fill('0'); await particleField('모닥불 세기').press('Enter');
+  await page.getByRole('switch', {name: '분수'}).click();
+  await statusShows(/현재 입자 (?:[1-9]|1\d) \/ 512/);
+  // Snow falls from the top edge, and the wind leans every effect the same way.
+  await page.locator('.field', {hasText: '날씨'}).getByRole('button', {name: '눈', exact: true}).click();
+  await particleField('바람').fill('-100'); await particleField('바람').press('Enter');
+  await statusShows(/현재 입자 (?:[3-9]\d|\d{3}) \/ 512.*바람 -100/);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const particleScene = page.locator('.dock-scene pre');
   assertSceneFit(await particleScene.textContent());
-  assert.deepEqual(JSON.parse(await particleScene.textContent()).variables.map(variable => variable.default), [1, 24]);
-  await emission.click();
-  await statusShows(/효과 먼지.*현재 입자 [1-9]\d*.*방출 정지/);
-  const issuedParticles = async () => Number((await page.locator('.sb').textContent()).match(/누적 방출 (\d+)/)?.[1]);
-  const emittedBeforeDecay = await issuedParticles();
-  await statusShows(/효과 먼지.*현재 입자 0.*방출 정지/);
-  assert.equal(await issuedParticles(), emittedBeforeDecay, 'stopping prevents new bursts while existing particles expire');
+  assert.deepEqual(JSON.parse(await particleScene.textContent()).variables.map(variable => [variable.name, variable.default]),
+    [['campfire', 0], ['wind', -100], ['weather', 1], ['fountain', 0]]);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/효과 불꽃.*현재 입자 0.*누적 방출 0.*방출 정지/);
-  assert.equal(await particleCount.inputValue(), '12');
-  assert.equal(await emission.getAttribute('aria-checked'), 'false');
+  await statusShows(/현재 입자 [1-9]\d* \/ 512.*바람 20.*불꽃놀이 0/);
+  assert.equal(await particleField('모닥불 세기').inputValue(), '6');
+  assert.equal(await page.getByRole('switch', {name: '분수'}).getAttribute('aria-checked'), 'true');
 
   await page.getByRole('button', {name: '다음 예제: 조명'}).click();
   await page.waitForURL(base + '?example=lighting');

@@ -1,54 +1,42 @@
-import { exampleFolder, image } from './site-art-kit.mjs';
+#!/usr/bin/env node
+// Art for the example site's "파티클" example: a festival plaza at night. World 640 × 384, every picture shown at 2×.
+// plaza.png 320 × 192 background: the campfire's stone ring centered at (56, 160), the fountain's basin at (160, 152)
+// with its nozzle tip at (160, 124), the right house's chimney top at (270, 64), open night sky above y 60, and a
+// lantern string straight along y 44. particles.png eight 8 × 8 cells, white or light gray because the example tints
+// them: soft dot, four-point star, smoke puff, droplet, snowflake, petal, ember, thin ring. logs.png 24 × 12 campfire
+// logs, bottom center (12, 11). lantern.png two 8 × 12 cells (flicker), hook (4, 0). rocket.png 8 × 8 with the rocket
+// body 4 wide in the middle, pointing up (particles are drawn square).
+import {rm} from 'node:fs/promises';
+import {exampleFolder, image} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('particles');
-const bench = image(root, 320, 192);
-// The dark chimney behind the nozzle leaves the live plume easy to read.
-bench.rect(0, 0, 320, 192, '333a46');
-for (let y = 0; y < 170; y += 11) {
-  for (let x = (y % 22 ? -15 : 0); x < 320; x += 30) {
-    bench.rect(x + 1, y + 1, 28, 9, (x + y) % 3 ? '414451' : '484853');
-    bench.rect(x + 3, y + 1, 23, 1, '50505a');
-  }
+for (const old of ['bench', 'dust', 'spark']) await rm(`${root}${old}.png`, {force: true});
+
+// Placeholder art: replaced by the drawn plaza (docs/planning/codex-art/08-particles.md).
+await placeholder(root, 'plaza', {width: 320, height: 192, color: '1a2034', shape: 'fill', paint(plaza) {
+  plaza.rect(0, 60, 320, 104, '2a2a40'); plaza.rect(0, 164, 320, 28, '3a3a48');
+  plaza.rect(0, 44, 320, 1, '8a7a60');
+  plaza.rect(42, 156, 28, 8, '5a5a60');
+  plaza.rect(124, 146, 72, 12, '4a5a70'); plaza.rect(158, 124, 4, 22, '6a7a90');
+  plaza.rect(250, 70, 50, 94, '3a3040'); plaza.rect(264, 64, 12, 16, '4a4048');
+}});
+const cells = image(root, 64, 8);
+const at = cell => ({point: (x, y, c) => cells.point(cell * 8 + x, y, c), rect: (x, y, w, h, c) => cells.rect(cell * 8 + x, y, w, h, c)});
+for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+  const d = Math.hypot(x - 3.5, y - 3.5);
+  if (d < 3.6) cells.point(x, y, [255, 255, 255, Math.round(255 * Math.min(1, (3.6 - d) / 2))]);
 }
-bench.ellipse(160, 93, 78, 74, '715953');
-bench.ellipse(160, 93, 70, 68, '252d3a');
-bench.rect(82, 93, 156, 57, '715953');
-bench.rect(90, 93, 140, 57, '252d3a');
-for (let i = 0; i < 12; i++) {
-  const a = Math.PI * i / 11;
-  bench.line(160 + Math.round(70 * Math.cos(a)), 93 - Math.round(69 * Math.sin(a)),
-    160 + Math.round(78 * Math.cos(a)), 93 - Math.round(75 * Math.sin(a)), '3c3a43');
-}
-for (const x of [25, 276]) {
-  bench.rect(x, 22, 12, 120, '251f2d'); bench.rect(x + 2, 23, 8, 119, '9c6452');
-  bench.rect(x + 3, 24, 2, 117, 'c38966');
-  for (const y of [38, 80, 121]) { bench.rect(x - 3, y, 18, 6, '533f42'); bench.rect(x - 2, y, 16, 2, 'b28165'); }
-}
-bench.rect(0, 149, 320, 43, '3d404a'); bench.rect(0, 147, 320, 3, 'a6806a');
-for (let x = 0; x < 320; x += 17) {
-  bench.line(x, 151, x - 12, 171, '2a323e');
-  bench.line(x - 12, 172, x - 12, 192, '343b47');
-}
-bench.polygon([[113, 155], [126, 144], [134, 121], [144, 117], [176, 117], [186, 121], [194, 144], [207, 155]], '282d37');
-bench.polygon([[120, 152], [131, 139], [135, 123], [185, 123], [190, 140], [200, 152]], '935f4b');
-bench.rect(140, 117, 40, 7, 'c18b64'); bench.rect(146, 112, 28, 5, '8d6861');
-bench.ellipse(160, 112, 15, 4, 'eeb37a'); bench.ellipse(160, 111, 10, 2, '3f3942');
-bench.rect(140, 130, 40, 14, '564047');
-for (let x = 143; x < 178; x += 6) {
-  bench.rect(x, 132, 3, 10, 'e18b55'); bench.rect(x, 137, 3, 5, 'f2b56b');
-}
-bench.rect(111, 153, 98, 4, 'b38366');
-for (const x of [123, 193]) bench.ellipse(x, 150, 2, 2, 'ddba87');
-await bench.save('bench');
-const spark = image(root, 12, 12);
-for (let i = 0; i < 12; i++) {
-  const half = Math.min(i, 11 - i, 3);
-  spark.rect(5 - half, i, half * 2 + 2, 1, i >= 3 && i <= 8 ? 'fff4d2' : 'ffde9b');
-}
-await spark.save('spark');
-const dust = image(root, 24, 24);
-for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
-  const falloff = Math.max(0, 1 - Math.hypot(x - 11.5, y - 11.5) / 12);
-  dust.point(x, y, [211, 192, 167, Math.round(255 * Math.sqrt(falloff))]);
-}
-await dust.save('dust');
+at(1).rect(3, 0, 2, 8, 'ffffff'); at(1).rect(0, 3, 8, 2, 'ffffff');
+at(2).rect(1, 2, 6, 4, 'd0d0d0'); at(2).rect(2, 1, 4, 6, 'd0d0d0');
+at(3).rect(3, 1, 2, 2, 'e8f0ff'); at(3).rect(2, 3, 4, 4, 'e8f0ff');
+at(4).rect(3, 0, 2, 8, 'ffffff'); at(4).rect(0, 3, 8, 2, 'ffffff'); at(4).point(1, 1, 'ffffff'); at(4).point(6, 6, 'ffffff'); at(4).point(6, 1, 'ffffff'); at(4).point(1, 6, 'ffffff');
+at(5).rect(2, 2, 4, 4, 'ffe8f0'); at(5).rect(3, 1, 2, 6, 'ffe8f0');
+at(6).rect(3, 3, 2, 2, 'ffffff');
+at(7).rect(2, 0, 4, 1, 'ffffff'); at(7).rect(2, 7, 4, 1, 'ffffff'); at(7).rect(0, 2, 1, 4, 'ffffff'); at(7).rect(7, 2, 1, 4, 'ffffff');
+await cells.save('particles');
+await placeholder(root, 'logs', {width: 24, height: 12, color: '6a4a2a', anchor: [12, 11]});
+await placeholder(root, 'lantern', {width: 8, height: 12, columns: 2, color: ['e08030', 'f0a040'], anchor: [4, 0]});
+const rocket = image(root, 8, 8);
+rocket.rect(2, 1, 4, 6, 'e0e0e0'); rocket.rect(3, 0, 2, 1, 'ffffff');
+await rocket.save('rocket');
