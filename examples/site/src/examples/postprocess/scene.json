@@ -7,39 +7,14 @@
       "height": 384
     }
   },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 0, 0],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666
+  },
   "behaviorRecipes": {
     "entities": {}
-  },
-  "sceneComposition": {
-    "initialFragment": "main",
-    "prefabs": {
-      "object": {}
-    },
-    "fragments": {
-      "main": {
-        "instances": [
-          {
-            "id": "skyline",
-            "prefab": "object",
-            "x": 320,
-            "y": 192,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "skyline",
-                  "width": 640,
-                  "height": 384,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
-          }
-        ]
-      }
-    }
   },
   "variables": [
     {
@@ -53,6 +28,383 @@
       "scope": "scene",
       "type": "integer",
       "default": 60
+    },
+    {
+      "name": "street.motion",
+      "scope": "scene",
+      "type": "bool",
+      "default": true
     }
-  ]
+  ],
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "street",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "street",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "sign-heart",
+            "prefab": "object",
+            "x": 320,
+            "y": 160,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "neon",
+                  "width": 96,
+                  "height": 48,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "sign-star",
+            "prefab": "object",
+            "x": 100,
+            "y": 96,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "neon",
+                  "width": 96,
+                  "height": 48,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.5,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.5,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "sign-cocktail",
+            "prefab": "object",
+            "x": 548,
+            "y": 92,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "neon",
+                  "width": 96,
+                  "height": 48,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.75,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.75,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "sign-arrow",
+            "prefab": "object",
+            "x": 488,
+            "y": 236,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "neon",
+                  "width": 96,
+                  "height": 48,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.5
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.5,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.5
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "car-red",
+            "prefab": "object",
+            "x": 140,
+            "y": 318,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "car",
+                  "width": 96,
+                  "height": 32,
+                  "layer": 3,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0,
+                    "u1": 0.5,
+                    "v1": 1
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [44, 12, 8]
+                    },
+                    "restitution": 0
+                  },
+                  "linearVelocity": [170, 0, 0],
+                  "canSleep": false
+                }
+              }
+            }
+          },
+          {
+            "id": "car-teal",
+            "prefab": "object",
+            "x": 460,
+            "y": 352,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "car",
+                  "width": 96,
+                  "height": 32,
+                  "layer": 3,
+                  "frame": {
+                    "u0": 0.5,
+                    "v0": 0,
+                    "u1": 1.0,
+                    "v1": 1
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [44, 12, 8]
+                    },
+                    "restitution": 0
+                  },
+                  "linearVelocity": [260, 0, 0],
+                  "canSleep": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
 }

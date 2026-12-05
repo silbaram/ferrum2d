@@ -26,7 +26,7 @@
 | 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 시험 창고의 두 레인에서 나무 상자·고무공·얼음·쇠 드럼통·돌·종이 상자 중 하나씩 골라 같은 충격으로 출발시키고 궤적·시작 속도·되튐·거리 비교, 상자 두 개로 만든 ㄴ자 빔(복합 충돌체) 밀기, 볼록 껍질 쐐기, 멈춘 물체의 잠듦 표시와 잠들기 끄기 |
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 공사장 옆모습: 계단 한도, 30°·65° 경사, 점프 높이, 크레인 빔 타기, 점프대, 상자를 나르는 컨베이어(표면 속도)와 그 속도, 송풍기 바람(캐릭터 힘)과 세기 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 지하 유적에서 포인터를 따라가는 등불과 깜빡이는 횃불, 노멀 맵 돋을새김, 기둥 그림자, 조명을 끈 원본 |
-| 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 원본과 Bloom·CRT·Vignette, 강도와 후처리 패스 |
+| 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 비 오는 네온 거리에서 Bloom·CRT·Vignette·Glitch·픽셀 아트와 겹치기, 강도, 움직임을 멈춘 비교, 후처리 패스 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면 세 개 너비의 항구 마을: 엔진 추적, `CameraRigController` 데드존, 랜드마크 둘러보기(버튼·미니맵), 따라가는 시간, 휠 확대, 월드 경계, 흔들기 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/?example=game-ui) | 체력 HUD, 창의 너비·높이, 일반 확대와 9-slice 모서리 비교 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 공원 지도를 붓으로 칠하면 타일 규칙이 길·물가·벽 모양을 고르고 물결 타일이 움직이기, 자동 타일 켜고 끄기, 칸 정보·막는 칸 보기, 타일 위의 나무·가로등 스프라이트 |
