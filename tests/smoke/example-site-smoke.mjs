@@ -2824,8 +2824,8 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving spatial movement releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', 'HD-2D', '부모·자식 연결']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['수레 X', '수레 회전', '짐 연결', '카메라 회전']);
-  const attachmentStart = /연결 수 1.*수레 자세 0\.0 \/ 0°.*짐 위치 -16\.0, 0\.0, 14\.0.*보이는 모델 2/;
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['수레 X', '수레 회전', '짐 연결', '깃발 부모', '카메라 회전']);
+  const attachmentStart = /연결 수 3.*수레 자세 0\.0 \/ 0°.*짐 위치 -16\.0, 0\.0, 14\.0.*깃발 위치 -12\.0, 0\.0, 28\.0.*보이는 모델 2.*빌보드 2/;
   await statusShows(attachmentStart);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const attachmentSource = page.locator('.dock-scene pre');
@@ -2835,6 +2835,9 @@ try {
   assert.equal(attachmentDocument.spatial.models.cart.asset, 'cart');
   assert.deepEqual(attachmentDocument.spatial.attachments.cargo, {parent: 'cart', x: -16, elevation: 14});
   assert.equal(attachmentDocument.spatial.models.cargo.asset, 'crate');
+  // The flag rides on the crate (cart → crate → flag) and the lantern hangs from the cart's handle.
+  assert.deepEqual(attachmentDocument.spatial.attachments.flag, {parent: 'cargo', x: 4, elevation: 14});
+  assert.equal(attachmentDocument.spatial.attachments.lantern.parent, 'cart');
   const cargoLink = page.getByRole('switch', {name: '짐 연결'});
   const attachmentNumber = name => page.locator('.field', {hasText: name}).locator('input[type=number]');
   const setAttachmentNumber = async (name, value) => {
@@ -2843,31 +2846,41 @@ try {
     await control.press('Enter');
   };
   await setAttachmentNumber('수레 X', 42);
-  await statusShows(/연결 수 1.*수레 자세 42\.0 \/ 0°.*짐 위치 26\.0, 0\.0, 14\.0/);
+  await statusShows(/연결 수 3.*수레 자세 42\.0 \/ 0°.*짐 위치 26\.0, 0\.0, 14\.0.*깃발 위치 30\.0, 0\.0, 28\.0/);
   const unturned = await page.locator('.stage').screenshot();
   await setAttachmentNumber('수레 회전', 90);
-  await statusShows(/연결 수 1.*수레 자세 42\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0/);
+  await statusShows(/연결 수 3.*수레 자세 42\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0.*깃발 위치 42\.0, -12\.0, 28\.0/);
   assert(!(await page.locator('.stage').screenshot()).equals(unturned), 'the spatial view changes as the cart turns');
   await setAttachmentNumber('카메라 회전', -20);
   const turned = await readAttachments();
   assert.equal(turned.sceneComposition.fragments.dock.instances[0].rotationRadians, undefined, 'the turn goes to the body, not the scene file');
   assert.notDeepEqual(turned.spatial.camera.position, attachmentDocument.spatial.camera.position);
+  // Billboards draw their body's yaw as a turn on screen, so their links cancel the cart's 90° to stand upright.
+  assert.deepEqual([turned.spatial.attachments.flag.yawDegrees, turned.spatial.attachments.lantern.yawDegrees], [-90, -90]);
   await cargoLink.click();
   await setAttachmentNumber('수레 X', -46);
   // Wait for the new cart position and the old cargo position in the same engine report.
-  await statusShows(/연결 수 0.*수레 자세 -46\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0/);
+  await statusShows(/연결 수 2.*수레 자세 -46\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0.*깃발 위치 42\.0, -12\.0, 28\.0/);
   const detached = await readAttachments();
-  assert.deepEqual(detached.spatial.attachments, {});
+  assert.deepEqual(Object.keys(detached.spatial.attachments).sort(), ['flag', 'lantern'], 'the flag stays on the detached crate');
   assert.deepEqual(detached.spatial.camera, turned.spatial.camera);
   const detachedCargo = detached.sceneComposition.fragments.dock.instances.find(instance => instance.id === 'cargo');
   assert(Math.abs(detachedCargo.x - 42) < 1e-5);
   assert(Math.abs(detachedCargo.y + 16) < 1e-5);
+  // Given to the cart, the flag moves to the deck's front corner, turned with the cart.
+  await page.getByRole('button', {name: '수레', exact: true}).click();
+  await statusShows(/연결 수 2.*수레 자세 -46\.0 \/ 90°.*짐 위치 42\.0, -16\.0, 14\.0.*깃발 위치 -36\.0, -26\.0, 14\.0/);
+  assert.equal((await readAttachments()).spatial.attachments.flag.parent, 'cart');
+  await page.getByRole('button', {name: '짐 상자', exact: true}).click();
   await cargoLink.click();
-  await statusShows(/연결 수 1.*수레 자세 -46\.0 \/ 90°.*짐 위치 -46\.0, -16\.0, 14\.0/);
-  assert.deepEqual((await readAttachments()).spatial.attachments, attachmentDocument.spatial.attachments);
+  await statusShows(/연결 수 3.*수레 자세 -46\.0 \/ 90°.*짐 위치 -46\.0, -16\.0, 14\.0.*깃발 위치 -46\.0, -12\.0, 28\.0/);
+  const relinked = (await readAttachments()).spatial.attachments;
+  assert.deepEqual(relinked.cargo, attachmentDocument.spatial.attachments.cargo);
+  assert.equal(relinked.flag.parent, 'cargo');
   await page.getByRole('button', {name: '처음 값으로', exact: true}).click();
   await statusShows(attachmentStart);
   assert.equal(await cargoLink.getAttribute('aria-checked'), 'true');
+  assert.equal(await page.getByRole('button', {name: '짐 상자', exact: true}).getAttribute('aria-pressed'), 'true');
   for (const name of ['수레 X', '수레 회전', '카메라 회전']) assert.equal(await attachmentNumber(name).inputValue(), '0');
   assert.deepEqual(await readAttachments(), attachmentDocument);
   // Reset and a camera orbit dispatched in one task, before the queued scene apply runs: the later action wins.

@@ -46,7 +46,7 @@
 | 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/?example=level-streaming) | 3 × 3 조각 세계를 걸으며 조각 불러오기·해제, 보이는 곳만·지나온 곳 남기기·한 조각 미리 정책, 느린 연결과 늦게 보인 조각, 조각 지도 |
 | HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | 소나무·가로등이 선 계단식 마당: 경사로·층 전환·승강/수평 발판 탑승, 땅을 눌러 길 찾아 걷기 |
 | AI 추적과 전투 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | 장애물 우회·근접 피해·원거리 발사체 |
-| 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/?example=attachments) | 수레 위치/회전·자식 연결 해제/복귀 |
+| 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/?example=attachments) | 수레 → 짐 상자 → 깃발, 수레 → 등불의 연결 나무: 수레 위치/회전, 짐 떼기/다시 싣기, 깃발 부모 바꾸기 |
 | HD-2D 조명과 그림자 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | 등불에 점광원·태양을 비추고 평면·부피 그림자와 hard·PCF 경계를 비교한다. |
 | HD-2D 화면 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | 안개·Bloom·AO·DOF·ACES를 따로 켜거나 조합해 적용한다. |
 | 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 채석장 절벽을 삽과 다이너마이트로 깎아 바위 셋을 광차에 담기, 충돌 청크 갱신 |

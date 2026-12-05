@@ -1,5 +1,11 @@
+#!/usr/bin/env node
+// Art for the example site's "부모·자식 연결" example: a dock trolley carrying a crate, in an HD-2D spatial scene.
+// cart.glb and crate.glb are box models written here (their bytes set the scene's contentId), and blank.png is the
+// invisible sprite the model instances use. Two billboards ride along, shown at 1×: flag.png 16 × 24, a small flag on
+// a pole whose foot (1, 23) is the anchor, and lantern.png 10 × 16, a hanging lantern whose hook (5, 0) is the anchor.
 import {writeFile} from 'node:fs/promises';
 import {exampleFolder, image} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('attachments');
 
@@ -84,3 +90,12 @@ await writeBoxModel('crate.glb', [
 
 // Spatial models still need a sprite component; this transparent pixel fills it.
 await image(root, 1, 1).save('blank');
+
+// Placeholder art: replaced by the drawn billboards (docs/planning/codex-art/24-attachments.md).
+await placeholder(root, 'flag', {width: 16, height: 24, shape: 'fill', color: '00000000', anchor: [1, 23], paint(flag) {
+  flag.rect(0, 0, 2, 24, 'd8dce0'); flag.polygon([[2, 1], [15, 5], [2, 10]], 'e0503a');
+}});
+await placeholder(root, 'lantern', {width: 10, height: 16, shape: 'fill', color: '00000000', anchor: [5, 0], paint(lantern) {
+  lantern.rect(4, 0, 2, 4, '3a3028'); lantern.rect(1, 4, 8, 2, '3a3028'); lantern.rect(2, 6, 6, 8, 'ffd870');
+  lantern.rect(1, 14, 8, 2, '3a3028');
+}});

@@ -46,7 +46,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Level streaming](https://silbaram.github.io/ferrum2d/?example=level-streaming) | Walk a world of 3 × 3 chunks that load and release as you go; compare the only-what-is-seen, keep-what-was-left, and one-chunk-ahead policies on a slow connection, with a chunk map. |
 | [HD-2D movement](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | A terraced courtyard with pines and lamps: climb a ramp between floors, ride vertical or horizontal platforms, and tap the ground to walk there. |
 | [AI pursuit and combat](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | Observe obstacle avoidance, melee damage, and ranged projectiles. |
-| [Parent/child attachments](https://silbaram.github.io/ferrum2d/?example=attachments) | Move or rotate a cart and detach/reattach a child object. |
+| [Parent/child attachments](https://silbaram.github.io/ferrum2d/?example=attachments) | A tree of links (cart → crate → flag, cart → lantern): move or turn the cart, detach and reattach the crate, and change the flag's parent. |
 | [HD-2D lights and shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | Compare point and sun lighting, billboard and volume shadows, and hard and PCF edges. |
 | [Spatial screen effects](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | Combine distance fog, bloom, ambient occlusion, depth of field, and ACES tone mapping. |
 | [Destructible terrain](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | Dig and blast a quarry cliff with a shovel and dynamite to roll three rocks into a mine cart, and watch collider chunks rebuild. |

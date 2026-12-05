@@ -3,7 +3,9 @@
   "version": 1,
   "sceneComposition": {
     "initialFragment": "dock",
-    "prefabs": { "object": {} },
+    "prefabs": {
+      "object": {}
+    },
     "fragments": {
       "dock": {
         "instances": [
@@ -14,10 +16,28 @@
             "y": 0,
             "props": {
               "components": {
-                "visual": { "kind": "sprite", "texture": "blank", "width": 1, "height": 1, "color": "#ffffff00" },
-                "collider": { "type": "aabb", "halfWidth": 28, "halfHeight": 12, "isTrigger": false },
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "blank",
+                  "width": 1,
+                  "height": 1,
+                  "color": "#ffffff00"
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 28,
+                  "halfHeight": 12,
+                  "isTrigger": false
+                },
                 "layer": "wall",
-                "body": { "type": "kinematic", "heightSpan": { "floorId": 0, "elevation": 0, "height": 14 } }
+                "body": {
+                  "type": "kinematic",
+                  "heightSpan": {
+                    "floorId": 0,
+                    "elevation": 0,
+                    "height": 14
+                  }
+                }
               }
             }
           },
@@ -28,10 +48,93 @@
             "y": 0,
             "props": {
               "components": {
-                "visual": { "kind": "sprite", "texture": "blank", "width": 1, "height": 1, "color": "#ffffff00" },
-                "collider": { "type": "aabb", "halfWidth": 8, "halfHeight": 8, "isTrigger": false },
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "blank",
+                  "width": 1,
+                  "height": 1,
+                  "color": "#ffffff00"
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 8,
+                  "halfHeight": 8,
+                  "isTrigger": false
+                },
                 "layer": "wall",
-                "body": { "type": "static", "heightSpan": { "floorId": 0, "elevation": 14, "height": 14 } }
+                "body": {
+                  "type": "static",
+                  "heightSpan": {
+                    "floorId": 0,
+                    "elevation": 14,
+                    "height": 14
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "flag",
+            "prefab": "object",
+            "x": -12,
+            "y": 0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "flag",
+                  "width": 16,
+                  "height": 24,
+                  "originX": 0.0625,
+                  "originY": 0.958333
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 2,
+                  "halfHeight": 2,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static",
+                  "heightSpan": {
+                    "floorId": 0,
+                    "elevation": 28,
+                    "height": 24
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "lantern",
+            "prefab": "object",
+            "x": 33,
+            "y": 0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 10,
+                  "height": 16,
+                  "originY": 0
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 2,
+                  "halfHeight": 2,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static",
+                  "heightSpan": {
+                    "floorId": 0,
+                    "elevation": 32,
+                    "height": 16
+                  }
+                }
               }
             }
           }
@@ -39,30 +142,124 @@
       }
     }
   },
-  "behaviorRecipes": { "entities": {} },
+  "behaviorRecipes": {
+    "entities": {}
+  },
   "gameplay": {},
   "spatial": {
     "camera": {
       "projection": "orthographic",
-      "position": { "x": 70, "y": -270, "elevation": 240 },
-      "target": { "x": 0, "y": 0, "elevation": 14 },
+      "position": {
+        "x": 70,
+        "y": -270,
+        "elevation": 240
+      },
+      "target": {
+        "x": 0,
+        "y": 0,
+        "elevation": 14
+      },
       "height": 126,
       "near": 0.1,
       "far": 1000
     },
     "terrain": [
-      { "id": "dock", "x": -115, "y": -44, "width": 230, "depth": 88, "elevation": 0, "baseElevation": -9, "color": [0.23, 0.36, 0.43, 1] },
-      { "id": "back-curb", "floorId": 1, "x": -115, "y": 38, "width": 230, "depth": 6, "elevation": 4, "baseElevation": 0, "color": [0.25, 0.51, 0.57, 1] },
-      { "id": "dock-edge", "floorId": 1, "x": -115, "y": -44, "width": 230, "depth": 3, "elevation": 0.5, "baseElevation": 0, "color": [0.37, 0.63, 0.64, 1] },
-      { "id": "dash-left", "floorId": 1, "x": -76, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] },
-      { "id": "dash-center", "floorId": 1, "x": -10, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] },
-      { "id": "dash-right", "floorId": 1, "x": 56, "y": -30, "width": 20, "depth": 2, "elevation": 0.5, "baseElevation": 0, "color": [0.60, 0.69, 0.67, 1] }
+      {
+        "id": "dock",
+        "x": -115,
+        "y": -44,
+        "width": 230,
+        "depth": 88,
+        "elevation": 0,
+        "baseElevation": -9,
+        "color": [0.23, 0.36, 0.43, 1]
+      },
+      {
+        "id": "back-curb",
+        "floorId": 1,
+        "x": -115,
+        "y": 38,
+        "width": 230,
+        "depth": 6,
+        "elevation": 4,
+        "baseElevation": 0,
+        "color": [0.25, 0.51, 0.57, 1]
+      },
+      {
+        "id": "dock-edge",
+        "floorId": 1,
+        "x": -115,
+        "y": -44,
+        "width": 230,
+        "depth": 3,
+        "elevation": 0.5,
+        "baseElevation": 0,
+        "color": [0.37, 0.63, 0.64, 1]
+      },
+      {
+        "id": "dash-left",
+        "floorId": 1,
+        "x": -76,
+        "y": -30,
+        "width": 20,
+        "depth": 2,
+        "elevation": 0.5,
+        "baseElevation": 0,
+        "color": [0.6, 0.69, 0.67, 1]
+      },
+      {
+        "id": "dash-center",
+        "floorId": 1,
+        "x": -10,
+        "y": -30,
+        "width": 20,
+        "depth": 2,
+        "elevation": 0.5,
+        "baseElevation": 0,
+        "color": [0.6, 0.69, 0.67, 1]
+      },
+      {
+        "id": "dash-right",
+        "floorId": 1,
+        "x": 56,
+        "y": -30,
+        "width": 20,
+        "depth": 2,
+        "elevation": 0.5,
+        "baseElevation": 0,
+        "color": [0.6, 0.69, 0.67, 1]
+      }
     ],
     "models": {
-      "cart": { "asset": "cart", "contentId": "c5e4fe45dc2a49db74eeaa0569418be1650e08efa94465239a0d3a46699f3de7" },
-      "cargo": { "asset": "crate", "contentId": "562363efcf939416a66fd9f526766025f24abde8b9f9b24664bfe878d55c15df" }
+      "cart": {
+        "asset": "cart",
+        "contentId": "c5e4fe45dc2a49db74eeaa0569418be1650e08efa94465239a0d3a46699f3de7"
+      },
+      "cargo": {
+        "asset": "crate",
+        "contentId": "562363efcf939416a66fd9f526766025f24abde8b9f9b24664bfe878d55c15df"
+      }
     },
-    "billboards": {},
-    "attachments": { "cargo": { "parent": "cart", "x": -16, "elevation": 14 } }
+    "billboards": {
+      "flag": {},
+      "lantern": {}
+    },
+    "attachments": {
+      "cargo": {
+        "parent": "cart",
+        "x": -16,
+        "elevation": 14
+      },
+      "flag": {
+        "parent": "cargo",
+        "x": 4,
+        "elevation": 14
+      },
+      "lantern": {
+        "parent": "cart",
+        "x": 33,
+        "elevation": 33
+      }
+    }
   }
 }
