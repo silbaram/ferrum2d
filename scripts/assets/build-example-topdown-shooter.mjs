@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Art for the example site's "탑다운 슈터" game demo. arena, player, enemy and bullet are drawn here with the UVs the
-// original Game Spec uses. More pictures, shown at 1×, drawn by the example as particles over the arena:
+// original Game Spec uses. The arena has four 64 × 64 tiles in a row (256 × 64), and the player has eight 32 × 32
+// cells in two rows (128 × 64). Enemy (32 × 32) and bullet (16 × 16) are single sprites. Frames are centred.
+// The following particle textures are displayed at 1× over the arena:
 // explosion.png four 32 × 32 cells (128 × 32): a drone bursting, flash → fireball → smoke → scattering.
 // scorch.png 32 × 32: a scorch mark left on the floor, translucent and fading toward its edge.
-// muzzle.png 16 × 16: a muzzle flash.
-import {exampleFolder, image} from './site-art-kit.mjs';
-import {placeholder} from './site-placeholder.mjs';
+// muzzle.png 16 × 16: a muzzle flash. All particle frames pivot about their centres.
+import {exampleFolder, image, random} from './site-art-kit.mjs';
 
 const root = await exampleFolder('topdown-shooter');
 // Four tiles and eight operator frames with the UVs used by the original Game Spec.
@@ -59,16 +60,53 @@ bullet.rect(5, 5, 8, 6, 'ffedb5');
 bullet.rect(8, 7, 5, 2, 'fffbe7');
 await bullet.save('bullet');
 
-// Placeholder art: replaced by the drawn explosion, scorch and flash (docs/planning/codex-art/29-topdown-shooter.md).
-await placeholder(root, 'explosion', {width: 32, height: 32, columns: 4, shape: 'fill', color: '00000000', paint(boom) {
-  boom.ellipse(16, 16, 9, 9, 'fff6d0'); boom.ellipse(16, 16, 5, 5, 'ffffff');
-  boom.ellipse(48, 16, 13, 13, 'f08a2a'); boom.ellipse(48, 16, 8, 8, 'ffd04a');
-  boom.ellipse(80, 16, 14, 14, [90, 84, 90, 220]); boom.ellipse(78, 14, 7, 7, [200, 110, 50, 200]);
-  for (const [x, y] of [[100, 8], [118, 10], [104, 24], [120, 22], [112, 16]]) boom.ellipse(x, y, 3, 3, [110, 104, 110, 170]);
-}});
-await placeholder(root, 'scorch', {width: 32, height: 32, shape: 'fill', color: '00000000', paint(scorch) {
-  for (const [r, a] of [[15, 50], [12, 90], [9, 130], [5, 170]]) scorch.ellipse(16, 16, r, r - 2, [20, 16, 14, a]);
-}});
-await placeholder(root, 'muzzle', {width: 16, height: 16, shape: 'fill', color: '00000000', paint(flash) {
-  flash.polygon([[8, 0], [10, 6], [16, 8], [10, 10], [8, 16], [6, 10], [0, 8], [6, 6]], 'ffe08a'); flash.ellipse(8, 8, 3, 3, 'ffffff');
-}});
+// Each burst silhouette fits a cell, including the separated embers in the final frame.
+const boom = image(root, 128, 32);
+function burst(cx, cy, radii, fill) {
+  const vertices = radii.map((r, i) => {
+    const angle = i * Math.PI * 2 / radii.length - Math.PI / 2;
+    return [cx + Math.round(r * Math.cos(angle)), cy + Math.round(r * Math.sin(angle))];
+  });
+  boom.polygon(vertices, fill);
+}
+burst(16, 16, [15, 4, 12, 6, 16, 5, 11, 4, 15, 6, 12, 5, 14, 4, 10, 5], 'ee9752');
+burst(16, 16, [11, 3, 8, 4, 12, 3, 8, 3, 10, 4, 8, 3, 12, 3, 8, 3], 'fff4bf');
+for (const [x, y, rx, ry] of [[43, 18, 8, 7], [53, 18, 9, 8], [48, 11, 8, 8], [44, 12, 6, 5]]) {
+  boom.ellipse(x, y, rx, ry, 'ad5c47');
+  boom.ellipse(x, y - 1, rx - 1, ry - 2, 'f19148');
+}
+boom.ellipse(48, 15, 7, 6, 'ffd076');
+boom.ellipse(46, 14, 3, 3, 'fff0ad');
+for (const [x, y] of [[36, 8], [58, 6], [60, 24], [39, 26]])
+  boom.rect(x, y, 2, 2, 'ffcf83');
+for (const [x, y, rx, ry] of [[74, 18, 8, 6], [86, 18, 7, 7], [80, 10, 8, 7], [75, 12, 5, 5]]) {
+  boom.ellipse(x, y, rx, ry, '51515bdb');
+  boom.ellipse(x - 1, y - 2, rx - 2, ry - 2, '887b7adb');
+}
+for (const [x, y] of [[71, 8], [83, 14], [88, 22], [76, 18]])
+  boom.line(x, y, x + 2, y - 1, 'f1a169');
+for (const [x, y, r] of [[101, 11, 3], [108, 6, 3], [115, 5, 2], [122, 14, 3], [116, 23, 3], [104, 25, 2]]) {
+  boom.ellipse(x, y, r, r, '63707b89');
+  boom.line(x - 1, y - 1, x + 1, y - 2, '988986a1');
+}
+for (const [x, y] of [[101, 19], [119, 8], [111, 25], [90, 5]])
+  boom.point(x, y, 'ffc788');
+await boom.save('explosion');
+
+const scorch = image(root, 32, 32);
+const next = random(2909);
+for (let y = 1; y < 31; y++)
+  for (let x = 1; x < 31; x++) {
+    const dx = x - 15.5, dy = y - 15.5, angle = Math.atan2(dy, dx);
+    const edge = 13 + Math.sin(angle * 5) * 1.3 + Math.cos(angle * 8);
+    const t = Math.max(0, 1 - Math.hypot(dx, dy) / edge);
+    if (t > 0)
+      scorch.point(x, y, [27, 21, 30, Math.round((130 + 35 * next()) * t ** 1.3)]);
+  }
+await scorch.save('scorch');
+
+const flash = image(root, 16, 16);
+flash.polygon([[8, 0], [10, 5], [14, 3], [11, 7], [16, 9], [11, 10], [12, 14], [9, 11], [7, 16], [6, 11], [1, 13], [4, 9], [0, 6], [6, 6]], 'f2a15b');
+flash.polygon([[8, 2], [9, 6], [12, 5], [10, 8], [13, 9], [9, 10], [7, 13], [7, 10], [4, 11], [6, 8], [3, 7], [7, 7]], 'fff1b4');
+flash.rect(7, 7, 3, 3, 'fffce2');
+await flash.save('muzzle');
