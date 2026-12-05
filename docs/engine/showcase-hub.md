@@ -41,7 +41,7 @@
 | HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소 |
 | 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 동일 속도 일반·벽 관통·반사 |
 | 행동 레시피와 상태 머신 | [열기](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | 순찰 타이머, 경보에 따른 추적, 상태 전환 횟수 |
-| 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 재생·건너뛰기·자막·효과음·동작 감소 |
+| 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 새벽 항구를 도는 카메라, 자막·종·뱃고동, 증기선을 따라가는 마지막 이동, 동작 감소와 건너뛰기 |
 | 에셋 로딩: 취소와 재시도 | [열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) | 화물 이미지 요청 취소·파일 누락·재시도·텍스처 해제 |
 | 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/?example=level-streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |
 | HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | 경사로·층 전환·승강/수평 발판 탑승 |

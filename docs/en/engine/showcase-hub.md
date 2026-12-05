@@ -41,7 +41,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/?example=hud) | Change the game language independently of the site, then adjust text size, contrast, and marker motion. |
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/?example=projectiles) | Compare ordinary, penetrating, and bouncing projectiles at the same speed. |
 | [Behavior recipes and state machines](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | Patrol timers, an alarm condition for pursuit, and transition counts. |
-| [Cutscenes and reduced motion](https://silbaram.github.io/ferrum2d/?example=cutscene) | Play or skip a sequence and compare subtitles, audio, and reduced motion. |
+| [Cutscenes and reduced motion](https://silbaram.github.io/ferrum2d/?example=cutscene) | Tour a harbour at dawn: camera pans, subtitles, a bell and a horn, a last pan that follows a steamer in, reduced motion, and skip. |
 | [Asset Loading: Cancel and Retry](https://silbaram.github.io/ferrum2d/?example=asset-loading) | Cancel a cargo image request, retry after a missing file, and release the textures. |
 | [Level streaming](https://silbaram.github.io/ferrum2d/?example=level-streaming) | Change zones and inspect unique textures being released while shared ground remains. |
 | [HD-2D movement](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | Traverse slopes and floors and ride vertical/horizontal platforms. |

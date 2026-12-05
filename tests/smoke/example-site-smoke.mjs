@@ -2214,7 +2214,7 @@ try {
   await page.getByRole('button', {name: '수락', exact: true}).waitFor();
   assert.deepEqual(await face(), ['keeper', '0% 0%']);
 
-  const cutsceneAudio = '**/examples/cutscene/signal.wav';
+  const cutsceneAudio = '**/examples/cutscene/*.wav';
   let cueRequests = 0;
   await page.route(cutsceneAudio, route => { cueRequests++; return route.continue(); });
   await page.getByRole('button', {name: '다음 예제: 컷신'}).click();
@@ -2223,25 +2223,46 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving dialogue releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['컷신 조작', '동작 감소']);
-  await statusShows(/컷신 상태 대기.*진행 시간 0.00 s.*단계 1 \/ 4.*카메라 X 320.*효과음 0/);
-  assert.equal(cueRequests, 0);
-  const tour = page.getByRole('button', {name: '둘러보기', exact: true});
-  await tour.click();
-  await statusShows(/단계 2 \/ 4.*카메라 X (?:3[3-9]\d|4[0-4]\d)/);
-  await statusShows(/효과음 1/);
-  assert.equal(cueRequests, 1);
-  await page.getByText('오른쪽 관측소가 신호를 받았습니다.', {exact: true}).waitFor();
-  const reduceTour = page.getByRole('switch', {name: '동작 감소'});
-  await reduceTour.click();
-  await tour.click();
-  await statusShows(/진행 시간 (?:0\.9\d|1\.\d\d|2\.[0-2]\d) s.*단계 2 \/ 4.*카메라 X 452/);
-  await page.getByRole('button', {name: '건너뛰기', exact: true}).click();
-  await statusShows(/컷신 상태 건너뜀.*진행 시간 4.00 s.*단계 4 \/ 4.*카메라 X 452/);
-  await page.getByText('두 관측소를 모두 둘러봤습니다.', {exact: true}).waitFor();
   await page.getByRole('tab', {name: '씬 파일'}).click();
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  // The harbour is 1280 wide and the view 640: the tour starts on the lighthouse with the steamer far out at sea.
+  await statusShows(/컷신 상태 대기.*진행 시간 0.00 s.*단계 1 \/ 9.*카메라 X 320(?!\d).*배 X 1160(?!\d).*효과음 0/);
+  assert.equal(cueRequests, 0);
+  const harbour = page.locator('.ex-canvas');
+  const sky = async () => {
+    const box = await harbour.boundingBox();
+    return page.screenshot({clip: {x: box.x, y: box.y, width: box.width, height: box.height / 2}});
+  };
+  // The beam sweeps and the gulls circle on their own.
+  const skyBefore = await sky();
+  await page.waitForTimeout(300);
+  assert.notDeepEqual(await sky(), skyBefore, 'the beam and the gulls move');
+  const tour = page.getByRole('button', {name: '둘러보기', exact: true});
+  await tour.click();
+  await statusShows(/단계 2 \/ 9.*카메라 X (?:3[3-9]\d|[45]\d\d|6[0-3]\d)(?!\d)/);
+  await statusShows(/효과음 1/);
+  assert.equal(cueRequests, 2, 'both sounds load after the play gesture');
+  await page.getByText('항구 종이 첫 배를 부릅니다.', {exact: true}).waitFor();
+  await statusShows(/효과음 2/);
+  await page.getByText('증기선이 뱃고동으로 답합니다.', {exact: true}).waitFor();
+  // The last pan follows the steamer in: both are between the open sea and the berth.
+  await statusShows(/단계 8 \/ 9.*카메라 X (?:7[3-9]\d|8\d\d|9[0-4]\d)(?!\d).*배 X (?:7[4-9]\d|[89]\d\d|10\d\d|11[0-4]\d)(?!\d)/);
+  const reduceTour = page.getByRole('switch', {name: '동작 감소'});
+  await reduceTour.click();
+  await statusShows(/단계 [89] \/ 9.*카메라 X 720(?!\d).*배 X 720(?!\d)/);
+  await statusShows(/컷신 상태 완료.*진행 시간 10.20 s.*단계 9 \/ 9/);
+  await page.getByText('새벽 항구를 모두 둘러봤습니다.', {exact: true}).waitFor();
+  // Reduced motion holds the sky still.
+  const stillSky = await sky();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await sky(), stillSky, 'reduced motion holds the gulls still');
+  await tour.click();
+  await statusShows(/진행 시간 (?:1\.[2-9]\d|2\.[0-5]\d) s.*단계 2 \/ 9.*카메라 X 640(?!\d).*배 X 1160(?!\d)/);
+  await page.getByRole('button', {name: '건너뛰기', exact: true}).click();
+  await statusShows(/컷신 상태 건너뜀.*진행 시간 10.20 s.*단계 9 \/ 9.*카메라 X 720(?!\d).*배 X 720(?!\d)/);
+  await page.getByText('새벽 항구를 모두 둘러봤습니다.', {exact: true}).waitFor();
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/컷신 상태 대기.*진행 시간 0.00 s.*단계 1 \/ 4.*카메라 X 320.*효과음 0/);
+  await statusShows(/컷신 상태 대기.*진행 시간 0.00 s.*단계 1 \/ 9.*카메라 X 320(?!\d).*배 X 1160(?!\d).*효과음 0/);
   assert.equal(await reduceTour.getAttribute('aria-checked'), 'false');
   await page.unroute(cutsceneAudio);
 
