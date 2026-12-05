@@ -8,7 +8,8 @@ import {exampleFolder, image, random} from './site-art-kit.mjs';
 // and statuses. The line is 13 pixels tall; each glyph's offset puts the Latin baseline on the Hangul bottom row.
 // A missing character draws the fallback glyph U+FFFD, a box with a question mark.
 // hall.png: the 320 × 192 hall drawn at 2× in the 640 × 384 world.
-// posts.png: the board's side posts, drawn over the scrolling line so it enters and leaves behind them.
+// posts.png: the board's side posts, drawn over the board's edges so the scrolling line enters and leaves behind them
+// at every text size.
 // train.png: a 128 × 28 train seen from the side, nose to the left.
 const root = await exampleFolder('text');
 
@@ -100,15 +101,12 @@ await writeFile(root + 'station-font.json', JSON.stringify({format: 'ferrum-bitm
   for (let y = 104; y < 150; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < 320; x += 16) hall.rect(x, y, 1, 8, '17262f');
   // Ceiling lights.
   for (const x of [40, 160, 280]) { hall.rect(x - 20, 1, 40, 2, '2b3c46'); hall.rect(x - 18, 2, 36, 1, 'f4f0d8'); }
-  // The departure board: a steel frame, a dark face with faint rows, and the scrolling line's band.
+  // The departure board: a steel frame around a plain dark face. The example lays the rows out by measuring the
+  // text at each size, so the face has no fixed rows; a faint dot grid gives it the look of an LED board.
   hall.rect(6, 4, 308, 98, '56646e'); hall.rect(7, 5, 306, 1, '8a99a3'); hall.rect(6, 101, 308, 1, '2c353c');
   hall.rect(10, 8, 300, 90, '0b141b');
-  // Header 8..21, column labels 22..30, four rows of 13 (26 world pixels, one line of 2× text) from 31.
-  hall.rect(10, 8, 300, 13, '102230'); hall.rect(10, 21, 300, 1, '2b4252');
-  hall.rect(14, 30, 292, 1, '22394a');
-  for (const y of [44, 57, 70]) hall.rect(14, y, 292, 1, '13212b');
-  hall.rect(10, 84, 300, 14, '160f0a'); hall.rect(10, 84, 300, 1, '2b4252');
-  for (let i = 0; i < 90; i++) hall.point(12 + Math.floor(next() * 296), 23 + Math.floor(next() * 60), '0e1a22');
+  for (let y = 10; y < 97; y += 3) for (let x = 12; x < 309; x += 3) hall.point(x, y, '0f1b23');
+  for (let i = 0; i < 90; i++) hall.point(12 + Math.floor(next() * 296), 10 + Math.floor(next() * 86), '0e1a22');
   // Hangers from the ceiling.
   for (const x of [60, 260]) hall.rect(x, 0, 2, 4, '56646e');
   // The notice board on the wall: a green board in a wooden frame.
@@ -134,9 +132,9 @@ await writeFile(root + 'station-font.json', JSON.stringify({format: 'ferrum-bitm
 
 // --- Posts over the scrolling line ---------------------------------------------------------------------------------
 {
-  const posts = image(root, 8, 16);
-  posts.rect(0, 0, 8, 16, '56646e'); posts.rect(0, 0, 1, 16, '8a99a3'); posts.rect(7, 0, 1, 16, '2c353c');
-  posts.rect(2, 3, 4, 1, '3c474f'); posts.rect(2, 12, 4, 1, '3c474f');
+  const posts = image(root, 14, 96);
+  posts.rect(0, 0, 14, 96, '56646e'); posts.rect(0, 0, 1, 96, '8a99a3'); posts.rect(1, 0, 1, 96, '6e7c86'); posts.rect(13, 0, 1, 96, '2c353c');
+  for (let y = 6; y < 96; y += 14) { posts.rect(3, y, 8, 1, '3c474f'); posts.point(4, y + 3, '8a99a3'); posts.point(9, y + 3, '8a99a3'); }
   await posts.save('posts');
 }
 

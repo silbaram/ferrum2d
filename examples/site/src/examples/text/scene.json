@@ -66,8 +66,8 @@
               "kind": "sprite",
               "texture": "posts",
               "width": 28,
-              "height": 32,
-              "layer": 3
+              "height": 192,
+              "layer": 4
             },
             "collider": "none",
             "layer": "wall"
@@ -94,13 +94,13 @@
             "id": "post-left",
             "prefab": "post",
             "x": 14,
-            "y": 182
+            "y": 108
           },
           {
             "id": "post-right",
             "prefab": "post",
             "x": 626,
-            "y": 182
+            "y": 108
           }
         ]
       }
