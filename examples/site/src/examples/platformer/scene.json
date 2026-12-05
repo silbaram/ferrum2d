@@ -88,11 +88,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        186,
-                        48,
-                        16
-                      ]
+                      "halfExtents": [186, 48, 16]
                     }
                   }
                 }
@@ -128,11 +124,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        148,
-                        56,
-                        16
-                      ]
+                      "halfExtents": [148, 56, 16]
                     }
                   }
                 }
@@ -168,11 +160,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        53,
-                        8,
-                        16
-                      ]
+                      "halfExtents": [53, 8, 16]
                     }
                   }
                 }
@@ -208,11 +196,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        260,
-                        49.5,
-                        16
-                      ]
+                      "halfExtents": [260, 49.5, 16]
                     }
                   }
                 }
@@ -248,12 +232,736 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        18,
-                        208,
-                        16
-                      ]
+                      "halfExtents": [18, 208, 16]
                     }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "high-ledge",
+            "prefab": "object",
+            "x": 1310,
+            "y": 230,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "platform",
+                  "width": 140,
+                  "height": 16,
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 16,
+                    "left": 6,
+                    "right": 6,
+                    "top": 4,
+                    "bottom": 4
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [70, 8, 16]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "checkpoint",
+            "prefab": "object",
+            "x": 640,
+            "y": 304,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "checkpoint",
+                  "width": 24,
+                  "height": 48,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 1,
+                  "originX": 0.166667,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "spring",
+            "prefab": "object",
+            "x": 48,
+            "y": 320,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "spring",
+                  "width": 32,
+                  "height": 24,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-1",
+            "prefab": "object",
+            "x": 48,
+            "y": 76,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-2",
+            "prefab": "object",
+            "x": 200,
+            "y": 290,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-3",
+            "prefab": "object",
+            "x": 423,
+            "y": 200,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-4",
+            "prefab": "object",
+            "x": 600,
+            "y": 274,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-5",
+            "prefab": "object",
+            "x": 883,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-6",
+            "prefab": "object",
+            "x": 1150,
+            "y": 290,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-7",
+            "prefab": "object",
+            "x": 1270,
+            "y": 196,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gem-8",
+            "prefab": "object",
+            "x": 1360,
+            "y": 196,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gem",
+                  "width": 16,
+                  "height": 16,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.166667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.166667,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 0.833333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.833333,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 10,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "beetle",
+            "prefab": "object",
+            "x": 1310,
+            "y": 210,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "beetle",
+                  "width": 32,
+                  "height": 24,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 6,
+                        "loop": true
+                      }
+                    ]
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-position",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [12, 10, 16]
+                    },
+                    "sensor": true
                   }
                 }
               }
@@ -315,12 +1023,7 @@
                             "v1": 1
                           }
                         ],
-                        "frameDurationsMs": [
-                          140,
-                          100,
-                          140,
-                          100
-                        ],
+                        "frameDurationsMs": [140, 100, 140, 100],
                         "loop": true
                       }
                     ]
@@ -339,11 +1042,7 @@
                     }
                   },
                   "character": {
-                    "up": [
-                      0,
-                      -1,
-                      0
-                    ],
+                    "up": [0, -1, 0],
                     "skinWidth": 0.1,
                     "maxSlopeAngle": 0.95993,
                     "stepHeight": 12,
@@ -361,11 +1060,7 @@
   },
   "physics": {
     "space": "planar-xy",
-    "gravity": [
-      0,
-      1600,
-      0
-    ],
+    "gravity": [0, 1600, 0],
     "lengthUnit": 32
   }
 }
