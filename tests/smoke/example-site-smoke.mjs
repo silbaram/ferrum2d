@@ -1419,26 +1419,29 @@ try {
   await page.waitForFunction(() => /택배 0 \/ 6.*검색대 통과 0/.test(document.querySelector('.sb').textContent));
   assert.equal(await page.getByRole('button', {name: '단단함'}).getAttribute('aria-pressed'), 'true');
   assert.equal(await page.getByRole('switch', {name: '지게차 움직임'}).getAttribute('aria-checked'), 'true');
-  // Character movement: opened with the collision example's "next" button. A side-view capsule controller
-  // climbs only the steps within its step limit, stops at the 65° slope, jumps, and rides the moving platform.
+  // Character movement: opened with the collision example's "next" button. A side-view capsule controller on a
+  // construction site climbs only the steps within its step limit, stops at the 65° slope, rides the crane's beam,
+  // jumps higher from a spring pad, rides a conveyor that also carries crates, and floats up a fan's wind.
   await page.getByRole('button', {name: '다음 예제: 캐릭터 이동'}).click();
   await page.waitForURL(base + '?example=movement');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '충돌과 물리', '캐릭터 이동']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['계단 한도', '경사 한도', '점프 높이']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['계단 한도', '경사 한도', '점프 높이', '컨베이어 속도', '송풍기 세기']);
   await statusShows(/상태 땅.*위치 50, 424/);
-  // The first physics tick grounds the robot. The dock renders its event count on the next frame.
-  await page.waitForFunction(() => document.querySelector('.dock-count')?.textContent === '1');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트1', '씬 파일', 'API', '소스', '엔진']);
+  // The first physics tick grounds the robot. The dock renders its event count on the next frame; crates riding
+  // off the belt add events after a second or two.
+  await page.waitForFunction(() => Number(document.querySelector('.dock-count')?.textContent) >= 1);
+  assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   await page.getByRole('tab', {name: /^이벤트/}).click();
   assert.match(await page.locator('.event-log').textContent(), /착지robot/);
   await page.getByRole('tab', {name: /^이벤트/}).click();
   const moveView = await page.locator('.ex-canvas').boundingBox();
   const focusMove = () => page.mouse.click(moveView.x + 5, moveView.y + 5);
   const stepLimit = page.locator('.field', {hasText: '계단 한도'}).locator('input[type=number]');
-  const walkRightUntil = async pattern => {
-    await focusMove(); await page.keyboard.down('ArrowRight'); await statusShows(pattern); await page.keyboard.up('ArrowRight');
+  const moveUntil = async (key, pattern) => {
+    await focusMove(); await page.keyboard.down(key); await statusShows(pattern); await page.keyboard.up(key);
   };
+  const walkRightUntil = pattern => moveUntil('ArrowRight', pattern);
   // Limit 12 climbs the 8 step and stops at the 16 step (208 - radius 13); 18 stops at the 24 step.
   await walkRightUntil(/위치 195, 424/);
   await stepLimit.fill('18'); await stepLimit.press('Enter');
@@ -1451,13 +1454,32 @@ try {
   await walkRightUntil(/위치 66\d, 424/);
   const slopeLimit = page.locator('.field', {hasText: '경사 한도'}).locator('input[type=number]');
   await slopeLimit.fill('70'); await slopeLimit.press('Enter');
-  await walkRightUntil(/위치 787, 372/);
+  // On the ledge the fan's housing stops the robot (736 - radius 13).
+  await walkRightUntil(/위치 72\d, 372/);
+  // Jumping over the fan enters its wind column: the force lifts the robot past the deck, and it lands there.
   await page.getByRole('tab', {name: /^이벤트/}).click();
+  await focusMove(); await page.keyboard.down('ArrowRight'); await page.keyboard.press('Space');
+  await statusShows(/바람/);
+  await page.waitForFunction(() => Number(document.querySelector('.sb').textContent.match(/위치 \d+, (-?\d+)/)?.[1]) < 170);
+  await page.keyboard.up('ArrowRight');
+  await moveUntil('ArrowLeft', /상태 땅.*위치 \d+, 180/);
+  assert.match(await page.locator('.event-log').textContent(), /바람 들어감robot ↔ fan/);
+  assert.match(await page.locator('.event-log').textContent(), /바람 나감robot ↔ fan/);
+  // With the fan off the robot cannot float; jumping over the fan lands on its housing instead.
+  const fanStrength = page.locator('.field', {hasText: '송풍기 세기'}).locator('input[type=number]');
+  await fanStrength.fill('0'); await fanStrength.press('Enter');
+  await moveUntil('ArrowRight', /상태 공중/);
+  await statusShows(/상태 땅.*위치 7\d\d, 3[34]\d/);
+  await focusMove(); await page.keyboard.press('Space');
+  await statusShows(/상태 공중/);
+  await statusShows(/상태 땅.*위치 7\d\d, 3[34]\d/);
+  assert.doesNotMatch(await page.locator('.sb').textContent(), /바람/);
   // Back on the plateau, jump until the robot lands on the moving platform, then ride it.
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/위치 50, 424/);
   assert.equal(await stepLimit.inputValue(), '12');
   assert.equal(await slopeLimit.inputValue(), '55');
+  assert.equal(await fanStrength.inputValue(), '1900');
   await stepLimit.fill('26'); await stepLimit.press('Enter');
   await walkRightUntil(/위치 (49\d|5[0-4]\d), 378/);
   await focusMove();
@@ -1477,8 +1499,40 @@ try {
   assert.match(await page.locator('.event-log').textContent(), /점프robot/);
   assert.match(await page.locator('.event-log').textContent(), /발판에 탐robot ↔ platform/);
   await page.screenshot({path: resolve(run, 'movement-1440.png')});
+  // The spring pad raises a jump by 140, enough to reach the conveyor. The belt's surface velocity carries the
+  // crates off its end (each comes back to the start), and the example adds the belt speed to the robot's own.
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/상태 땅.*위치 50, 424/);
+  await stepLimit.fill('26'); await stepLimit.press('Enter');
+  await page.waitForFunction(() => /떨어진 상자 [1-9]/.test(document.querySelector('.sb').textContent));
+  assert.match(await page.locator('.event-log').textContent(), /상자 떨어짐crate-[ab] ↓ belt/);
+  // The pad spans 370..398 and counts a robot within 24 of its center; key-up latency adds a few units. Stepping
+  // down from the last step leaves the ground for a frame, and a jump needs the ground, so let the robot settle.
+  // The crane's beam swings over the pad and can stop the jump, so try again until the robot lands on the belt.
+  let onBelt = false;
+  for (let jump = 0; jump < 4 && !onBelt; jump++) {
+    await focusMove(); await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(() => Number(document.querySelector('.sb').textContent.match(/위치 (\d+)/)?.[1]) >= 362);
+    await page.keyboard.up('ArrowRight');
+    await statusShows(/상태 땅.*위치 (3[6-9]\d|40[0-7]), 4[0-2]\d/);
+    await page.waitForTimeout(300);
+    await page.keyboard.down('ArrowLeft'); await page.keyboard.press('Space');
+    onBelt = await page.waitForFunction(() => /상태 땅 · 컨베이어/.test(document.querySelector('.sb').textContent), undefined, {timeout: 2500})
+      .then(() => true, () => false);
+    await page.keyboard.up('ArrowLeft');
+  }
+  assert.ok(onBelt, 'the spring pad reaches the conveyor');
+  assert.match(await page.locator('.event-log').textContent(), /점프대robot ↑ 252/);
+  // Standing still, the belt carries the robot right and drops it off the end.
+  await statusShows(/상태 공중.*위치 2[3-5]\d/);
+  await statusShows(/상태 땅.*위치 2[3-5]\d, 40\d/);
+  const beltSpeed = page.locator('.field', {hasText: '컨베이어 속도'}).locator('input[type=number]');
+  await beltSpeed.fill('-80'); await beltSpeed.press('Enter');
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => (document.querySelector('.dock-scene pre')?.textContent.match(/"surfaceVelocity": \[-80, 0, 0\]/g) ?? []).length === 2);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/상태 땅.*위치 50, 424.*떨어진 상자 0/);
+  assert.equal(await beltSpeed.inputValue(), '80');
 
   // Compare identical horizontal impulses on two bodies, changing one material property at a time.
   await page.getByRole('button', {name: '다음 예제: 강체 물리'}).click();
@@ -2917,7 +2971,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (mountain railway: snapped train screen x, camera pan, 4:3 letterbox in the chosen background, cursor virtual pixels and the pin, live changes, fit reapply, reset), collision example (parcel depot: fence blocking and trigger, shelves, parcel pickups, scanner gate passes, forklift toggle, events, display menu, reset), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (mountain railway: snapped train screen x, camera pan, 4:3 letterbox in the chosen background, cursor virtual pixels and the pin, live changes, fit reapply, reset), collision example (parcel depot: fence blocking and trigger, shelves, parcel pickups, scanner gate passes, forklift toggle, events, display menu, reset), character movement (construction site: step limits, slope limit, fan wind to the deck and fan off, crane beam, spring pad onto the conveyor, crates riding off the belt, belt reverse in the scene, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

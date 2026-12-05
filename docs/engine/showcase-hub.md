@@ -24,7 +24,7 @@
 | 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=navigation) | 벽 너머 목적지와 벽 칸을 바꾼 뒤의 경로 |
 | 충돌과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=collision) | 택배 창고: 벽·선반·움직이는 지게차에 막히고 미끄러지기, 택배 줍기, 검색대 트리거의 들어감·나감과 통과 수, 칸막이를 단단함·트리거로 바꾸기, 충돌 모양과 접촉 표시 |
 | 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 같은 충격으로 반발·마찰·질량과 두 상자가 남긴 궤적 비교 |
-| 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
+| 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 공사장 옆모습: 계단 한도, 30°·65° 경사, 점프 높이, 크레인 빔 타기, 점프대, 상자를 나르는 컨베이어(표면 속도)와 그 속도, 송풍기 바람(캐릭터 힘)과 세기 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 포인터나 X·Y 값으로 광원 위치, 따뜻한·차가운 빛, 조명을 끈 원본 |
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 원본과 Bloom·CRT·Vignette, 강도와 후처리 패스 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면 세 개 너비의 항구 마을: 엔진 추적, `CameraRigController` 데드존, 랜드마크 둘러보기(버튼·미니맵), 따라가는 시간, 휠 확대, 월드 경계, 흔들기 |
