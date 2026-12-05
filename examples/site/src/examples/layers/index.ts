@@ -1,148 +1,354 @@
-import { createFerrumRuntime, decodeRenderCommands } from "@ferrum2d/ferrum-web/core";
+import { createFerrumRuntime, decodeRenderCommands, type DataSceneMovementAnimationSpec } from "@ferrum2d/ferrum-web/core";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
-import { createOwner, onCanvasActivate, type ExampleHost, type ExampleSession } from "../../example";
+import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { el, setUiText } from "../../locale";
 import { layersControls as text } from "./messages";
 import scene from "./scene.json";
 
-const DEFAULTS = { layer: 2, sortOrder: 3 };
+// Layers and draw order in a small park. Layer 0 is the ground, layer 1 holds flat props (the postcards on the
+// board and the flower beds), layer 2 holds standing things sorted by their feet (depthSort "hd2d"), and
+// layer 3 is the foreground. The art is drawn by scripts/assets/build-example-layers.mjs; every sprite has its
+// own texture, so the draw commands name the sprite they draw.
+
+type Point = { x: number; y: number };
+type Values = { layer: number; sortOrder: number };
+type Instance = (typeof scene.sceneComposition.fragments.main.instances)[number];
+
+const DEFAULTS: Values = { layer: 1, sortOrder: 3 };
+const INSTANCES: readonly Instance[] = scene.sceneComposition.fragments.main.instances;
 /** Scene instance ids, which are also the texture names. */
-const SPRITES = ["mat", "teal", "amber"] as const;
+const SPRITES = ["ground", "teal", "amber", "flowersA", "flowersB", "oak", "pine", "birch", "lamp", "bench", "walker", "leaves", "grass"] as const;
 type Sprite = (typeof SPRITES)[number];
-/** Where each tag sits, in world units: the map's top-right corner, above the teal card and under the amber card.
- * None of these spots is covered by a card, so a tag never hides part of the picture it describes. */
-const TAG_ANCHORS: Record<Sprite, { x: number; y: number }> = {
-  mat: { x: 632, y: 8 },
-  teal: { x: 130, y: 50 },
-  amber: { x: 506, y: 330 },
+const instance = (id: Sprite) => INSTANCES.find(item => item.id === id)!;
+/** Standing sprites stand on their feet (originY 1), so their scene y is where they touch the ground. */
+const STANDING = ["oak", "pine", "birch", "lamp", "bench"] as const satisfies readonly Sprite[];
+const START: Point = { x: instance("walker").x, y: instance("walker").y };
+/** The stroll: behind the oak, in front of the pine, behind the bench, in front of the lamp and the birch,
+ * into the foreground grass, and behind the birch on the way back. */
+const ROUTE: readonly Point[] = [
+  { x: 304, y: 208 }, { x: 448, y: 208 }, { x: 600, y: 272 }, { x: 464, y: 362 },
+  { x: 240, y: 366 }, { x: 96, y: 366 }, { x: 112, y: 240 },
+];
+const SPEED = 72;
+/** Where a tap swaps the postcards instead of walking: the notice board and its posts. */
+const BOARD = { left: 40, top: 0, right: 264, bottom: 186 };
+/** Seconds the walker rests after reaching a tapped spot, before the stroll goes on. */
+const REST = 2.5;
+const REPLAY_STEP_MS = 450, REPLAY_HOLD_MS = 1400;
+/** Walk and idle clips of the walker's sheet: down 0/1, up 2/3, right 4/5 (left mirrors right). */
+const POSES: DataSceneMovementAnimationSpec = {
+  idle: { down: { clip: 0 }, up: { clip: 2 }, right: { clip: 4 }, left: { clip: 4, flipX: true } },
+  walk: { down: { clip: 1 }, up: { clip: 3 }, right: { clip: 5 }, left: { clip: 5, flipX: true } },
+};
+/** Where each tag sits, in world units, and which side of the anchor it grows to. Standing sprites put the
+ * number on their feet; the walker's tag follows it above its head. */
+const TAG_ANCHORS: Record<Exclude<Sprite, "walker">, Point & { side: "right" | "left" | "above" | "below" }> = {
+  ground: { x: 24, y: 192, side: "right" },
+  teal: { x: 72, y: 30, side: "above" },
+  amber: { x: 232, y: 144, side: "below" },
+  flowersA: { x: 560, y: 334, side: "above" },
+  flowersB: { x: 392, y: 298, side: "above" },
+  oak: { x: 372, y: 236, side: "right" },
+  pine: { x: 528, y: 196, side: "right" },
+  birch: { x: 206, y: 330, side: "right" },
+  lamp: { x: 456, y: 330, side: "right" },
+  bench: { x: 588, y: 296, side: "left" },
+  leaves: { x: 636, y: 128, side: "below" },
+  grass: { x: 164, y: 342, side: "right" },
 };
 
-function documentFor(values: typeof DEFAULTS): SceneAuthoringDocumentSpec {
+interface Build { values: Values; walker: Point; hidden: ReadonlySet<number>; only?: ReadonlySet<string> }
+const layerOf = (item: Instance, values: Values) => item.id === "amber" ? values.layer : item.props.components.visual.layer;
+
+/** The scene with the amber postcard's values, the walker where it stands now, and only the sprites that show. */
+function documentFor({ values, walker, hidden, only }: Build): SceneAuthoringDocumentSpec {
   const document = structuredClone(scene);
-  const amber = document.sceneComposition.fragments.main.instances.find(item => item.id === "amber")!;
-  Object.assign(amber.props.components.visual, values);
-  return document as unknown as SceneAuthoringDocumentSpec;
+  const { instances } = document.sceneComposition.fragments.main;
+  Object.assign(instances.find(item => item.id === "amber")!.props.components.visual, values);
+  const actor = instances.find(item => item.id === "walker")!;
+  actor.x = Math.round(walker.x); actor.y = Math.round(walker.y);
+  const kept = instances.filter(item => !hidden.has(layerOf(item, values)) && (!only || only.has(item.id)));
+  document.sceneComposition.fragments.main.instances = kept;
+  // Without the walker there is no primary actor to name.
+  if (kept.includes(actor)) return document as unknown as SceneAuthoringDocumentSpec;
+  const { gameplay: _actor, ...rest } = document;
+  return rest as unknown as SceneAuthoringDocumentSpec;
 }
 
-/** Layer and sort order of every sprite, as the scene document gives them. */
-function drawValues(values: typeof DEFAULTS): Record<Sprite, typeof DEFAULTS> {
-  const instances = scene.sceneComposition.fragments.main.instances;
-  const read = (id: Sprite) => {
-    const visual = instances.find(item => item.id === id)!.props.components.visual;
-    return { layer: visual.layer, sortOrder: visual.sortOrder ?? 0 };
-  };
-  return { mat: read("mat"), teal: read("teal"), amber: values };
+/** Layer and sort order of a sprite, as the scene document gives them. */
+function drawValues(sprite: "teal" | "amber", values: Values): Values {
+  if (sprite === "amber") return values;
+  const visual = instance(sprite).props.components.visual;
+  return { layer: visual.layer, sortOrder: visual.sortOrder ?? 0 };
 }
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
-  const owner = createOwner(host.signal);
+  const { canvas, signal } = host;
+  const owner = createOwner(signal);
   try {
     let values = { ...DEFAULTS }, applied = { ...DEFAULTS }, queued = 0, last = -Infinity, shown = "";
+    let stroll = true, routeIndex = 0, restUntil = 0, tapped = false, time = 0, startOver = false;
+    /** The stroll point being walked to; undefined while resting after a tapped spot. */
+    let heading: number | undefined;
+    let walkerAt: Point = { ...START }, tappedAt: Point = START;
+    let order: Sprite[] = [];
+    let replay: { order: Sprite[]; count: number } | undefined, replayTimer = 0, shownFeet = NaN;
+    const hidden = new Set<number>();
     const url = (file: string) => new URL(`examples/layers/${file}.png`, document.baseURI).href;
 
-    // A tag per sprite over the picture: the engine's draw order and the sprite's layer and sort order.
+    // Tags over the picture: the engine's draw order and a short name; the postcards add their layer and sort
+    // order, standing things mark their feet, and the walker draws a line at its feet across the view.
     const tagLayer = el("div", "layer-tags");
+    const footLine = el("div", "layer-foot-line");
+    const legend = el("div", "layer-legend");
+    legend.append(el("span", "layer-legend-title", text.legendTitle));
+    text.legend.forEach((name, layer) => {
+      const item = el("span", "layer-legend-item", name);
+      item.dataset.layer = String(layer);
+      legend.append(item);
+    });
+    tagLayer.append(footLine, legend);
     const tags = new Map(SPRITES.map(sprite => {
       const root = el("span", "layer-tag");
       root.dataset.sprite = sprite;
-      const order = el("b", "layer-tag-order", "–");
-      const numbers = document.createTextNode("");
-      root.append(order, el("span", "layer-tag-name", text.tagNames[sprite]), " · ", numbers);
+      root.dataset.side = sprite === "walker" ? "head" : TAG_ANCHORS[sprite].side;
+      root.dataset.layer = String(layerOf(instance(sprite), DEFAULTS));
+      const number = el("b", "layer-tag-order", "–");
+      const values = document.createTextNode("");
+      const detail = el("span", "layer-tag-values");
+      detail.append(values);
+      root.append(number, el("span", "layer-tag-name", text.tagNames[sprite]), detail);
+      const foot = (STANDING as readonly Sprite[]).includes(sprite) ? el("span", "layer-foot") : undefined;
+      if (foot) tagLayer.append(foot);
       tagLayer.append(root);
-      return [sprite, { root, order, numbers }] as const;
+      return [sprite, { root, number, values, foot }] as const;
     }));
     host.overlay.append(tagLayer);
     owner.own(() => tagLayer.remove());
     const resetDisplay = () => {
       tagLayer.hidden = false;
-      host.display([{ label: text.tags, value: true, onChange: show => { tagLayer.hidden = !show; } }]);
+      hidden.clear();
+      host.display([
+        { label: text.tags, value: true, onChange: show => { tagLayer.hidden = !show; } },
+        ...text.layers.map((label, layer) => ({
+          label, value: true,
+          onChange: (show: boolean) => { if (show) hidden.delete(layer); else hidden.add(layer); stopReplay(false); apply(); },
+        })),
+      ]);
     };
     resetDisplay();
 
     const runtime = await createFerrumRuntime({
-      canvas: host.canvas, signal: host.signal, rendererPreference: host.renderer, releaseCanvasContext: true,
-      autostart: false, dataScene: documentFor(values),
-      assets: { textures: { mat: url("mat"), teal: url("teal"), amber: url("amber") } },
+      canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
+      dataScene: documentFor({ values, walker: START, hidden }),
+      assets: { textures: Object.fromEntries(SPRITES.map(sprite => [sprite, url(sprite)])) },
+      engine: { fixedTimestep: { enabled: true, stepSeconds: 1 / 60 } },
       onFrame: ({ frame, rendererStats, fps }) => {
+        time = frame.timeSeconds;
+        follow();
+        steer();
         const now = performance.now();
         if (now - last < 200) return;
         last = now;
-        // The engine sorts by layer, then sort order, and submits draw commands in that order.
-        const order = decodeRenderCommands(frame.renderCommandBuffer)
+        // The engine sorts by layer, then by feet for depth-sorted sprites, then by sort order, and submits
+        // its draw commands in that order.
+        order = decodeRenderCommands(frame.renderCommandBuffer)
           .map(command => sprites.get(command.textureId))
           .filter((sprite): sprite is Sprite => sprite !== undefined);
-        const top = order.filter(sprite => sprite !== "mat").at(-1);
-        showTags(order, top);
+        const cards = order.filter(sprite => sprite === "teal" || sprite === "amber");
+        const top = cards.length === 2 ? cards[1] : undefined;
+        showTags(top);
+        const at = order.indexOf("walker");
         const resources = runtime.renderer.resourceStats?.();
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount,
           drawCalls: rendererStats.drawCalls, textures: resources?.textureCount, textureBytes: resources?.textureBytes,
-          extra: top ? [{ label: text.front, value: top === "teal" ? text.teal : text.amber }] : [],
+          extra: [
+            ...(top ? [{ label: text.front, value: top === "teal" ? text.teal : text.amber }] : []),
+            ...(at < 0 ? [] : [{ label: text.walkerOrder, value: `${at + 1} / ${order.length}` }]),
+          ],
         });
       },
     });
     owner.own(() => runtime.destroy());
-    host.signal.throwIfAborted();
+    signal.throwIfAborted();
     const { engine, dataScene, rendererBackend } = runtime;
     if (!dataScene || rendererBackend === "custom") throw new Error("Expected a Data Scene and an owned renderer.");
     const renderer = rendererBackend;
     const sprites = new Map(SPRITES.map(sprite => [engine.textureId(sprite), sprite]));
+    const { view } = dataScene;
 
-    function showTags(order: readonly Sprite[], top: Sprite | undefined): void {
+    /** Animates the walker again after each apply, because an apply makes new entities. */
+    const setup = () => {
+      if (!dataScene.result.entityHandles.walker) return;
+      if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The walker's animation was not accepted.");
+    };
+    setup();
+
+    function walkTo(point: Point): boolean {
+      return engine.moveDataSceneActorTo({ ...point, speed: SPEED, arrivalRadius: 1, cancelOnInput: false });
+    }
+    /** Keeps the walker going: the next stroll point after each arrival, or a rest after a tapped spot and then
+     * the nearest stroll point. A cancelled walk (an apply, or the stroll switched off) resumes the same point. */
+    function steer(): void {
+      if (replay || !dataScene!.result.entityHandles.walker) return;
+      const status = engine.dataSceneMoveStatus();
+      if (status === "moving") return;
+      if (tapped) { tapped = false; restUntil = time + REST; routeIndex = nearestStop(); heading = undefined; return; }
+      if (!stroll || time < restUntil) return;
+      if (heading !== undefined && (status === "arrived" || status === "blocked")) routeIndex = (heading + 1) % ROUTE.length;
+      heading = routeIndex;
+      walkTo(ROUTE[routeIndex]!);
+    }
+    /** The stroll point nearest to the walker, to go on from after a tapped spot. */
+    const nearestStop = () => ROUTE.reduce((best, point, index) =>
+      Math.hypot(point.x - walkerAt.x, point.y - walkerAt.y) < Math.hypot(ROUTE[best]!.x - walkerAt.x, ROUTE[best]!.y - walkerAt.y) ? index : best, 0);
+
+    function showTags(top: Sprite | undefined): void {
       const key = `${order.join()}|${applied.layer},${applied.sortOrder}`;
       if (key === shown) return;
       shown = key;
-      const draw = drawValues(applied);
       for (const [sprite, tag] of tags) {
         const index = order.indexOf(sprite);
-        tag.order.textContent = index < 0 ? "–" : String(index + 1);
-        setUiText(tag.numbers, text.tagValues(draw[sprite].layer, draw[sprite].sortOrder));
+        tag.root.hidden = index < 0;
+        if (tag.foot) tag.foot.hidden = index < 0;
+        tag.number.textContent = index < 0 ? "–" : String(index + 1);
         tag.root.toggleAttribute("data-top", sprite === top);
+        if (sprite === "teal" || sprite === "amber") {
+          const draw = drawValues(sprite, applied);
+          tag.root.dataset.layer = String(draw.layer);
+          setUiText(tag.values, text.tagValues(draw.layer, draw.sortOrder));
+        }
       }
+      footLine.hidden = !order.includes("walker");
     }
-
-    const { view } = dataScene;
-    const place = () => {
-      if (host.canvas.clientWidth <= 0 || host.canvas.clientHeight <= 0) return;
-      for (const [sprite, tag] of tags) {
-        const at = view.worldToScreen(TAG_ANCHORS[sprite]);
-        tag.root.style.left = `${at.x}px`; tag.root.style.top = `${at.y}px`;
-      }
+    /** Places a tag, a foot mark or the foot line over the picture from world units. */
+    const at = (node: HTMLElement, point: Point, snapshot: ReturnType<typeof view.snapshot>) => {
+      const screen = view.worldToScreen(point, snapshot);
+      node.style.left = `${screen.x}px`; node.style.top = `${screen.y}px`;
     };
+    function place(): void {
+      if (canvas.clientWidth <= 0 || canvas.clientHeight <= 0) return;
+      const snapshot = view.snapshot();
+      for (const [sprite, tag] of tags) {
+        if (sprite === "walker") continue;
+        at(tag.root, TAG_ANCHORS[sprite], snapshot);
+        if (tag.foot) at(tag.foot, TAG_ANCHORS[sprite], snapshot);
+      }
+      at(legend, { x: 284, y: 6 }, snapshot);
+      follow();
+    }
+    /** The walker's tag and foot line follow it every frame. */
+    function follow(): void {
+      const handle = dataScene!.result.entityHandles.walker;
+      const body = handle && engine.getPhysicsEntity(handle);
+      if (body) walkerAt = { x: body.x, y: body.y };
+      if (canvas.clientWidth <= 0 || canvas.clientHeight <= 0) return;
+      const snapshot = view.snapshot();
+      at(tags.get("walker")!.root, { x: walkerAt.x, y: walkerAt.y - 66 }, snapshot);
+      at(footLine, { x: 0, y: walkerAt.y }, snapshot);
+      const feet = Math.round(walkerAt.y);
+      if (feet !== shownFeet) { shownFeet = feet; setUiText(tags.get("walker")!.values, text.footValue(feet)); }
+    }
     const resize = new ResizeObserver(place);
-    resize.observe(host.canvas);
+    resize.observe(canvas);
     owner.own(() => resize.disconnect());
     place();
 
+    /** Applies the scene as it should show now: hidden layers left out, and during a replay only the sprites
+     * drawn so far. The walker keeps its place and, unless replaying, its way. */
+    function rebuild(): void {
+      if (startOver) { startOver = false; walkerAt = { ...START }; }
+      dataScene!.reapply(documentFor({ values, walker: walkerAt, hidden, only: replay && new Set(replay.order.slice(0, replay.count)) }));
+      applied = { ...values };
+      shown = "";
+      setup();
+      // The apply cancels the walk; steer() resumes a stroll, and a walk to a tapped spot goes on here.
+      if (tapped && !replay && dataScene!.result.entityHandles.walker) walkTo(tappedAt);
+    }
     const apply = () => {
       if (queued) return;
       queued = requestAnimationFrame(() => {
         queued = 0;
-        if (host.signal.aborted) return;
-        const document = documentFor(values);
-        dataScene.reapply(document);
-        applied = { ...values };
-        host.showScene(document, "amber");
+        if (signal.aborted) return;
+        rebuild();
+        host.showScene(documentFor({ values, walker: START, hidden: new Set() }), "amber");
       });
     };
     owner.own(() => cancelAnimationFrame(queued));
-    const layer = host.controls.slider({ label: text.layer, min: 1, max: 4, step: 1, value: DEFAULTS.layer,
-      onInput: value => { values.layer = value; apply(); } });
-    const sort = host.controls.slider({ label: text.sort, min: 0, max: 6, step: 1, value: DEFAULTS.sortOrder,
-      onInput: value => { values.sortOrder = value; apply(); } });
-    onCanvasActivate(host.canvas, host.signal, () => {
-      const amberInFront = values.layer > 2 || (values.layer === 2 && values.sortOrder >= 2);
-      values = { layer: 2, sortOrder: amberInFront ? 1 : 3 };
+
+    // Replay: the frame builds up again one draw command at a time, in the order the engine drew it last.
+    function startReplay(): void {
+      if (replay || !order.length) return;
+      engine.cancelDataSceneMove();
+      replay = { order: order.slice(), count: 1 };
+      rebuild();
+      replayTimer = window.setTimeout(stepReplay, REPLAY_STEP_MS);
+    }
+    function stepReplay(): void {
+      if (!replay || signal.aborted) return;
+      if (replay.count >= replay.order.length) { stopReplay(true); return; }
+      replay.count++;
+      rebuild();
+      replayTimer = window.setTimeout(stepReplay, replay.count >= replay.order.length ? REPLAY_HOLD_MS : REPLAY_STEP_MS);
+    }
+    /** Ends a replay; `reapply` is false when the caller applies the scene itself right after. */
+    function stopReplay(reapply: boolean): void {
+      if (!replay) return;
+      clearTimeout(replayTimer);
+      replay = undefined;
+      replaySwitch.set(false);
+      if (reapply) rebuild();
+    }
+    owner.own(() => clearTimeout(replayTimer));
+
+    const swap = () => {
+      stopReplay(false);
+      const amberOnTop = values.layer > 1 || (values.layer === 1 && values.sortOrder >= 2);
+      values = { layer: 1, sortOrder: amberOnTop ? 1 : 3 };
       layer.set(values.layer); sort.set(values.sortOrder);
       apply();
-    });
+    };
+    // A tap on the board swaps the postcards; anywhere else the walker walks there. Enter or Space on the
+    // focused view swaps the postcards too.
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-keyshortcuts", "Enter Space");
+    canvas.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      canvas.focus({ preventScroll: true });
+      const point = view.pointerToWorld(event);
+      if (!point) return;
+      if (point.x >= BOARD.left && point.x <= BOARD.right && point.y >= BOARD.top && point.y <= BOARD.bottom) { swap(); return; }
+      if (replay) stopReplay(true);
+      if (!dataScene.result.entityHandles.walker || !walkTo(point)) return;
+      tapped = true; tappedAt = point; restUntil = 0;
+    }, { signal });
+    canvas.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) swap();
+    }, { signal });
+
+    const layer = host.controls.slider({ label: text.layer, min: 0, max: 3, step: 1, value: DEFAULTS.layer,
+      onInput: value => { stopReplay(false); values.layer = value; apply(); } });
+    const sort = host.controls.slider({ label: text.sort, min: 0, max: 6, step: 1, value: DEFAULTS.sortOrder,
+      onInput: value => { stopReplay(false); values.sortOrder = value; apply(); } });
+    const strollSwitch = host.controls.toggle({ label: text.stroll, value: true, onChange: value => {
+      stroll = value;
+      if (!value && !tapped && !replay) engine.cancelDataSceneMove();
+    } });
+    const replaySwitch = host.controls.toggle({ label: text.replay, value: false,
+      onChange: value => { if (value) startReplay(); else stopReplay(true); } });
     host.controls.hint(text.hint);
-    host.showScene(documentFor(values), "amber");
+    host.showScene(documentFor({ values, walker: START, hidden: new Set() }), "amber");
     runtime.start();
     return {
       reset() {
+        clearTimeout(replayTimer);
+        replay = undefined;
         values = { ...DEFAULTS };
-        layer.set(DEFAULTS.layer); sort.set(DEFAULTS.sortOrder);
+        stroll = true; tapped = false; routeIndex = 0; restUntil = 0; heading = undefined; startOver = true;
+        layer.set(DEFAULTS.layer); sort.set(DEFAULTS.sortOrder); strollSwitch.set(true); replaySwitch.set(false);
         resetDisplay();
         apply();
       },
