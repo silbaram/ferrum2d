@@ -3,10 +3,15 @@
 // The antenna reaches y=0 (y=1 on the dip). Display each cell at 40 × 48.
 import {image} from './site-art-kit.mjs';
 
-/** Body colors for placeholder variants, so two walkers in one example tell apart; other variants keep the base robot. */
+/**
+ * Colors and antenna lamp of each variant; no variant keeps the base robot. Each variant also adds a small mark below:
+ * the guard a cap band and a gold badge, the thief a mask over the eyes, the courier a backpack, the scout a shoulder lens.
+ */
 const VARIANTS = {
-  guard: {torso: '2f4f86', trim: '8fb0e8', head: 'b0b8c8'},
-  thief: {torso: '3a3a46', trim: '7a6a9a', head: '8a8f9a'},
+  guard: {torso: '294163', trim: '59738a', head: 'a4b4c3', lamp: ['d34e48', 'ffad78']},
+  thief: {torso: '372d46', trim: '756281', head: '8a8f9a', lamp: ['639950', 'bef69a']},
+  courier: {torso: 'b9663e', trim: 'eda964', head: 'afbab2', lamp: ['e7a632', 'fff09b']},
+  scout: {torso: '536c51', trim: 'd3bd8f', head: 'a7b4a0', lamp: ['45a4c5', 'a6f3ff']},
 };
 
 export async function drawWalker(root, name, variant) {
@@ -49,8 +54,8 @@ export async function drawWalker(root, name, variant) {
       }
       arm(side ? 5 : 16, stride);
       rect(10, bob, 2, 5, '5e8993');
-      rect(9, bob, 3, 2, 'eb954e');
-      rect(9, bob, 2, 1, 'ffda89');
+      rect(9, bob, 3, 2, paint.lamp?.[0] ?? 'eb954e');
+      rect(9, bob, 2, 1, paint.lamp?.[1] ?? 'ffda89');
       plate(3, 3 + bob, 15, 10, paint.head);
       rect(5, 4 + bob, 10, 7, 'd4ded9');
       rect(5, 4 + bob, 9, 1, 'f0f3e3');
@@ -65,6 +70,29 @@ export async function drawWalker(root, name, variant) {
         rect(x + (side ? 3 : 1), 7 + bob, 2, 2, 'bdf5ed');
         if (!side) rect(x + 7, 7 + bob, 2, 2, 'bdf5ed');
         if (side) plate(5, 7 + bob, 5, 5, '76969f');
+      }
+      if (variant === 'guard') {
+        rect(5, 3 + bob, 11, 2, '394d68');
+        rect(side ? 6 : 3, 5 + bob, side ? 13 : 15, 1, ink);
+        if (row === 0) {
+          rect(12, 14 + bob, 3, 2, 'ffde88');
+          rect(13, 16 + bob, 1, 1, 'd99c51');
+        }
+      } else if (variant === 'thief') {
+        rect(3, 6 + bob, 15, 4, '302c3d');
+        rect(4, 6 + bob, 12, 1, '59465d');
+        if (row !== 1) {
+          rect(side ? 15 : 6, 8 + bob, 2, 1, 'b5dacb');
+          if (!side) rect(12, 8 + bob, 2, 1, 'b5dacb');
+        }
+      } else if (variant === 'courier' && row !== 0) {
+        plate(side ? 2 : 6, 13 + bob, side ? 4 : 9, 7, '985c3e');
+        rect(side ? 3 : 7, 14 + bob, side ? 2 : 7, 2, 'd0985e');
+        rect(side ? 6 : 11, 13 + bob, 1, 6, 'f2cd85');
+      } else if (variant === 'scout') {
+        rect(side ? 6 : 15, 13 + bob, 4, 3, ink);
+        rect(side ? 7 : 16, 13 + bob, 2, 2, '69b6b7');
+        rect(side ? 8 : 17, 13 + bob, 1, 1, 'd5f6db');
       }
     }
   }
