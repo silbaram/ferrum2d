@@ -2397,35 +2397,73 @@ try {
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.equal(await liveContexts(page), 1, 'leaving the patrol scene releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['창 너비', '창 높이', '체력']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['창 너비', '창 높이', '창틀', '그리기', '체력', '마나']);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const uiScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
+  const uiPart = (document, id) => document.sceneComposition.fragments.main.instances.find(item => item.id === id);
+  assertSceneFit(JSON.stringify(await uiScene()));
   const hudMeter = page.getByRole('progressbar', {name: '체력'});
   assert.equal(await hudMeter.getAttribute('aria-valuenow'), '75');
-  await statusShows(/체력 75%.*일반 \/ 9-slice 1 \/ 9.*모서리 8 × 8/);
-  const initialPanels = await page.locator('.stage').screenshot();
-  const gameUiSize = label => page.locator('.field', {hasText: label}).locator('input[type=number]');
-  for (const [label, size] of [['창 너비', '272'], ['창 높이', '176'], ['체력', '35']]) {
-    await gameUiSize(label).fill(size); await gameUiSize(label).press('Enter');
+  assert.equal(await page.getByRole('progressbar', {name: '마나'}).getAttribute('aria-valuenow'), '40');
+  // The window frame is one 24 × 24 picture with 8-texel borders shown at 2×: nine pieces, 16 × 16 corners.
+  await statusShows(/체력 75%.*마나 40%.*고른 칸 빨간 물약 × 3.*마지막 사용 —.*창틀 조각 9(?!\d).*모서리 16 × 16/);
+  const uiField = label => page.locator('.field', {hasText: label}).locator('input[type=number]');
+  for (const [label, size] of [['창 너비', '400'], ['창 높이', '320']]) {
+    await uiField(label).fill(size); await uiField(label).press('Enter');
   }
-  await statusShows(/체력 35%.*일반 \/ 9-slice 1 \/ 9.*모서리 8 × 8/);
+  await statusShows(/창틀 조각 9(?!\d).*모서리 16 × 16/);
+  let ui = await uiScene();
+  assert.deepEqual(['width', 'height'].map(key => uiPart(ui, 'window').props.components.visual[key]), [400, 320]);
+  assert.equal(uiPart(ui, 'window').props.components.visual.nineSlice.borderScale, 2);
+  assert.equal(uiPart(ui, 'hp-frame').props.components.visual.width, 352);
+  await page.getByRole('button', {name: '늘이기', exact: true}).click();
+  await statusShows(/창틀 조각 1(?!\d).*모서리 400 × 320/);
+  assert.equal(uiPart(await uiScene(), 'window').props.components.visual.nineSlice, undefined);
+  await page.getByRole('button', {name: '9-slice', exact: true}).click();
+  await page.getByRole('button', {name: '돌', exact: true}).click();
+  await statusShows(/창틀 조각 9(?!\d).*모서리 16 × 16/);
+  assert.equal(uiPart(await uiScene(), 'window').props.components.visual.frame.u0, 1 / 3);
+  await uiField('체력').fill('35'); await uiField('체력').press('Enter');
+  await statusShows(/체력 35%/);
   assert.equal(await hudMeter.getAttribute('aria-valuenow'), '35');
-  assert(!initialPanels.equals(await page.locator('.stage').screenshot()), 'the HUD and panels respond to the controls');
+  // At 400 × 320 the window's top-left is (184, 40): bag slots sit at x 228 + 48 × column, y 144 and 192;
+  // the Use button at (504, 316).
+  const uiPoint = async (x, y) => {
+    const box = await page.locator('.ex-canvas').boundingBox();
+    const scale = Math.min(box.width / 640, box.height / 384);
+    return [box.x + (box.width - 640 * scale) / 2 + x * scale, box.y + (box.height - 384 * scale) / 2 + y * scale];
+  };
+  const pressUse = async () => {
+    await page.mouse.move(...await uiPoint(504, 316));
+    await page.mouse.down(); await page.mouse.up();
+  };
+  const restingButton = await page.locator('.ex-canvas').screenshot();
+  await page.mouse.move(...await uiPoint(504, 316));
+  await page.waitForTimeout(150);
+  assert.notDeepEqual(await page.locator('.ex-canvas').screenshot(), restingButton, 'the Use button lights up under the pointer');
+  await pressUse();
+  await statusShows(/체력 60%.*고른 칸 빨간 물약 × 2.*마지막 사용 빨간 물약/);
+  assert.equal(await hudMeter.getAttribute('aria-valuenow'), '60');
+  await page.mouse.click(...await uiPoint(372, 144));
+  await statusShows(/고른 칸 파란 물약 × 2.*마지막 사용 —/);
+  await pressUse();
+  await statusShows(/마나 65%.*고른 칸 파란 물약 × 1.*마지막 사용 파란 물약/);
+  await page.mouse.click(...await uiPoint(228, 144));
+  await pressUse();
+  await statusShows(/고른 칸 검 × 1.*마지막 사용 쓸 수 없음/);
+  ui = await uiScene();
+  assert.deepEqual(ui.variables.map(entry => entry.default), [60, 65]);
+  assert.equal(uiPart(ui, 'slot-0').props.components.visual.frame.u0, .5);
   await page.locator('.tb-language').selectOption('en');
-  assert.equal(await page.getByRole('progressbar', {name: 'Health'}).getAttribute('aria-valuenow'), '35');
+  assert.equal(await page.getByRole('progressbar', {name: 'Health'}).getAttribute('aria-valuenow'), '60');
+  assert.equal(await page.getByRole('progressbar', {name: 'Mana'}).getAttribute('aria-valuenow'), '65');
   await page.locator('.tb-language').selectOption('ko');
-  await page.getByRole('tab', {name: '씬 파일'}).click();
-  const gameUiScene = page.locator('.dock-scene pre');
-  assertSceneFit(await gameUiScene.textContent());
-  const uiDocument = JSON.parse(await gameUiScene.textContent());
-  assert.equal(uiDocument.variables[0].default, 35);
-  const uiPanels = uiDocument.sceneComposition.fragments.main.instances.slice(1).map(item => item.props.components.visual);
-  assert.deepEqual(uiPanels.map(panel => [panel.width, panel.height]), [[272, 176], [272, 176]]);
-  assert.equal(uiPanels[0].nineSlice, undefined);
-  assert.equal(uiPanels[1].nineSlice.borderScale, 2);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/체력 75%.*모서리 8 × 8/);
+  await statusShows(/체력 75%.*마나 40%.*고른 칸 빨간 물약 × 3.*마지막 사용 —.*창틀 조각 9(?!\d).*모서리 16 × 16/);
   assert.equal(await hudMeter.getAttribute('aria-valuenow'), '75');
-  assert.equal(await gameUiSize('창 너비').inputValue(), '216');
-  assert.equal(await gameUiSize('창 높이').inputValue(), '128');
+  assert.equal(await uiField('창 너비').inputValue(), '320');
+  assert.equal(await uiField('창 높이').inputValue(), '272');
+  assert.equal(uiPart(await uiScene(), 'window').props.components.visual.frame.u0, 0);
 
   const gardenTexture = base + 'examples/scene-transition/garden.png';
   let releaseGarden;

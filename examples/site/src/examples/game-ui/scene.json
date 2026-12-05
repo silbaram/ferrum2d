@@ -7,6 +7,20 @@
       "height": 384
     }
   },
+  "variables": [
+    {
+      "name": "player.health",
+      "scope": "scene",
+      "type": "integer",
+      "default": 75
+    },
+    {
+      "name": "player.mana",
+      "scope": "scene",
+      "type": "integer",
+      "default": 40
+    }
+  ],
   "behaviorRecipes": {
     "entities": {}
   },
@@ -19,7 +33,7 @@
       "main": {
         "instances": [
           {
-            "id": "room",
+            "id": "tavern",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,10 +41,10 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "room",
+                  "texture": "tavern",
                   "width": 640,
                   "height": 384,
-                  "layer": 0
+                  "layer": -100
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -38,40 +52,579 @@
             }
           },
           {
-            "id": "scaled",
+            "id": "window",
             "prefab": "object",
-            "x": 160,
-            "y": 242,
+            "x": 384,
+            "y": 200,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "panel",
-                  "width": 216,
-                  "height": 128,
-                  "layer": 1
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
-          },
-          {
-            "id": "sliced",
-            "prefab": "object",
-            "x": 480,
-            "y": 242,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "panel",
-                  "width": 216,
-                  "height": 128,
-                  "layer": 1,
+                  "texture": "frames",
+                  "width": 320,
+                  "height": 272,
+                  "layer": 0,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.333333,
+                    "v1": 1.0
+                  },
                   "nineSlice": {
                     "sourceWidth": 24,
                     "sourceHeight": 24,
+                    "left": 8,
+                    "right": 8,
+                    "top": 8,
+                    "bottom": 8,
+                    "borderScale": 2
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "hp-frame",
+            "prefab": "object",
+            "x": 384.0,
+            "y": 100.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bars",
+                  "width": 272,
+                  "height": 16,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 0.333333
+                  },
+                  "nineSlice": {
+                    "sourceWidth": 64,
+                    "sourceHeight": 8,
+                    "left": 4,
+                    "right": 4,
+                    "top": 2,
+                    "bottom": 2,
+                    "borderScale": 2
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "hp-fill",
+            "prefab": "object",
+            "x": 352.0,
+            "y": 100.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bars",
+                  "width": 192.0,
+                  "height": 8,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0,
+                    "v0": 0.416667,
+                    "u1": 1,
+                    "v1": 0.583333
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "mp-frame",
+            "prefab": "object",
+            "x": 384.0,
+            "y": 124.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bars",
+                  "width": 272,
+                  "height": 16,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 0.333333
+                  },
+                  "nineSlice": {
+                    "sourceWidth": 64,
+                    "sourceHeight": 8,
+                    "left": 4,
+                    "right": 4,
+                    "top": 2,
+                    "bottom": 2,
+                    "borderScale": 2
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "mp-fill",
+            "prefab": "object",
+            "x": 307.2,
+            "y": 124.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bars",
+                  "width": 102.4,
+                  "height": 8,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0,
+                    "v0": 0.75,
+                    "u1": 1,
+                    "v1": 0.916667
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-0",
+            "prefab": "object",
+            "x": 268.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-0",
+            "prefab": "object",
+            "x": 268.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.111111,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-1",
+            "prefab": "object",
+            "x": 316.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-1",
+            "prefab": "object",
+            "x": 316.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.111111,
+                    "v0": 0.0,
+                    "u1": 0.222222,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-2",
+            "prefab": "object",
+            "x": 364.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.5,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-2",
+            "prefab": "object",
+            "x": 364.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.222222,
+                    "v0": 0.0,
+                    "u1": 0.333333,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-3",
+            "prefab": "object",
+            "x": 412.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-3",
+            "prefab": "object",
+            "x": 412.0,
+            "y": 168.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.333333,
+                    "v0": 0.0,
+                    "u1": 0.444444,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-4",
+            "prefab": "object",
+            "x": 268.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-4",
+            "prefab": "object",
+            "x": 268.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.444444,
+                    "v0": 0.0,
+                    "u1": 0.555556,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-5",
+            "prefab": "object",
+            "x": 316.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-5",
+            "prefab": "object",
+            "x": 316.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.555556,
+                    "v0": 0.0,
+                    "u1": 0.666667,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-6",
+            "prefab": "object",
+            "x": 364.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-6",
+            "prefab": "object",
+            "x": 364.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.666667,
+                    "v0": 0.0,
+                    "u1": 0.777778,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "slot-7",
+            "prefab": "object",
+            "x": 412.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "slots",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.5,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "item-7",
+            "prefab": "object",
+            "x": 412.0,
+            "y": 216.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.777778,
+                    "v0": 0.0,
+                    "u1": 0.888889,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "button",
+            "prefab": "object",
+            "x": 464.0,
+            "y": 292.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "buttons",
+                  "width": 112,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.333333,
+                    "v1": 1.0
+                  },
+                  "nineSlice": {
+                    "sourceWidth": 32,
+                    "sourceHeight": 16,
                     "left": 4,
                     "right": 4,
                     "top": 4,
@@ -83,17 +636,34 @@
                 "layer": "wall"
               }
             }
+          },
+          {
+            "id": "button-icon",
+            "prefab": "object",
+            "x": 464.0,
+            "y": 292.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "icons",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.888889,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
           }
         ]
       }
     }
-  },
-  "variables": [
-    {
-      "name": "player.health",
-      "scope": "scene",
-      "type": "integer",
-      "default": 75
-    }
-  ]
+  }
 }

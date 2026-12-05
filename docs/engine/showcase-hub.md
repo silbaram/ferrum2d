@@ -28,7 +28,7 @@
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 지하 유적에서 포인터를 따라가는 등불과 깜빡이는 횃불, 노멀 맵 돋을새김, 기둥 그림자, 조명을 끈 원본 |
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 비 오는 네온 거리에서 Bloom·CRT·Vignette·Glitch·픽셀 아트와 겹치기, 강도, 움직임을 멈춘 비교, 후처리 패스 |
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면 세 개 너비의 항구 마을: 엔진 추적, `CameraRigController` 데드존, 랜드마크 둘러보기(버튼·미니맵), 따라가는 시간, 휠 확대, 월드 경계, 흔들기 |
-| 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/?example=game-ui) | 체력 HUD, 창의 너비·높이, 일반 확대와 9-slice 모서리 비교 |
+| 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/?example=game-ui) | 여관 RPG 창: 9-slice 창틀·막대 틀·버튼, 일반 확대 비교, 가방 칸과 물약 사용, 체력·마나 HUD |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 공원 지도를 붓으로 칠하면 타일 규칙이 길·물가·벽 모양을 고르고 물결 타일이 움직이기, 자동 타일 켜고 끄기, 칸 정보·막는 칸 보기, 타일 위의 나무·가로등 스프라이트 |
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 공원을 걷는 캐릭터가 나무 앞뒤를 지날 때 바뀌는 그리기 순서를 꼬리표로 확인하기. 캐릭터 레이어와 발 위치 정렬 바꾸기, 한 장씩 그리기 재생, 레이어 끄기, 게시판을 눌러 엽서의 정렬 순서 바꾸기 |
 | 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/?example=particles) | 밤 축제 광장의 모닥불·연기·분수·눈과 꽃잎, 밤하늘을 눌러 쏘는 불꽃놀이, 바람과 입자 상한 |
