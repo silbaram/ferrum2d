@@ -7,14 +7,17 @@ import scene from "./scene.json";
 
 // Layers and draw order in a small park. Layer 0 is the ground, layer 1 holds flat props (the postcards on the
 // board and the flower beds), layer 2 holds standing things sorted by their feet (depthSort "hd2d"), and
-// layer 3 is the foreground. The art is drawn by scripts/assets/build-example-layers.mjs; every sprite has its
-// own texture, so the draw commands name the sprite they draw.
+// layer 3 is the foreground. "해 보기" moves the walker between layers, turns sorting by feet off, and changes
+// the amber postcard's sort order. The art is drawn by scripts/assets/build-example-layers.mjs; every sprite
+// has its own texture, so the draw commands name the sprite they draw.
 
 type Point = { x: number; y: number };
-type Values = { layer: number; sortOrder: number };
+/** The "해 보기" settings: the walker's layer, whether standing things sort by their feet, and the amber
+ * postcard's sort order (both postcards stay on layer 1). */
+type Values = { walkerLayer: number; feet: boolean; amberOrder: number };
 type Instance = (typeof scene.sceneComposition.fragments.main.instances)[number];
 
-const DEFAULTS: Values = { layer: 1, sortOrder: 3 };
+const DEFAULTS: Values = { walkerLayer: 2, feet: true, amberOrder: 3 };
 const INSTANCES: readonly Instance[] = scene.sceneComposition.fragments.main.instances;
 /** Scene instance ids, which are also the texture names. */
 const SPRITES = ["ground", "teal", "amber", "flowersA", "flowersB", "oak", "pine", "birch", "lamp", "bench", "walker", "leaves", "grass"] as const;
@@ -22,6 +25,8 @@ type Sprite = (typeof SPRITES)[number];
 const instance = (id: Sprite) => INSTANCES.find(item => item.id === id)!;
 /** Standing sprites stand on their feet (originY 1), so their scene y is where they touch the ground. */
 const STANDING = ["oak", "pine", "birch", "lamp", "bench"] as const satisfies readonly Sprite[];
+/** Sprites that sort by their feet while "발 위치 정렬" is on. */
+const FEET_SORTED: readonly string[] = [...STANDING, "walker"];
 const START: Point = { x: instance("walker").x, y: instance("walker").y };
 /** The stroll: behind the oak, in front of the pine, behind the bench, in front of the lamp and the birch,
  * into the foreground grass, and behind the birch on the way back. */
@@ -58,15 +63,20 @@ const TAG_ANCHORS: Record<Exclude<Sprite, "walker">, Point & { side: "right" | "
 };
 
 interface Build { values: Values; walker: Point; hidden: ReadonlySet<number>; only?: ReadonlySet<string> }
-const layerOf = (item: Instance, values: Values) => item.id === "amber" ? values.layer : item.props.components.visual.layer;
+const layerOf = (item: Instance, values: Values) => item.id === "walker" ? values.walkerLayer : item.props.components.visual.layer;
 
-/** The scene with the amber postcard's values, the walker where it stands now, and only the sprites that show. */
+/** The scene with the settings applied, the walker where it stands now, and only the sprites that show. */
 function documentFor({ values, walker, hidden, only }: Build): SceneAuthoringDocumentSpec {
   const document = structuredClone(scene);
   const { instances } = document.sceneComposition.fragments.main;
-  Object.assign(instances.find(item => item.id === "amber")!.props.components.visual, values);
+  instances.find(item => item.id === "amber")!.props.components.visual.sortOrder = values.amberOrder;
   const actor = instances.find(item => item.id === "walker")!;
   actor.x = Math.round(walker.x); actor.y = Math.round(walker.y);
+  actor.props.components.visual.layer = values.walkerLayer;
+  // Without "hd2d" the standing things fall back to their sort order, then to their order in the scene.
+  if (!values.feet) {
+    for (const item of instances) if (FEET_SORTED.includes(item.id)) delete (item.props.components.visual as { depthSort?: string }).depthSort;
+  }
   const kept = instances.filter(item => !hidden.has(layerOf(item, values)) && (!only || only.has(item.id)));
   document.sceneComposition.fragments.main.instances = kept;
   // Without the walker there is no primary actor to name.
@@ -75,11 +85,10 @@ function documentFor({ values, walker, hidden, only }: Build): SceneAuthoringDoc
   return rest as unknown as SceneAuthoringDocumentSpec;
 }
 
-/** Layer and sort order of a sprite, as the scene document gives them. */
-function drawValues(sprite: "teal" | "amber", values: Values): Values {
-  if (sprite === "amber") return values;
+/** Layer and sort order of a postcard, as the scene document gives them. */
+function drawValues(sprite: "teal" | "amber", values: Values): { layer: number; sortOrder: number } {
   const visual = instance(sprite).props.components.visual;
-  return { layer: visual.layer, sortOrder: visual.sortOrder ?? 0 };
+  return { layer: visual.layer, sortOrder: sprite === "amber" ? values.amberOrder : visual.sortOrder ?? 0 };
 }
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
@@ -87,6 +96,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
   const owner = createOwner(signal);
   try {
     let values = { ...DEFAULTS }, applied = { ...DEFAULTS }, queued = 0, last = -Infinity, shown = "";
+    /** The instance the scene file tab marks: the one the last setting changed. */
+    let focus: "walker" | "amber" = "walker";
     let stroll = true, routeIndex = 0, restUntil = 0, tapped = false, time = 0, startOver = false;
     /** The stroll point being walked to; undefined while resting after a tapped spot. */
     let heading: number | undefined;
@@ -205,9 +216,11 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       Math.hypot(point.x - walkerAt.x, point.y - walkerAt.y) < Math.hypot(ROUTE[best]!.x - walkerAt.x, ROUTE[best]!.y - walkerAt.y) ? index : best, 0);
 
     function showTags(top: Sprite | undefined): void {
-      const key = `${order.join()}|${applied.layer},${applied.sortOrder}`;
+      const key = `${order.join()}|${JSON.stringify(applied)}`;
       if (key === shown) return;
       shown = key;
+      tagLayer.toggleAttribute("data-feet-off", !applied.feet);
+      tags.get("walker")!.root.dataset.layer = String(applied.walkerLayer);
       for (const [sprite, tag] of tags) {
         const index = order.indexOf(sprite);
         tag.root.hidden = index < 0;
@@ -272,7 +285,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         queued = 0;
         if (signal.aborted) return;
         rebuild();
-        host.showScene(documentFor({ values, walker: START, hidden: new Set() }), "amber");
+        host.showScene(documentFor({ values, walker: START, hidden: new Set() }), focus);
       });
     };
     owner.own(() => cancelAnimationFrame(queued));
@@ -304,9 +317,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     const swap = () => {
       stopReplay(false);
-      const amberOnTop = values.layer > 1 || (values.layer === 1 && values.sortOrder >= 2);
-      values = { layer: 1, sortOrder: amberOnTop ? 1 : 3 };
-      layer.set(values.layer); sort.set(values.sortOrder);
+      // Teal has sort order 2; on a tie the amber postcard, later in the scene, is drawn last.
+      values.amberOrder = values.amberOrder >= 2 ? 1 : 3;
+      sort.set(values.amberOrder);
+      focus = "amber";
       apply();
     };
     // A tap on the board swaps the postcards; anywhere else the walker walks there. Enter or Space on the
@@ -329,26 +343,29 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (!event.repeat) swap();
     }, { signal });
 
-    const layer = host.controls.slider({ label: text.layer, min: 0, max: 3, step: 1, value: DEFAULTS.layer,
-      onInput: value => { stopReplay(false); values.layer = value; apply(); } });
-    const sort = host.controls.slider({ label: text.sort, min: 0, max: 6, step: 1, value: DEFAULTS.sortOrder,
-      onInput: value => { stopReplay(false); values.sortOrder = value; apply(); } });
+    const change = (next: Partial<Values>, target: typeof focus) => { stopReplay(false); Object.assign(values, next); focus = target; apply(); };
+    const layer = host.controls.slider({ label: text.walkerLayer, min: 0, max: 3, step: 1, value: DEFAULTS.walkerLayer,
+      onInput: value => change({ walkerLayer: value }, "walker") });
+    const feet = host.controls.toggle({ label: text.feet, value: DEFAULTS.feet, onChange: value => change({ feet: value }, "walker") });
     const strollSwitch = host.controls.toggle({ label: text.stroll, value: true, onChange: value => {
       stroll = value;
       if (!value && !tapped && !replay) engine.cancelDataSceneMove();
     } });
+    const sort = host.controls.slider({ label: text.sort, min: 0, max: 6, step: 1, value: DEFAULTS.amberOrder,
+      onInput: value => change({ amberOrder: value }, "amber") });
     const replaySwitch = host.controls.toggle({ label: text.replay, value: false,
       onChange: value => { if (value) startReplay(); else stopReplay(true); } });
     host.controls.hint(text.hint);
-    host.showScene(documentFor({ values, walker: START, hidden: new Set() }), "amber");
+    host.showScene(documentFor({ values, walker: START, hidden: new Set() }), focus);
     runtime.start();
     return {
       reset() {
         clearTimeout(replayTimer);
         replay = undefined;
-        values = { ...DEFAULTS };
+        values = { ...DEFAULTS }; focus = "walker";
         stroll = true; tapped = false; routeIndex = 0; restUntil = 0; heading = undefined; startOver = true;
-        layer.set(DEFAULTS.layer); sort.set(DEFAULTS.sortOrder); strollSwitch.set(true); replaySwitch.set(false);
+        layer.set(DEFAULTS.walkerLayer); feet.set(DEFAULTS.feet); sort.set(DEFAULTS.amberOrder);
+        strollSwitch.set(true); replaySwitch.set(false);
         resetDisplay();
         apply();
       },

@@ -239,6 +239,8 @@ a.crumb:hover { color: var(--fg-1); }
 .layer-foot { position: absolute; width: 30px; height: 0; border-top: 2px solid rgba(255, 255, 255, .85); transform: translate(-50%, -1px);
   box-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
 .layer-foot-line { position: absolute; width: 100%; height: 0; border-top: 1px dashed #ffd45e; opacity: .9; transform: translateY(-.5px); }
+/* With sorting by feet off, the feet no longer decide the order. */
+.layer-tags[data-feet-off] :is(.layer-foot, .layer-foot-line) { opacity: .3; }
 .layer-legend { position: absolute; display: grid; grid-template-columns: auto auto; gap: 0 10px; padding: 3px 7px; white-space: nowrap;
   border-radius: var(--radius-1); background: rgba(9, 14, 18, .78); color: var(--fg-2); font: var(--fs-11)/1.45 var(--ff-ui); }
 .layer-legend-title { grid-column: 1 / -1; color: var(--fg-1); font-weight: 600; }

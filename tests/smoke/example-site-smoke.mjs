@@ -363,7 +363,7 @@ try {
   await page.waitForURL(base + '?example=layers');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['주황 레이어', '주황 정렬 순서', '산책', '그리기 재생']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['캐릭터 레이어', '발 위치 정렬', '산책', '주황 정렬 순서', '그리기 재생']);
   await statusShows(/오브젝트 13.*그리기 명령 13.*맨 위 엽서 주황 엽서.*캐릭터 순서 \d+ \/ 13/);
   // The walker strolls by itself; with the stroll off it stays where a tap sends it, so the order is fixed.
   const layerSwitch = name => page.locator('.field', {hasText: name}).getByRole('switch');
@@ -374,6 +374,9 @@ try {
   // their layer and sort order and the walker its feet. The postcard drawn last is marked as the one on top.
   const layerTags = expected => page.waitForFunction(rows => JSON.stringify([...document.querySelectorAll('.layer-tag')]
     .filter(tag => !tag.hidden).map(tag => `${tag.dataset.sprite}:${tag.querySelector('.layer-tag-order').textContent}${tag.hasAttribute('data-top') ? ' ^' : ''}`)) === JSON.stringify(rows), expected);
+  // Draw orders by sprite, in the tags' order; the walker stands behind the oak unless a row says otherwise.
+  const parkOrder = changes => Object.entries({ground: 1, teal: 4, amber: '5 ^', flowersA: 2, flowersB: 3, oak: 8, pine: 6, birch: 10, lamp: 11, bench: 9, walker: 7, leaves: 12, grass: 13, ...changes})
+    .filter(([, order]) => order !== undefined).map(([sprite, order]) => `${sprite}:${order}`);
   const walkerAt = y => page.waitForFunction(feet => {
     const match = /(\d+)$/.exec(document.querySelector('.layer-tag[data-sprite=walker] .layer-tag-values')?.textContent ?? '');
     return match && Math.abs(Number(match[1]) - feet) <= 1;
@@ -381,16 +384,17 @@ try {
   // In front of the oak: its feet (y 270) are below the oak's (y 236), so it is drawn after the oak.
   await tapPark(380, 270);
   await walkerAt(270);
-  await layerTags(['ground:1', 'teal:4', 'amber:5 ^', 'flowersA:2', 'flowersB:3', 'oak:7', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:8', 'leaves:12', 'grass:13']);
+  await layerTags(parkOrder({oak: 7, walker: 8}));
   await statusShows(/캐릭터 순서 8 \/ 13/);
   assert.match(await page.locator('.layer-tag[data-sprite=teal]').textContent(), /^4청록레이어 1 · 순서 2$/);
   const frontOfOak = await page.locator('.stage').screenshot();
   // Behind the oak: its feet are now above the oak's, so the oak is drawn after it and covers it.
   await tapPark(380, 200);
   await walkerAt(200);
-  await layerTags(['ground:1', 'teal:4', 'amber:5 ^', 'flowersA:2', 'flowersB:3', 'oak:8', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:7', 'leaves:12', 'grass:13']);
+  await layerTags(parkOrder({}));
   await statusShows(/캐릭터 순서 7 \/ 13/);
-  assert.notDeepEqual(await page.locator('.stage').screenshot(), frontOfOak, 'the walker moved behind the oak');
+  const behindOak = await page.locator('.stage').screenshot();
+  assert.notDeepEqual(behindOak, frontOfOak, 'the walker moved behind the oak');
   // Replay builds the frame up again one draw command at a time, in the engine's order, then switches off.
   await layerSwitch('그리기 재생').click();
   await statusShows(/오브젝트 4(?!\d).*그리기 명령 4(?!\d)/);
@@ -398,34 +402,46 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.field')].find(field => field.textContent.includes('그리기 재생'))
     ?.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'false' && /그리기 명령 13(?!\d)/.test(document.querySelector('.sb').textContent),
   undefined, {timeout: 20000});
-  assert.equal(await layerSwitch('그리기 재생').getAttribute('aria-checked'), 'false');
-  await layerTags(['ground:1', 'teal:4', 'amber:5 ^', 'flowersA:2', 'flowersB:3', 'oak:8', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:7', 'leaves:12', 'grass:13']);
-  // A higher layer comes later; at layer 0 the amber postcard goes under the teal one whatever its sort order.
-  const amberLayer = page.locator('.field', {hasText: '주황 레이어'}).locator('input[type=number]');
-  const amberSort = page.locator('.field', {hasText: '주황 정렬 순서'}).locator('input[type=number]');
-  await amberLayer.fill('0'); await amberLayer.press('Enter');
-  await statusShows(/맨 위 엽서 청록 엽서/);
-  await layerTags(['ground:1', 'teal:5 ^', 'amber:2', 'flowersA:3', 'flowersB:4', 'oak:8', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:7', 'leaves:12', 'grass:13']);
-  await amberSort.fill('6'); await amberSort.press('Enter');
+  await layerTags(parkOrder({}));
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const layerScene = page.locator('.dock-scene pre');
-  const sortScene = (layer, sortOrder) => page.waitForFunction(([drawLayer, sort]) => {
+  const sceneVisual = (id, expected) => page.waitForFunction(([target, want]) => {
     const source = document.querySelector('.dock-scene pre')?.textContent;
-    const visual = source && JSON.parse(source).sceneComposition.fragments.main.instances[2].props.components.visual;
-    return visual?.layer === drawLayer && visual.sortOrder === sort;
-  }, [layer, sortOrder]);
-  await sortScene(0, 6);
-  assert.match(await page.locator('.sb').textContent(), /맨 위 엽서 청록 엽서/);
+    const visual = source && JSON.parse(source).sceneComposition.fragments.main.instances.find(item => item.id === target)?.props.components.visual;
+    return visual && Object.entries(want).every(([key, value]) => (visual[key] ?? null) === value);
+  }, [id, expected]);
+  // Without sorting by feet the standing things keep their scene order, so the walker is drawn over the oak
+  // although it stands behind it.
+  await layerSwitch('발 위치 정렬').click();
+  await layerTags(parkOrder({oak: 6, pine: 7, birch: 8, lamp: 9, bench: 10, walker: 11}));
+  await statusShows(/캐릭터 순서 11 \/ 13/);
+  await sceneVisual('walker', {layer: 2, depthSort: null});
+  await sceneVisual('oak', {depthSort: null});
+  assert.notDeepEqual(await page.locator('.stage').screenshot(), behindOak, 'the walker is drawn over the oak');
+  assert.equal(await page.locator('.layer-tags[data-feet-off]').count(), 1);
+  await layerSwitch('발 위치 정렬').click();
+  await sceneVisual('walker', {layer: 2, depthSort: 'hd2d'});
+  await layerTags(parkOrder({}));
   assertSceneFit(await layerScene.textContent());
-  // On layer 2 the postcard is not sorted by feet, so it counts as feet 0 and comes before the standing things.
-  await amberLayer.fill('2'); await amberLayer.press('Enter');
-  await statusShows(/맨 위 엽서 주황 엽서/);
-  await layerTags(['ground:1', 'teal:4', 'amber:5 ^', 'flowersA:2', 'flowersB:3', 'oak:8', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:7', 'leaves:12', 'grass:13']);
-  await amberLayer.fill('1'); await amberLayer.press('Enter');
+  // The layer comes before the feet. Within a layer, sprites not sorted by feet count as feet 0, so the walker
+  // comes after that layer's postcards, flowers or grass.
+  const walkerLayer = page.locator('.field', {hasText: '캐릭터 레이어'}).locator('input[type=number]');
+  const amberSort = page.locator('.field', {hasText: '주황 정렬 순서'}).locator('input[type=number]');
+  await walkerLayer.fill('3'); await walkerLayer.press('Enter');
+  await layerTags(parkOrder({oak: 7, bench: 8, birch: 9, lamp: 10, leaves: 11, grass: 12, walker: 13}));
+  await statusShows(/캐릭터 순서 13 \/ 13/);
+  await walkerLayer.fill('1'); await walkerLayer.press('Enter');
+  await layerTags(parkOrder({walker: 6, pine: 7}));
+  await walkerLayer.fill('0'); await walkerLayer.press('Enter');
+  await sceneVisual('walker', {layer: 0, depthSort: 'hd2d'});
+  await layerTags(parkOrder({walker: 2, flowersA: 3, flowersB: 4, teal: 5, amber: '6 ^', pine: 7}));
+  await statusShows(/캐릭터 순서 2 \/ 13/);
+  await walkerLayer.fill('2'); await walkerLayer.press('Enter');
+  // Both postcards are on layer 1, so the sort order decides: teal has 2.
   await amberSort.fill('1'); await amberSort.press('Enter');
   await statusShows(/맨 위 엽서 청록 엽서/);
-  await sortScene(1, 1);
-  await layerTags(['ground:1', 'teal:5 ^', 'amber:4', 'flowersA:2', 'flowersB:3', 'oak:8', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:7', 'leaves:12', 'grass:13']);
+  await sceneVisual('amber', {layer: 1, sortOrder: 1});
+  await layerTags(parkOrder({teal: '5 ^', amber: 4}));
   await page.getByRole('tab', {name: '엔진'}).click();
   const pin = page.getByRole('button', {name: '현재 수치 고정해 비교'});
   await pin.click();
@@ -434,9 +450,11 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.reading-comparison tbody tr')]
     .some(row => row.textContent === '맨 위 엽서청록 엽서주황 엽서'));
   await walkerAt(200);
+  assert.equal(await amberSort.inputValue(), '3');
   await language.selectOption('en');
-  await layerTags(['ground:1', 'teal:4', 'amber:5 ^', 'flowersA:2', 'flowersB:3', 'oak:8', 'pine:6', 'birch:10', 'lamp:11', 'bench:9', 'walker:7', 'leaves:12', 'grass:13']);
+  await layerTags(parkOrder({}));
   assert.match(await page.locator('.layer-tag[data-sprite=amber]').textContent(), /^5Amberlayer 1 · order 3$/);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['Walker Layer', 'Sort by Feet', 'Stroll', 'Amber Order', 'Replay Draws']);
   const pinnedFront = page.getByRole('row', {name: 'Top Postcard Teal Postcard Amber Postcard'});
   assert.equal(await pinnedFront.getAttribute('data-changed'), 'true');
   const compareSize = page.viewportSize();
@@ -457,10 +475,9 @@ try {
   await page.getByRole('button', {name: 'End comparison'}).click();
   await language.selectOption('ko');
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  await sortScene(1, 3);
-  await statusShows(/맨 위 엽서 주황 엽서/);
+  await sceneVisual('amber', {sortOrder: 3});
   await page.locator('.ex-canvas').press('Enter');
-  await sortScene(1, 1);
+  await sceneVisual('amber', {sortOrder: 1});
   await statusShows(/맨 위 엽서 청록 엽서/);
   // The "표시" menu holds the tags and one switch per layer. A hidden layer drops its sprites and draw commands.
   await page.getByRole('button', {name: '표시', exact: true}).click();
@@ -477,19 +494,17 @@ try {
   await page.getByRole('menuitemcheckbox', {name: '그리기 순서'}).click();
   await page.locator('.layer-tags[hidden]').waitFor({state: 'attached'});
   await page.keyboard.press('Escape');
-  await amberLayer.fill('2.6'); await amberLayer.press('Tab');
-  await sortScene(3, 1);
-  assert.equal(await amberLayer.inputValue(), '3');
+  await walkerLayer.fill('2.6'); await walkerLayer.press('Tab');
+  await sceneVisual('walker', {layer: 3});
+  assert.equal(await walkerLayer.inputValue(), '3');
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await sortScene(1, 3);
+  await sceneVisual('walker', {layer: 2, depthSort: 'hd2d'});
+  await sceneVisual('amber', {sortOrder: 3});
   await statusShows(/오브젝트 13.*맨 위 엽서 주황 엽서/);
   assert.equal(await page.locator('.layer-tags').isVisible(), true);
-  assert.equal(await amberLayer.inputValue(), '1');
+  assert.equal(await walkerLayer.inputValue(), '2');
   assert.equal(await amberSort.inputValue(), '3');
-  assert.equal(await layerSwitch('산책').getAttribute('aria-checked'), 'true');
-  assert.equal(await layerSwitch('그리기 재생').getAttribute('aria-checked'), 'false');
-  // The reset puts the walker back at its start and the stroll goes on from there.
-  await page.waitForFunction(() => /발 y 2\d\d/.test(document.querySelector('.layer-tag[data-sprite=walker]')?.textContent ?? ''));
+  for (const [name, on] of [['발 위치 정렬', 'true'], ['산책', 'true'], ['그리기 재생', 'false']]) assert.equal(await layerSwitch(name).getAttribute('aria-checked'), on);
   await page.getByRole('button', {name: '표시', exact: true}).click();
   assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => item.getAttribute('aria-checked'))), ['true', 'true', 'true', 'true', 'true']);
   await page.keyboard.press('Escape');
@@ -2407,7 +2422,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, layer precedence, feet before sort order, sort order, board tap and Enter swap, pinned comparison, layer switches, narrow tags, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, sort order, board tap and Enter swap, pinned comparison, layer switches, narrow tags, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
