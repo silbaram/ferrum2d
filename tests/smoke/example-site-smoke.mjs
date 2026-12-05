@@ -1741,35 +1741,45 @@ try {
   await page.waitForURL(base + '?example=fast-collisions');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving joints releases its context');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['연속 충돌', '발사 속도', '비교']);
-  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*공 X 146/);
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*한 스텝 이동 40\.0/);
+  // Panes 4, 16 and 40 thick. At 2400 a ball moves 40 per step: it skips the thin pane, and the two thicker panes
+  // catch an overlapping step before their centers and push the balls back.
   const ccdLaunch = page.getByRole('button', {name: '발사', exact: true});
+  await ccdLaunch.click();
+  await statusShows(/비교 완료.*통과한 공 1.*막힌 공 2/);
+  const ccdSpeed = page.locator('.field', {hasText: '발사 속도'}).locator('input[type=number]');
+  await ccdSpeed.fill('6000'); await ccdSpeed.press('Enter');
+  await statusShows(/비교 대기.*한 스텝 이동 100\.0/);
   await ccdLaunch.click();
   await statusShows(/비교 완료.*통과한 공 3.*막힌 공 0/);
   const ccdToggle = page.getByRole('switch', {name: '연속 충돌'});
   await ccdToggle.click();
   await ccdLaunch.click();
   await statusShows(/비교 완료.*통과한 공 0.*막힌 공 3/);
-  const ccdSpeed = page.locator('.field', {hasText: '발사 속도'}).locator('input[type=number]');
-  await ccdSpeed.fill('8400'); await ccdSpeed.press('Enter');
+  await page.getByRole('tab', {name: '이벤트'}).click();
+  const ccdEvents = await page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
+  assert.deepEqual(ccdEvents.slice(0, 4).sort(), ['막힘레인 1 · 4', '막힘레인 2 · 16', '막힘레인 3 · 40', '발사6000 · 연속 충돌 켬']);
+  assert.ok(ccdEvents.includes('통과레인 1 · 4') && ccdEvents.includes('발사2400 · 연속 충돌 끔'), ccdEvents.join(' | '));
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  const ccdScene = await page.locator('.dock-scene pre').textContent();
-  assertSceneFit(ccdScene);
-  assert.equal(JSON.parse(ccdScene).variables[0].default, 8400);
-  assert.equal(JSON.parse(ccdScene).physics.continuous, true);
-  assert.equal(JSON.parse(ccdScene).sceneComposition.fragments.main.instances.find(item => item.id === 'ball-1').props.components.body.ccd, true);
-  // At 300 a step moves 5, so the overlap starts before the ball center passes the wall center and the
-  // contact pushes it back. (At 600 the center lands on the wall center and is pushed out the far side.)
+  const ccdScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assert.deepEqual(ccdScene.display.fit, {width: 640, height: 384});
+  assert.equal(ccdScene.variables[0].default, 6000);
+  assert.equal(ccdScene.physics.continuous, true);
+  assert.equal(ccdScene.sceneComposition.fragments.main.instances.find(item => item.id === 'ball-1').props.components.body.ccd, true);
+  assert.deepEqual(ccdScene.sceneComposition.fragments.main.instances.filter(item => item.id.startsWith('pane-'))
+    .map(item => item.props.components.body.collider.shape.halfExtents[0] * 2), [4, 16, 40]);
+  // At 300 a step moves 5, so every pane catches the overlap before the ball's center reaches its own.
   await ccdToggle.click();
   await ccdSpeed.fill('300'); await ccdSpeed.press('Enter');
-  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0/);
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*한 스텝 이동 5\.0/);
   await ccdLaunch.click();
   await statusShows(/비교 완료.*통과한 공 0.*막힌 공 3/);
   assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).physics.continuous, false);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*공 X 146/);
-  assert.equal(await ccdSpeed.inputValue(), '9600');
+  await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*한 스텝 이동 40\.0/);
+  assert.equal(await ccdSpeed.inputValue(), '2400');
   assert.equal(await ccdToggle.getAttribute('aria-checked'), 'false');
 
   await page.getByRole('button', {name: '다음 예제: 지형 파괴'}).click();

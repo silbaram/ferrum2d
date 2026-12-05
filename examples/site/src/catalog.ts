@@ -357,6 +357,7 @@ export const examples: readonly SiteExample[] = [
     ...fastCollisionsCopy,
     thumbnail: "thumbs/example-fast-collisions.jpg",
     world: { width: 640, height: 384 },
+    events: true,
     sources: [
       "examples/site/src/examples/fast-collisions/index.ts",
       "examples/site/src/examples/fast-collisions/scene.json",

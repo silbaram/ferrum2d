@@ -193,7 +193,7 @@ a.crumb:hover { color: var(--fg-1); }
 .ex-canvas[data-cursor=grab] { cursor: grab; }
 .ex-canvas[data-cursor=grabbing] { cursor: grabbing; }
 .ex-canvas[data-cursor=crosshair] { cursor: crosshair; }
-.rigid-body-traces, .rigid-body-marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rigid-body-traces, .rigid-body-marks, .fast-collision-steps { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
 /* Sprite drawing: the selected sticker's drawn rectangle and name, and the sheet cell it uses. */
 .sprite-marks { position: absolute; inset: 0; }

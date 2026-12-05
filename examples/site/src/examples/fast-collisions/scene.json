@@ -19,7 +19,7 @@
       "main": {
         "instances": [
           {
-            "id": "range",
+            "id": "lab",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,7 +27,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "range",
+                  "texture": "lab",
                   "width": 640,
                   "height": 384,
                   "layer": -10
@@ -38,18 +38,99 @@
             }
           },
           {
-            "id": "wall",
+            "id": "cannon-1",
             "prefab": "object",
-            "x": 336,
-            "y": 192,
+            "x": 44,
+            "y": 112,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "wall",
-                  "width": 6,
-                  "height": 256,
-                  "layer": 1
+                  "texture": "cannon",
+                  "width": 48,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pane-1",
+            "prefab": "object",
+            "x": 336,
+            "y": 112,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pane",
+                  "width": 4,
+                  "height": 64,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": "none",
                 "layer": "wall",
@@ -58,12 +139,9 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        3,
-                        128,
-                        8
-                      ]
-                    }
+                      "halfExtents": [2.0, 32, 8]
+                    },
+                    "restitution": 0
                   }
                 }
               }
@@ -72,7 +150,7 @@
           {
             "id": "ball-1",
             "prefab": "object",
-            "x": 146,
+            "x": 84,
             "y": 112,
             "props": {
               "components": {
@@ -81,7 +159,7 @@
                   "texture": "ball",
                   "width": 12,
                   "height": 12,
-                  "layer": 2
+                  "layer": 3
                 },
                 "collider": "none",
                 "layer": "player",
@@ -101,9 +179,119 @@
             }
           },
           {
+            "id": "cannon-2",
+            "prefab": "object",
+            "x": 44,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "cannon",
+                  "width": 48,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pane-2",
+            "prefab": "object",
+            "x": 336,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pane",
+                  "width": 16,
+                  "height": 64,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8.0, 32, 8]
+                    },
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
             "id": "ball-2",
             "prefab": "object",
-            "x": 146,
+            "x": 84,
             "y": 192,
             "props": {
               "components": {
@@ -112,7 +300,7 @@
                   "texture": "ball",
                   "width": 12,
                   "height": 12,
-                  "layer": 2
+                  "layer": 3
                 },
                 "collider": "none",
                 "layer": "player",
@@ -132,9 +320,119 @@
             }
           },
           {
+            "id": "cannon-3",
+            "prefab": "object",
+            "x": 44,
+            "y": 272,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "cannon",
+                  "width": 48,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pane-3",
+            "prefab": "object",
+            "x": 336,
+            "y": 272,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pane",
+                  "width": 40,
+                  "height": 64,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [20.0, 32, 8]
+                    },
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
             "id": "ball-3",
             "prefab": "object",
-            "x": 146,
+            "x": 84,
             "y": 272,
             "props": {
               "components": {
@@ -143,7 +441,7 @@
                   "texture": "ball",
                   "width": 12,
                   "height": 12,
-                  "layer": 2
+                  "layer": 3
                 },
                 "collider": "none",
                 "layer": "player",
@@ -168,11 +466,7 @@
   },
   "physics": {
     "space": "planar-xy",
-    "gravity": [
-      0,
-      0,
-      0
-    ],
+    "gravity": [0, 0, 0],
     "lengthUnit": 16,
     "stepSeconds": 0.016666666666666666,
     "continuous": false
@@ -182,7 +476,7 @@
       "name": "launch.speed",
       "scope": "scene",
       "type": "integer",
-      "default": 9600
+      "default": 2400
     }
   ]
 }
