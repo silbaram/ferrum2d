@@ -904,39 +904,103 @@ try {
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving sprite materials releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['도트 효과', '색 단계', '디더', '스캔라인', '팔레트 교체']);
-  await statusShows(/후처리 패스 0.*색 단계 —.*교체 색 수 0/);
-  const pixelPassStage = page.locator('.stage');
-  const originalPixelPass = await pixelPassStage.screenshot();
-  const originalPixelPassPoints = [[313, 175], [315, 200], [301, 276]];
-  const originalPixelPassColors = await stageColors(originalPixelPassPoints);
-  await page.getByRole('switch', {name: '팔레트 교체'}).click();
-  await statusShows(/후처리 패스 0.*색 단계 —.*교체 색 수 3/);
-  const paletteOnly = await pixelPassStage.screenshot();
-  assert.notDeepEqual(paletteOnly, originalPixelPass);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['시간', '시간 흐름', '팔레트 순환', '도트 효과', '색 단계', '디더', '스캔라인']);
+  // The coast is drawn at 320 × 192 and moves (clouds, gulls, boat, beam, waves), so colors are read at fixed points on
+  // the tower and the house, which nothing crosses: [x, y] in the 320 × 192 pixels.
+  const coastPoints = {wall: [216, 123], houseWindow: [219, 126], towerWindow: [261, 99], towerWhite: [259, 118], towerRed: [259, 110]};
+  const coastColors = async () => {
+    const png = (await page.locator('.ex-canvas').screenshot()).toString('base64');
+    const colors = await page.evaluate(async ({png, points}) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + png;
+      await image.decode();
+      const sample = Object.assign(document.createElement('canvas'), {width: image.width, height: image.height});
+      const ctx = sample.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const scale = Math.max(1, Math.floor(Math.min(image.width / 320, image.height / 192)));
+      const left = Math.floor((image.width - 320 * scale) / 2), top = Math.floor((image.height - 192 * scale) / 2);
+      return points.map(([x, y]) => Array.from(ctx.getImageData(left + Math.floor((x + 0.5) * scale), top + Math.floor((y + 0.5) * scale), 1, 1).data).slice(0, 3));
+    }, {png, points: Object.values(coastPoints)});
+    return Object.fromEntries(Object.keys(coastPoints).map((key, i) => [key, colors[i]]));
+  };
+  const paletteRows = () => page.locator('.palette-row').allTextContents();
+  // By day only the sea's four crest colors are swapped, and they keep rotating (palette cycling).
+  await statusShows(/오브젝트 11.*시간 낮.*후처리 패스 1.*색 단계 6.*교체 색 4(?!\d)/);
+  assert.deepEqual(await paletteRows(), ['하늘0/26', '바다4/11', '해안0/22', '해·달0/3', '구름0/3', '갈매기0/3', '배0/8']);
+  const crestChip = page.locator('.palette-row').nth(1).locator('i').nth(7);
+  const crestColor = () => crestChip.evaluate(chip => chip.style.getPropertyValue('--to'));
+  const rolling = await crestColor();
+  await page.waitForTimeout(300);
+  assert.notEqual(await crestColor(), rolling, 'the crest colors rotate');
+  await page.getByRole('switch', {name: '팔레트 순환'}).click();
+  const held = await crestColor();
+  await page.waitForTimeout(300);
+  assert.equal(await crestColor(), held, 'cycling off holds the crest colors');
+  const dayPixel = await coastColors();
+  // With the pixel pass off, the original palette shows exactly.
   await page.getByRole('switch', {name: '도트 효과'}).click();
-  await statusShows(/후처리 패스 1.*색 단계 6.*교체 색 수 3/);
-  assert.notDeepEqual(await pixelPassStage.screenshot(), paletteOnly);
+  await statusShows(/시간 낮.*후처리 패스 0.*색 단계 —.*교체 색 4(?!\d)/);
+  const dayRaw = await coastColors();
+  assert.deepEqual(dayRaw.wall, [0xe8, 0xd9, 0xb8]);
+  assert.deepEqual(dayRaw.houseWindow, [0x3a, 0x5a, 0x6e]);
+  assert.notDeepEqual(dayRaw, dayPixel, 'the pixel pass changes the colors');
+  // Sunset swaps every color; Enter on the live view moves on to night, where the windows light up.
+  await page.getByRole('button', {name: '노을', exact: true}).click();
+  await statusShows(/시간 노을.*교체 색 76(?!\d)/);
+  assert.deepEqual(await paletteRows(), ['하늘26/26', '바다11/11', '해안22/22', '해·달3/3', '구름3/3', '갈매기3/3', '배8/8']);
+  const sunsetRaw = await coastColors();
+  assert.notDeepEqual(sunsetRaw.wall, dayRaw.wall);
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.press('Enter');
+  await statusShows(/시간 밤.*교체 색 76(?!\d)/);
+  assert.equal(await page.getByRole('button', {name: '밤', exact: true}).getAttribute('aria-pressed'), 'true');
+  const nightRaw = await coastColors();
+  assert.deepEqual(nightRaw.houseWindow, [0xff, 0xd2, 0x7a], 'the house window is lit');
+  assert.deepEqual(nightRaw.towerWindow, [0xff, 0xd2, 0x7a], 'the tower window is lit');
+  // Levels, dither, and scanlines each change the pixels.
   const pixelPassValue = name => page.locator('.field', {hasText: name}).locator('input[type=number]');
-  await pixelPassValue('색 단계').fill('4'); await pixelPassValue('색 단계').press('Enter');
-  await statusShows(/후처리 패스 1.*색 단계 4.*교체 색 수 3/);
+  const setPixelPass = async (name, value) => { await pixelPassValue(name).fill(String(value)); await pixelPassValue(name).press('Enter'); };
+  await page.getByRole('switch', {name: '도트 효과'}).click();
+  await setPixelPass('디더', 0); await setPixelPass('스캔라인', 0);
+  await statusShows(/시간 밤.*후처리 패스 1.*색 단계 6/);
+  await page.waitForTimeout(100);
+  const levelsSix = await coastColors();
+  await setPixelPass('색 단계', 2);
+  await statusShows(/색 단계 2(?!\d)/);
+  await page.waitForTimeout(100);
+  const levelsTwo = await coastColors();
+  assert.notDeepEqual(levelsTwo, levelsSix, 'fewer levels change the colors');
+  await setPixelPass('색 단계', 6); await setPixelPass('디더', 100);
+  await page.waitForTimeout(150);
+  const dithered = await coastColors();
+  assert.notDeepEqual(dithered, levelsSix, 'dithering changes the colors');
+  await setPixelPass('스캔라인', 100);
+  await page.waitForTimeout(150);
+  assert.notDeepEqual(await coastColors(), dithered, 'scanlines darken odd rows');
+  // "시간 흐름" moves on by itself.
+  await page.getByRole('switch', {name: '시간 흐름'}).click();
+  await statusShows(/시간 낮/);
+  await page.getByRole('switch', {name: '시간 흐름'}).click();
+  // The scene: drawn at 320 × 192 instead of fitted, with the moving parts as instances.
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  const beforeDither = await pixelPassStage.screenshot();
-  await pixelPassValue('디더').fill('0'); await pixelPassValue('디더').press('Enter');
-  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent).variables[2].default === 0);
-  const afterDither = await pixelPassStage.screenshot();
-  assert.notDeepEqual(afterDither, beforeDither);
-  await pixelPassValue('스캔라인').fill('76'); await pixelPassValue('스캔라인').press('Enter');
-  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent).variables[3].default === 76);
-  assert.notDeepEqual(await pixelPassStage.screenshot(), afterDither);
-  const pixelPassScene = await page.locator('.dock-scene pre').textContent();
-  assertSceneFit(pixelPassScene);
-  assert.deepEqual(JSON.parse(pixelPassScene).variables.map(variable => variable.default), [true, 4, 0, 76, true]);
+  const coastScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assert.deepEqual(coastScene.display, {fit: false, pixelPerfect: {width: 320, height: 192, snap: true, background: [0.02, 0.03, 0.06]}});
+  assert.deepEqual(coastScene.sceneComposition.fragments.main.instances.map(instance => instance.id),
+    ['sky', 'sun', 'cloud-a', 'cloud-b', 'cloud-c', 'sea', 'boat', 'land', 'beam', 'gull-a', 'gull-b']);
   await page.getByRole('tab', {name: '설명'}).click();
+  // "표시" hides the palette table.
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)), ['팔레트 표:true']);
+  await page.getByRole('menuitemcheckbox', {name: '팔레트 표'}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.palette-panel').isHidden(), true);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/후처리 패스 0.*색 단계 —.*교체 색 수 0/);
-  assert.equal(await pixelPassValue('색 단계').inputValue(), '6');
-  assert.deepEqual(await stageColors(originalPixelPassPoints), originalPixelPassColors, "reset restores the source colors");
+  await statusShows(/시간 낮.*후처리 패스 1.*색 단계 6.*교체 색 4(?!\d)/);
+  assert.equal(await page.locator('.palette-panel').isVisible(), true);
+  assert.equal(await pixelPassValue('디더').inputValue(), '40');
+  assert.equal(await pixelPassValue('스캔라인').inputValue(), '15');
+  assert.equal(await page.getByRole('switch', {name: '팔레트 순환'}).getAttribute('aria-checked'), 'true');
+  assert.deepEqual(await coastColors(), dayPixel, 'reset restores the day colors and the pass');
 
   await page.getByRole('button', {name: '다음 예제: 입력'}).click();
   await page.waitForURL(base + '?example=input');
@@ -2615,7 +2679,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (scrolling line, fallback glyphs, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map, reset), sprite materials (team palettes per texture, Enter flash, 4 and 8 way outline draw calls, tint skipping the clear-color floor, panel, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (scrolling line, fallback glyphs, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map, reset), sprite materials (team palettes per texture, Enter flash, 4 and 8 way outline draw calls, tint skipping the clear-color floor, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

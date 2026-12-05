@@ -209,6 +209,7 @@ export const examples: readonly SiteExample[] = [
       "examples/site/src/examples/pixel-postprocess/index.ts",
       "examples/site/src/examples/pixel-postprocess/scene.json",
       "examples/site/src/examples/pixel-postprocess/messages.ts",
+      "examples/site/src/examples/pixel-postprocess/palette.json",
       "scripts/assets/build-example-pixel-postprocess.mjs",
     ],
     load: () => import("./examples/pixel-postprocess/index").then(module => module.default),

@@ -2,94 +2,365 @@
   "format": "ferrum2d.consumer.scene-authoring",
   "version": 1,
   "display": {
-    "fit": {
-      "width": 640,
-      "height": 384
+    "fit": false,
+    "pixelPerfect": {
+      "width": 320,
+      "height": 192,
+      "snap": true,
+      "background": [0.02, 0.03, 0.06]
     }
   },
   "behaviorRecipes": {
     "entities": {}
   },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 0, 0],
+    "lengthUnit": 32
+  },
   "sceneComposition": {
     "initialFragment": "main",
     "prefabs": {
-      "object": {}
+      "sky": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "sky",
+              "width": 640,
+              "height": 240,
+              "layer": 0
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "sun": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "sun",
+              "width": 56,
+              "height": 56,
+              "layer": 1
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "cloud": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "cloud",
+              "width": 96,
+              "height": 36,
+              "layer": 2
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "sea": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "sea",
+              "width": 640,
+              "height": 144,
+              "layer": 3
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "boat": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "boat",
+              "width": 60,
+              "height": 36,
+              "layer": 4,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "fps": 2,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "land": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "land",
+              "width": 320,
+              "height": 292,
+              "layer": 5
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "beam": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "beam",
+              "width": 400,
+              "height": 56,
+              "layer": 6,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "fps": 5,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.16666666666666666,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.16666666666666666,
+                        "v0": 0,
+                        "u1": 0.3333333333333333,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.3333333333333333,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 0.6666666666666666,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.6666666666666666,
+                        "v0": 0,
+                        "u1": 0.8333333333333334,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.8333333333333334,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "gull": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "gull",
+              "width": 22,
+              "height": 12,
+              "layer": 7,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "fps": 6,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      }
     },
     "fragments": {
       "main": {
         "instances": [
           {
-            "id": "horizon",
-            "prefab": "object",
+            "id": "sky",
+            "prefab": "sky",
             "x": 320,
-            "y": 192,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "horizon",
-                  "width": 640,
-                  "height": 384,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
+            "y": 120
           },
           {
-            "id": "beacon",
-            "prefab": "object",
-            "x": 314,
-            "y": 212,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "beacon",
-                  "width": 200,
-                  "height": 184,
-                  "layer": 1
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
+            "id": "sun",
+            "prefab": "sun",
+            "x": 150,
+            "y": 66
+          },
+          {
+            "id": "cloud-a",
+            "prefab": "cloud",
+            "x": 120,
+            "y": 90
+          },
+          {
+            "id": "cloud-b",
+            "prefab": "cloud",
+            "x": 330,
+            "y": 50
+          },
+          {
+            "id": "cloud-c",
+            "prefab": "cloud",
+            "x": 540,
+            "y": 104
+          },
+          {
+            "id": "sea",
+            "prefab": "sea",
+            "x": 320,
+            "y": 312
+          },
+          {
+            "id": "boat",
+            "prefab": "boat",
+            "x": 300,
+            "y": 300
+          },
+          {
+            "id": "land",
+            "prefab": "land",
+            "x": 480,
+            "y": 238
+          },
+          {
+            "id": "beam",
+            "prefab": "beam",
+            "x": 524,
+            "y": 130
+          },
+          {
+            "id": "gull-a",
+            "prefab": "gull",
+            "x": 80,
+            "y": 150
+          },
+          {
+            "id": "gull-b",
+            "prefab": "gull",
+            "x": 260,
+            "y": 178
           }
         ]
       }
     }
-  },
-  "variables": [
-    {
-      "name": "pixelPass",
-      "type": "bool",
-      "default": false,
-      "scope": "scene"
-    },
-    {
-      "name": "levels",
-      "type": "integer",
-      "default": 6,
-      "scope": "scene"
-    },
-    {
-      "name": "dither",
-      "type": "integer",
-      "default": 65,
-      "scope": "scene"
-    },
-    {
-      "name": "scanline",
-      "type": "integer",
-      "default": 22,
-      "scope": "scene"
-    },
-    {
-      "name": "paletteSwap",
-      "type": "bool",
-      "default": false,
-      "scope": "scene"
-    }
-  ]
+  }
 }
