@@ -295,11 +295,19 @@ a.crumb:hover { color: var(--fg-1); }
   pointer-events: none; animation: pickup-pop 700ms var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) { .pickup-pop { animation-duration: 1ms; } }
 @keyframes pickup-pop { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -24px; } }
-/* Tile map: cell grid lines sized to one cell, and the outline of the cell under the pointer. */
+/* Tile map: cell grid lines sized to one cell, the blocking cells, the outline of the cell under the pointer, and
+   the caption that tells its brush and tile. */
 .tile-grid { position: absolute; background-image: linear-gradient(to right, rgba(255, 255, 255, .22) 1px, transparent 1px),
   linear-gradient(to bottom, rgba(255, 255, 255, .22) 1px, transparent 1px); box-shadow: inset -1px -1px 0 rgba(255, 255, 255, .22); }
 .tile-cursor { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
-.tile-grid[hidden], .tile-cursor[hidden] { display: none; }
+.tile-blocked { position: absolute; image-rendering: pixelated; }
+.tile-caption { position: absolute; padding: 1px 6px; white-space: nowrap; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .86); color: var(--fg-1); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.tile-caption[data-side=right] { translate: -100% 0; }
+.tile-grid[hidden], .tile-cursor[hidden], .tile-blocked[hidden], .tile-caption[hidden] { display: none; }
+@container (max-width: 560px) {
+  .tile-caption { padding: 0 3px; font-size: 10px; }
+}
 /* Input: the held-action pad, marks left by presses, and the on-screen controls (hidden until turned on). */
 .input-pad { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 22px); gap: 3px;
   padding: 6px; border-radius: var(--radius-1); background: rgba(7, 10, 15, .62); }
