@@ -55,7 +55,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
 | [Pixel Post-Processing](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | Compare color quantization, dither, scanlines, and the beacon palette. |
 | [Sprite appearance](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
-| [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare objects, commands, draw calls, and FPS when sprites share or alternate textures. |
+| [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare draw calls for a swimming school of fish drawn from one atlas, from four textures grouped by kind, or from four textures mixed, on a strip of the draw commands. Change the fish count, and zoom in to see visible sprites drop as the engine skips what is off screen, with a map of the whole tank. |
 | [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 
 Reset each experiment to compare again. In the Engine tab, pin the current readings to compare them with the values after a change.

@@ -670,34 +670,77 @@ try {
   await page.waitForURL(base + '?example=mass-draw');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['오브젝트 수', '텍스처 섞기']);
-  await statusShows(/오브젝트 128.*그리기 명령 128.*드로우 콜 1.*텍스처 4.*사용 텍스처 1/);
-  const massCount = page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=number]');
-  const mixTextures = page.getByRole('switch', {name: '텍스처 섞기'});
-  await massCount.fill('192'); await massCount.press('Enter');
-  await statusShows(/오브젝트 192.*그리기 명령 192/);
-  await massCount.fill('100'); await massCount.press('Tab');
-  await statusShows(/오브젝트 128.*그리기 명령 128/);
-  assert.equal(await massCount.inputValue(), '128');
-  assert.equal(await page.locator('.field', {hasText: '오브젝트 수'}).locator('input[type=range]').inputValue(), '128');
-  await massCount.fill('256'); await massCount.press('Enter');
-  await statusShows(/오브젝트 256.*그리기 명령 256.*드로우 콜 1.*사용 텍스처 1/);
-  const massSameTexture = await page.locator('.stage').screenshot();
-  await mixTextures.click();
-  await statusShows(/오브젝트 256.*그리기 명령 256.*드로우 콜 256.*텍스처 4.*사용 텍스처 3/);
-  assert.notDeepEqual(await page.locator('.stage').screenshot(), massSameTexture);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['물고기 수', '텍스처', '확대', '헤엄']);
+  // 256 fish and the reef. The fish share one atlas, so the reef and the school take two draw calls; fish past
+  // either end of the tank are off screen and not drawn.
+  await statusShows(/오브젝트 257.*드로우 콜 2(?!\d).*텍스처 7.*보이는 스프라이트 \d+.*사용 텍스처 2/);
+  const massNumber = async label => Number(new RegExp(`${label} (\\d+)`).exec(await page.locator('.sb').textContent())[1]);
+  assert(await massNumber('보이는 스프라이트') < 257, 'fish off screen are not drawn');
+  assert.match(await page.locator('.mass-strip-caption').textContent(), /^명령 \d+ · 드로우 콜 2$/);
+  // The fish swim: the tank map changes; with Swim off it holds still, and a tap moves the view frame on it.
+  const massMap = () => page.locator('.mass-map').evaluate(map => map.toDataURL());
+  const swimming = await massMap();
+  await page.waitForTimeout(400);
+  assert.notEqual(await massMap(), swimming, 'the fish swim');
+  const massSwim = page.locator('.field', {hasText: '헤엄'}).getByRole('switch');
+  await massSwim.click();
+  // The last physics steps land after the click, so wait for two samples in a row to match.
+  let massStill = false;
+  for (let tries = 0; tries < 12 && !massStill; tries++) {
+    const before = await massMap();
+    await page.waitForTimeout(250);
+    massStill = before === await massMap();
+  }
+  assert(massStill, 'with Swim off the fish hold still');
+  // Grouped: four textures, listed kind by kind, join into one call each. Mixed: the texture changes from fish to
+  // fish, so nearly every drawn fish is its own call.
+  await page.getByRole('button', {name: '모아서', exact: true}).click();
+  await statusShows(/오브젝트 257.*드로우 콜 5(?!\d).*사용 텍스처 5/);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const massScene = page.locator('.dock-scene pre');
-  const massDocument = JSON.parse(await massScene.textContent());
-  const massInstances = massDocument.sceneComposition.fragments.main.instances;
+  const massInstances = () => massScene.textContent().then(text => JSON.parse(text).sceneComposition.fragments.main.instances);
   assertSceneFit(await massScene.textContent());
-  assert.equal(massInstances.length, 256);
-  assert.deepEqual(massInstances.slice(0, 3).map(instance => instance.prefab), ['mint', 'amber', 'violet']);
-  await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/오브젝트 128.*그리기 명령 128.*드로우 콜 1.*사용 텍스처 1/);
+  assert.deepEqual((await massInstances()).slice(0, 3).map(instance => instance.prefab), ['reef', 'mint', 'mint']);
+  assert.equal(JSON.parse(await massScene.textContent()).sceneComposition.prefabs.mint.props.components.visual.texture, 'mint');
+  await page.getByRole('button', {name: '섞어서', exact: true}).click();
+  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent).sceneComposition.fragments.main.instances[2].prefab === 'amber');
+  assert.deepEqual((await massInstances()).slice(1, 5).map(instance => instance.prefab), ['mint', 'amber', 'violet', 'coral']);
+  await statusShows(/드로우 콜 \d{3}.*사용 텍스처 5/);
+  assert(await massNumber('드로우 콜') > await massNumber('보이는 스프라이트') * 0.8, 'mixed textures draw nearly every fish on its own');
+  const massCount = page.locator('.field', {hasText: '물고기 수'}).locator('input[type=number]');
+  await massCount.fill('100'); await massCount.press('Tab');
+  await statusShows(/오브젝트 129(?!\d)/);
   assert.equal(await massCount.inputValue(), '128');
-  assert.equal(await mixTextures.getAttribute('aria-checked'), 'false');
-  assert.equal(JSON.parse(await massScene.textContent()).sceneComposition.fragments.main.instances.length, 128);
+  await massCount.fill('512'); await massCount.press('Enter');
+  await statusShows(/오브젝트 513(?!\d)/);
+  assert.equal((await massInstances()).length, 513);
+  assert(await massNumber('드로우 콜') > 300, 'more mixed fish, more draw calls');
+  // Zooming in leaves most fish off screen: they stay entities but are not drawn.
+  const massZoom = page.getByLabel('확대 값');
+  await massZoom.fill('3'); await massZoom.press('Enter');
+  await page.waitForFunction(() => {
+    const status = document.querySelector('.sb').textContent;
+    return Number(/보이는 스프라이트 (\d+)/.exec(status)?.[1]) < Number(/오브젝트 (\d+)/.exec(status)?.[1]) / 4;
+  });
+  const framed = await massMap();
+  const massCanvas = await page.locator('.ex-canvas').boundingBox();
+  await page.mouse.click(massCanvas.x + massCanvas.width * 0.15, massCanvas.y + massCanvas.height * 0.2);
+  await page.waitForTimeout(300);
+  assert.notEqual(await massMap(), framed, 'a tap moves the view');
+  // The "표시" menu holds the strip and the map.
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['그리기 명령 순서:true', '전체 지도:true']);
+  await page.getByRole('menuitemcheckbox', {name: '전체 지도'}).click();
+  await page.locator('.mass-map[hidden]').waitFor({state: 'attached'});
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/오브젝트 257.*드로우 콜 2(?!\d).*사용 텍스처 2/);
+  assert.equal(await massCount.inputValue(), '256');
+  assert.equal(await page.getByRole('button', {name: '아틀라스', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await massSwim.getAttribute('aria-checked'), 'true');
+  assert.equal(await page.locator('.mass-map').isVisible(), true);
+  assert.equal((await massInstances()).length, 257);
 
   // The inspector can resize the stage. Sample solid sprite regions in world coordinates.
   const stageColors = async points => {
@@ -2465,7 +2508,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (command counts, texture batches, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (painting, erasing, scene rows, grid, reset), animation (clips, speed, loop, marker, completion, frame strip, reset), text (glyphs, scaling, alignment, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map, reset), sprite materials (palette, hit color, outline, reset), pixel post-processing (quantization, dither, scanlines, palette, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

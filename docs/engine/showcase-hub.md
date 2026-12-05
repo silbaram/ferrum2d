@@ -55,7 +55,7 @@
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
 | 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 색 양자화·디더·스캔라인과 등대 팔레트 비교 |
 | 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
-| 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 오브젝트 수, 그리기 명령, 텍스처를 섞을 때 드로우 콜과 FPS 비교 |
+| 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 헤엄치는 물고기 떼에서 아틀라스·종류별 모으기·섞기에 따른 드로우 콜을 그리기 명령 띠로 비교하기, 물고기 수, 확대하면 화면 밖을 건너뛰어 줄어드는 보이는 스프라이트와 전체 지도 |
 | 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 
 각 실험은 초기화해 다시 비교할 수 있습니다. 아래 패널의 엔진 탭에서 지금 수치를 고정하면 설정을 바꾼 뒤의 값과 나란히 볼 수 있습니다.

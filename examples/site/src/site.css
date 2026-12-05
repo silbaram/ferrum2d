@@ -203,7 +203,7 @@ a.crumb:hover { color: var(--fg-1); }
   content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / 6);
   box-shadow: inset 0 0 0 2px #ffe6a7; transform: translateX(calc(var(--frame, 0) * 100%));
 }
-.ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
 /* Sprite drawing: the selected sticker's drawn rectangle and name, and the sheet cell it uses. */
 .sprite-marks { position: absolute; inset: 0; }
 .sprite-marks > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -214,6 +214,16 @@ a.crumb:hover { color: var(--fg-1); }
 .sheet-cell { box-sizing: border-box; border: 2px solid #ffd45e; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 12px rgba(255, 212, 94, .35); }
 @container (max-width: 560px) {
   .sprite-name, .sheet-caption { padding: 0 3px; font-size: 10px; }
+}
+/* Drawing many sprites: the draw command strip (one stripe per command, colored by texture) and the tank map. */
+.mass-strip { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 3px 6px 6px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background: rgba(9, 14, 18, .8); }
+.mass-strip-head { display: flex; justify-content: space-between; gap: 8px; color: var(--fg-2); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.mass-strip-bar { display: block; width: 100%; height: 8px; margin-top: 3px; border-radius: 2px; background: #0b1116; }
+.mass-map { position: absolute; top: 8px; right: 8px; width: 160px; height: 96px; border: 1px solid var(--border-strong); border-radius: var(--radius-1); }
+@container (max-width: 560px) {
+  .mass-map { width: 96px; height: 58px; }
+  .mass-strip-title { display: none; }
 }
 /* Pivot marker: a small amber cross, outlined so it reads on light and dark pixels. */
 .pivot { position: absolute; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)); }
