@@ -35,7 +35,7 @@
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/?example=audio) | 숲속 공터에서 로봇을 걸려 듣는 시냇물·모닥불·새소리의 방향과 크기, 거리 감쇠·기준 거리·패닝, 들리는 범위 |
 | 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 로봇 훈련장: 키→컨트롤→액션→축 흐름 판, 키보드·게임패드·화면 조작을 같은 액션으로, 누른 순간 도장, 물리 키(code) 대시, 누르고 있다 떼면 신호 링, 클릭 깃발과 키로 취소, 입력 끄기 |
 | 씬 전환과 페이드 | [열기](https://silbaram.github.io/ferrum2d/?example=scene-transition) | 마당과 정원의 왕복, 페이드, 첫 방문의 그림 로딩과 재사용 |
-| 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=interaction) | 거리·스위치 조건·문 사용·구역 출입 |
+| 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=interaction) | 농장 헛간에서 레버로 문 열기, 열쇠와 잠긴 상자(조건), 팻말, 압력판 트리거, 조작 범위와 길 격자 |
 | 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | 위치·수집 진행 저장/복원·전용 슬롯 삭제 |
 | 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 수락/거절·소포 조건·목표 완료 |
 | HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소 |

@@ -2056,36 +2056,65 @@ try {
   await page.getByRole('button', {name: '다음 예제: 상호작용과 트리거'}).click();
   await page.waitForURL(base + '?example=interaction');
   await page.waitForSelector('.dot[data-state=running]');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  await statusShows(/가까운 대상 스위치.*거리 120.0.*문 잠김.*구역 안 0/);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['조작 거리']);
+  // Open the docks first: they resize the view, which moves where a world point lands on screen.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  // The worker starts at (208, 256) in the barn's left room; the sign at (264, 40) is the nearest target.
+  await statusShows(/가까운 대상 팻말.*거리 223\.1.*문 닫힘.*열쇠 없음.*상자 잠김.*판 위 0/);
   const tapStage = async (x, y) => {
     const box = await page.locator('.ex-canvas').boundingBox();
     const scale = Math.min(box.width / 640, box.height / 384);
     await page.mouse.click(box.x + (box.width - 640 * scale) / 2 + x * scale, box.y + (box.height - 384 * scale) / 2 + y * scale);
   };
-  await tapStage(504, 156);
-  await statusShows(/가까운 대상 문.*거리 [01]\.\d.*문 잠김/);
-  await tapStage(504, 156);
-  await statusShows(/문 잠김.*구역 안 0/);
-  await tapStage(216, 156);
-  await statusShows(/가까운 대상 스위치.*거리 [01]\.\d/);
-  await page.getByText('다시 누르면 스위치 작동', {exact: true}).waitFor();
-  await tapStage(216, 156);
-  await statusShows(/문 사용 가능/);
-  await tapStage(504, 156);
-  await statusShows(/가까운 대상 문.*거리 [01]\.\d/);
+  // The shut gate blocks the way into the right room, so the worker does not leave.
+  await tapStage(560, 200);
+  await page.waitForTimeout(600);
+  await statusShows(/가까운 대상 팻말.*거리 223\.1/);
+  await tapStage(368, 112);
+  await statusShows(/가까운 대상 레버.*거리 12\.0.*문 닫힘/);
+  await page.getByText('다시 누르면 레버 당기기', {exact: true}).waitFor();
+  await tapStage(380, 112);
+  await statusShows(/가까운 대상 레버.*문 열림/);
+  await page.getByText('레버를 당겼습니다 — 문이 열렸습니다', {exact: true}).waitFor();
+  await tapStage(272, 80);
+  await statusShows(/가까운 대상 팻말.*거리 40\.8/);
   await page.keyboard.down('Space');
-  try { await statusShows(/문 열림/); } finally { await page.keyboard.up('Space'); }
-  await tapStage(320, 276);
-  await statusShows(/구역 안 1/);
-  await tapStage(96, 156);
-  await statusShows(/구역 안 0/);
-  await page.getByRole('tab', {name: '씬 파일'}).click();
+  try { await page.getByText('팻말: 레버를 당기면 문이 열린다. 상자는 열쇠로 연다.', {exact: true}).waitFor(); } finally { await page.keyboard.up('Space'); }
+  // Without the key the chest's guard refuses to open it.
+  await tapStage(528, 304);
+  await statusShows(/가까운 대상 상자.*거리 32\.0.*열쇠 없음.*상자 잠김/);
+  await page.getByText('상자가 잠겨 있습니다 — 열쇠가 필요합니다', {exact: true}).waitFor();
+  await tapStage(528, 336);
+  await page.waitForTimeout(300);
+  await statusShows(/열쇠 없음.*상자 잠김/);
+  await tapStage(528, 192);
+  await statusShows(/판 위 1/);
+  await tapStage(96, 224);
+  await statusShows(/열쇠 있음.*판 위 0/);
+  await tapStage(528, 304);
+  await statusShows(/가까운 대상 상자.*거리 32\.0.*열쇠 있음/);
+  await tapStage(528, 336);
+  await statusShows(/문 열림.*열쇠 있음.*상자 열림/);
+  await page.getByText('상자를 열었습니다', {exact: true}).waitFor();
   const interactionScene = await page.locator('.dock-scene pre').textContent();
   assertSceneFit(interactionScene);
-  assert.match(interactionScene, /"interactionInputActionId": 91/);
+  const interactionDocument = JSON.parse(interactionScene);
+  assert.equal(interactionDocument.gameplay.interactionInputActionId, 91);
+  assert.deepEqual(interactionDocument.navigation.obstacles, [{instanceId: 'gate', cells: [{column: 12, row: 5}, {column: 12, row: 6}]}]);
+  assert.deepEqual(interactionDocument.behaviorRecipes.entities.chest.recipes[0].guard, {variable: 'hasKey', op: '==', value: true});
+  const range = page.locator('.field', {hasText: '조작 거리'}).locator('input[type=number]');
+  await range.fill('88'); await range.press('Enter');
+  await statusShows(/가까운 대상 팻말.*거리 223\.1.*문 닫힘.*열쇠 없음.*상자 잠김/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).behaviorRecipes.entities.lever.recipes[0].radius, 88);
+  await page.getByRole('tab', {name: '이벤트'}).click();
+  const interactionEvents = await page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
+  for (const expected of ['레버문 열림', '팻말1', '압력판올라섬', '압력판내려옴', '열쇠주움', '상자상자를 열었습니다']) {
+    assert(interactionEvents.includes(expected), `${expected} in ${interactionEvents}`);
+  }
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/가까운 대상 스위치.*거리 120.0.*문 잠김.*구역 안 0/);
+  await statusShows(/가까운 대상 팻말.*거리 223\.1.*문 닫힘.*열쇠 없음.*상자 잠김.*판 위 0/);
+  assert.equal(await range.inputValue(), '56');
 
   await page.getByRole('button', {name: '다음 예제: 길 찾기'}).click();
   await page.waitForURL(base + '?example=navigation');

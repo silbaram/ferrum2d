@@ -453,7 +453,7 @@ export const examples: readonly SiteExample[] = [
     ...interactionCopy,
     thumbnail: "thumbs/example-interaction.jpg",
     world: { width: 640, height: 384 },
-    events: false,
+    events: true,
     sources: [
       "examples/site/src/examples/interaction/index.ts",
       "examples/site/src/examples/interaction/scene.json",

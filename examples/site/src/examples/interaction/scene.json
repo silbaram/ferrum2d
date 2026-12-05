@@ -7,6 +7,180 @@
       "height": 384
     }
   },
+  "gameplay": {
+    "primaryActor": "worker",
+    "interactionInputActionId": 91
+  },
+  "ids": {
+    "actions": {
+      "read": 17,
+      "pull": 18,
+      "open": 19
+    },
+    "items": {
+      "key": 1
+    }
+  },
+  "variables": [
+    {
+      "name": "gateOpen",
+      "scope": "scene",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "hasKey",
+      "scope": "scene",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "chestOpen",
+      "scope": "scene",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "reads",
+      "scope": "scene",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "navigation": {
+    "columns": 20,
+    "rows": 12,
+    "cellWidth": 32,
+    "cellHeight": 32,
+    "originX": 0,
+    "originY": 0,
+    "costs": [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0,
+      0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ],
+    "obstacles": [
+      {
+        "instanceId": "gate",
+        "cells": [
+          {
+            "column": 12,
+            "row": 5
+          },
+          {
+            "column": 12,
+            "row": 6
+          }
+        ]
+      }
+    ]
+  },
+  "behaviorRecipes": {
+    "entities": {
+      "worker": {
+        "recipes": [
+          {
+            "kind": "collisionPickup",
+            "target": "other"
+          },
+          {
+            "kind": "incrementVariable",
+            "variable": "reads",
+            "amount": 1,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "read"
+            }
+          },
+          {
+            "kind": "setVariable",
+            "variable": "gateOpen",
+            "value": true,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "pull"
+            }
+          },
+          {
+            "kind": "setVariable",
+            "variable": "hasKey",
+            "value": true,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "pickupCollected",
+              "item": "key"
+            }
+          },
+          {
+            "kind": "setVariable",
+            "variable": "chestOpen",
+            "value": true,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "open"
+            }
+          }
+        ]
+      },
+      "sign": {
+        "recipes": [
+          {
+            "kind": "interaction",
+            "action": "read",
+            "radius": 56,
+            "once": false
+          }
+        ]
+      },
+      "lever": {
+        "recipes": [
+          {
+            "kind": "interaction",
+            "action": "pull",
+            "radius": 56,
+            "once": true
+          }
+        ]
+      },
+      "chest": {
+        "recipes": [
+          {
+            "kind": "interaction",
+            "action": "open",
+            "radius": 56,
+            "once": true,
+            "guard": {
+              "variable": "hasKey",
+              "op": "==",
+              "value": true
+            }
+          }
+        ]
+      },
+      "key": {
+        "recipes": [
+          {
+            "kind": "pickup",
+            "item": "key",
+            "count": 1,
+            "despawn": true
+          }
+        ]
+      }
+    }
+  },
   "sceneComposition": {
     "initialFragment": "main",
     "prefabs": {
@@ -16,7 +190,7 @@
       "main": {
         "instances": [
           {
-            "id": "floor",
+            "id": "barn",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -24,7 +198,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "floor",
+                  "texture": "barn",
                   "width": 640,
                   "height": 384,
                   "layer": -100
@@ -35,23 +209,120 @@
             }
           },
           {
-            "id": "zone",
+            "id": "wall-top",
             "prefab": "object",
-            "x": 320,
-            "y": 276,
+            "x": 408,
+            "y": 80,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "zone",
-                  "width": 136,
-                  "height": 90,
-                  "layer": -1
+                  "texture": "barn",
+                  "width": 16,
+                  "height": 128,
+                  "layer": -99,
+                  "frame": {
+                    "u0": 0.625,
+                    "v0": 0.041667,
+                    "u1": 0.65,
+                    "v1": 0.375
+                  }
                 },
                 "collider": {
                   "type": "aabb",
-                  "halfWidth": 68,
-                  "halfHeight": 45,
+                  "halfWidth": 8,
+                  "halfHeight": 64,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-bottom",
+            "prefab": "object",
+            "x": 408,
+            "y": 304,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "barn",
+                  "width": 16,
+                  "height": 128,
+                  "layer": -99,
+                  "frame": {
+                    "u0": 0.625,
+                    "v0": 0.625,
+                    "u1": 0.65,
+                    "v1": 0.958333
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 8,
+                  "halfHeight": 64,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "rug-plate",
+            "prefab": "object",
+            "x": 528,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "plate",
+                  "width": 48,
+                  "height": 48,
+                  "layer": -2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 20,
+                  "halfHeight": 20,
                   "isTrigger": true
                 },
                 "layer": "enemy",
@@ -62,67 +333,422 @@
             }
           },
           {
-            "id": "switch",
+            "id": "sign",
             "prefab": "object",
-            "x": 216,
-            "y": 156,
+            "x": 264,
+            "y": 40,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "switch",
-                  "width": 48,
-                  "height": 48,
+                  "texture": "sign",
+                  "width": 32,
+                  "height": 32,
                   "layer": 0
                 },
                 "collider": "none",
                 "layer": "wall"
               },
               "behaviorRecipes": [
-                "switch"
+                "sign"
               ]
             }
           },
           {
-            "id": "door",
+            "id": "lever",
             "prefab": "object",
-            "x": 504,
-            "y": 156,
+            "x": 380,
+            "y": 112,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "door",
-                  "width": 48,
-                  "height": 68,
-                  "layer": 0
+                  "texture": "lever",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 0,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": "none",
                 "layer": "wall"
               },
               "behaviorRecipes": [
-                "door"
+                "lever"
               ]
             }
           },
           {
-            "id": "operator",
+            "id": "lamp",
             "prefab": "object",
-            "x": 96,
-            "y": 156,
+            "x": 408,
+            "y": 128,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "operator",
-                  "width": 48,
-                  "height": 48,
-                  "layer": 1
+                  "texture": "lamp",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gate",
+            "prefab": "object",
+            "x": 408,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gate",
+                  "width": 16,
+                  "height": 96,
+                  "layer": 0,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
                   "halfWidth": 8,
-                  "halfHeight": 8,
+                  "halfHeight": 48,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "key",
+            "prefab": "object",
+            "x": 96,
+            "y": 224,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "key",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 0
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 10,
+                  "isTrigger": true
+                },
+                "layer": "pickup"
+              },
+              "behaviorRecipes": [
+                "key"
+              ]
+            }
+          },
+          {
+            "id": "chest",
+            "prefab": "object",
+            "x": 528,
+            "y": 336,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chest",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 0,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              },
+              "behaviorRecipes": [
+                "chest"
+              ]
+            }
+          },
+          {
+            "id": "worker",
+            "prefab": "object",
+            "x": 208,
+            "y": 256,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "worker",
+                  "width": 40,
+                  "height": 48,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.75,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.25,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.25,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.333333,
+                            "u1": 0.5,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.333333,
+                            "u1": 0.75,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 5,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.666667,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.666667,
+                            "u1": 0.75,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 12.0,
+                  "halfHeight": 16.0,
                   "isTrigger": false
                 },
                 "layer": "player",
@@ -131,157 +757,12 @@
                 }
               },
               "behaviorRecipes": [
-                "operator"
+                "worker"
               ]
             }
           }
         ]
       }
     }
-  },
-  "behaviorRecipes": {
-    "entities": {
-      "operator": {
-        "recipes": [
-          {
-            "kind": "setVariable",
-            "variable": "unlocked",
-            "value": true,
-            "when": {
-              "type": "gameplayEvent",
-              "event": "interaction",
-              "action": "unlock"
-            }
-          },
-          {
-            "kind": "incrementVariable",
-            "variable": "uses",
-            "amount": 1,
-            "when": {
-              "type": "gameplayEvent",
-              "event": "interaction",
-              "action": "open"
-            }
-          }
-        ]
-      },
-      "switch": {
-        "recipes": [
-          {
-            "kind": "interaction",
-            "action": "unlock",
-            "radius": 56,
-            "once": true
-          }
-        ]
-      },
-      "door": {
-        "recipes": [
-          {
-            "kind": "interaction",
-            "action": "open",
-            "radius": 56,
-            "once": false,
-            "guard": {
-              "variable": "unlocked",
-              "op": "==",
-              "value": true
-            }
-          }
-        ]
-      }
-    }
-  },
-  "gameplay": {
-    "primaryActor": "operator",
-    "interactionInputActionId": 91
-  },
-  "ids": {
-    "actions": {
-      "unlock": 17,
-      "open": 18
-    }
-  },
-  "variables": [
-    {
-      "name": "unlocked",
-      "scope": "scene",
-      "type": "bool",
-      "default": false
-    },
-    {
-      "name": "uses",
-      "scope": "scene",
-      "type": "integer",
-      "default": 0
-    }
-  ],
-  "navigation": {
-    "columns": 10,
-    "rows": 6,
-    "cellWidth": 64,
-    "cellHeight": 64,
-    "costs": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-    ]
   }
 }
