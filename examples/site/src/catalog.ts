@@ -309,7 +309,7 @@ export const examples: readonly SiteExample[] = [
     ...rigidBodiesCopy,
     thumbnail: "thumbs/example-rigid-bodies.jpg",
     world: { width: 640, height: 384 },
-    events: false,
+    events: true,
     sources: [
       "examples/site/src/examples/rigid-bodies/index.ts",
       "examples/site/src/examples/rigid-bodies/scene.json",

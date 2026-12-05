@@ -9,14 +9,17 @@ const shade = (hex, amount) => hex.match(/../g)
  * Writes `name`.png: `columns × rows` cells of `width × height` px. `shape` is "plate" (rounded rectangle),
  * "disc" (ellipse) or "fill" (the whole cell, with a 16 px check so it reads as a stand-in). Each cell shows
  * its index as small pips, so animation frames differ, and `anchor` ([x, y] inside a cell) as a light dot.
+ * `color` and `shape` may also be arrays with one entry per cell, for sheets of different things.
  * `paint(sheet)` may mark places the example depends on (walls, spouts) before the file is written.
  */
-export async function placeholder(root, name, {width, height, columns = 1, rows = 1, color = '6f8796', shape = 'plate', anchor, paint}) {
+export async function placeholder(root, name, {width, height, columns = 1, rows = 1, color: colors = '6f8796', shape: shapes = 'plate', anchor, paint}) {
   const sheet = image(root, width * columns, height * rows);
-  const rim = shade(color, 0.55), light = shade(color, 1.35);
+  const pick = (value, index) => Array.isArray(value) ? value[index % value.length] : value;
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       const x = column * width, y = row * height, index = row * columns + column;
+      const color = pick(colors, index), shape = pick(shapes, index);
+      const rim = shade(color, 0.55), light = shade(color, 1.35);
       if (shape === 'fill') {
         sheet.rect(x, y, width, height, color);
         for (let j = 0; j < height; j += 16) for (let i = ((j / 16) % 2) * 16; i < width; i += 32) sheet.rect(x + i, y + j, Math.min(16, width - i), Math.min(16, height - j), shade(color, 0.92));
