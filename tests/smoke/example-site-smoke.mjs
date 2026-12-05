@@ -1866,34 +1866,45 @@ try {
   await page.waitForURL(base + '?example=lighting');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['조명 적용', '광원 X', '광원 Y', '빛 색']);
-  await statusShows(/광원 X 230.*광원 Y 118.*빛 색 따뜻한 빛.*노멀 드로우 2/);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['조명 적용', '광원 X', '광원 Y', '빛 색', '횃불', '그림자']);
+  // The lantern and two torches light the normal-mapped wall, pillars and chest.
+  await statusShows(/광원 X 320.*광원 Y 150.*빛 색 따뜻한 빛.*빛 3.*노멀 드로우 [1-9]/);
   const lamp = page.locator('.field', {hasText: '광원 X'}).locator('input[type=number]');
   const lampY = page.locator('.field', {hasText: '광원 Y'}).locator('input[type=number]');
   const lightToggle = page.getByRole('switch', {name: '조명 적용'});
-  const warmLeft = await page.locator('.stage').screenshot();
+  const lampCanvas = page.locator('.ex-canvas');
+  const warmCenter = await lampCanvas.screenshot();
   await lamp.fill('410'); await lamp.press('Enter');
-  await statusShows(/광원 X 410.*빛 색 따뜻한 빛.*노멀 드로우 2/);
-  const warmRight = await page.locator('.stage').screenshot();
-  assert.notDeepEqual(warmRight, warmLeft);
+  await statusShows(/광원 X 410.*빛 색 따뜻한 빛/);
+  const warmRight = await lampCanvas.screenshot();
+  assert.notDeepEqual(warmRight, warmCenter);
   await page.getByRole('button', {name: '차가운 빛', exact: true}).click();
-  await statusShows(/광원 X 410.*빛 색 차가운 빛.*노멀 드로우 2/);
-  const coolRight = await page.locator('.stage').screenshot();
-  assert.notDeepEqual(coolRight, warmRight);
+  await statusShows(/광원 X 410.*빛 색 차가운 빛.*빛 3/);
+  await page.getByRole('switch', {name: '횃불'}).click();
+  await statusShows(/빛 색 차가운 빛.*빛 1.*노멀 드로우 [1-9]/);
+  // With the torches out nothing flickers, so the pillars' shadows are the only change.
+  await page.waitForTimeout(200);
+  const shadowed = await lampCanvas.screenshot({animations: 'disabled'});
+  await page.getByRole('switch', {name: '그림자'}).click();
+  await page.waitForTimeout(200);
+  assert.notDeepEqual(await lampCanvas.screenshot({animations: 'disabled'}), shadowed, 'the pillars stop casting shadows');
   await lightToggle.click();
-  await statusShows(/광원 X 410.*빛 색 원본.*노멀 드로우 0/);
-  assert.notDeepEqual(await page.locator('.stage').screenshot(), coolRight);
+  await statusShows(/광원 X 410.*빛 색 원본.*빛 0.*노멀 드로우 0/);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const lightingScene = page.locator('.dock-scene pre');
   assertSceneFit(await lightingScene.textContent());
   const lightingDocument = JSON.parse(await lightingScene.textContent());
+  assert.equal(lightingDocument.lighting.profile, 'lit');
   assert.equal(lightingDocument.lighting.enabled, false);
   assert.equal(lightingDocument.lighting.pointLights[0].x, 410);
   assert.deepEqual(lightingDocument.lighting.pointLights[0].color, [0.28, 0.72, 1]);
+  assert.deepEqual(lightingDocument.lighting.pointLights.slice(1).map(light => light.intensity), [0, 0]);
+  assert.equal(lightingDocument.lighting.shadows.enabled, false);
+  assert.equal(lightingDocument.lighting.polygonOccluders.length, 2);
   await lightToggle.click();
-  const lampCanvas = page.locator('.ex-canvas');
   const lampBox = await lampCanvas.boundingBox();
-  for (const y of [96, 288]) {
+  // The torches stay out, so only the lantern lights the carved panel at the middle (y 80–208).
+  for (const y of [100, 190]) {
     await page.mouse.move(lampBox.x + lampBox.width / 2, lampBox.y + lampBox.height * y / 384);
     await page.waitForFunction(y => {
       const {x, y: actualY} = JSON.parse(document.querySelector('.dock-scene pre').textContent).lighting.pointLights[0];
@@ -1902,8 +1913,8 @@ try {
     const light = JSON.parse(await lightingScene.textContent()).lighting.pointLights[0];
     assert.equal(Number(await lamp.inputValue()), light.x);
     assert.equal(Number(await lampY.inputValue()), light.y);
-    await statusShows(new RegExp(`광원 X ${light.x}.*광원 Y ${light.y}.*노멀 드로우 2`));
-    // Compare the same two parts of the disc with the light above and below its center.
+    await statusShows(new RegExp(`광원 X ${light.x}.*광원 Y ${light.y}.*빛 1.*노멀 드로우 [1-9]`));
+    // Compare the top and bottom of the panel with the lantern above and below its middle.
     const {width, height, pixels} = decodePng(await lampCanvas.screenshot());
     const brightness = fraction => {
       let total = 0;
@@ -1915,14 +1926,16 @@ try {
       }
       return total;
     };
-    assert(y < 192 ? brightness(0.3) > brightness(0.7) : brightness(0.7) > brightness(0.3),
+    assert(y < 144 ? brightness(96 / 384) > brightness(196 / 384) : brightness(196 / 384) > brightness(96 / 384),
       'the side nearest the pointer should be brighter');
   }
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/광원 X 230.*광원 Y 118.*빛 색 따뜻한 빛.*노멀 드로우 2/);
+  await statusShows(/광원 X 320.*광원 Y 150.*빛 색 따뜻한 빛.*빛 3.*노멀 드로우 [1-9]/);
   assert.equal(await lightToggle.getAttribute('aria-checked'), 'true');
-  assert.equal(await lamp.inputValue(), '230');
-  assert.equal(await lampY.inputValue(), '118');
+  assert.equal(await page.getByRole('switch', {name: '횃불'}).getAttribute('aria-checked'), 'true');
+  assert.equal(await page.getByRole('switch', {name: '그림자'}).getAttribute('aria-checked'), 'true');
+  assert.equal(await lamp.inputValue(), '320');
+  assert.equal(await lampY.inputValue(), '150');
 
   await page.getByRole('button', {name: '다음 예제: 화면 후처리'}).click();
   await page.waitForURL(base + '?example=postprocess');
