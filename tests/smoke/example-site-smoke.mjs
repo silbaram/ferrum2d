@@ -3004,7 +3004,7 @@ try {
   await page.waitForURL(base + '?example=hd2d-effects');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving hd2d-shadows releases its context');
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['안개', 'Bloom', 'AO', 'DOF', 'ACES', '카메라 회전']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['안개', 'Bloom', 'AO', 'DOF', 'ACES', '분위기', '카메라 회전']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   const cleanEffects = /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/;
   await statusShows(cleanEffects);
@@ -3041,6 +3041,19 @@ try {
   assert.deepEqual(await effectSource(), originalEffects);
   for (const name of switches) assert.equal(await page.getByRole('switch', {name, exact: true}).getAttribute('aria-checked'), 'false');
   assert.equal(await effectAngle.inputValue(), '0');
+  // A mood turns on its set of effects and turns the rest off.
+  const effectMood = name => page.getByRole('button', {name, exact: true}).click();
+  const checkedEffects = async () => (await Promise.all(switches.map(async name =>
+    await page.getByRole('switch', {name, exact: true}).getAttribute('aria-checked') === 'true' ? name : ''))).filter(Boolean);
+  await effectMood('등불 밤');
+  await statusShows(/켜진 효과 Bloom \+ AO \+ ACESBloom 샘플 예산 32AO 샘플 예산 16DOF 샘플 예산 0/);
+  assert.deepEqual(await checkedEffects(), ['Bloom', 'AO', 'ACES']);
+  await effectMood('안개 낀 새벽');
+  await statusShows(/켜진 효과 안개 \+ ACESBloom 샘플 예산 0AO 샘플 예산 0/);
+  assert.deepEqual(Object.keys((await effectSource()).spatial.environment).filter(key => environmentKeys.includes(key)).sort(), ['colorGrading', 'fog']);
+  await effectMood('모두 끄기');
+  await statusShows(cleanEffects);
+  assert.deepEqual(await checkedEffects(), []);
 
   await checkResetOrbitOrder(effectSource, originalEffects.spatial.camera);
 

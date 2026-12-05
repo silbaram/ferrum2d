@@ -5,6 +5,11 @@ import { startSpatialEnvironment } from "../../spatialEnvironmentExample";
 import { effectControls as text } from "./messages";
 import scene from "./scene.json";
 
+// A village corner at dusk: a house with lit windows, stone lanterns, bushes, pines, and an HDR window model. Each
+// screen effect is its own switch; the Mood row sets several at once (misty dawn, lantern night, photo focus).
+// Only lights are bright in the pictures, so Bloom picks out the windows and lanterns.
+// Art: scripts/assets/build-example-hd2d-effects.mjs (1×).
+
 const initial = scene as unknown as SpatialSceneDocument;
 const effects = ["fog", "bloom", "ambientOcclusion", "depthOfField", "colorGrading"] as const;
 const presets = {
@@ -14,10 +19,14 @@ const presets = {
   depthOfField: { focusDistance: 302, focusRange: 8, aperture: 6, maxBlurRadius: 8 },
   colorGrading: { toneMapping: "aces", exposure: 1 },
 } satisfies SpatialEnvironmentSpec;
+/** Moods: the effects each one turns on (the rest go off). */
+const MOODS = {
+  dawn: ["fog", "colorGrading"], night: ["bloom", "ambientOcclusion", "colorGrading"], photo: ["depthOfField", "ambientOcclusion"], clear: [],
+} satisfies Record<string, readonly (typeof effects[number])[]>;
 
 export default function start(host: ExampleHost) {
   return startSpatialEnvironment(host, {
-    initial, focus: "window", folder: "hd2d-effects", model: "window", textures: ["pine"],
+    initial, focus: "window", folder: "hd2d-effects", model: "window", textures: ["pine", "lantern", "bush", "house"],
     // Bloom writes its glow over background pixels on black instead of the clear color, which leaves a dark rim
     // around bright edges. A black clear color hides the rim. See the SDK candidate for bloom over the background.
     clearColor: [0, 0, 0, 1],
@@ -27,6 +36,14 @@ export default function start(host: ExampleHost) {
         if (on) enabled.add(key); else enabled.delete(key);
         apply();
       } }));
+      const mood = controls.choice({ label: text.mood, value: "", options: (Object.keys(MOODS) as (keyof typeof MOODS)[])
+        .map(value => ({ value, text: text[value] })), onChange(value) {
+        mood.set("");
+        const on = new Set<string>(MOODS[value as keyof typeof MOODS]);
+        enabled.clear();
+        effects.forEach((key, index) => { if (on.has(key)) enabled.add(key); toggles[index]!.set(on.has(key)); });
+        apply();
+      } });
       return {
         document() {
           const environment: SpatialEnvironmentSpec = { ...initial.spatial.environment };

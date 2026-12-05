@@ -72,6 +72,132 @@
                 "layer": "wall"
               }
             }
+          },
+          {
+            "id": "house",
+            "prefab": "prop",
+            "x": -62,
+            "y": 56,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "house",
+                  "width": 64,
+                  "height": 64,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-west",
+            "prefab": "prop",
+            "x": -22,
+            "y": -34,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 10,
+                  "height": 16,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-east",
+            "prefab": "prop",
+            "x": 24,
+            "y": -34,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 10,
+                  "height": 16,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "bush-west",
+            "prefab": "prop",
+            "x": -96,
+            "y": -8,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bush",
+                  "width": 24,
+                  "height": 16,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "bush-east",
+            "prefab": "prop",
+            "x": 100,
+            "y": -30,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bush",
+                  "width": 24,
+                  "height": 16,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "bush-back",
+            "prefab": "prop",
+            "x": -14,
+            "y": 58,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bush",
+                  "width": 24,
+                  "height": 16,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "none"
+                },
+                "layer": "wall"
+              }
+            }
           }
         ]
       }
@@ -107,12 +233,7 @@
         "depth": 150,
         "elevation": 0,
         "baseElevation": -10,
-        "color": [
-          0.45,
-          0.53,
-          0.52,
-          1
-        ],
+        "color": [0.45, 0.53, 0.52, 1],
         "floorId": 0,
         "castShadow": true
       },
@@ -124,12 +245,7 @@
         "depth": 25,
         "elevation": 13,
         "baseElevation": 0,
-        "color": [
-          0.56,
-          0.42,
-          0.31,
-          1
-        ],
+        "color": [0.56, 0.42, 0.31, 1],
         "floorId": 1,
         "castShadow": true
       },
@@ -141,12 +257,7 @@
         "depth": 16,
         "elevation": 24,
         "baseElevation": 13,
-        "color": [
-          0.82,
-          0.65,
-          0.43,
-          1
-        ],
+        "color": [0.82, 0.65, 0.43, 1],
         "floorId": 2,
         "castShadow": true
       }
@@ -156,6 +267,24 @@
         "castShadow": false
       },
       "far-pine": {
+        "castShadow": false
+      },
+      "house": {
+        "castShadow": false
+      },
+      "lantern-west": {
+        "castShadow": false
+      },
+      "lantern-east": {
+        "castShadow": false
+      },
+      "bush-west": {
+        "castShadow": false
+      },
+      "bush-east": {
+        "castShadow": false
+      },
+      "bush-back": {
         "castShadow": false
       }
     },
@@ -167,11 +296,7 @@
     },
     "environment": {
       "lighting": {
-        "ambient": [
-          0.23,
-          0.25,
-          0.28
-        ],
+        "ambient": [0.23, 0.25, 0.28],
         "lights": [],
         "shadowFilter": "hard",
         "directional": {
@@ -180,11 +305,7 @@
             "y": -0.5792279653395692,
             "elevation": 0.573576436351046
           },
-          "color": [
-            1,
-            0.9,
-            0.72
-          ],
+          "color": [1, 0.9, 0.72],
           "intensity": 1.3
         }
       }
