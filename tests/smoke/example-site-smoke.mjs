@@ -1786,32 +1786,45 @@ try {
   await page.waitForURL(base + '?example=destructible-terrain');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving high-speed collision releases its context');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['깎기 반경', '깎기']);
-  await statusShows(/깎인 픽셀 0.*갱신 청크 0.*공 Y 12[34]\.\d/);
-  const terrainStage = page.locator('.stage');
-  const beforeCarving = await terrainStage.screenshot();
-  const terrainCanvas = await page.locator('.ex-canvas').boundingBox();
-  // A patch around the first carve, away from the ball, to compare the terrain texture itself.
-  const carveSpot = {x: terrainCanvas.x + terrainCanvas.width * 176 / 640, y: terrainCanvas.y + terrainCanvas.height * 186 / 384,
-    width: terrainCanvas.width * 48 / 640, height: terrainCanvas.height * 40 / 384};
-  const spotBeforeCarving = await page.screenshot({clip: carveSpot});
-  await page.mouse.click(terrainCanvas.x + terrainCanvas.width * 200 / 640, terrainCanvas.y + terrainCanvas.height * 206 / 384);
-  await statusShows(/깎인 픽셀 [1-9]\d+.*갱신 청크 [1-8].*공 Y 12[34]\.\d/);
-  assert.notDeepEqual(await terrainStage.screenshot(), beforeCarving, 'the texture shows the excavated pixels');
-  assert.notDeepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'the patch covers the carved pixels');
-  await page.getByRole('button', {name: '중앙 구멍', exact: true}).click();
-  await statusShows(/깎인 픽셀 [1-9]\d{3}.*갱신 청크 [1-8].*공 Y 3[5-7]\d\.\d/);
-  const terrainBrush = page.locator('.field', {hasText: '깎기 반경'}).locator('input[type=number]');
-  await terrainBrush.fill('20'); await terrainBrush.press('Enter');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['도구', '깎기 반경']);
+  await statusShows(/도구 삽.*깎인 셀 0.*갱신 청크 0.*광차 0 \/ 3/);
+  // The scene file stays open from here, so the stage keeps one size for the picture comparison.
   await page.getByRole('tab', {name: '씬 파일'}).click();
+  const terrainCanvas = await page.locator('.ex-canvas').boundingBox();
+  const terrainAt = (x, y) => [terrainCanvas.x + terrainCanvas.width * x / 640, terrainCanvas.y + terrainCanvas.height * y / 384];
+  // A patch of cliff away from the rocks, to compare the hollow drawn over the picture.
+  const carveSpot = {x: terrainAt(232, 0)[0], y: terrainAt(0, 236)[1], width: terrainCanvas.width * 48 / 640, height: terrainCanvas.height * 40 / 384};
+  const spotBeforeCarving = await page.screenshot({clip: carveSpot});
+  await page.mouse.click(...terrainAt(256, 256));
+  await statusShows(/도구 삽.*깎인 셀 [1-9]\d{2,}.*갱신 청크 [1-4].*광차 0 \/ 3/);
+  assert.notDeepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'the hollow shows where the cliff was dug');
+  // A shaft under the ore, which rests in the dip at x 320, lets it drop into the cart.
+  for (let y = 190; y <= 330; y += 20) await page.mouse.click(...terrainAt(320, y));
+  await statusShows(/깎인 셀 [1-9]\d{3}.*광차 1 \/ 3/);
+  // Dynamite goes off a second after it is lit and carves a larger circle.
+  await page.locator('.field', {hasText: '도구'}).getByRole('button', {name: '다이너마이트', exact: true}).click();
+  await statusShows(/도구 다이너마이트/);
+  const dugBeforeBlast = Number((await page.locator('.sb').textContent()).match(/깎인 셀 (\d+)/)[1]);
+  await page.mouse.click(...terrainAt(180, 200));
+  await page.waitForFunction(before => Number(document.querySelector('.sb').textContent.match(/깎인 셀 (\d+)/)[1]) > before + 500, dugBeforeBlast);
+  const terrainBrush = page.locator('.field', {hasText: '깎기 반경'}).locator('input[type=number]');
+  await terrainBrush.fill('40'); await terrainBrush.press('Enter');
+  await page.waitForFunction(() => /"default": 40/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
   const terrainScene = await page.locator('.dock-scene pre').textContent();
   assertSceneFit(terrainScene);
-  assert.equal(JSON.parse(terrainScene).variables[0].default, 20);
+  assert.equal(JSON.parse(terrainScene).variables[0].default, 40);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/깎인 픽셀 0.*갱신 청크 0.*공 Y 12[34]\.\d/);
-  assert.equal(await terrainBrush.inputValue(), '12');
-  assert.deepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'reset restores the carved texture');
+  await statusShows(/도구 삽.*깎인 셀 0.*갱신 청크 0.*광차 0 \/ 3/);
+  assert.equal(await terrainBrush.inputValue(), '24');
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.screenshot({clip: carveSpot}), spotBeforeCarving, 'reset restores the cliff picture');
+  // The event log outlives the reset. (Its long list grows the dock, so it is opened after the picture check.)
+  await page.getByRole('tab', {name: '이벤트'}).click();
+  const terrainEvents = await page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
+  assert.match(terrainEvents[0], /^발파180, 200 · \d{3,}$/);
+  assert.equal(terrainEvents[1], '점화180, 200');
+  assert.ok(terrainEvents.includes('광차에 실림광석'), terrainEvents.join(' | '));
 
   await page.getByRole('button', {name: '다음 예제: 파티클'}).click();
   await page.waitForURL(base + '?example=particles');

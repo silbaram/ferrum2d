@@ -19,7 +19,7 @@
       "main": {
         "instances": [
           {
-            "id": "quarry",
+            "id": "sky",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,10 +27,10 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "quarry",
+                  "texture": "sky",
                   "width": 640,
                   "height": 384,
-                  "layer": -1
+                  "layer": -10
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -38,7 +38,7 @@
             }
           },
           {
-            "id": "floor",
+            "id": "ground",
             "prefab": "object",
             "x": 320,
             "y": 232,
@@ -46,7 +46,26 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "floor",
+                  "texture": "ground",
+                  "width": 512,
+                  "height": 192,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "holes",
+            "prefab": "object",
+            "x": 320,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "holes",
                   "width": 512,
                   "height": 192,
                   "layer": 1
@@ -57,18 +76,24 @@
             }
           },
           {
-            "id": "ball",
+            "id": "rock-boulder",
             "prefab": "object",
-            "x": 320,
-            "y": 75,
+            "x": 144,
+            "y": 159,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ball",
+                  "texture": "rocks",
                   "width": 24,
                   "height": 24,
-                  "layer": 2
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.333333,
+                    "v1": 1.0
+                  }
                 },
                 "collider": {
                   "type": "circle",
@@ -81,6 +106,254 @@
                 }
               }
             }
+          },
+          {
+            "id": "rock-ore",
+            "prefab": "object",
+            "x": 320,
+            "y": 173,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "rocks",
+                  "width": 24,
+                  "height": 24,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.333333,
+                    "v0": 0.0,
+                    "u1": 0.666667,
+                    "v1": 1.0
+                  }
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 12,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "dynamic"
+                }
+              }
+            }
+          },
+          {
+            "id": "rock-crystal",
+            "prefab": "object",
+            "x": 496,
+            "y": 163,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "rocks",
+                  "width": 24,
+                  "height": 24,
+                  "layer": 2,
+                  "frame": {
+                    "u0": 0.666667,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 12,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "dynamic"
+                }
+              }
+            }
+          },
+          {
+            "id": "cart",
+            "prefab": "object",
+            "x": 320,
+            "y": 352,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "cart",
+                  "width": 64,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 376,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sky",
+                  "width": 640,
+                  "height": 16,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.958333,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 320,
+                  "halfHeight": 8,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "cart-left",
+            "prefab": "object",
+            "x": 290,
+            "y": 356,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sky",
+                  "width": 4,
+                  "height": 24,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.45,
+                    "v0": 0.895833,
+                    "u1": 0.45625,
+                    "v1": 0.958333
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 2,
+                  "halfHeight": 12,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "cart-right",
+            "prefab": "object",
+            "x": 350,
+            "y": 356,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sky",
+                  "width": 4,
+                  "height": 24,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.54375,
+                    "v0": 0.895833,
+                    "u1": 0.55,
+                    "v1": 0.958333
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 2,
+                  "halfHeight": 12,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-left",
+            "prefab": "object",
+            "x": 4,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sky",
+                  "width": 8,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.0125,
+                    "v1": 1.0
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 4,
+                  "halfHeight": 192,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-right",
+            "prefab": "object",
+            "x": 636,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sky",
+                  "width": 8,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.9875,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 4,
+                  "halfHeight": 192,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
           }
         ]
       }
@@ -90,7 +363,7 @@
     {
       "name": "brushRadius",
       "type": "integer",
-      "default": 12,
+      "default": 24,
       "scope": "scene"
     }
   ]

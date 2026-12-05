@@ -49,7 +49,7 @@
 | 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/?example=attachments) | 수레 위치/회전·자식 연결 해제/복귀 |
 | HD-2D 조명과 그림자 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | 등불에 점광원·태양을 비추고 평면·부피 그림자와 hard·PCF 경계를 비교한다. |
 | HD-2D 화면 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | 안개·Bloom·AO·DOF·ACES를 따로 켜거나 조합해 적용한다. |
-| 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
+| 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 채석장 절벽을 삽과 다이너마이트로 깎아 바위 셋을 광차에 담기, 충돌 청크 갱신 |
 | 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 밤의 박물관 수장고에서 포인터를 따라오는 경비 드론이 광선·원·회전하는 사각형·이동 원·가장 가까운 점으로 충돌체 찾기, 번호 붙은 결과와 접촉 법선, 찾을 대상(분류 mask)·센서 포함·첫 물체만(limit)·방향 바꾸기 |
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 기계 공방에서 진자·두 줄 간판·모터 톱니·시소·레일 승강기와 평형추로 관절 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 유리 시험실에서 두께가 다른 세 판과 스텝 자리 표시로 공이 판을 건너뛰는 이유와 연속 충돌 비교 |

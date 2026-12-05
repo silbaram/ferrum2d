@@ -373,6 +373,7 @@ export const examples: readonly SiteExample[] = [
     ...destructibleTerrainCopy,
     thumbnail: "thumbs/example-destructible-terrain.jpg",
     world: { width: 640, height: 384 },
+    events: true,
     sources: [
       "examples/site/src/examples/destructible-terrain/index.ts",
       "examples/site/src/examples/destructible-terrain/scene.json",
