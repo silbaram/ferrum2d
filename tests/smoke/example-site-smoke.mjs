@@ -2551,31 +2551,52 @@ try {
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving scene transitions releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['게임 언어', '글자 배율', '대비', '동작 감소']);
-  await statusShows(/게임 언어 한국어.*글자 배율 100%.*대비 기본.*동작 감소 꺼짐/);
-  await page.getByRole('button', {name: '영어', exact: true}).click();
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['게임 언어', '글자 배율', '대비', '동작 감소', '풍속', '배터리']);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  await statusShows(/게임 언어 한국어.*글자 배율 100%.*대비 기본.*동작 감소 꺼짐.*경고 0.*깜박이는 아이콘 0/);
   const hud = page.locator('[data-ferrum-ui-panel=station]');
-  await hud.getByText('Station Status', {exact: true}).waitFor();
+  assert.equal(await hud.getAttribute('aria-label'), '관측소 상태');
+  await hud.getByText('12 m/s', {exact: true}).waitFor();
+  await hud.getByText('경고 없음', {exact: true}).waitFor();
+  // Wind 32 brings a gale and frost (−9 °C); a battery of 10% is low and weakens the signal.
+  const hudField = label => page.locator('.field', {hasText: label}).locator('input[type=number]');
+  await hudField('풍속').fill('32'); await hudField('풍속').press('Enter');
+  await hudField('배터리').fill('10'); await hudField('배터리').press('Enter');
+  await statusShows(/경고 4.*깜박이는 아이콘 4/);
+  await hud.getByText('신호 약함 · 배터리 부족 · 강풍 · 결빙 위험', {exact: true}).waitFor();
+  await hud.getByText('-9 °C', {exact: true}).waitFor();
+  const acknowledge = hud.getByRole('button', {name: '확인', exact: true});
+  await acknowledge.focus();
+  await page.keyboard.press('Enter');
+  await statusShows(/경고 4.*깜박이는 아이콘 0/);
+  assert.equal(await acknowledge.count(), 0, 'acknowledged warnings need no button');
+  // A new warning brings the button back; easing the wind clears the gale and the frost.
+  await hudField('풍속').fill('20'); await hudField('풍속').press('Enter');
+  await statusShows(/경고 2.*깜박이는 아이콘 0/);
+  await hudField('배터리').fill('20'); await hudField('배터리').press('Enter');
+  await statusShows(/경고 1.*깜박이는 아이콘 0/);
+  await hudField('풍속').fill('26'); await hudField('풍속').press('Enter');
+  await statusShows(/경고 2.*깜박이는 아이콘 1/);
+  await acknowledge.waitFor();
+  await page.getByRole('button', {name: '영어', exact: true}).click();
+  await hud.getByText('Low battery · Gale', {exact: true}).waitFor();
+  assert.equal(await hud.getAttribute('aria-label'), 'Station Status');
   assert.equal(await page.locator('html').getAttribute('lang'), 'ko');
   assert.equal(await hud.evaluate(node => node.closest('[lang]').lang), 'en');
-  const scaleControl = page.locator('.field', {hasText: '글자 배율'}).locator('input[type=number]');
+  const scaleControl = hudField('글자 배율');
   await scaleControl.fill('160'); await scaleControl.press('Enter');
   assert.equal(await hud.evaluate(node => getComputedStyle(node).fontSize), '20.8px');
   await page.getByRole('button', {name: '높은 대비', exact: true}).click();
   assert.equal(await hud.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(0, 0, 0)');
-  const beacon = page.locator('.hud-demo-beacon');
-  assert.equal(await beacon.evaluate(node => node.getAnimations().length), 1);
+  // Reduced motion holds every warning sign still.
   const hudMotion = page.getByRole('switch', {name: '동작 감소'});
   await hudMotion.click();
-  await statusShows(/게임 언어 영어.*글자 배율 160%.*대비 높은 대비.*동작 감소 켜짐/);
-  await hud.getByText('Still', {exact: true}).waitFor();
-  assert.equal(await beacon.evaluate(node => node.getAnimations().length), 0);
-  await page.getByRole('tab', {name: '씬 파일'}).click();
-  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  await statusShows(/게임 언어 영어.*글자 배율 160%.*대비 높은 대비.*동작 감소 켜짐.*경고 2.*깜박이는 아이콘 0/);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/게임 언어 한국어.*글자 배율 100%.*대비 기본.*동작 감소 꺼짐/);
+  await statusShows(/게임 언어 한국어.*글자 배율 100%.*대비 기본.*동작 감소 꺼짐.*경고 0.*깜박이는 아이콘 0/);
   await hud.getByText('관측소 상태', {exact: true}).waitFor();
-  assert.equal(await beacon.evaluate(node => node.getAnimations().length), 1);
+  assert.deepEqual(await Promise.all(['풍속', '배터리'].map(label => hudField(label).inputValue())), ['12', '80']);
 
   // With the paddle left alone, the same fixed-step launch breaks the same brick and then misses.
   await page.getByRole('button', {name: '다음 예제: 에셋 로딩: 취소와 재시도'}).click();
