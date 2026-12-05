@@ -1,79 +1,30 @@
 #!/usr/bin/env node
-// Original, deterministic art for the example site's "충돌과 트리거" example. No downloaded assets.
-// The robot sheet is the Engine Playground robot (build-engine-playground.mjs), copied as is.
-import {copyFile} from 'node:fs/promises';
-import {fileURLToPath} from 'node:url';
-import {exampleFolder, image as imageIn, random} from './site-art-kit.mjs';
+// Art for the example site's "충돌과 트리거" example: a parcel depot seen from above. No downloaded assets.
+// World 640 × 384; every picture is shown at 2× (one texture pixel = two world units).
+// depot.png 320 × 192: floor, 8 px outer walls, a loading door on the left wall at y 80–112.
+// shelf-h.png 48 × 24, shelf-v.png 24 × 48: solid shelves. fence-h.png 64 × 8, fence-v.png 8 × 64: inner fences.
+// parcel.png four 16 × 16 cells, centered. gate.png two 56 × 48 cells (0 idle, 1 active).
+// forklift.png two 32 × 24 cells facing right. robot.png: the shared four-direction walker (courier).
+import {rm} from 'node:fs/promises';
+import {exampleFolder} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
+import {drawWalker} from './site-walker.mjs';
 
 const root = await exampleFolder('collision');
-const image = (width, height) => imageIn(root, width, height);
+for (const old of ['energy', 'floor', 'wall', 'zone']) await rm(`${root}${old}.png`, {force: true});
+await drawWalker(root, 'robot', 'courier');
 
-// Floor: 32px slate tiles across the arena (608 × 352, world 16..624 × 16..368), drawn at 1:1 so nothing
-// stretches. A soft shade runs along the outer walls.
-{
-  const floor = image(608, 352), next = random(2026);
-  for (let ty = 0; ty < 11; ty++) for (let tx = 0; tx < 19; tx++) {
-    const x = tx * 32, y = ty * 32, tone = next();
-    floor.rect(x, y, 32, 32, tone < 0.12 ? '2b4752' : tone > 0.9 ? '27414c' : '29434e');
-    floor.rect(x, y, 32, 1, '1c313b'); floor.rect(x, y, 1, 32, '1c313b');
-    floor.rect(x + 1, y + 1, 30, 1, '33515c'); floor.rect(x + 1, y + 1, 1, 30, '2f4c57');
-    floor.rect(x + 1, y + 31, 31, 1, '223a45'); floor.rect(x + 31, y + 1, 1, 31, '223a45');
-    // A few worn pixels per tile.
-    for (let n = 0; n < 3; n++) floor.point(x + 3 + Math.floor(next() * 26), y + 3 + Math.floor(next() * 26), next() < 0.5 ? '35545f' : '233c47');
-    if (next() < 0.08) { const cx = x + 8 + Math.floor(next() * 14), cy = y + 8 + Math.floor(next() * 14); floor.rect(cx, cy, 3, 1, '1f3640'); floor.rect(cx + 2, cy + 1, 2, 1, '1f3640'); }
-  }
-  for (let y = 0; y < 352; y++) for (let x = 0; x < 608; x++) {
-    const edge = Math.min(x, y, 607 - x, 351 - y) - 16;
-    if (edge >= 0 && edge < 14) floor.point(x, y, [6, 14, 20, Math.round(110 * (1 - edge / 14) ** 2)]);
-  }
-  await floor.save('floor');
-}
-
-// Wall: a 16 × 16 nine-slice with 4px borders. Light from the top left, a flat face in the middle so any
-// length stretches cleanly, and a rivet in each corner.
-{
-  const wall = image(16, 16);
-  wall.rect(0, 0, 16, 16, '0c1c26');
-  wall.rect(1, 1, 14, 14, '4a6d77');
-  wall.rect(1, 1, 14, 1, '9cbcc0'); wall.rect(1, 2, 14, 2, '6f9298');
-  wall.rect(1, 1, 1, 14, '7fa2a8');
-  wall.rect(1, 12, 14, 2, '33525f'); wall.rect(1, 14, 14, 1, '213b48');
-  wall.rect(14, 2, 1, 12, '3a5b68');
-  for (const [x, y] of [[2, 2], [13, 2], [2, 12], [13, 12]]) wall.point(x, y, 'c8e0dc');
-  await wall.save('wall');
-}
-
-// Zone: 112 × 96 hazard area at 1:1, red diagonal stripes inside a bright frame with corner brackets.
-{
-  const zone = image(112, 96);
-  for (let y = 0; y < 96; y++) for (let x = 0; x < 112; x++) zone.point(x, y, ((x + y) % 16) < 8 ? [255, 107, 107, 72] : [255, 107, 107, 26]);
-  zone.rect(0, 0, 112, 2, [255, 107, 107, 220]); zone.rect(0, 94, 112, 2, [255, 107, 107, 220]);
-  zone.rect(0, 0, 2, 96, [255, 107, 107, 220]); zone.rect(110, 0, 2, 96, [255, 107, 107, 220]);
-  zone.rect(2, 2, 108, 1, [255, 107, 107, 90]); zone.rect(2, 93, 108, 1, [255, 107, 107, 90]);
-  zone.rect(2, 2, 1, 92, [255, 107, 107, 90]); zone.rect(109, 2, 1, 92, [255, 107, 107, 90]);
-  for (const [x, y, dx, dy] of [[0, 0, 1, 1], [111, 0, -1, 1], [0, 95, 1, -1], [111, 95, -1, -1]]) {
-    for (let i = 0; i < 10; i++) { zone.point(x + dx * i, y, 'ffc2b8'); zone.point(x, y + dy * i, 'ffc2b8'); zone.point(x + dx * i, y + dy, 'ffc2b8'); zone.point(x + dx, y + dy * i, 'ffc2b8'); }
-  }
-  await zone.save('zone');
-}
-
-// Energy: four 24 × 24 frames of the Engine Playground cell, its halo breathing in and out.
-{
-  const energy = image(96, 24);
-  for (const [frame, glow] of [[0, 34], [1, 64], [2, 96], [3, 64]]) {
-    const ox = frame * 24;
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
-      const d = Math.hypot(x - 11.5, y - 11.5);
-      if (d < 12) energy.point(ox + x, y, [110, 247, 208, Math.round(glow * (1 - d / 12) ** 1.5)]);
-    }
-    for (let y = 1; y < 23; y++) for (let x = 1; x < 23; x++) {
-      const d = Math.abs(x - 12) + Math.abs(y - 12);
-      if (d < 10) energy.point(ox + x, y, d < 6 ? (frame === 2 ? 'd2fff0' : 'b0ffe4') : '3cbbba');
-    }
-    energy.rect(ox + 11, 7, 2, 10, 'e5fff1');
-  }
-  await energy.save('energy');
-}
-
-await copyFile(fileURLToPath(new URL('../../examples/starter-runtime/public/playground/robot.png', import.meta.url)), root + 'robot.png');
-console.log('Collision example art: floor, wall, zone, energy (4 frames) and the playground robot.');
+// Placeholder art: replaced by the drawn depot (docs/planning/codex-art/01-collision.md).
+// The outer walls and the loading door are marked, since the example cuts its wall pictures from these bands.
+await placeholder(root, 'depot', {width: 320, height: 192, color: '3a4a52', shape: 'fill', paint(depot) {
+  depot.rect(0, 0, 320, 8, '26343b'); depot.rect(0, 184, 320, 8, '26343b');
+  depot.rect(0, 0, 8, 192, '26343b'); depot.rect(312, 0, 8, 192, '26343b');
+  depot.rect(0, 80, 8, 32, 'b08a3a');
+}});
+await placeholder(root, 'shelf-h', {width: 48, height: 24, color: '7a5a3a'});
+await placeholder(root, 'shelf-v', {width: 24, height: 48, color: '7a5a3a'});
+await placeholder(root, 'fence-h', {width: 64, height: 8, color: '9aa8b0'});
+await placeholder(root, 'fence-v', {width: 8, height: 64, color: '9aa8b0'});
+await placeholder(root, 'parcel', {width: 16, height: 16, columns: 4, color: 'c49a5a', anchor: [8, 8]});
+await placeholder(root, 'gate', {width: 56, height: 48, columns: 2, color: '3f7fae'});
+await placeholder(root, 'forklift', {width: 32, height: 24, columns: 2, color: 'd0a030'});

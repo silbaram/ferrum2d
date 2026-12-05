@@ -281,6 +281,7 @@ export const examples: readonly SiteExample[] = [
       "examples/site/src/examples/collision/scene.json",
       "examples/site/src/examples/collision/messages.ts",
       "scripts/assets/build-example-collision.mjs",
+      "scripts/assets/site-walker.mjs",
     ],
     load: () => import("./examples/collision/index").then(module => module.default),
     code: () => import("./examples/collision/index.ts?raw").then(module => module.default),

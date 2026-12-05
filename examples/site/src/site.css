@@ -318,8 +318,6 @@ a.crumb:hover { color: var(--fg-1); }
   .layer-tag[data-sprite=teal] { transform: translateY(2px); }
 }
 /* Trigger zone marker: lit while the robot is inside, from the engine's trigger events. */
-.zone-mark { position: absolute; border: 2px dashed transparent; border-radius: var(--radius-1); transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
-.zone-mark[data-inside=true] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 16px var(--accent-soft); }
 .pickup-pop { position: absolute; transform: translate(-50%, -50%); color: #b0ffe4; font: 600 var(--fs-13) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8);
   pointer-events: none; animation: pickup-pop 700ms var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) { .pickup-pop { animation-duration: 1ms; } }
