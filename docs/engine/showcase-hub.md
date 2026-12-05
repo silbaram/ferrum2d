@@ -28,7 +28,7 @@
 | 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면보다 큰 지도에서 추적/고정, 따라가는 시간, 확대, 월드 경계, 미니맵 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/?example=game-ui) | 체력 HUD, 창의 너비·높이, 일반 확대와 9-slice 모서리 비교 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 풀·흙길·물·돌벽 붓으로 칸 칠하기, 막는 칸과 그리기 명령 수 |
-| 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 공원을 걷는 캐릭터가 나무 앞뒤를 지날 때 바뀌는 그리기 순서를 꼬리표로 확인하기. 캐릭터 레이어와 발 위치 정렬 바꾸기, 한 장씩 그리기 재생, 레이어 끄기, 게시판 엽서의 정렬 순서 바꾸기 |
+| 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 공원을 걷는 캐릭터가 나무 앞뒤를 지날 때 바뀌는 그리기 순서를 꼬리표로 확인하기. 캐릭터 레이어와 발 위치 정렬 바꾸기, 한 장씩 그리기 재생, 레이어 끄기, 게시판을 눌러 엽서의 정렬 순서 바꾸기 |
 | 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/?example=particles) | 화면을 눌러 한 묶음 방출, 불꽃과 먼지, 방출량 변경, 정지 뒤 입자 수 |
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/?example=audio) | 음원 좌우·거리·볼륨, 재생/정지 |
 | 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 키보드·게임패드·화면 조이스틱을 같은 액션으로, 누른 순간 표식, 입력 끄기 |

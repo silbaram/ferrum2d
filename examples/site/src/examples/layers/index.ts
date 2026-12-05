@@ -7,13 +7,13 @@ import scene from "./scene.json";
 
 // Layers and draw order in a small park. Layer 0 is the ground, layer 1 holds flat props (the postcards on the
 // board and the flower beds), layer 2 holds standing things sorted by their feet (depthSort "hd2d"), and
-// layer 3 is the foreground. "해 보기" moves the walker between layers, turns sorting by feet off, and changes
-// the amber postcard's sort order. The art is drawn by scripts/assets/build-example-layers.mjs; every sprite
+// layer 3 is the foreground. "해 보기" moves the walker between layers and turns sorting by feet off; a tap on
+// the board swaps the postcards by their sort order. The art is drawn by scripts/assets/build-example-layers.mjs; every sprite
 // has its own texture, so the draw commands name the sprite they draw.
 
 type Point = { x: number; y: number };
-/** The "해 보기" settings: the walker's layer, whether standing things sort by their feet, and the amber
- * postcard's sort order (both postcards stay on layer 1). */
+/** The "해 보기" settings, the walker's layer and whether standing things sort by their feet, and the amber
+ * postcard's sort order, which a tap on the board switches between 3 and 1 (both postcards stay on layer 1). */
 type Values = { walkerLayer: number; feet: boolean; amberOrder: number };
 type Instance = (typeof scene.sceneComposition.fragments.main.instances)[number];
 
@@ -319,7 +319,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       stopReplay(false);
       // Teal has sort order 2; on a tie the amber postcard, later in the scene, is drawn last.
       values.amberOrder = values.amberOrder >= 2 ? 1 : 3;
-      sort.set(values.amberOrder);
       focus = "amber";
       apply();
     };
@@ -351,8 +350,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       stroll = value;
       if (!value && !tapped && !replay) engine.cancelDataSceneMove();
     } });
-    const sort = host.controls.slider({ label: text.sort, min: 0, max: 6, step: 1, value: DEFAULTS.amberOrder,
-      onInput: value => change({ amberOrder: value }, "amber") });
     const replaySwitch = host.controls.toggle({ label: text.replay, value: false,
       onChange: value => { if (value) startReplay(); else stopReplay(true); } });
     host.controls.hint(text.hint);
@@ -364,7 +361,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         replay = undefined;
         values = { ...DEFAULTS }; focus = "walker";
         stroll = true; tapped = false; routeIndex = 0; restUntil = 0; heading = undefined; startOver = true;
-        layer.set(DEFAULTS.walkerLayer); feet.set(DEFAULTS.feet); sort.set(DEFAULTS.amberOrder);
+        layer.set(DEFAULTS.walkerLayer); feet.set(DEFAULTS.feet);
         strollSwitch.set(true); replaySwitch.set(false);
         resetDisplay();
         apply();
