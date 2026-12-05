@@ -1149,41 +1149,73 @@ try {
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '입력']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['입력 받기', '화면 조작', '속도']);
-  await statusShows(/오브젝트 1.*축 0, 0.*누른 액션 —.*표식 0/);
+  // The yard, 16 parked stamps, the parked flag and the robot.
+  await statusShows(/오브젝트 19.*축 0, 0.*누른 액션 —.*도장 0.*대시 0.*신호 0/);
   const live = await page.locator('.ex-canvas').boundingBox();
-  // Pressing the live view takes the keyboard back from the inspector's controls.
+  const heldChips = () => page.locator('.input-chip[data-held=true]').allTextContents();
+  const inputEvents = () => page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
+  // Pressing the live view takes the keyboard back from the inspector's controls. It is also a click, the
+  // mouseLeft control, so it plants the flag there.
   const focusGame = () => page.mouse.click(live.x + live.width * 0.6, live.y + live.height * 0.85);
   await focusGame();
+  await statusShows(/포인터 38\d, 3[23]\d/);
   await page.keyboard.down('ArrowRight'); await page.keyboard.down('KeyS');
   await statusShows(/축 1, 1.*누른 액션 moveDown, moveRight/);
-  assert.equal(await page.locator('.input-key[data-action=moveRight]').getAttribute('data-held'), 'true');
+  // Keys press controls; the panel lights the controls and shows the axes they make.
+  assert.deepEqual(await heldChips(), ['s', 'd']);
+  assert.equal(await page.locator('.input-flow-axes').textContent(), 'moveX 1 · moveY 1');
   await page.getByRole('switch', {name: '입력 받기'}).click();
   await statusShows(/축 0, 0.*누른 액션 —/);
-  assert.equal(await page.locator('.input-key[data-held=true]').count(), 0);
+  assert.deepEqual(await heldChips(), []);
   await page.keyboard.up('KeyS'); await page.keyboard.up('ArrowRight');
   await page.getByRole('switch', {name: '입력 받기'}).click();
   await focusGame();
   // Presses within one frame count once, so leave a few frames between them.
   for (let tap = 0; tap < 5; tap++) { await page.keyboard.press('Space'); await page.waitForTimeout(120); }
-  await statusShows(/표식 5/);
-  assert.equal(await page.locator('.input-mark').count(), 5);
+  await statusShows(/도장 5/);
+  // Shift is a physical-key (code) binding: dash lights with no control under it.
+  await page.keyboard.down('ShiftLeft');
+  await page.waitForFunction(() => document.querySelector('.input-chip[data-held=true]')?.textContent === 'dash');
+  assert.deepEqual(await heldChips(), ['dash']);
+  await page.keyboard.up('ShiftLeft');
+  await statusShows(/대시 1/);
+  // Enter charges while held, with a gauge over the robot, and sends one ring on release.
+  await page.keyboard.down('Enter');
+  await page.locator('.input-gauge:not([hidden])').waitFor();
+  assert.deepEqual(await heldChips(), ['enter', 'beacon']);
+  await page.waitForTimeout(400);
+  await page.keyboard.up('Enter');
+  await statusShows(/신호 1/);
+  assert.equal(await page.locator('.input-gauge').isHidden(), true);
   await page.getByRole('tab', {name: /^이벤트/}).click();
-  await page.waitForFunction(() => [...document.querySelectorAll('.event-log tbody tr')].filter(row => row.textContent.replace(/^[\d.]+/, '') === '뗌mark').length === 5);
-  assert.match(await page.locator('.event-log').textContent(), /입력 끔input/);
-  // The on-screen joystick drives the same axis as the keys.
+  await page.waitForFunction(() => [...document.querySelectorAll('.event-log tbody tr')].filter(row => row.textContent.replace(/^[\d.]+/, '') === '뗌stamp').length === 5);
+  const events = await inputEvents();
+  for (const line of ['입력 끔input', '눌림point', '눌림dash', '뗌dash', '눌림beacon', '뗌beacon']) assert(events.includes(line), `event ${line}`);
+  // A click plants the flag and the robot walks there; a movement key on the way cancels the walk.
+  await page.mouse.click(live.x + live.width * 0.8, live.y + live.height * 0.6);
+  await page.waitForTimeout(150);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => [...document.querySelectorAll('.event-log tbody tr')].some(row => row.textContent.replace(/^[\d.]+/, '') === '깃발 취소point'));
+  await page.keyboard.up('ArrowUp');
+  // The on-screen joystick drives the same axis as the keys; the panel moves up out of its way. B is a virtual
+  // button bound straight to dash.
   await page.getByRole('switch', {name: '화면 조작'}).click();
+  assert.equal(await page.locator('.input-flow').getAttribute('data-place'), 'top');
   const stick = await page.locator('[data-ferrum-virtual-joystick]').boundingBox();
   await page.mouse.move(stick.x + stick.width / 2, stick.y + stick.height / 2); await page.mouse.down();
   await page.mouse.move(stick.x + stick.width / 2, stick.y - 30, {steps: 3});
   await statusShows(/축 0, -1.*누른 액션 moveUp/);
+  assert.deepEqual(await heldChips(), ['w']);
   await page.mouse.up();
   await statusShows(/축 0, 0/);
+  await page.locator('.input-virtual').getByRole('button', {name: 'B', exact: true}).click();
+  await statusShows(/대시 2/);
   await page.screenshot({path: resolve(run, 'input-1440.png')});
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/표식 0/);
-  assert.equal(await page.locator('.input-mark').count(), 0);
+  await statusShows(/도장 0.*대시 0.*신호 0/);
   assert.equal(await page.getByRole('switch', {name: '화면 조작'}).getAttribute('aria-checked'), 'false');
   assert.equal(await page.locator('[data-ferrum-virtual-joystick]').isHidden(), true);
+  assert.equal(await page.locator('.input-flow').getAttribute('data-place'), 'bottom');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
 
@@ -2819,7 +2851,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

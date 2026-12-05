@@ -52,6 +52,8 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 고정 속도 body | 벽돌 깨기 공처럼 속도를 일정하게 유지하려면 매 프레임 코드로 맞춘다. | dynamic body의 최대·고정 속도 옵션 |
 | 전투 모드 없는 충돌 제거 | `collisionDespawn` 레시피는 씬의 HD-2D 전투 모드(`gameplay.combat`)가 있어야 쓸 수 있다. | 탐험 모드에서도 쓸 수 있게 할지 |
 | 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
+| 실행 중 입력 설정 바꾸기 | `InputManager`는 `keyBindings`·`actionProfile`·`virtualControls`·`gamepadMapping`·`gamepadDeadzone`을 만들 때 한 번 복사하고, 런타임도 시작할 때 입력을 잡는다. 키 다시 지정, 게임패드 데드존 조절, 화면 조이스틱 데드존·거리 바꾸기는 런타임을 새로 만들어야 한다(입력 예제). 엔진의 숫자 액션 바인딩(`setInputActionBinding`)은 문자열 액션과 이어지지 않는다. | `InputManager`에 바인딩·프로필·데드존 갱신 API를 둘지 |
+| 게임패드의 물리 키 액션 | 컨트롤은 w·a·s·d·space·enter·mouseLeft 일곱 개뿐이고 게임패드는 이 컨트롤만 누른다. `code` 바인딩은 키보드 전용이라, 입력 예제의 대시(Shift)는 게임패드로 쓸 수 없다. 축도 -1·0·1뿐이라 스틱의 기울기 크기가 사라진다. | 게임패드 버튼을 액션에 직접 묶는 바인딩, 아날로그 축 값 |
 | HUD 갱신의 live region | `UiOverlay.update`는 영역을 비우고 패널을 새로 만든다. `ariaLive` 패널도 갱신마다 새 live region이 되어 화면 읽기 프로그램이 바뀐 값을 읽지 않을 수 있다(HUD·다국어·접근성 예제). | 같은 패널은 DOM을 유지하고 글자만 바꿀지 |
 | 대화 선택지 초점 유지 | 프레임마다 `uiState`를 넘기면 `UiOverlay.update`가 같은 선택지도 교체한다. 대화 예제는 노드·언어가 바뀔 때만 갱신한다. | 동등한 상태의 갱신 생략 또는 선택지 DOM 재사용 |
 | FSM 상태별 레시피 적용 | `installBehaviorStateMachineRuntime`은 전환과 초기 상태를 설치한다. 각 상태의 레시피를 적용하려면 초기화와 전환 이벤트에서 별도 호출이 필요하다. 이전 상태를 지우는 `applyBehaviorStateMachineStateCommands(..., { mode: "replaceSupported" })`는 상태 기계 대상의 handle만 넘겨, 다른 인스턴스를 향하는 `seekTarget`(순찰 지점 등)을 적용하지 못한다. 그래서 행동 레시피와 상태 머신 예제는 일반 적용을 쓰고, 추적 상태에도 순찰 타이머가 남는다. | Data Scene 적용 시 상태별 바인딩과 실행을 한 번에 선언할지, `replaceSupported`가 씬 handle 맵을 받을지 |

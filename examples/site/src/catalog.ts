@@ -228,6 +228,7 @@ export const examples: readonly SiteExample[] = [
       "examples/site/src/examples/input/scene.json",
       "examples/site/src/examples/input/messages.ts",
       "scripts/assets/build-example-input.mjs",
+      "scripts/assets/site-walker.mjs",
     ],
     load: () => import("./examples/input/index").then(module => module.default),
     code: () => import("./examples/input/index.ts?raw").then(module => module.default),
