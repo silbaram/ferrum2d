@@ -2909,19 +2909,20 @@ try {
   await page.waitForURL(base + '?example=hd2d-shadows');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving attachments releases its context');
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['광원', '태양 방위', '태양 고도', '그림자 원본', '그림자 경계', '카메라 회전']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['광원', '태양 방위', '태양 고도', '그림자 원본', '그림자 경계', '사물 그림자', '카메라 회전']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  // Shadow triangles: three terrain boxes (36) plus the lantern volume (48) or the lamp quad (2) per pass.
-  const sunOnly = /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 84/;
+  // Shadow triangles: three terrain boxes (36) plus the lantern volume (48) or the lamp quad (2) per pass, and the
+  // tree, fence, and villager quads (6) in the sun's pass and in the one point-light face that sees them.
+  const sunOnly = /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 90/;
   await statusShows(sunOnly);
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const shadowScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
   const startShadowScene = await shadowScene();
   const lightOption = name => page.getByRole('button', {name, exact: true}).click();
   await lightOption('점광원');
-  await statusShows(/점광원 1태양 0최대 그림자 패스 6그림자 삼각형 204/);
+  await statusShows(/점광원 1태양 0최대 그림자 패스 6그림자 삼각형 210/);
   await lightOption('혼합');
-  const mixedVolume = /점광원 1태양 1최대 그림자 패스 7그림자 삼각형 288/;
+  const mixedVolume = /점광원 1태양 1최대 그림자 패스 7그림자 삼각형 300/;
   await statusShows(mixedVolume);
   const editShadow = async (name, value) => {
     const field = page.locator('.field', {hasText: name}).locator('input[type=number]');
@@ -2969,7 +2970,13 @@ try {
   assert(await movedShadowPixels(northEast, await shadowImages()) > 2000, 'sun elevation must change the shadows');
   await changeAndCompare('PCF shadow edge', () => lightOption('PCF'));
   await changeAndCompare('billboard caster', () => lightOption('표시 평면'));
+  await statusShows(/최대 그림자 패스 7그림자 삼각형 116/);
+  // The scenery's quads leave the map when it stops casting.
+  await page.getByRole('switch', {name: '사물 그림자'}).click();
   await statusShows(/최대 그림자 패스 7그림자 삼각형 104/);
+  assert.equal((await shadowScene()).spatial.billboards.tree.castShadow, false);
+  await page.getByRole('switch', {name: '사물 그림자'}).click();
+  await statusShows(/최대 그림자 패스 7그림자 삼각형 116/);
   await page.waitForFunction(() => {
     const s = JSON.parse(document.querySelector('.dock-scene pre').textContent).spatial;
     return s.billboards.lamp.castShadow && s.environment.lighting.shadowFilter === 'pcf3';

@@ -17,7 +17,7 @@ const presets = {
 
 export default function start(host: ExampleHost) {
   return startSpatialEnvironment(host, {
-    initial, focus: "window", folder: "hd2d-effects", model: "window", texture: "pine",
+    initial, focus: "window", folder: "hd2d-effects", model: "window", textures: ["pine"],
     // Bloom writes its glow over background pixels on black instead of the clear color, which leaves a dark rim
     // around bright edges. A black clear color hides the rim. See the SDK candidate for bloom over the background.
     clearColor: [0, 0, 0, 1],
