@@ -1,55 +1,87 @@
-import { createFerrumRuntime, type AssetReleaseEntry } from "@ferrum2d/ferrum-web/core";
-import { LevelChunkStreamer, type SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import { createFerrumRuntime, resolveInputActionProfile, type AssetReleaseEntry, type PhysicsEntityHandle } from "@ferrum2d/ferrum-web/core";
+import { LevelChunkStreamer, type LevelStreamingAssetLifetimePolicy, type SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
-import { levelStreamingControls as text } from "./messages";
+import { el, uiAttribute } from "../../locale";
+import { chunkNames, levelStreamingControls as text } from "./messages";
 import scene from "./scene.json";
 
-const zones = ["west", "center", "east"] as const;
-type Zone = typeof zones[number];
-type Location = Zone | "overview";
-type Phase = "ready" | "loading" | "failed";
-const width = scene.display.fit.width, height = scene.display.fit.height;
-const url = (name: string) => new URL(`examples/level-streaming/${name}.png`, document.baseURI).href;
+// Level streaming: a world of 3 × 3 chunks, one screen each, and a traveller who starts in the village in the middle.
+// Every frame the camera's view goes to a LevelChunkStreamer, whose plan says which chunks to load and which to
+// release; each chunk is its own picture, loaded with engine.loadAssets and released with engine.releaseAssets. The
+// scene is applied again whenever the loaded set changes (the traveller and the camera carry on where they were).
+// The policy choice sets the streamer's margins: only what is seen, keep what was just left, or load one chunk ahead.
+// Slow Connection holds each chunk's request, so with no margin the new ground appears late, after the view reaches
+// it; the status bar counts those late chunks. The map in the corner shows each chunk's state; tapping a chunk takes
+// the traveller there. Art: scripts/assets/build-example-level-streaming.mjs (2×).
 
-function documentFor(id: Location): SceneAuthoringDocumentSpec {
-  const key = id === "overview" ? "main" : id;
-  return { ...scene, sceneComposition: { ...scene.sceneComposition,
-    initialFragment: key, fragments: { [key]: scene.sceneComposition.fragments[key] },
-  } } as unknown as SceneAuthoringDocumentSpec;
+const VIEW = { width: 640, height: 384 }, WORLD = { width: 1920, height: 1152 };
+const BOUNDS = { minX: 0, minY: 0, maxX: WORLD.width, maxY: WORLD.height };
+const START = { x: 960, y: 576 }, HOME = "chunk-1-1";
+const SPEED = 240, SLOW_SECONDS = 1;
+const CHUNKS = [0, 1, 2].flatMap(row => [0, 1, 2].map(column => ({ id: `chunk-${column}-${row}`, column, row })));
+const POLICIES = {
+  visible: { preloadMarginChunks: 0, retainMarginChunks: 0 },
+  retain: { preloadMarginChunks: 0, retainMarginChunks: 1 },
+  preload: { preloadMarginChunks: 1, retainMarginChunks: 1 },
+} satisfies Record<string, LevelStreamingAssetLifetimePolicy>;
+type Policy = keyof typeof POLICIES;
+const DEFAULTS = { policy: "visible" as Policy, slow: false };
+
+const KEY_BINDINGS = { w: ["KeyW", "ArrowUp"], a: ["KeyA", "ArrowLeft"], s: ["KeyS", "ArrowDown"], d: ["KeyD", "ArrowRight"] };
+const ACTIONS = resolveInputActionProfile({
+  actions: { moveUp: [{ control: "w" }], moveLeft: [{ control: "a" }], moveDown: [{ control: "s" }], moveRight: [{ control: "d" }] },
+  axes: { moveX: { negative: "moveLeft", positive: "moveRight" }, moveY: { negative: "moveUp", positive: "moveDown" } },
+});
+// Sheet rows: 0 faces down, 1 faces up, 2 faces right (left is the same row flipped). Even clips stand, odd walk.
+const pose = (row: number) => ({ down: { clip: row }, up: { clip: row + 2 }, left: { clip: row + 4, flipX: true }, right: { clip: row + 4 } });
+const POSES = { idle: pose(0), walk: pose(1) };
+const url = (name: string) => new URL(`examples/level-streaming/${name}.png`, document.baseURI).href;
+const instances = scene.sceneComposition.fragments.world.instances;
+
+/** The world with only the loaded chunks' ground, the traveller where they stand now. */
+function documentFor(loaded: ReadonlySet<string>, traveller: { x: number; y: number }): SceneAuthoringDocumentSpec {
+  const shown = instances.filter(instance => instance.id === "robot" || loaded.has(instance.id))
+    .map(instance => instance.id === "robot" ? { ...instance, x: Math.round(traveller.x), y: Math.round(traveller.y) } : instance);
+  return { ...scene, sceneComposition: { ...scene.sceneComposition, fragments: { world: { instances: shown } } } } as unknown as SceneAuthoringDocumentSpec;
 }
 
-function beforeDraw(signal: AbortSignal, apply: () => void): Promise<void> {
+function wait(seconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const frame = requestAnimationFrame(() => {
-      signal.removeEventListener("abort", cancel);
-      try { apply(); resolve(); } catch (error) { reject(error); }
-    });
-    function cancel() {
-      cancelAnimationFrame(frame);
-      reject(signal.reason);
-    }
+    const timer = window.setTimeout(() => { signal.removeEventListener("abort", cancel); resolve(); }, seconds * 1000);
+    function cancel() { window.clearTimeout(timer); reject(signal.reason); }
     signal.addEventListener("abort", cancel, { once: true });
   });
 }
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
-  const { canvas, signal, controls } = host;
+  const { canvas, overlay, signal, controls } = host;
   const owner = createOwner(signal);
   try {
-    const streamer = LevelChunkStreamer.create({ id: "three-stations", tileWidth: 32, tileHeight: 32,
-      chunkColumns: width / 32, chunkRows: height / 32,
-      chunks: zones.map((id, chunkX) => ({ id, chunkX, chunkY: 0, assets: { textures: { ground: url("ground"), [id]: url(id) } } })),
-    }, { preloadMarginChunks: 0, retainMarginChunks: 0 });
-    let current: Location = "overview", target: Location = current, phase: Phase = "ready";
-    let lastReport = -Infinity, releasedBytes = 0, disposed = false;
-    let pending: AbortController | undefined;
-    const resident = new Map<string, AssetReleaseEntry>();
+    const manifest = { id: "world", tileWidth: 32, tileHeight: 32, chunkColumns: VIEW.width / 32, chunkRows: VIEW.height / 32,
+      chunks: CHUNKS.map(({ id, column, row }) => ({ id, chunkX: column, chunkY: row, assets: { textures: { [id]: url(id) } } })) };
+    let policy: Policy = DEFAULTS.policy, slow = DEFAULTS.slow;
+    let streamer = LevelChunkStreamer.create(manifest, POLICIES[policy]);
+    /** Chunks whose picture is in the engine, and chunks on their way. */
+    const ready = new Set<string>([HOME]), inflight = new Map<string, AbortController>();
+    /** Chunks in view before their picture arrived; each counts once until it arrives. */
+    const late = new Set<string>();
+    let lateCount = 0, releasedBytes = 0, lastReport = -Infinity, queued = 0, quiet = false, quietRelease = false;
+    let pendingRelease: AssetReleaseEntry[] = [];
+    let robot: PhysicsEntityHandle | undefined, steer: { x: number; y: number; id: number } | undefined;
+    let active: readonly string[] = [HOME];
+    streamer.markLoaded([HOME]);
 
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
-      dataScene: documentFor(current), assets: { textures: { overview: url("overview") } },
+      webgl2: { clearColor: [0.03, 0.04, 0.06, 1] }, webgpu: { clearColor: [0.03, 0.04, 0.06, 1] },
+      dataScene: documentFor(ready, START), assets: { textures: { robot: url("robot"), [HOME]: url(HOME) } },
+      inputOptions: { keyBindings: KEY_BINDINGS, actionProfile: ACTIONS },
+      engine: { fixedTimestep: { enabled: true, stepSeconds: 1 / 60 } },
       onFrame({ frame, fps, rendererStats }) {
+        move();
+        stream();
+        placeMap();
         const now = performance.now();
         if (now - lastReport < 200) return;
         lastReport = now;
@@ -57,87 +89,221 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         host.report({ renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount,
           drawCalls: rendererStats.drawCalls, textures: resources?.textureCount, textureBytes: resources?.textureBytes,
           extra: [
-            { label: text.zone, value: text[current] }, { label: text.chunks, value: streamer.snapshot().loadedChunkIds.length },
-            { label: text.bytes, value: resources?.textureBytes ?? "—" }, { label: text.released, value: releasedBytes },
-            { label: text.phase, value: text[phase] },
+            { label: text.region, value: chunkNames[chunkAt(position())] ?? "—" },
+            { label: text.loaded, value: `${ready.size} / ${CHUNKS.length}` },
+            { label: text.fetching, value: inflight.size },
+            { label: text.late, value: lateCount },
+            { label: text.released, value: releasedBytes },
           ],
         });
       },
     });
     owner.own(() => runtime.destroy());
     signal.throwIfAborted();
-    const { engine, dataScene, rendererBackend } = runtime;
+    const { engine, input, dataScene, rendererBackend } = runtime;
     if (!dataScene || rendererBackend === "custom") throw new Error("Expected a Data Scene and an owned renderer.");
-    const sceneControl = dataScene, renderer = rendererBackend;
-    owner.own(() => { disposed = true; pending?.abort(); });
+    const sceneControl = dataScene, renderer = rendererBackend, { view } = dataScene;
+    owner.own(() => { cancelAnimationFrame(queued); for (const controller of inflight.values()) controller.abort(); });
 
-    function release(entries: AssetReleaseEntry[]): number {
-      if (!entries.length) return 0;
-      const before = runtime.renderer.resourceStats?.()?.textureBytes ?? 0;
-      engine.releaseAssets({ entries, textures: entries, json: [], sounds: [], total: entries.length });
-      return Math.max(0, before - (runtime.renderer.resourceStats?.()?.textureBytes ?? before));
+    const position = () => (robot && engine.getPhysicsEntity(robot)) || START;
+    const chunkAt = ({ x, y }: { x: number; y: number }) =>
+      `chunk-${Math.min(2, Math.max(0, Math.floor(x / VIEW.width)))}-${Math.min(2, Math.max(0, Math.floor(y / VIEW.height)))}`;
+    // The camera follows the traveller with the engine's follow: a handle, so it is set again after each apply.
+    function setup(camera?: { x: number; y: number }): void {
+      robot = sceneControl.result.entityHandles.robot;
+      if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The traveller's walk animation was not accepted.");
+      if (camera) view.setCamera({ ...camera, smoothTimeSeconds: 0 });
+      if (robot) view.setCamera({ follow: robot, smoothTimeSeconds: 0.2, bounds: BOUNDS });
+    }
+    setup(START);
+
+    function move(): void {
+      if (!robot) return;
+      const snapshot = input.actionSnapshot();
+      let x = snapshot.axes.moveX ?? 0, y = snapshot.axes.moveY ?? 0;
+      const at = engine.getPhysicsEntity(robot);
+      if (steer && at) {
+        const target = view.pointerToWorld(steer);
+        x = target.x - at.x; y = target.y - at.y;
+        if (Math.hypot(x, y) < 6) x = y = 0;
+      }
+      // The world ends at its edges: no step outward there.
+      if (at && ((at.x <= 24 && x < 0) || (at.x >= WORLD.width - 24 && x > 0))) x = 0;
+      if (at && ((at.y <= 30 && y < 0) || (at.y >= WORLD.height - 30 && y > 0))) y = 0;
+      const length = Math.hypot(x, y), speed = length ? SPEED / length : 0;
+      engine.setPhysicsBodyVelocity(robot, x * speed, y * speed);
     }
 
-    async function switchZone(): Promise<void> {
-      const id = target, x = id === "overview" ? -width : zones.indexOf(id) * width;
+    function stream(): void {
+      // The view's rectangle, one unit in from each side so a chunk that only touches its edge is not counted in view.
+      const shown = view.snapshot();
+      const plan = streamer.plan({ x: shown.cameraX - shown.worldWidth / 2 + 1, y: shown.cameraY - shown.worldHeight / 2 + 1,
+        width: shown.worldWidth - 2, height: shown.worldHeight - 2 });
+      active = plan.activeChunkIds;
+      const wanted = new Set([...plan.activeChunkIds, ...plan.preloadChunkIds, ...plan.retainChunkIds]);
+      for (const id of plan.loadChunkIds) if (!inflight.has(id)) void fetchChunk(id);
+      for (const [id, controller] of inflight) if (!wanted.has(id)) controller.abort();
+      if (plan.unloadChunkIds.length) {
+        streamer.markUnloaded(plan.unloadChunkIds);
+        for (const id of plan.unloadChunkIds) {
+          if (!ready.delete(id)) continue;
+          pendingRelease.push({ kind: "texture", name: id, url: url(id) });
+          host.event({ kind: text.releasedEvent, detail: chunkNames[id]!, tone: "exit" });
+        }
+        paint();
+      }
+      // A chunk in view without its picture shows the empty dark; that is a late chunk.
+      for (const id of active) {
+        if (ready.has(id) || late.has(id)) continue;
+        late.add(id);
+        if (quiet) continue;
+        lateCount++;
+        host.event({ kind: text.lateEvent, detail: chunkNames[id]!, tone: "info" });
+      }
+      if (quiet && active.every(id => ready.has(id))) quiet = false;
+    }
+
+    async function fetchChunk(id: string): Promise<void> {
       const controller = new AbortController();
-      pending = controller;
-      const plan = streamer.plan({ x, y: 0, width, height });
-      const textures: Record<string, string> = Object.assign({}, ...plan.retainChunks.map(chunk => chunk.assets.textures));
-      const staged: AssetReleaseEntry[] = Object.entries(textures)
-        .filter(([name]) => !resident.has(name)).map(([name, path]) => ({ kind: "texture", name, url: path }));
+      inflight.set(id, controller);
       try {
-        if (staged.length) {
-          await engine.loadAssets({ textures: Object.fromEntries(staged.map(entry => [entry.name, entry.url])) },
-            undefined, { signal: controller.signal, concurrency: 2 });
-          controller.signal.throwIfAborted();
-        }
-        await beforeDraw(controller.signal, () => {
-          const next = documentFor(id);
-          sceneControl.reapply(next);
-          sceneControl.view.setCamera({ x: id === "overview" ? width / 2 : x + width / 2, y: height / 2, smoothTimeSeconds: 0 });
-          // Keep the shared key while any retained chunk still references it.
-          const unused = [...resident.values()].filter(entry => !Object.hasOwn(textures, entry.name));
-          const freed = release(unused);
-          for (const entry of unused) resident.delete(entry.name);
-          for (const entry of staged) resident.set(entry.name, entry);
-          streamer.markUnloaded(plan.unloadChunkIds);
-          streamer.markLoaded(plan.loadChunkIds);
-          // The map is only reached by reset, which returns to the first state: nothing released yet.
-          releasedBytes = id === "overview" ? 0 : freed;
-          current = id;
-          phase = "ready";
-          host.showScene(next, id);
-          lastReport = -Infinity;
-        });
+        if (slow) await wait(SLOW_SECONDS, controller.signal);
+        await engine.loadAssets({ textures: { [id]: url(id) } }, undefined, { signal: controller.signal });
         controller.signal.throwIfAborted();
+        ready.add(id);
+        late.delete(id);
+        streamer.markLoaded([id]);
+        host.event({ kind: text.arrived, detail: chunkNames[id]!, tone: "enter" });
+        paint();
       } catch {
-        if (disposed) return;
-        release(staged);
-        if (!controller.signal.aborted) {
-          phase = "failed";
-          choice.set(current === "overview" ? "" : current);
-          lastReport = -Infinity;
-        }
+        if (signal.aborted) return;
+        // A request stopped part way: release whatever of it reached the engine.
+        pendingRelease.push({ kind: "texture", name: id, url: url(id) });
+        late.delete(id);
+        paint();
       } finally {
-        pending = undefined;
-        if (!disposed && controller.signal.aborted) void switchZone();
+        if (inflight.get(id) === controller) inflight.delete(id);
       }
     }
 
-    function select(id: Location): void {
-      target = id;
-      phase = "loading";
+    // Changes to the loaded set are applied once per animation frame: the scene first, then the textures it no longer
+    // uses, so a released picture is never drawn.
+    function paint(): void {
       lastReport = -Infinity;
-      if (pending) pending.abort();
-      else void switchZone();
+      if (queued) return;
+      queued = requestAnimationFrame(() => {
+        queued = 0;
+        if (signal.aborted) return;
+        const camera = { x: engine.cameraX(), y: engine.cameraY() };
+        const next = documentFor(ready, position());
+        sceneControl.reapply(next);
+        setup(camera);
+        host.showScene(next, chunkAt(position()));
+        const release = pendingRelease.filter(entry => !ready.has(entry.name));
+        pendingRelease = [];
+        if (!release.length) return;
+        const before = runtime.renderer.resourceStats?.()?.textureBytes ?? 0;
+        engine.releaseAssets({ entries: release, textures: release, json: [], sounds: [], total: release.length });
+        const freed = before - (runtime.renderer.resourceStats?.()?.textureBytes ?? before);
+        if (freed > 0 && !quietRelease) releasedBytes = freed;
+        quietRelease = false;
+      });
     }
-    const choice = controls.choice({ label: text.zone, value: "", options: zones.map(value => ({ value, text: text[value] })),
-      // A second click on the zone that is still loading would abort and fetch it again.
-      onChange(value) { if (value !== (pending ? target : current)) select(value as Zone); },
+
+    function travel(to: { x: number; y: number }): void {
+      if (!robot) return;
+      engine.setPhysicsBodyPosition(robot, to.x, to.y);
+      engine.setPhysicsBodyVelocity(robot, 0, 0);
+      view.setCamera({ x: Math.min(WORLD.width - VIEW.width / 2, Math.max(VIEW.width / 2, to.x)),
+        y: Math.min(WORLD.height - VIEW.height / 2, Math.max(VIEW.height / 2, to.y)), smoothTimeSeconds: 0 });
+      view.setCamera({ follow: robot, smoothTimeSeconds: 0.2, bounds: BOUNDS });
+    }
+
+    // The map: one cell per chunk (empty, on its way, or loaded), the camera's view, and the traveller.
+    const map = el("div", "stream-map");
+    map.setAttribute("role", "group");
+    uiAttribute(map, "aria-label", text.map);
+    const cells = CHUNKS.map(({ id, column, row }) => {
+      const cell = el("button", "stream-map-cell");
+      cell.type = "button";
+      cell.dataset.chunk = id;
+      uiAttribute(cell, "aria-label", chunkNames[id]!);
+      cell.style.left = `${column * 36}px`;
+      cell.style.top = `${row * 22}px`;
+      cell.addEventListener("click", () => {
+        travel({ x: (column + 0.5) * VIEW.width, y: (row + 0.5) * VIEW.height });
+        canvas.focus({ preventScroll: true });
+      });
+      map.append(cell);
+      return cell;
     });
-    host.showScene(documentFor(current), "overview");
+    const viewBox = el("div", "stream-map-view"), dot = el("div", "stream-map-dot");
+    map.append(viewBox, dot);
+    overlay.append(map);
+    owner.own(() => map.remove());
+    function placeMap(): void {
+      const shown = view.snapshot(), scale = 36 / VIEW.width;
+      for (const cell of cells) {
+        const id = cell.dataset.chunk!;
+        cell.dataset.state = ready.has(id) ? "loaded" : inflight.has(id) ? "loading" : "empty";
+      }
+      viewBox.style.cssText = `left:${(shown.cameraX - shown.worldWidth / 2) * scale}px;top:${(shown.cameraY - shown.worldHeight / 2) * scale}px;`
+        + `width:${shown.worldWidth * scale}px;height:${shown.worldHeight * scale}px`;
+      const at = position();
+      dot.style.cssText = `left:${at.x * scale}px;top:${at.y * scale}px`;
+    }
+    const showMap = () => {
+      map.hidden = false;
+      host.display([{ label: text.map, value: true, onChange: shown => { map.hidden = !shown; } }]);
+    };
+    showMap();
+
+    // The input manager ignores keys while a button has focus, so pressing the live view also takes focus back.
+    canvas.tabIndex = 0;
+    canvas.addEventListener("pointerdown", event => {
+      canvas.focus({ preventScroll: true });
+      if (event.button !== 0 || steer) return;
+      steer = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      canvas.setPointerCapture(event.pointerId);
+    }, { signal });
+    canvas.addEventListener("pointermove", event => {
+      if (steer?.id === event.pointerId) steer = { ...steer, x: event.clientX, y: event.clientY };
+    }, { signal });
+    const letGo = (event: PointerEvent) => { if (steer?.id === event.pointerId) steer = undefined; };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) canvas.addEventListener(type, letGo, { signal });
+
+    const policyChoice = controls.choice({ label: text.policy, value: DEFAULTS.policy,
+      options: (Object.keys(POLICIES) as Policy[]).map(value => ({ value, text: text[value] })),
+      onChange(value) {
+        policy = value as Policy;
+        streamer = LevelChunkStreamer.create(manifest, POLICIES[policy]);
+        streamer.markLoaded([...ready]);
+      },
+    });
+    const slowToggle = controls.toggle({ label: text.slow, value: DEFAULTS.slow, onChange(value) { slow = value; } });
+    controls.hint(text.hint);
+    host.showScene(documentFor(ready, START), HOME);
     runtime.start();
-    return { reset() { choice.set(""); select("overview"); }, destroy: owner.destroy };
+    return {
+      reset() {
+        policy = DEFAULTS.policy; slow = DEFAULTS.slow;
+        policyChoice.set(policy); slowToggle.set(slow);
+        // Back to the first state: only the village stays (or comes back, without counting as late).
+        for (const controller of inflight.values()) controller.abort();
+        for (const id of [...ready]) {
+          if (id === HOME) continue;
+          ready.delete(id);
+          pendingRelease.push({ kind: "texture", name: id, url: url(id) });
+        }
+        streamer = LevelChunkStreamer.create(manifest, POLICIES[policy]);
+        streamer.markLoaded([...ready]);
+        travel(START);
+        lateCount = 0; releasedBytes = 0; late.clear(); quiet = true; quietRelease = true;
+        paint();
+        showMap();
+        lastReport = -Infinity;
+      },
+      destroy: owner.destroy,
+    };
   } catch (error) { owner.destroy(); throw error; }
 }

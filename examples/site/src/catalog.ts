@@ -610,7 +610,7 @@ export const examples: readonly SiteExample[] = [
     group: "systems",
     ...levelStreamingCopy,
     thumbnail: "thumbs/example-level-streaming.jpg",
-    events: false,
+    events: true,
     world: { width: 640, height: 384 },
     sources: [
       "examples/site/src/examples/level-streaming/index.ts",

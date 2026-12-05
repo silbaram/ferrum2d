@@ -596,3 +596,16 @@ a.crumb:hover { color: var(--fg-1); }
 .fsm-chart li[data-active] b { color: #ffd98a; }
 .fsm-chart[hidden] { display: none; }
 @media (max-width: 520px) { .fsm-chart li span { display: none; } }
+/* Level streaming example: the chunk map, one cell per chunk, with the view and the traveller. */
+.stream-map { position: absolute; right: 10px; top: 10px; width: 108px; height: 66px; padding: 4px; box-sizing: content-box;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: rgba(15, 23, 42, .78); pointer-events: auto; }
+.stream-map[hidden] { display: none; }
+.stream-map > * { position: absolute; margin: 4px 0 0 4px; }
+.stream-map-cell { width: 35px; height: 21px; padding: 0; border: 0; border-radius: 2px; background: #1b2230; cursor: pointer; }
+.stream-map-cell[data-state=loaded] { background: #4f7a5a; }
+.stream-map-cell[data-state=loading] { background: #b8862e; animation: stream-map-blink .6s ease-in-out infinite alternate; }
+.stream-map-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stream-map-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; pointer-events: none; }
+.stream-map-dot { width: 6px; height: 6px; border-radius: 999px; transform: translate(-50%, -50%); background: var(--accent); pointer-events: none; }
+@keyframes stream-map-blink { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .stream-map-cell[data-state=loading] { animation: none; } }

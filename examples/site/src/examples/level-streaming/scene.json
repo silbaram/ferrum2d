@@ -7,19 +7,27 @@
       "height": 384
     }
   },
+  "gameplay": {
+    "primaryActor": "robot"
+  },
   "behaviorRecipes": {
     "entities": {}
   },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 0, 0],
+    "lengthUnit": 32
+  },
   "sceneComposition": {
-    "initialFragment": "main",
+    "initialFragment": "world",
     "prefabs": {
       "object": {}
     },
     "fragments": {
-      "main": {
+      "world": {
         "instances": [
           {
-            "id": "overview",
+            "id": "chunk-0-0",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,30 +35,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "overview",
-                  "width": 640,
-                  "height": 384,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
-          }
-        ]
-      },
-      "west": {
-        "instances": [
-          {
-            "id": "ground",
-            "prefab": "object",
-            "x": 320,
-            "y": 192,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "chunk-0-0",
                   "width": 640,
                   "height": 384,
                   "layer": 0
@@ -61,30 +46,7 @@
             }
           },
           {
-            "id": "west",
-            "prefab": "object",
-            "x": 320,
-            "y": 180,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "west",
-                  "width": 192,
-                  "height": 144,
-                  "layer": 1
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
-          }
-        ]
-      },
-      "center": {
-        "instances": [
-          {
-            "id": "ground",
+            "id": "chunk-1-0",
             "prefab": "object",
             "x": 960,
             "y": 192,
@@ -92,7 +54,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "chunk-1-0",
                   "width": 640,
                   "height": 384,
                   "layer": 0
@@ -103,30 +65,7 @@
             }
           },
           {
-            "id": "center",
-            "prefab": "object",
-            "x": 960,
-            "y": 180,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "center",
-                  "width": 192,
-                  "height": 144,
-                  "layer": 1
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
-          }
-        ]
-      },
-      "east": {
-        "instances": [
-          {
-            "id": "ground",
+            "id": "chunk-2-0",
             "prefab": "object",
             "x": 1600,
             "y": 192,
@@ -134,7 +73,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "chunk-2-0",
                   "width": 640,
                   "height": 384,
                   "layer": 0
@@ -145,21 +84,280 @@
             }
           },
           {
-            "id": "east",
+            "id": "chunk-0-1",
             "prefab": "object",
-            "x": 1600,
-            "y": 180,
+            "x": 320,
+            "y": 576,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "east",
-                  "width": 192,
-                  "height": 144,
-                  "layer": 1
+                  "texture": "chunk-0-1",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
                 },
                 "collider": "none",
                 "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "chunk-1-1",
+            "prefab": "object",
+            "x": 960,
+            "y": 576,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chunk-1-1",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "chunk-2-1",
+            "prefab": "object",
+            "x": 1600,
+            "y": 576,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chunk-2-1",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "chunk-0-2",
+            "prefab": "object",
+            "x": 320,
+            "y": 960,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chunk-0-2",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "chunk-1-2",
+            "prefab": "object",
+            "x": 960,
+            "y": 960,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chunk-1-2",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "chunk-2-2",
+            "prefab": "object",
+            "x": 1600,
+            "y": 960,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chunk-2-2",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "robot",
+            "prefab": "object",
+            "x": 960,
+            "y": 576,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "robot",
+                  "width": 40,
+                  "height": 48,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.75,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.25,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.25,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.333333,
+                            "u1": 0.5,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.333333,
+                            "u1": 0.75,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 5,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.666667,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.666667,
+                            "u1": 0.75,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 12,
+                  "halfHeight": 18,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "kinematic"
+                }
               }
             }
           }

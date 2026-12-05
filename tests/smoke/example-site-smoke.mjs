@@ -2681,49 +2681,53 @@ try {
   await page.waitForURL(base + '?example=level-streaming');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving asset loading releases its context');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['구역']);
-  await statusShows(/텍스처 2.*구역 지도.*로드 구역 0.*텍스처 바이트 262144.*최근 해제 바이트 0/);
-  const zoneButton = name => page.getByRole('button', {name, exact: true});
-  const groundUrl = base + 'examples/level-streaming/ground.png';
-  const eastUrl = base + 'examples/level-streaming/east.png';
-  let groundRequests = 0, heldZone;
-  const countGround = request => { if (request.url() === groundUrl) groundRequests++; };
-  page.on('request', countGround);
-  await zoneButton('서쪽').click();
-  await statusShows(/텍스처 4.*구역 서쪽.*로드 구역 1.*텍스처 바이트 514816.*최근 해제 바이트 0/);
-  const westZone = await page.locator('.stage').screenshot();
-  await zoneButton('중앙').click();
-  await statusShows(/텍스처 4.*구역 중앙.*로드 구역 1.*텍스처 바이트 520192.*최근 해제 바이트 6912/);
-  assert.notDeepEqual(await page.locator('.stage').screenshot(), westZone);
-  await page.route(eastUrl, route => { heldZone = route; });
-  try {
-    const askedEast = page.waitForRequest(eastUrl);
-    await zoneButton('동쪽').click();
-    await askedEast;
-    await statusShows(/구역 중앙.*로드 구역 1.*전환 상태 불러오는 중/);
-    const cancelledEast = page.waitForEvent('requestfailed', req => req.url() === eastUrl);
-    await zoneButton('서쪽').click();
-    assert.equal((await cancelledEast).failure()?.errorText, 'net::ERR_ABORTED');
-    await statusShows(/텍스처 4.*구역 서쪽.*로드 구역 1.*텍스처 바이트 514816.*최근 해제 바이트 12288/);
-  } finally {
-    await heldZone?.abort().catch(() => {});
-    await page.unroute(eastUrl);
-  }
-  await zoneButton('동쪽').click();
-  await statusShows(/텍스처 4.*구역 동쪽.*로드 구역 1.*텍스처 바이트 535552.*최근 해제 바이트 6912/);
-  assert.equal(groundRequests, 1, 'the common ground remains loaded across zones');
-  page.off('request', countGround);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['불러오기 정책', '느린 연결']);
+  await statusShows(/텍스처 3.*지역 마을.*불러온 조각 1 \/ 9.*받는 중 0.*늦게 보인 조각 0.*최근 해제 바이트 0/);
+  const chunkCell = name => page.locator('.stream-map').getByRole('button', {name, exact: true});
+  assert.equal(await chunkCell('마을').getAttribute('data-state'), 'loaded');
+  assert.equal(await page.locator('.stream-map-cell[data-state=loaded]').count(), 1);
+  const lateChunks = async () => Number((await page.locator('.sb').textContent()).match(/늦게 보인 조각\s*(\d+)/)[1]);
+  const holdKey = async (key, until) => { await page.keyboard.down(key); try { await until(); } finally { await page.keyboard.up(key); } };
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  // Walking east brings the fields into view and, once the village has left it, releases the village's picture.
+  await page.locator('.ex-canvas').focus();
+  await holdKey('ArrowRight', () => logged('해제마을'));
+  await logged('도착풍차 밭');
+  await statusShows(/텍스처 3.*지역 풍차 밭.*불러온 조각 1 \/ 9.*최근 해제 바이트 245760/);
+  assert.equal(await chunkCell('마을').getAttribute('data-state'), 'empty');
+  // A slow connection holds each request: travelling to the beach shows it late.
+  await page.getByRole('switch', {name: '느린 연결'}).click();
+  const lateBefore = await lateChunks();
+  await chunkCell('해변').click();
+  await statusShows(/지역 해변.*받는 중 1/);
+  assert.equal(await chunkCell('해변').getAttribute('data-state'), 'loading');
+  await logged('늦게 보임해변');
+  await statusShows(/지역 해변.*불러온 조각 1 \/ 9.*받는 중 0/);
+  assert.equal(await lateChunks(), lateBefore + 1);
+  // One chunk ahead loads around the view beforehand: from the village every chunk is in reach, so walking is never late.
+  await page.getByRole('button', {name: '한 조각 미리', exact: true}).click();
+  await chunkCell('마을').click();
+  await statusShows(/지역 마을.*불러온 조각 9 \/ 9.*받는 중 0/);
+  const lateAhead = await lateChunks();
+  await page.locator('.ex-canvas').focus();
+  await holdKey('ArrowLeft', () => statusShows(/지역 숲/));
+  assert.equal(await lateChunks(), lateAhead, 'a preloaded chunk is never late');
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  const zoneScene = page.locator('.dock-scene pre');
-  assertSceneFit(await zoneScene.textContent());
-  const eastScene = JSON.parse(await zoneScene.textContent()).sceneComposition;
-  assert.equal(eastScene.initialFragment, 'east');
-  assert.deepEqual(eastScene.fragments.east.instances.map(instance => [instance.id, instance.x]),
-    [['ground', 1600], ['east', 1600]]);
-  await zoneButton('처음 값으로').click();
-  await statusShows(/텍스처 2.*구역 지도.*로드 구역 0.*텍스처 바이트 262144.*최근 해제 바이트 0/);
-  assert.equal(JSON.parse(await zoneScene.textContent()).sceneComposition.initialFragment, 'main');
+  const worldScene = page.locator('.dock-scene pre');
+  assertSceneFit(await worldScene.textContent());
+  assert.equal(JSON.parse(await worldScene.textContent()).sceneComposition.fragments.world.instances.length, 10, 'nine chunks and the traveller');
+  // The chunk map is a display option.
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  await page.getByRole('menuitemcheckbox', {name: '조각 지도'}).click();
+  await page.keyboard.press('Escape');
+  assert(await page.locator('.stream-map').isHidden());
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/텍스처 3.*지역 마을.*불러온 조각 1 \/ 9.*받는 중 0.*늦게 보인 조각 0.*최근 해제 바이트 0/);
+  assert(await page.locator('.stream-map').isVisible());
+  assert.equal(await page.getByRole('button', {name: '보이는 곳만', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('switch', {name: '느린 연결'}).getAttribute('aria-checked'), 'false');
+  assert.equal(JSON.parse(await worldScene.textContent()).sceneComposition.fragments.world.instances.map(instance => instance.id).join(), 'chunk-1-1,robot');
 
   await page.getByRole('button', {name: '다음 예제: 공간과 이동'}).click();
   await page.waitForURL(base + '?example=hd2d-movement');

@@ -43,7 +43,7 @@
 | 행동 레시피와 상태 머신 | [열기](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | 박물관 경비의 순찰·수색·추적 네 상태, 경보 문턱 25·50, 눌러서 옮기는 도둑, 상태 표 |
 | 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 새벽 항구를 도는 카메라, 자막·종·뱃고동, 증기선을 따라가는 마지막 이동, 동작 감소와 건너뛰기 |
 | 에셋 로딩: 취소와 재시도 | [열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) | 창고 선반 여덟 칸을 파일마다 따로 채우기, 취소·파일 누락·재시도·이어 받기·텍스처 해제 |
-| 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/?example=level-streaming) | 구역 변경·고유 텍스처 해제·공통 바닥 유지 |
+| 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/?example=level-streaming) | 3 × 3 조각 세계를 걸으며 조각 불러오기·해제, 보이는 곳만·지나온 곳 남기기·한 조각 미리 정책, 느린 연결과 늦게 보인 조각, 조각 지도 |
 | HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | 경사로·층 전환·승강/수평 발판 탑승 |
 | AI 추적과 전투 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | 장애물 우회·근접 피해·원거리 발사체 |
 | 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/?example=attachments) | 수레 위치/회전·자식 연결 해제/복귀 |
