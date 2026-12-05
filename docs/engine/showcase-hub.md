@@ -39,7 +39,7 @@
 | 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | 위치·수집 진행 저장/복원·전용 슬롯 삭제 |
 | 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 골목에서 배달 부탁 수락/거절, 소포 플래그 조건, 목표 두 개, 표정이 바뀌는 초상화 |
 | HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소 |
-| 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 동일 속도 일반·벽 관통·반사 |
+| 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 포탑 시험장에서 포인터로 조준, 일반·관통·반사 탄, 맞은 면의 불꽃, 탄 속도 |
 | 행동 레시피와 상태 머신 | [열기](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | 순찰 타이머, 경보에 따른 추적, 상태 전환 횟수 |
 | 컷신과 동작 감소 | [열기](https://silbaram.github.io/ferrum2d/?example=cutscene) | 새벽 항구를 도는 카메라, 자막·종·뱃고동, 증기선을 따라가는 마지막 이동, 동작 감소와 건너뛰기 |
 | 에셋 로딩: 취소와 재시도 | [열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) | 화물 이미지 요청 취소·파일 누락·재시도·텍스처 해제 |

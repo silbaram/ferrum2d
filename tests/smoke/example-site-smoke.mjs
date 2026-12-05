@@ -2271,27 +2271,65 @@ try {
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving cutscenes releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['벽 반응', '발사']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['벽 반응', '발사', '탄 속도']);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const rangeScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assertSceneFit(JSON.stringify(await rangeScene()));
+  // The turret stands at (80, 192) and aims straight right; the armoured panel fills column 10 (x 320–352).
   const launchShot = page.getByRole('button', {name: '한 발 발사', exact: true});
-  await statusShows(/벽 반응 일반.*탄 속도 220.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
+  await statusShows(/벽 반응 일반.*탄 속도 220.*조준 각도 0°.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
   await launchShot.click();
   await statusShows(/화면 내 탄 1.*벽 명중 0/);
   await statusShows(/화면 내 탄 0.*벽 명중 1.*반사 수 0/);
+  const aimInk = () => page.evaluate(() => {
+    const marks = document.querySelector('.projectile-marks');
+    const pixels = marks.getContext('2d').getImageData(0, 0, marks.width, marks.height).data;
+    let inked = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) inked++;
+    return inked;
+  });
+  assert(await aimInk() > 0, 'the aim line is drawn');
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['조준선:true', '명중 불꽃:true']);
+  await page.getByRole('menuitemcheckbox', {name: '조준선'}).click();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => {
+    const marks = document.querySelector('.projectile-marks');
+    return !marks.getContext('2d').getImageData(0, 0, marks.width, marks.height).data.some((value, i) => i % 4 === 3 && value);
+  });
+  const tapRange = async (x, y) => {
+    const box = await page.locator('.ex-canvas').boundingBox();
+    const scale = Math.min(box.width / 640, box.height / 384);
+    await page.mouse.click(box.x + (box.width - 640 * scale) / 2 + x * scale, box.y + (box.height - 384 * scale) / 2 + y * scale);
+  };
+  // A lance crosses the panel and the outer wall without a wall hit.
   await page.getByRole('button', {name: '관통', exact: true}).click();
   await statusShows(/벽 반응 관통.*탄 속도 220.*화면 내 탄 0/);
-  await page.locator('.ex-canvas').click();
-  await statusShows(/화면 내 탄 1.*탄 X (?:3[6-9]\d|4\d\d).*벽 명중 0.*반사 수 0/);
+  await tapRange(600, 192);
+  await statusShows(/화면 내 탄 1.*탄 X (?:3[4-9]\d|[4-6]\d\d).*벽 명중 0.*반사 수 0/);
+  await statusShows(/화면 내 탄 0.*벽 명중 0.*반사 수 0/);
+  // An orb fired up and to the right bounces from wall to wall: every hit is a bounce.
   await page.getByRole('button', {name: '반사', exact: true}).click();
   await statusShows(/벽 반응 반사.*탄 속도 220.*화면 내 탄 0/);
-  await launchShot.click();
-  await statusShows(/화면 내 탄 1.*탄 X [12]\d\d.*벽 명중 1.*반사 수 1/);
-  await page.getByRole('tab', {name: '씬 파일'}).click();
-  const shotScene = await page.locator('.dock-scene pre').textContent();
-  assertSceneFit(shotScene);
-  assert.equal(JSON.parse(shotScene).shot.tileImpact, 'bounce');
+  await tapRange(400, 60);
+  await statusShows(/조준 각도 22°.*화면 내 탄 1/);
+  await statusShows(/벽 명중 3.*반사 수 3/);
+  let range = await rangeScene();
+  assert.equal(range.shot.tileImpact, 'bounce');
+  assert.deepEqual(range.aim, {x: 400, y: 60});
+  const speedField = page.getByLabel('탄 속도 값');
+  await speedField.fill('480'); await speedField.press('Enter');
+  await statusShows(/탄 속도 480.*벽 명중 0.*반사 수 0/);
+  assert.equal((await rangeScene()).shot.speed, 480);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/벽 반응 일반.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
-  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).shot.tileImpact, 'despawn');
+  await statusShows(/벽 반응 일반.*탄 속도 220.*조준 각도 0°.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
+  range = await rangeScene();
+  assert.deepEqual([range.shot.tileImpact, range.shot.speed, range.aim], ['despawn', 220, {x: 600, y: 192}]);
+  await page.waitForFunction(() => {
+    const marks = document.querySelector('.projectile-marks');
+    return marks.getContext('2d').getImageData(0, 0, marks.width, marks.height).data.some((value, i) => i % 4 === 3 && value);
+  });
   // A tap shorter than one frame still fires: the example catches the keydown itself.
   await page.locator('.ex-canvas').focus();
   await page.keyboard.press('Space');
