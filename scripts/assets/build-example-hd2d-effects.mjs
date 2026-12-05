@@ -5,7 +5,6 @@
 // house.png 64 × 64 the front of a small house with two lit windows. For the Bloom test, only lights are bright.
 import {writeFile} from 'node:fs/promises';
 import {exampleFolder, image} from './site-art-kit.mjs';
-import {placeholder} from './site-placeholder.mjs';
 import {lightingQualityModel} from './lighting-quality-model.mjs';
 
 const root = await exampleFolder('hd2d-effects');
@@ -24,15 +23,56 @@ for (const [top, radius] of [[0, 8], [9, 12], [18, 15]]) {
 }
 await tree.save('pine');
 
-// Placeholder art: replaced by the drawn village corner (docs/planning/codex-art/26-hd2d-effects.md).
-await placeholder(root, 'lantern', {width: 10, height: 16, shape: 'fill', color: '00000000', anchor: [5, 15], paint(lantern) {
-  lantern.rect(3, 10, 4, 6, '5a5e66'); lantern.rect(1, 3, 8, 7, '4a4e56'); lantern.rect(3, 5, 4, 3, 'fff0a8'); lantern.rect(0, 1, 10, 2, '3a3e46');
-}});
-await placeholder(root, 'bush', {width: 24, height: 16, shape: 'fill', color: '00000000', anchor: [12, 15], paint(bush) {
-  bush.ellipse(7, 10, 7, 6, '2f5a34'); bush.ellipse(16, 9, 8, 7, '3a6a3e'); bush.ellipse(12, 6, 6, 5, '447448');
-}});
-await placeholder(root, 'house', {width: 64, height: 64, shape: 'fill', color: '00000000', anchor: [32, 63], paint(house) {
-  house.rect(6, 26, 52, 38, '6a5040'); house.polygon([[0, 28], [32, 4], [64, 28]], '7a3a32');
-  house.rect(27, 44, 10, 20, '3a2a22');
-  for (const x of [12, 42]) { house.rect(x - 1, 33, 12, 12, '3a2a22'); house.rect(x + 1, 35, 8, 8, 'ffe090'); }
-}});
+const lantern = image(root, 10, 16);
+lantern.rect(3, 8, 4, 7, '3f484e');
+lantern.rect(4, 9, 2, 5, '697070');
+lantern.rect(1, 14, 8, 2, '566368');
+lantern.polygon([[0, 5], [2, 3], [4, 2], [4, 0], [6, 0], [6, 2], [8, 3], [10, 5]], '45555c');
+lantern.rect(1, 5, 8, 5, '37454a');
+lantern.rect(2, 5, 6, 4, 'ebad67');
+lantern.rect(3, 5, 4, 3, 'fff1ae');
+lantern.rect(5, 5, 1, 4, 'd09a61');
+lantern.rect(1, 9, 8, 2, '627071');
+await lantern.save('lantern');
+
+const bush = image(root, 24, 16);
+for (const [x, y, rx, ry] of [[6, 10, 6, 5], [12, 7, 7, 6], [18, 10, 5, 5], [12, 12, 6, 3]]) {
+  bush.ellipse(x, y, rx, ry, '334547');
+  bush.ellipse(x, y - 1, rx - 1, ry - 2, '495e55');
+}
+for (const [x, y] of [[2, 9], [7, 5], [11, 3], [13, 8], [18, 7], [9, 12]])
+  bush.line(x, y, x + 2, y - 1, '647563');
+await bush.save('bush');
+
+const house = image(root, 64, 64);
+house.rect(46, 3, 7, 18, '384047');
+house.rect(47, 3, 5, 13, '796a68');
+house.rect(45, 3, 9, 2, '565b61');
+house.rect(7, 29, 50, 35, '343f46');
+house.rect(9, 31, 46, 29, '736c64');
+house.rect(11, 32, 41, 22, '83796c');
+house.rect(9, 59, 46, 5, '576163');
+for (let y = 36; y < 59; y += 6)
+  house.line(10, y, 52, y, '686864');
+house.polygon([[1, 32], [7, 24], [30, 4], [34, 4], [63, 31], [63, 35], [1, 35]], '303d47');
+house.polygon([[5, 30], [31, 6], [34, 7], [59, 30]], '615767');
+for (let y = 13; y <= 30; y += 4) {
+  const edge = 31 - (y - 6);
+  house.line(edge + 2, y, 63 - edge - 1, y, '776774');
+  for (let x = edge + 6; x < 62 - edge; x += 9)
+    house.line(x, y - 2, x - 1, y - 1, '454853');
+}
+house.rect(5, 32, 54, 2, '49515a');
+for (const x of [8, 30, 53])
+  house.rect(x, 34, 3, 26, '535658');
+for (const x of [14, 38]) {
+  house.rect(x, 39, 11, 13, '3d464b');
+  house.rect(x + 1, 40, 9, 10, 'eda964');
+  house.rect(x + 2, 40, 7, 7, 'ffe7a1');
+  house.rect(x + 5, 40, 1, 10, '8c755d');
+  house.rect(x + 1, 45, 9, 1, '99795d');
+  house.rect(x - 1, 52, 13, 2, '54585a');
+}
+house.line(10, 58, 14, 54, '575958');
+house.line(50, 54, 53, 58, '575958');
+await house.save('house');
