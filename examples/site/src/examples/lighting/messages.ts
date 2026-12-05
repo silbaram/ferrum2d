@@ -23,11 +23,11 @@ export const lightingCopy = {
     ],
     reading: {
       ko: "씬 문서의 lighting은 lit 프로필로, 주변광(ambientIrradiance), 점광원 셋(등불·횃불 둘), 기둥 모양의 볼록 가림막(polygonOccluders), 그림자 설정을 가집니다. "
-        + "벽·기둥·상자는 수광 재질(lighting: opaque)이라 자기 색에 빛을 곱하고, 횃불 불꽃은 수광하지 않아 늘 밝습니다. 기둥은 shadowMask 0이라 자기가 드리운 그림자에 가려지지 않습니다. "
+        + "벽·기둥·상자는 수광 재질이라 자기 색에 빛을 곱하고, 횃불 불꽃은 수광하지 않아 늘 밝습니다. 벽은 꽉 찬 그림이라 opaque, 기둥과 상자는 둘레가 투명해 투명한 픽셀을 버리는 cutout입니다. 기둥은 shadowMask 0이라 자기가 드리운 그림자에 가려지지 않습니다. "
         + "노멀 맵은 픽셀마다 표면이 향하는 방향을 저장하고, 점광원의 height가 빛이 표면 위로 얼마나 떠 있는지를 정합니다. "
         + "횃불의 깜빡임은 씬 문서를 매 프레임 바꾸지 않고 렌더에 넘기는 사본의 세기만 바꿉니다. 노멀 드로우는 노멀 맵을 그리는 추가 호출 수입니다.",
       en: "The scene document's lighting uses the lit profile, with ambient irradiance, three point lights (the lantern and two torches), convex occluders shaped like the pillars (polygonOccluders), and shadow settings. "
-        + "The wall, pillars, and chest are light receivers (lighting: opaque) that multiply their color by the light, while the torch flames receive none and stay bright. The pillars have shadowMask 0, so their own shadows do not cover them. "
+        + "The wall, pillars, and chest are light receivers that multiply their color by the light, while the torch flames receive none and stay bright. The wall fills its picture and is opaque; the pillars and chest have transparent edges and are cutout, which drops transparent pixels. The pillars have shadowMask 0, so their own shadows do not cover them. "
         + "A normal map stores the direction each pixel faces, and a point light's height sets how far above the surface it hangs. "
         + "The torches flicker without changing the scene document every frame: only the copy handed to the renderer changes intensity. Normal draws count the extra calls that draw normal maps.",
     },
