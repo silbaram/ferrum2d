@@ -69,7 +69,7 @@ API와 설정값이 필요하면
 | --- | --- | --- |
 | 탑다운 슈터 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=topdown-shooter) | 이동·조준·발사와 적 웨이브 플레이 |
 | 플랫포머 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=platformer) | 골짜기를 점프로 건너고 승강기를 타 관측소에 도착하기 |
-| 벽돌 깨기 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=breakout) | 패들로 공을 받아 벽돌을 깨고 충돌 파티클과 점수 보기 |
+| 벽돌 깨기 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=breakout) | 패들로 공을 받아 여러 번 맞아야 하는 벽돌과 쇠 벽돌 사이에서 벽돌을 깨고, 떨어지는 캡슐로 넓은 패들·공 셋·느린 공 얻기 |
 | 물리 실험실 | [실험 열기](https://silbaram.github.io/ferrum2d/physics-sandbox/) | 시나리오를 선택해 충돌·재질·관절 비교 |
 | 작은 빛의 정원 | [게임 열기](https://silbaram.github.io/ferrum2d/pixel-art/) | 클릭 이동·씨앗 수집, 도트 원본·노멀 조명·팔레트 비교 |
 | 2D 등불 정원 | [Studio 열기](https://silbaram.github.io/ferrum2d/studio/?scene=garden) | 씬 배치, 게임 미리보기, 실행 비교 |

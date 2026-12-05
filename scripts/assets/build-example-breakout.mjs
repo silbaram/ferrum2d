@@ -1,8 +1,17 @@
 #!/usr/bin/env node
 // Original, deterministic art for the example site's "벽돌 깨기" game demo. No downloaded assets.
+// field, wall, paddle, ball, miss and spark are drawn here, shown at 1×. Bricks come from sheets:
+// bricks.png 52 × 18 cells, 5 columns × 3 rows (260 × 54): columns red, orange, yellow, green, blue (one per brick row,
+// top first); rows 0 whole, 1 cracked, 2 badly broken (the top two brick rows take three and two hits).
+// steel.png 52 × 18: an unbreakable riveted steel brick.
+// powerups.png three 20 × 12 cells (60 × 12), falling capsules: 0 blue (wide paddle, arrows both ways), 1 green
+// (more balls, three dots), 2 orange (slow ball, an hourglass).
+import {rm} from 'node:fs/promises';
 import {exampleFolder, image as imageIn, random} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('breakout');
+await rm(`${root}brick.png`, {force: true});
 const image = (width, height) => imageIn(root, width, height);
 
 // Field: 576 × 352 inside the walls (world 32..608 × 32..384), drawn at 1:1. Deep blue, a faint dot grid,
@@ -58,20 +67,6 @@ const image = (width, height) => imageIn(root, width, height);
   await wall.save('wall');
 }
 
-// Brick: 52 × 18, drawn light so a tint gives each row its color while keeping the bevel.
-{
-  const brick = image(52, 18);
-  brick.rect(0, 0, 52, 18, [0, 0, 0, 150]);
-  brick.rect(1, 1, 50, 16, 'd6dbe2');
-  brick.rect(1, 1, 50, 2, 'ffffff'); brick.rect(1, 1, 2, 16, 'f1f4f7');
-  brick.rect(1, 14, 50, 3, '9ea6b0'); brick.rect(49, 3, 2, 12, 'b3bac3');
-  brick.rect(4, 4, 6, 1, 'ffffff'); brick.rect(4, 5, 2, 1, 'ffffff');
-  brick.polygon([[7, 4], [19, 4], [12, 12], [3, 12]], 'e1e6eb');
-  brick.polygon([[31, 4], [47, 4], [47, 6], [40, 12], [25, 12]], 'cbd2da');
-  brick.line(8, 12, 43, 12, 'bec7d1');
-  await brick.save('brick');
-}
-
 // Paddle: a 24 × 12 nine-slice (6px ends, 4px top and bottom), forge amber with rounded ends.
 {
   const paddle = image(24, 12);
@@ -118,4 +113,26 @@ const image = (width, height) => imageIn(root, width, height);
   await spark.save('spark');
 }
 
-console.log('Breakout example art: field, wall, brick, paddle, ball, miss line and spark.');
+// Placeholder art: replaced by the drawn bricks and capsules (docs/planning/codex-art/27-breakout.md).
+const BRICK_COLORS = [['ff8a80', 'c85a52', 'ffc4bf'], ['ffb26b', 'c47e3c', 'ffd9b0'], ['ffe082', 'c4a84c', 'fff0c2'],
+  ['a5e8a0', '6aa866', 'd4f6d0'], ['80d8ff', '4aa0c8', 'c4ecff']];
+await placeholder(root, 'bricks', {width: 52, height: 18, columns: 5, rows: 3, shape: 'fill', color: '00000000', paint(bricks) {
+  for (const [column, [face, dark, light]] of BRICK_COLORS.entries()) for (let row = 0; row < 3; row++) {
+    const x = column * 52, y = row * 18;
+    bricks.rect(x, y, 52, 18, [0, 0, 0, 150]); bricks.rect(x + 1, y + 1, 50, 16, face);
+    bricks.rect(x + 1, y + 1, 50, 2, light); bricks.rect(x + 1, y + 14, 50, 3, dark);
+    if (row >= 1) { bricks.line(x + 14, y + 2, x + 20, y + 9, '2a2a30'); bricks.line(x + 20, y + 9, x + 17, y + 15, '2a2a30'); }
+    if (row === 2) { bricks.line(x + 34, y + 2, x + 30, y + 8, '2a2a30'); bricks.line(x + 30, y + 8, x + 38, y + 15, '2a2a30'); bricks.rect(x + 24, y + 6, 4, 4, dark); }
+  }
+}});
+await placeholder(root, 'steel', {width: 52, height: 18, shape: 'fill', color: '00000000', paint(steel) {
+  steel.rect(0, 0, 52, 18, [0, 0, 0, 160]); steel.rect(1, 1, 50, 16, '8a96a4'); steel.rect(1, 1, 50, 2, 'c8d0da'); steel.rect(1, 14, 50, 3, '5a6470');
+  for (const [x, y] of [[4, 4], [46, 4], [4, 11], [46, 11]]) steel.rect(x, y, 2, 2, 'e0e6ee');
+}});
+await placeholder(root, 'powerups', {width: 20, height: 12, columns: 3, shape: 'plate', color: ['4a8ae8', '4ac86a', 'e8964a'], paint(powerups) {
+  powerups.rect(4, 5, 12, 2, 'ffffff'); powerups.rect(3, 4, 2, 4, 'ffffff'); powerups.rect(15, 4, 2, 4, 'ffffff');
+  for (const x of [25, 29, 33]) powerups.rect(x, 5, 2, 2, 'ffffff');
+  powerups.polygon([[46, 2], [54, 2], [50, 6]], 'ffffff'); powerups.polygon([[46, 10], [54, 10], [50, 6]], 'ffffff');
+}});
+
+console.log('Breakout example art: field, wall, paddle, ball, miss line and spark; placeholder bricks, steel and capsules.');

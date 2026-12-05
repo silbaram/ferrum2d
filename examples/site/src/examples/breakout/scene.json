@@ -2,7 +2,10 @@
   "format": "ferrum2d.consumer.scene-authoring",
   "version": 1,
   "display": {
-    "fit": { "width": 640, "height": 384 }
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
   },
   "behaviorRecipes": {
     "entities": {}
@@ -175,10 +178,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -202,10 +248,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -229,10 +318,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -256,10 +388,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -283,10 +458,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -310,10 +528,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -337,10 +598,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -364,10 +668,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -391,10 +738,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -418,10 +808,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ff8a80"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.2,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -445,10 +878,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -472,10 +948,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -499,10 +1018,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -526,10 +1088,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -553,10 +1158,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -580,10 +1228,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -607,10 +1298,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -634,10 +1368,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -661,10 +1438,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -688,10 +1508,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffb26b"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.333333,
+                            "u1": 0.4,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.666667,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -715,10 +1578,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -742,10 +1648,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -761,7 +1710,7 @@
             }
           },
           {
-            "id": "brick_2_2",
+            "id": "steel_2_2",
             "prefab": "object",
             "x": 180,
             "y": 120,
@@ -769,10 +1718,9 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "steel",
                   "width": 52,
-                  "height": 18,
-                  "tint": "#ffe082"
+                  "height": 18
                 },
                 "collider": {
                   "type": "aabb",
@@ -780,7 +1728,7 @@
                   "halfHeight": 9,
                   "isTrigger": false
                 },
-                "layer": "enemy",
+                "layer": "wall",
                 "body": {
                   "type": "static"
                 }
@@ -796,10 +1744,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -823,10 +1814,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -850,10 +1884,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -877,10 +1954,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -896,7 +2016,7 @@
             }
           },
           {
-            "id": "brick_2_7",
+            "id": "steel_2_7",
             "prefab": "object",
             "x": 460,
             "y": 120,
@@ -904,10 +2024,9 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "steel",
                   "width": 52,
-                  "height": 18,
-                  "tint": "#ffe082"
+                  "height": 18
                 },
                 "collider": {
                   "type": "aabb",
@@ -915,7 +2034,7 @@
                   "halfHeight": 9,
                   "isTrigger": false
                 },
-                "layer": "enemy",
+                "layer": "wall",
                 "body": {
                   "type": "static"
                 }
@@ -931,10 +2050,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -958,10 +2120,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#ffe082"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.333333,
+                            "u1": 0.6,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.4,
+                            "v0": 0.666667,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -985,10 +2190,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1012,10 +2260,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1039,10 +2330,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1066,10 +2400,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1093,10 +2470,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1120,10 +2540,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1147,10 +2610,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1174,10 +2680,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1201,10 +2750,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1228,10 +2820,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#a5e8a0"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.333333,
+                            "u1": 0.8,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.6,
+                            "v0": 0.666667,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1255,10 +2890,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1282,10 +2960,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1309,10 +3030,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1336,10 +3100,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1363,10 +3170,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1390,10 +3240,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1417,10 +3310,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1444,10 +3380,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1471,10 +3450,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1498,10 +3520,53 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "brick",
+                  "texture": "bricks",
                   "width": 52,
                   "height": 18,
-                  "tint": "#80d8ff"
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.8,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": {
                   "type": "aabb",
@@ -1581,6 +3646,244 @@
                     "friction": 0,
                     "restitution": 1
                   }
+                }
+              }
+            }
+          },
+          {
+            "id": "paddle_big",
+            "prefab": "object",
+            "x": -400,
+            "y": 344,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "paddle",
+                  "width": 144,
+                  "height": 12,
+                  "nineSlice": {
+                    "sourceWidth": 24,
+                    "sourceHeight": 12,
+                    "left": 6,
+                    "right": 6,
+                    "top": 4,
+                    "bottom": 4,
+                    "borderScale": 1
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 72,
+                  "halfHeight": 6,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "ball_2",
+            "prefab": "object",
+            "x": -400,
+            "y": -400,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 12,
+                  "height": 12
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 6,
+                  "isTrigger": false
+                },
+                "layer": "bullet",
+                "body": {
+                  "type": "dynamic",
+                  "mass": 1,
+                  "canSleep": false,
+                  "gravityScale": 0,
+                  "linearDamping": 0,
+                  "angularDamping": 4,
+                  "material": {
+                    "friction": 0,
+                    "restitution": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ball_3",
+            "prefab": "object",
+            "x": -440,
+            "y": -400,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 12,
+                  "height": 12
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 6,
+                  "isTrigger": false
+                },
+                "layer": "bullet",
+                "body": {
+                  "type": "dynamic",
+                  "mass": 1,
+                  "canSleep": false,
+                  "gravityScale": 0,
+                  "linearDamping": 0,
+                  "angularDamping": 4,
+                  "material": {
+                    "friction": 0,
+                    "restitution": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "capsule_wide",
+            "prefab": "object",
+            "x": -400,
+            "y": -480,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "powerups",
+                  "width": 20,
+                  "height": 12,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.333333,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 10,
+                  "halfHeight": 6,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "capsule_multi",
+            "prefab": "object",
+            "x": -440,
+            "y": -480,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "powerups",
+                  "width": 20,
+                  "height": 12,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.333333,
+                            "v0": 0,
+                            "u1": 0.666667,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 10,
+                  "halfHeight": 6,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "capsule_slow",
+            "prefab": "object",
+            "x": -480,
+            "y": -480,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "powerups",
+                  "width": 20,
+                  "height": 12,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.666667,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 10,
+                  "halfHeight": 6,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
                 }
               }
             }

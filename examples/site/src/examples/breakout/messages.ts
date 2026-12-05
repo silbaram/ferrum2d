@@ -1,8 +1,8 @@
 export const breakoutCopy = {
   title: { ko: "벽돌 깨기", en: "Breakout" },
   summary: {
-    ko: "패들로 공을 받아 벽돌을 깨는 작은 게임입니다. 반사는 엔진이, 점수와 규칙은 예제 코드가 맡습니다.",
-    en: "Bounce the ball off the paddle to clear the bricks. The engine handles the bounces; the example code keeps score and enforces the rules.",
+    ko: "패들로 공을 받아 벽돌을 깨는 작은 게임입니다. 위쪽 벽돌은 여러 번 맞아야 깨지고, 쇠 벽돌은 깨지지 않으며, 몇몇 벽돌은 아이템 캡슐을 떨어뜨립니다. 반사는 엔진이, 점수와 규칙은 예제 코드가 맡습니다.",
+    en: "Bounce the ball off the paddle to clear the bricks. The top bricks take several hits, steel never breaks, and some bricks drop a capsule. The engine handles the bounces; the example code keeps score and enforces the rules.",
   },
   observe: [
     {
@@ -14,8 +14,8 @@ export const breakoutCopy = {
       en: "A hit near the paddle's center sends the ball straight up; hits toward the ends send it at an angle. The example code sets this angle.",
     },
     {
-      ko: "벽돌이 깨지면 짧게 불꽃이 튀고, '이벤트' 탭에 충돌 한 줄이 생기며 점수가 오릅니다.",
-      en: "Breaking a brick releases a brief burst of sparks, records a collision in Events, and adds to the score.",
+      ko: "빨강 벽돌은 세 번, 주황 벽돌은 두 번 맞아야 깨지며 맞을 때마다 금 간 그림으로 바뀝니다. 깨진 벽돌에서 떨어진 캡슐을 패들로 받으면 넓은 패들, 공 셋, 느린 공 중 하나가 적용됩니다.",
+      en: "Red bricks take three hits and orange bricks two, showing more cracks after each hit. Catch a capsule from a broken brick with the paddle for a wide paddle, three balls, or a slow ball.",
     },
   ],
   about: {
@@ -25,15 +25,17 @@ export const breakoutCopy = {
     },
     steps: [
       { ko: "실행 화면을 누르거나 Space로 공을 발사하고, 마우스나 방향키·A/D로 패들을 움직이세요.", en: "Click the live view or press Space to launch the ball, then move the paddle with the mouse, the arrow keys, or A/D." },
-      { ko: "'이벤트' 탭을 열고 벽돌·패들·놓침 줄이 언제 생기는지 보세요.", en: "Open the Events tab and watch when brick, paddle, and miss lines appear." },
+      { ko: "'이벤트' 탭을 열고 벽돌·금 감·쇠 벽돌·아이템·놓침 줄이 언제 생기는지 보세요. 상태 막대의 '효과'에 남은 시간이 보입니다.", en: "Open the Events tab and watch when brick, crack, steel, capsule, and miss lines appear. Effects in the status bar shows the time left." },
       { ko: "공 속도를 올리거나 '표시'에서 충돌 모양을 켜고, 재생 막대의 일시정지로 멈춰 보세요.", en: "Raise the ball speed or turn on collision shapes under Show, then pause the game from the play bar." },
     ],
     reading: {
       ko: "패들은 kinematic body라 속도로 움직이고 양옆 벽에서 엔진이 멈춥니다. 공은 dynamic body(중력 0, 튕김 1, 마찰 0)입니다. "
         + "벽돌을 지우는 일, 점수, 목숨은 예제 코드가 엔진의 접촉 시작 이벤트를 받아 처리합니다. 아래의 빨간 선은 놓침을 알리는 트리거입니다. "
+        + "실행 중인 데이터 씬에는 몸체를 더할 수 없으므로, 넓은 패들·여분의 공·캡슐은 처음부터 마당 밖에 두었다가 필요할 때 옮겨 옵니다. 공이 여럿이면 마지막 공을 놓칠 때만 목숨이 줄어듭니다. "
         + "일시정지는 씬의 물리만 멈추고 그리기는 계속하므로, 멈춘 채 충돌 모양을 켜 볼 수 있습니다.",
       en: "The paddle is a kinematic body. It moves by velocity, and the engine stops it at the side walls. The ball is a dynamic body with no gravity, full bounce, and no friction. "
         + "The example code removes bricks and tracks score and lives in response to the engine's contact-begin events. The red line at the bottom is a trigger that reports a miss. "
+        + "A running Data Scene cannot add bodies, so the wide paddle, the extra balls, and the capsules start outside the field and are moved in when needed. With several balls, a life goes only when the last one is missed. "
         + "Pausing stops only the scene's physics. Drawing continues, so you can turn on collision shapes while paused.",
     },
   },
@@ -49,6 +51,14 @@ export const breakoutCopy = {
     { name: "engine.despawnPhysicsEntity", text: {
       ko: "맞은 벽돌을 그림과 충돌체째 지웁니다.",
       en: "Removes a hit brick, including its sprite and collider.",
+    } },
+    { name: "engine.updateDataSceneSpriteAnimations", text: {
+      ko: "맞은 벽돌을 금 간 그림 클립으로 바꿉니다.",
+      en: "Switches a hit brick to its cracked clip.",
+    } },
+    { name: "engine.setPhysicsBodyPosition", text: {
+      ko: "마당 밖에 둔 넓은 패들·여분의 공·캡슐을 필요한 자리로 옮기고, 떨어지는 캡슐을 매 프레임 내립니다.",
+      en: "Moves the wide paddle, the extra balls, and the capsules in from outside the field, and lowers falling capsules every frame.",
     } },
     { name: "engine.spawnParticleBurst", text: {
       ko: "벽돌이 있던 자리에서 짧게 불꽃을 방출합니다.",
@@ -84,6 +94,12 @@ export const breakoutControls = {
   lives: { ko: "목숨", en: "Lives" },
   bricks: { ko: "벽돌", en: "Bricks" },
   particles: { ko: "입자", en: "Particles" },
+  balls: { ko: "공", en: "Balls" },
+  effects: { ko: "효과", en: "Effects" },
+  none: { ko: "없음", en: "None" },
+  effectNames: {
+    wide: { ko: "넓은 패들", en: "Wide Paddle" }, multi: { ko: "공 셋", en: "Three Balls" }, slow: { ko: "느린 공", en: "Slow Ball" },
+  },
   messages: {
     ready: { ko: "클릭하거나 Space를 눌러 발사", en: "Click or press Space to launch" },
     paused: { ko: "일시정지", en: "Paused" },
@@ -92,6 +108,10 @@ export const breakoutControls = {
   },
   events: {
     brick: { ko: "벽돌 깨짐", en: "Brick broken" },
+    crack: { ko: "금 감", en: "Cracked" },
+    steel: { ko: "쇠 벽돌", en: "Steel" },
+    capsule: { ko: "아이템", en: "Capsule" },
+    spare: { ko: "공 하나 놓침", en: "Ball lost" },
     paddle: { ko: "패들 반사", en: "Paddle bounce" },
     miss: { ko: "놓침", en: "Missed" },
     launch: { ko: "발사", en: "Launch" },
