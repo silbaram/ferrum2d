@@ -1,4 +1,11 @@
+#!/usr/bin/env node
+// Art for the example site's "대화와 퀘스트" example: two houses on a lane, the caretaker (keeper) and the neighbor.
+// World 640 × 384, every picture shown at 2×. room.png, keeper.png and neighbor.png are drawn here and stay.
+// portraits.png six 32 × 32 bust portraits (96 × 64): row 0 keeper, row 1 neighbor; columns 0 calm, 1 glad, 2 worried;
+// transparent around, the bust cut off at the cell's bottom edge; matched to the figures' coat and hat colors.
+// parcel.png 12 × 12: a parcel tied with string on the ground, foot at the bottom center (6, 11).
 import {exampleFolder, image, random} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('dialogue');
 const room = image(root, 320, 192);
@@ -55,3 +62,20 @@ for (const [id, coat, fold, cap] of [['keeper', 'a7c496', '526e62', '526e62'], [
   }
   await figure.save(id);
 }
+
+// Placeholder art: replaced by the drawn portraits and parcel (docs/planning/codex-art/14-dialogue.md).
+await placeholder(root, 'portraits', {width: 32, height: 32, columns: 3, rows: 2, shape: 'disc',
+  color: ['a7c496', 'c4dcb0', '8aa47a', 'd58168', 'eaa088', 'b06650'], paint(sheet) {
+    for (let row = 0; row < 2; row++) for (let column = 0; column < 3; column++) {
+      const x = column * 32, y = row * 32;
+      sheet.rect(x + 10, y + 8, 12, 12, 'e6bf90');
+      sheet.point(x + 13, y + 13, '424852'); sheet.point(x + 18, y + 13, '424852');
+      if (column === 1) sheet.rect(x + 13, y + 17, 6, 1, '8a4a3a');
+      else if (column === 2) { sheet.rect(x + 14, y + 17, 4, 1, '8a4a3a'); sheet.rect(x + 12, y + 10, 3, 1, '6a4a3a'); sheet.rect(x + 17, y + 10, 3, 1, '6a4a3a'); }
+      else sheet.rect(x + 14, y + 17, 4, 1, '8a4a3a');
+      sheet.rect(x + 8, y + 4, 16, 4, row ? '9e6471' : '526e62');
+    }
+  }});
+await placeholder(root, 'parcel', {width: 12, height: 12, color: 'b08a5a', anchor: [6, 11], paint(parcel) {
+  parcel.rect(5, 1, 2, 10, '5a3a20'); parcel.rect(1, 5, 10, 2, '5a3a20');
+}});

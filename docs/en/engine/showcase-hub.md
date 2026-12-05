@@ -37,7 +37,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Scene transitions](https://silbaram.github.io/ferrum2d/?example=scene-transition) | Fade between the yard and garden, load the garden on its first visit, and reuse it on return. |
 | [Interaction and triggers](https://silbaram.github.io/ferrum2d/?example=interaction) | In a farm barn: open the gate with a lever, a key for a locked chest (a guard), a sign, a pressure-plate trigger, action rings, and the navigation grid. |
 | [Save and load](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | Save and restore movement and collection progress, then delete the demo slot. |
-| [Dialogue and quests](https://silbaram.github.io/ferrum2d/?example=dialogue) | Accept or refuse a quest and complete its delivery conditions. |
+| [Dialogue and quests](https://silbaram.github.io/ferrum2d/?example=dialogue) | On a lane: accept or refuse a delivery, a parcel flag condition, two objectives, and portraits that change expression. |
 | [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/?example=hud) | Change the game language independently of the site, then adjust text size, contrast, and marker motion. |
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/?example=projectiles) | Compare ordinary, penetrating, and bouncing projectiles at the same speed. |
 | [Behavior recipes and state machines](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | Patrol timers, an alarm condition for pursuit, and transition counts. |
