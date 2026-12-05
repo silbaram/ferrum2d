@@ -19,6 +19,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 
 | Experiment | What to try and observe |
 | --- | --- |
+| [Drawing a sprite](https://silbaram.github.io/ferrum2d/?example=sprite) | Select and drag stickers cut from one sheet, change the sheet cell (frame), rotation, scale, pivot, tint, and opacity, spin a sticker around its pivot, and see that the draw calls stay the same because every sticker shares the sheet. |
 | [Sprite animation](https://silbaram.github.io/ferrum2d/?example=animation) | Switch the idle and signal clips, change their frame rate and looping, follow the current frame on the strip, and see the star marker and one-shot completion. |
 | [Navigation and obstacles](https://silbaram.github.io/ferrum2d/?example=navigation) | Pick a destination across a wall and edit cells to see the new native route. |
 | [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass, and compare the paths they leave. |

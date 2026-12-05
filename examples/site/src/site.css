@@ -204,6 +204,17 @@ a.crumb:hover { color: var(--fg-1); }
   box-shadow: inset 0 0 0 2px #ffe6a7; transform: translateX(calc(var(--frame, 0) * 100%));
 }
 .ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* Sprite drawing: the selected sticker's drawn rectangle and name, and the sheet cell it uses. */
+.sprite-marks { position: absolute; inset: 0; }
+.sprite-marks > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.sprite-box { box-sizing: border-box; border: 1px dashed #ffd45e; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.sprite-name, .sheet-caption { padding: 1px 6px; white-space: nowrap; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .84); color: var(--fg-2); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.sprite-name { border-color: #ffd45e; color: #ffe7a3; }
+.sheet-cell { box-sizing: border-box; border: 2px solid #ffd45e; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 12px rgba(255, 212, 94, .35); }
+@container (max-width: 560px) {
+  .sprite-name, .sheet-caption { padding: 0 3px; font-size: 10px; }
+}
 /* Pivot marker: a small amber cross, outlined so it reads on light and dark pixels. */
 .pivot { position: absolute; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)); }
 .pivot::before, .pivot::after { content: ""; position: absolute; background: var(--accent); }

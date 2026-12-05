@@ -11,7 +11,7 @@ import {checkMovementJumpWithLimitChange, checkPlatformerJumpWhileSteering} from
 // (examples/site/README.md): the shell, then each example's screen, controls and lifecycle.
 // Run `pnpm build:pages` first; `pnpm smoke:example-site` does.
 const root = resolve('dist-pages'), prefix = '/ferrum2d/';
-const spriteTexture = prefix + 'examples/sprite/robot.png';
+const spriteTexture = prefix + 'examples/sprite/sheet.png';
 let heldAssetPath;
 const formerRoutes = ['starter-runtime', 'physics-sandbox', 'breakout', 'platformer', 'topdown-shooter', 'pixel-art'];
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -173,41 +173,60 @@ try {
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '그리기', '스프라이트 그리기']);
   assert.equal(await page.locator('.item-row[aria-current=page] .t').textContent(), '스프라이트 그리기');
   assert.equal(await page.locator('.insp-name').textContent(), '스프라이트 그리기');
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['위치 X', '위치 Y', '회전', '크기', '기준점', '색', '불투명도', '처음 자리']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['시트 칸', '회전', '크기', '기준점', '색', '불투명도', '돌리기']);
   assert.equal(await page.locator('.observe li').count(), 3);
   assert.equal(await page.getByRole('button', {name: '이전 예제 없음'}).isDisabled(), true);
-  // The canvas keeps the world's 5:3 ratio and the status bar shows engine numbers.
+  // The canvas keeps the world's 5:3 ratio and the status bar shows engine numbers. Nine stickers, the sheet, two
+  // 9-slice tapes (nine commands each) and the faded start copy all use the sheet texture, so the desk and the
+  // sheet take two draw calls.
   const stage = await page.locator('.stage').boundingBox();
   assert(Math.abs(stage.width / stage.height - 640 / 384) < 0.02, `canvas ratio ${stage.width}x${stage.height}`);
-  await page.waitForFunction(() => /오브젝트 3/.test(document.querySelector('.sb').textContent));
-  assert.match(await page.locator('.sb').textContent(), /WebGL2.*FPS.*오브젝트 3.*그리기 명령 11.*드로우 콜 2.*텍스처 \d+/);
+  await page.waitForFunction(() => /오브젝트 14/.test(document.querySelector('.sb').textContent));
+  assert.match(await page.locator('.sb').textContent(), /WebGL2.*FPS.*오브젝트 14.*그리기 명령 30.*드로우 콜 2.*텍스처 \d+.*고른 스티커 로봇.*시트 칸 1 \/ 8/);
+  assert.equal(await page.locator('.sheet-caption').textContent(), '시트 칸 1 · u 0–0.25 · v 0–0.5');
   assert.equal(await page.locator('.dock-panel').isHidden(), true, 'the dock starts closed');
   assert.equal(await overflow(page), false);
   await page.screenshot({path: resolve(run, 'sprite-1440.png')});
 
-  // Settings change the picture and the scene document; the canvas drags the robot.
+  // The canvas drags the selected robot by a drawn pixel; settings change its picture and its scene instance.
   const picture = () => page.locator('.stage').screenshot();
   const before = await picture();
   const setNumber = async (label, value) => { const field = page.getByLabel(`${label} 값`); await field.fill(String(value)); await field.press('Enter'); };
+  // A world point on the canvas, read at tap time because the dock changes the canvas size.
+  const tapDesk = async (x, y) => {
+    const box = await page.locator('.ex-canvas').boundingBox();
+    await page.mouse.click(box.x + x / 640 * box.width, box.y + y / 384 * box.height);
+  };
+  const sticker = id => page.evaluate(id => JSON.parse(document.querySelector('.dock-scene pre').textContent)
+    .sceneComposition.fragments.main.instances.find(instance => instance.id === id), id);
+  const stickerShows = (id, check) => page.waitForFunction(([id, check]) => {
+    const instance = JSON.parse(document.querySelector('.dock-scene pre')?.textContent ?? 'null')?.sceneComposition.fragments.main.instances.find(item => item.id === id);
+    return instance && Object.entries(check).every(([key, value]) => JSON.stringify(key === 'frame' || key === 'tint' ? instance.props.components.visual[key] : instance[key]) === JSON.stringify(value));
+  }, [id, check]);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const pivot = await page.locator('.pivot').boundingBox();
+  await page.mouse.move(pivot.x, pivot.y - 16); await page.mouse.down();
+  await page.mouse.move(pivot.x - 120, pivot.y - 46, {steps: 6}); await page.mouse.up();
+  await page.waitForFunction(() => JSON.parse(document.querySelector('.dock-scene pre').textContent)
+    .sceneComposition.fragments.main.instances.find(instance => instance.id === 'robot').x < 330, undefined, {timeout: 5000})
+    .catch(async () => assert.fail(`dragging moves the robot (x ${(await sticker('robot')).x})`));
   await setNumber('회전', 30);
-  await page.getByRole('button', {name: '발밑'}).click();
+  await page.getByRole('button', {name: '아래', exact: true}).click();
   await page.getByRole('button', {name: '빨강'}).click();
   await setNumber('불투명도', 60);
-  await page.getByRole('tab', {name: '씬 파일'}).click();
-  await page.waitForFunction(() => /"rotationRadians": 0\.5236/.test(document.querySelector('.dock-panel').textContent));
+  await page.waitForFunction(() => /"rotationRadians": 0\.5236[\s\S]*"tint": "#ff8a8099"/.test(document.querySelector('.dock-panel').textContent));
   const marked = await page.locator('.dock-panel .ln.hl').allTextContents();
   assert(marked.some(line => line.includes('"id": "robot"')) && marked.some(line => line.includes('"tint": "#ff8a8099"')) && marked.some(line => line.includes('"originY": 1')), 'the scene tab marks the edited robot');
+  // A tap on a sheet cell gives the selected sticker that cell: its frame is the cell in 0–1 fractions.
+  await tapDesk(40 + 64 + 32, 228 + 64 + 32);
+  await stickerShows('robot', {frame: {u0: 0.25, v0: 0.5, u1: 0.5, v1: 1}});
+  await page.waitForFunction(() => /고른 스티커 별.*시트 칸 6 \/ 8/.test(document.querySelector('.sb').textContent));
+  assert.equal(await page.locator('.sheet-caption').textContent(), '시트 칸 6 · u 0.25–0.5 · v 0.5–1');
+  assert.equal(await page.getByLabel('시트 칸 값').inputValue(), '6');
   assert.notDeepEqual(await picture(), before, 'the settings change the picture');
-  const pivot = await page.locator('.pivot').boundingBox();
-  await page.mouse.move(pivot.x, pivot.y - 60); await page.mouse.down();
-  await page.mouse.move(pivot.x - 160, pivot.y - 40, {steps: 6}); await page.mouse.up();
-  const position = await page.getByLabel('위치 X 값').inputValue();
-  assert(Number(position) < 320, 'dragging moves the robot');
 
   // Translate the active example without replacing the live canvas or touching edited scene data.
   const canvas = await page.locator('.ex-canvas').elementHandle();
-  await page.waitForFunction(x => [...document.querySelectorAll('.dock-panel .ln.hl')]
-    .some(line => line.textContent.trim() === `"x": ${x},`), position);
   const sceneJson = await page.locator('.dock-scene pre').textContent();
   assertSceneFit(sceneJson);
   const draws = await page.evaluate(() => window.__draws);
@@ -219,18 +238,19 @@ try {
   assert.equal(await liveContexts(page), 1);
   await page.waitForFunction(previous => window.__draws > previous, draws);
   assert.equal(await page.getByRole('combobox', {name: 'Renderer'}).inputValue(), 'webgl2');
-  assert.equal(await page.getByLabel('Position X Value').inputValue(), position);
+  assert.equal(await page.getByLabel('Sheet Cell Value').inputValue(), '6');
   assert.equal(await page.getByLabel('Rotation Value').inputValue(), '30');
   assert.equal(await page.getByRole('button', {name: 'Red'}).getAttribute('aria-pressed'), 'true');
   assert.equal(await page.getByRole('tab', {name: 'Scene File'}).getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('.dock-scene pre').textContent(), sceneJson);
   assert.equal(await page.getByRole('button', {name: 'Copy', exact: true}).isVisible(), true);
-  assert.match(await page.locator('.sb').textContent(), /WebGL2.*Entities 3.*Draw Commands 11.*Draw Calls 2/);
+  assert.match(await page.locator('.sb').textContent(), /WebGL2.*Entities 14.*Draw Commands 30.*Draw Calls 2.*Selected Star.*Sheet Cell 6 \/ 8/);
+  assert.equal(await page.locator('.sheet-caption').textContent(), 'Sheet cell 6 · u 0.25–0.5 · v 0.5–1');
   await page.getByRole('tab', {name: 'About', exact: true}).click();
-  assert.match(await page.locator('.dock-text').textContent(), /When to Use It.*drag the robot in the live view/);
+  assert.match(await page.locator('.dock-text').textContent(), /When to Use It.*drag it to move it/);
   await page.screenshot({path: resolve(run, 'sprite-en-1440.png')});
   await page.getByRole('tab', {name: 'API', exact: true}).click();
-  assert.match(await page.locator('.dock-api').textContent(), /AssetLoader\.loadAssetsLoads the robot sprite sheet/);
+  assert.match(await page.locator('.dock-api').textContent(), /components\.visual\.framePicks the cell of the sheet/);
   await page.getByRole('tab', {name: 'Source', exact: true}).click();
   await page.waitForFunction(() => document.querySelector('.dock-source pre')?.textContent.includes('export default async function start'));
   assert.equal(await page.getByRole('link', {name: /scene\.json \(opens in a new window\)/}).count(), 1);
@@ -240,11 +260,37 @@ try {
   assert.equal(await page.getByRole('tab', {name: '엔진'}).getAttribute('aria-selected'), 'true');
   assert.match(await page.locator('.dock-engine').textContent(), /상태실행 중.*렌더러WebGL2.*월드640 × 384/);
   await page.screenshot({path: resolve(run, 'sprite-changed-1440.png')});
+
+  // A tap on another sticker selects it and shows its values; in the focused view Enter selects the next one
+  // and the arrow keys move it. Spin turns it, and the "표시" menu drops the faded start copy.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await tapDesk(396, 262);
+  await page.waitForFunction(() => /고른 스티커 상자.*시트 칸 3 \/ 8/.test(document.querySelector('.sb').textContent));
+  assert.equal(await page.getByRole('button', {name: '빨강'}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByLabel('회전 값').inputValue(), '0');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /고른 스티커 유리병/.test(document.querySelector('.sb').textContent));
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowUp');
+  await stickerShows('jar', {x: 496, y: 304});
+  await page.locator('.field', {hasText: '돌리기'}).getByRole('switch').click();
+  await page.waitForFunction(() => Number(document.querySelector('input[aria-label="회전 값"]')?.value) > 20);
+  await page.locator('.field', {hasText: '돌리기'}).getByRole('switch').click();
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['처음 자리:true', '선택 표시:true']);
+  await page.getByRole('menuitemcheckbox', {name: '처음 자리'}).click();
+  await page.waitForFunction(() => /오브젝트 13(?!\d).*그리기 명령 29(?!\d)/.test(document.querySelector('.sb').textContent));
+  await page.getByRole('menuitemcheckbox', {name: '선택 표시'}).click();
+  await page.locator('.sprite-marks[hidden]').waitFor({state: 'attached'});
+  await page.keyboard.press('Escape');
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await page.waitForTimeout(100);
-  assert.deepEqual(await Promise.all(['위치 X', '회전', '불투명도'].map(label => page.getByLabel(`${label} 값`).inputValue())), ['320', '0', '100']);
+  await stickerShows('robot', {x: 412, frame: {u0: 0, v0: 0, u1: 0.25, v1: 0.5}, tint: '#ffffffff'});
+  await stickerShows('jar', {x: 488, y: 312});
+  assert.deepEqual(await Promise.all(['시트 칸', '회전', '불투명도'].map(label => page.getByLabel(`${label} 값`).inputValue())), ['1', '0', '100']);
   assert.equal(await page.getByRole('button', {name: '가운데'}).getAttribute('aria-pressed'), 'true');
-  await page.getByRole('tab', {name: '엔진'}).click();
+  assert.equal(await page.locator('.sprite-marks').isVisible(), true);
+  await page.waitForFunction(() => /오브젝트 14.*고른 스티커 로봇/.test(document.querySelector('.sb').textContent));
+  await page.getByRole('tab', {name: '씬 파일'}).click();
   assert.equal(await page.locator('.dock-panel').isHidden(), true, 'the chosen tab closes the dock again');
 
   // Panels: each splitter resizes in 8px steps (drag, arrow keys, double-click for the starting size), the list

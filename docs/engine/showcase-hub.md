@@ -19,6 +19,7 @@
 
 | 실험 | 바로 열기 | 바꿔볼 설정 |
 | --- | --- | --- |
+| 스프라이트 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite) | 스티커 시트 한 장에서 자른 그림을 골라 끌기, 시트 칸(frame) 바꾸기, 회전·크기·기준점·색·불투명도, 기준점을 축으로 돌리기, 같은 시트라 늘지 않는 드로우 콜 |
 | 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/?example=animation) | 대기·신호 클립, 초당 프레임, 반복, 지금 칸을 보여 주는 프레임 띠, 별 점등 표식과 단발 완료 |
 | 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=navigation) | 벽 너머 목적지와 벽 칸을 바꾼 뒤의 경로 |
 | 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 같은 충격으로 반발·마찰·질량과 두 상자가 남긴 궤적 비교 |

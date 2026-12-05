@@ -93,13 +93,13 @@ export const examples: readonly SiteExample[] = [
     id: "sprite",
     group: "drawing",
     ...spriteCopy,
-    // Captured from this example at 402 × 241 (rotation −18°, scale 1.6, blue).
     thumbnail: "thumbs/example-sprite.jpg",
     world: { width: 640, height: 384 },
     sources: [
       "examples/site/src/examples/sprite/index.ts",
       "examples/site/src/examples/sprite/scene.json",
       "examples/site/src/examples/sprite/messages.ts",
+      "scripts/assets/build-example-sprite.mjs",
     ],
     load: () => import("./examples/sprite/index").then(module => module.default),
     code: () => import("./examples/sprite/index.ts?raw").then(module => module.default),
