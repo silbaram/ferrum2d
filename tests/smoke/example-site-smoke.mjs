@@ -1219,53 +1219,81 @@ try {
   await page.getByRole('tab', {name: '씬 파일'}).click();
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
 
-  // Camera: opened with the input example's "next" button. The map is twice the screen; the camera follows the
-  // robot, stops at the map's bounds, shows the whole map at 50% zoom and keeps that zoom across a resize.
+  // Camera: opened with the input example's "next" button. The harbour town is three screens wide; the camera
+  // follows the robot with the engine's follow, waits inside a CameraRigController dead zone, tours landmarks
+  // (also from the minimap), zooms by wheel and keeps that zoom across a resize, and shakes on Space.
   await page.getByRole('button', {name: '다음 예제: 카메라'}).click();
   await page.waitForURL(base + '?example=camera');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '카메라']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['카메라', '따라가는 시간', '확대', '월드 경계']);
-  await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
-  const robotOnMinimap = () => page.locator('.cam-mini-robot').evaluate(dot => parseFloat(dot.style.left));
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['카메라', '볼 곳', '따라가는 시간', '데드존 크기', '확대', '월드 경계']);
+  await statusShows(/오브젝트 2.*카메라 9[5-7]\d, 7[01]\d.*보이는 범위 640 × 384.*로봇 960, 704.*보는 곳 추적.*흔들기 0/);
+  const cameraAt = async () => (await page.locator('.sb').textContent()).match(/카메라 (-?\d+), (-?\d+)/).slice(1).map(Number);
+  const robotAt = async () => (await page.locator('.sb').textContent()).match(/로봇 (-?\d+), (-?\d+)/).slice(1).map(Number);
   const cameraView = await page.locator('.ex-canvas').boundingBox();
   await page.mouse.click(cameraView.x + cameraView.width / 2, cameraView.y + cameraView.height / 2);
-  // Walk to the right wall: the bounded camera stops at 1280 - 320, half a screen from the map's edge.
-  await page.keyboard.down('ArrowRight');
-  // The minimap draws 3 px per 32 units, so 115 px is x ≈ 1227, against the wall (1280 - 32 - half the robot).
-  await page.waitForFunction(() => parseFloat(document.querySelector('.cam-mini-robot').style.left) > 115);
-  await page.keyboard.up('ArrowRight');
-  await statusShows(/카메라 960, 384/);
+  // Walk north through the town gate: the bounded camera stops half a screen (192) below the map's top edge.
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => Number(document.querySelector('.sb').textContent.match(/로봇 \d+, (\d+)/)?.[1]) < 120, null, {timeout: 15000});
+  await page.keyboard.up('ArrowUp');
+  await statusShows(/카메라 9[5-7]\d, 192(?!\d)/);
   await page.getByRole('switch', {name: '월드 경계'}).click();
-  await statusShows(/카메라 12\d\d, 384/);
-  assert.ok(await page.locator('.cam-mini-view').evaluate(range => parseFloat(range.style.left) + parseFloat(range.style.width)) > 120,
-    'an unbounded camera looks past the map');
+  await statusShows(/카메라 9[5-7]\d, (\d{2}|1[01]\d)(?!\d)/);
+  assert.ok(await page.locator('.cam-mini-view').evaluate(range => parseFloat(range.style.top)) < 0, 'an unbounded camera looks past the map');
   await page.getByRole('switch', {name: '월드 경계'}).click();
-  await statusShows(/카메라 960, 384/);
-  const zoomField = page.locator('.field', {hasText: '확대'}).locator('input[type=number]');
-  await zoomField.fill('50'); await zoomField.press('Enter');
-  await statusShows(/카메라 640, 384.*보이는 범위 12(79|80|81) × 768/);
-  // The runtime refits display.fit on resize; the example puts its zoom back on.
+  await statusShows(/카메라 9[5-7]\d, 192(?!\d)/);
+  // The dead zone: the camera stands still while the robot walks inside the dashed box.
+  await page.keyboard.down('ArrowDown'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowDown');
+  await page.getByRole('button', {name: '데드존', exact: true}).click();
+  await page.locator('.cam-dead:not([hidden])').waitFor();
+  await page.waitForTimeout(400);
+  const [deadX] = await cameraAt(), [robotX] = await robotAt();
+  await page.mouse.click(cameraView.x + cameraView.width / 2, cameraView.y + cameraView.height / 2);
+  await page.mouse.up();
+  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(350); await page.keyboard.up('ArrowRight');
+  await page.waitForTimeout(300);
+  assert((await robotAt())[0] > robotX + 30, 'the robot walked right');
+  assert(Math.abs((await cameraAt())[0] - deadX) <= 2, 'the camera waits while the robot is inside the dead zone');
+  // Tour: a place button or a minimap tap glides the camera to a landmark, inside the bounds.
+  await page.getByRole('button', {name: '항구', exact: true}).click();
+  await statusShows(/카메라 1600, 9[56]\d.*보는 곳 항구/);
+  assert.equal(await page.getByRole('button', {name: '둘러보기', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.cam-mini-pin[data-current=true]').getAttribute('data-place'), 'harbor');
+  const mini = await page.locator('.cam-mini-map').boundingBox();
+  await page.mouse.click(mini.x + mini.width / 2, mini.y + 3);
+  await statusShows(/카메라 960, 192.*보는 곳 성문/);
+  assert.equal(await page.getByRole('button', {name: '성문', exact: true}).getAttribute('aria-pressed'), 'true');
+  // The wheel zooms in 10% steps; the runtime refits display.fit on resize and the example puts its zoom back on.
+  await page.mouse.move(cameraView.x + cameraView.width / 2, cameraView.y + cameraView.height / 2);
+  for (let notch = 0; notch < 6; notch++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(50); }
+  assert.equal(await page.locator('.field', {hasText: '확대'}).locator('input[type=number]').inputValue(), '50');
+  await statusShows(/보이는 범위 12(79|80|81) × 76[789]/);
   await page.setViewportSize({width: 1200, height: 800});
-  await statusShows(/보이는 범위 12(79|80|81) × 768/);
+  await statusShows(/보이는 범위 12(79|80|81) × 76[789]/);
   await page.setViewportSize({width: 1440, height: 900});
-  await zoomField.fill('100'); await zoomField.press('Enter');
-  await page.getByRole('button', {name: '고정', exact: true}).click();
-  await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
+  // Space shakes the view; the engine has no scene camera shake, so the example adds an offset to a rig.
+  await page.mouse.click(cameraView.x + cameraView.width / 2, cameraView.y + cameraView.height / 2);
+  await page.keyboard.press('Space');
+  await statusShows(/흔들기 1/);
   await page.getByRole('button', {name: '추적', exact: true}).click();
-  await statusShows(/카메라 960, 384/);
+  await statusShows(/보는 곳 추적/);
+  assert.equal(await page.locator('.cam-dead').isHidden(), true);
   // Holding down on the live view walks the robot toward that point.
-  const robotBefore = await robotOnMinimap();
+  const [robotBefore] = await robotAt();
   await page.mouse.move(cameraView.x + 40, cameraView.y + cameraView.height / 2); await page.mouse.down();
-  await page.waitForFunction(start => parseFloat(document.querySelector('.cam-mini-robot').style.left) < start - 8, robotBefore);
+  await page.waitForFunction(start => Number(document.querySelector('.sb').textContent.match(/로봇 (\d+),/)?.[1]) < start - 30, robotBefore);
   await page.mouse.up();
   await page.screenshot({path: resolve(run, 'camera-1440.png')});
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/카메라 640, 384.*보이는 범위 640 × 384/);
-  assert.equal(await page.locator('.field', {hasText: '확대'}).locator('input[type=number]').inputValue(), '100');
+  await statusShows(/카메라 9[5-7]\d, 7[01]\d.*보이는 범위 640 × 384.*로봇 960, 704.*보는 곳 추적.*흔들기 0/);
+  assert.deepEqual(await Promise.all(['따라가는 시간', '데드존 크기', '확대'].map(label => page.getByLabel(`${label} 값`).inputValue())), ['0.25', '40', '100']);
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  assert.deepEqual(JSON.parse(await page.locator('.dock-scene pre').textContent()).display.fit, {x: 320, y: 192, width: 640, height: 384});
+  const cameraDocument = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assert.deepEqual(cameraDocument.display.fit, {x: 960, y: 704, width: 640, height: 384});
+  const townTiles = cameraDocument.physics.collisionTilemap.tiles;
+  assert.equal(townTiles.length, 60 * 36, 'the 60 × 36 town cells come from town-blocks.json');
+  assert(townTiles.every((tile, index) => tile === 1 || (index >= 60 && index % 60 !== 0)), 'the top row and the left column are blocked');
 
   // Collisions and triggers: opened with the camera example's "next" button. The robot moves by key; walls
   // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
@@ -2851,7 +2879,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

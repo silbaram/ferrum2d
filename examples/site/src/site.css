@@ -372,17 +372,27 @@ a.crumb:hover { color: var(--fg-1); }
   .input-flow[data-place=top] { transform-origin: left top; }
 }
 .input-virtual[hidden], .move-virtual[hidden] { display: none; }
-/* Camera: a minimap of the cells, the camera's visible range and the robot. The 12px margin around the map
+/* Camera: a minimap of the town with the camera's visible range, the robot and the landmarks (tap to visit the
+   nearest), the dead zone box around the camera's center, and landmark name tags. The 12px margin around the map
    leaves room to see an unbounded camera look past the map's edge. */
-.cam-mini { position: absolute; right: 10px; bottom: 10px; width: 144px; height: 96px; overflow: hidden;
-  border-radius: var(--radius-1); background: rgba(7, 10, 15, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+.cam-mini { position: absolute; right: 10px; bottom: 10px; width: 144px; height: 96px; overflow: hidden; pointer-events: auto; cursor: pointer;
+  border-radius: var(--radius-1); background: rgba(7, 10, 15, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); touch-action: none; }
 .cam-mini[hidden] { display: none; }
 .cam-mini > * { position: absolute; left: 0; top: 0; margin: 12px 0 0 12px; }
-.cam-mini-map { width: 120px; height: 72px; image-rendering: pixelated; }
-.cam-mini-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; background: rgba(243, 245, 248, .14); }
+.cam-mini-map { width: 120px; height: 72px; user-select: none; }
+.cam-mini-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; background: rgba(243, 245, 248, .14); pointer-events: none; }
 .cam-mini-robot { width: 6px; height: 6px; border-radius: 999px; transform: translate(-50%, -50%); background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); }
-@media (max-width: 640px) { .cam-mini { transform: scale(.7); transform-origin: right bottom; } }
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); pointer-events: none; }
+.cam-mini-pin { width: 4px; height: 4px; border-radius: 999px; transform: translate(-50%, -50%); background: #f3f5f8;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); pointer-events: none; }
+.cam-mini-pin[data-current=true] { width: 6px; height: 6px; background: #7fd3ff; }
+.cam-dead { position: absolute; box-sizing: border-box; border: 2px dashed #ffc45c; background: rgba(255, 196, 92, .08);
+  box-shadow: 0 0 0 1px rgba(9, 14, 18, .45), inset 0 0 0 1px rgba(9, 14, 18, .45); }
+.cam-dead[hidden] { display: none; }
+.cam-tag { position: absolute; transform: translate(-50%, -100%); margin-top: -18px; padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  background: rgba(9, 14, 18, .8); color: #f3f5f8; font: 600 var(--fs-11)/1.5 var(--ff-ui); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+.cam-tag[hidden] { display: none; }
+@container (max-width: 560px) { .cam-mini { transform: scale(.6); transform-origin: right bottom; } }
 /* Game HUD drawn over the picture: score, lives and a centered message. */
 .game-score, .game-lives { position: absolute; transform: translateY(-50%); color: var(--fg-0); font: var(--fs-12) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8); white-space: nowrap; }
 .game-score { color: var(--fg-2); }
@@ -487,11 +497,14 @@ a.crumb:hover { color: var(--fg-1); }
   color: var(--fg-1); font: var(--fs-12) var(--ff-ui); }
 .text-in:focus { border-color: var(--accent); outline: none; }
 .unit { flex: none; width: 12px; color: var(--fg-3); font-size: var(--fs-11); }
-.seg { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: var(--bg-2); }
-.seg-b { height: 22px; padding: 0 10px; border: 0; border-right: 1px solid var(--border-strong); background: none; color: var(--fg-2); font-size: var(--fs-12); cursor: pointer; }
-.seg-b:last-child { border-right: 0; }
+/* A row of choices. Buttons keep their labels on one line and wrap as whole buttons when the row is too narrow;
+   the 1px gaps over the border color draw the lines between them in either direction. */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 1px; max-width: 100%; overflow: hidden; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background: var(--border-strong); }
+.seg-b { flex: 1 0 auto; height: 22px; padding: 0 10px; border: 0; background: var(--bg-2); color: var(--fg-2); font-size: var(--fs-12);
+  white-space: nowrap; cursor: pointer; }
 .seg-b:hover { background: var(--bg-3); color: var(--fg-1); }
-.seg-b[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.seg-b[aria-pressed=true] { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-2); color: var(--accent); }
 .seg-b.swatch { display: grid; place-items: center; width: 28px; padding: 0; }
 .seg-b.swatch[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); }
 .chip { width: 14px; height: 14px; border-radius: var(--radius-1); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35); }

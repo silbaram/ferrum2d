@@ -26,7 +26,7 @@
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 옆에서 본 지형의 계단 한도, 30°·65° 경사, 점프 높이, 움직이는 발판 타기 |
 | 노멀 조명 | [열기](https://silbaram.github.io/ferrum2d/?example=lighting) | 포인터나 X·Y 값으로 광원 위치, 따뜻한·차가운 빛, 조명을 끈 원본 |
 | 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=postprocess) | 원본과 Bloom·CRT·Vignette, 강도와 후처리 패스 |
-| 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면보다 큰 지도에서 추적/고정, 따라가는 시간, 확대, 월드 경계, 미니맵 |
+| 카메라 | [열기](https://silbaram.github.io/ferrum2d/?example=camera) | 화면 세 개 너비의 항구 마을: 엔진 추적, `CameraRigController` 데드존, 랜드마크 둘러보기(버튼·미니맵), 따라가는 시간, 휠 확대, 월드 경계, 흔들기 |
 | 게임 UI 테두리 · 9-slice | [열기](https://silbaram.github.io/ferrum2d/?example=game-ui) | 체력 HUD, 창의 너비·높이, 일반 확대와 9-slice 모서리 비교 |
 | 타일맵 | [열기](https://silbaram.github.io/ferrum2d/?example=tilemap) | 공원 지도를 붓으로 칠하면 타일 규칙이 길·물가·벽 모양을 고르고 물결 타일이 움직이기, 자동 타일 켜고 끄기, 칸 정보·막는 칸 보기, 타일 위의 나무·가로등 스프라이트 |
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 공원을 걷는 캐릭터가 나무 앞뒤를 지날 때 바뀌는 그리기 순서를 꼬리표로 확인하기. 캐릭터 레이어와 발 위치 정렬 바꾸기, 한 장씩 그리기 재생, 레이어 끄기, 게시판을 눌러 엽서의 정렬 순서 바꾸기 |
