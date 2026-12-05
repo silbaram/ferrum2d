@@ -2121,24 +2121,58 @@ try {
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving interactions releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  await statusShows(/경로 점 0.*경로 길이 0.0.*다시 찾기 0.*이동 대기/);
-  await tapStage(528, 192);
-  await statusShows(/경로 점 [1-9]\d*.*경로 길이 [1-9].*다시 찾기 0/);
-  const pathLength = async () => Number((await page.locator('.sb').textContent()).match(/경로 길이 ([\d.]+)/)[1]);
-  const openRoute = await pathLength();
-  await page.getByRole('button', {name: '벽 칠하기', exact: true}).click();
-  await tapStage(304, 288);
-  await statusShows(/경로 점 [1-9]\d*.*경로 길이 [1-9].*다시 찾기 1/);
-  // The painted cell sat on the shortest route, so the engine's new route around it is longer.
-  assert(await pathLength() > openRoute, 'the wall edit changes the engine route');
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['조작', '진흙 비용']);
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  const navigationScene = await page.locator('.dock-scene pre').textContent();
-  assertSceneFit(navigationScene);
-  assert.equal(JSON.parse(navigationScene).navigation.costs[7 * 16 + 7], 0);
+  // The scout stands on the garden's dirt path at cell (1, 6); cells are 32 × 32.
+  await statusShows(/경로 점 0.*경로 길이 0\.0.*경로 비용 0.*다시 찾기 0.*이동 대기/);
+  const tapCell = async (column, row) => {
+    const box = await page.locator('.ex-canvas').boundingBox();
+    const scale = Math.min(box.width / 640, box.height / 384);
+    await page.mouse.click(box.x + (box.width - 640 * scale) / 2 + (column * 32 + 16) * scale, box.y + (box.height - 384 * scale) / 2 + (row * 32 + 16) * scale);
+  };
+  const gardenScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
+  const routeNumbers = async () => {
+    const [, points, length, cost] = (await page.locator('.sb').textContent()).match(/경로 점 (\d+)경로 길이 ([\d.]+)경로 비용 (\d+)/);
+    return {points: Number(points), length: Number(length), cost: Number(cost)};
+  };
+  // The cheapest way to the bottom-right corner follows the dirt path along row 9.
+  await tapCell(18, 10);
+  await statusShows(/경로 점 21.*경로 길이 672\.0.*경로 비용 27.*다시 찾기 0.*이동 이동 중/);
+  const flag = (await gardenScene()).sceneComposition.fragments.main.instances.find(item => item.id === 'flag');
+  assert.deepEqual([flag.x, flag.y], [600, 326]);
+  const openRoute = await routeNumbers();
+  await page.getByRole('button', {name: '산울타리', exact: true}).click();
+  await tapCell(6, 9);
+  await statusShows(/다시 찾기 1.*이동 이동 중/);
+  assert.notDeepEqual(await routeNumbers(), openRoute, 'the hedge on the route sends the scout another way');
+  let garden = await gardenScene();
+  assert.equal(garden.navigation.costs[9 * 20 + 6], 0);
+  assert.deepEqual(['x', 'y'].map(axis => garden.sceneComposition.fragments.main.instances.find(item => item.id === 'hedge-1')[axis]), [208, 304]);
+  const mudCost = page.locator('.field', {hasText: '진흙 비용'}).locator('input[type=number]');
+  await mudCost.fill('1'); await mudCost.press('Enter');
+  await statusShows(/다시 찾기 2/);
+  assert.equal((await gardenScene()).navigation.costs[8 * 20 + 2], 1, 'mud cells take the new cost');
   await statusShows(/이동 도착/);
+  await page.getByRole('button', {name: '진흙', exact: true}).click();
+  await tapCell(3, 1);
+  await statusShows(/다시 찾기 3/);
+  garden = await gardenScene();
+  assert.equal(garden.navigation.costs[1 * 20 + 3], 1, 'planted mud costs what mud costs');
+  await tapCell(3, 1);
+  await statusShows(/다시 찾기 4/);
+  assert.equal((await gardenScene()).navigation.costs[1 * 20 + 3], 2, 'taking the mud away leaves grass again');
+  // Water cannot be a destination.
+  await page.getByRole('button', {name: '목적지', exact: true}).click();
+  const before = await routeNumbers();
+  await tapCell(12, 2);
+  await page.waitForTimeout(200);
+  assert.deepEqual(await routeNumbers(), before);
+  assertSceneFit(await page.locator('.dock-scene pre').textContent());
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/경로 점 0.*경로 길이 0.0.*다시 찾기 0.*이동 대기/);
-  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).navigation.costs[7 * 16 + 7], 1);
+  await statusShows(/경로 점 0.*경로 길이 0\.0.*경로 비용 0.*다시 찾기 0.*이동 대기/);
+  garden = await gardenScene();
+  assert.deepEqual([garden.navigation.costs[9 * 20 + 6], garden.navigation.costs[8 * 20 + 2]], [1, 6]);
+  assert.equal(await mudCost.inputValue(), '6');
 
   await page.getByRole('button', {name: '다음 예제: 대화와 퀘스트'}).click();
   await page.waitForURL(base + '?example=dialogue');

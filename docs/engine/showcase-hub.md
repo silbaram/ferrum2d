@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | 스프라이트 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite) | 스티커 시트 한 장에서 자른 그림을 골라 끌기, 시트 칸(frame) 바꾸기, 회전·크기·기준점·색·불투명도, 기준점을 축으로 돌리기, 같은 시트라 늘지 않는 드로우 콜, 크기를 바꿔도 귀퉁이가 그대로인 9-slice 메모, 그림 없는 원·점·사각형 도형(primitive) |
 | 스프라이트 애니메이션 | [열기](https://silbaram.github.io/ferrum2d/?example=animation) | 마을 광장의 풍차·등불·고양이·아이·상자. 앞으로·거꾸로·왕복, 어긋난 시작 프레임, 프레임별 시간, 멈춤과 한 프레임씩 넘기기, flipX, 한 번 재생과 완료 이벤트 |
-| 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=navigation) | 벽 너머 목적지와 벽 칸을 바꾼 뒤의 경로 |
+| 길 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=navigation) | 정원 미로에서 흙길·잔디·진흙 비용으로 고른 가장 싼 길, 걷는 중 산울타리·진흙 심기와 다시 찾기, 진흙 비용 |
 | 충돌과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=collision) | 택배 창고: 벽·선반·움직이는 지게차에 막히고 미끄러지기, 택배 줍기, 검색대 트리거의 들어감·나감과 통과 수, 칸막이를 단단함·트리거로 바꾸기, 충돌 모양과 접촉 표시 |
 | 강체 물리 | [열기](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | 시험 창고의 두 레인에서 나무 상자·고무공·얼음·쇠 드럼통·돌·종이 상자 중 하나씩 골라 같은 충격으로 출발시키고 궤적·시작 속도·되튐·거리 비교, 상자 두 개로 만든 ㄴ자 빔(복합 충돌체) 밀기, 볼록 껍질 쐐기, 멈춘 물체의 잠듦 표시와 잠들기 끄기 |
 | 캐릭터 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=movement) | 공사장 옆모습: 계단 한도, 30°·65° 경사, 점프 높이, 크레인 빔 타기, 점프대, 상자를 나르는 컨베이어(표면 속도)와 그 속도, 송풍기 바람(캐릭터 힘)과 세기 |
