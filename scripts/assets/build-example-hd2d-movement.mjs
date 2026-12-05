@@ -1,4 +1,10 @@
+#!/usr/bin/env node
+// Art for the example site's "공간과 이동" example: a small terraced courtyard in an HD-2D spatial scene, shown at 1×.
+// explorer.png 26 × 36 and beacon-*.png 16 × 25 are drawn here. The scenery billboards stand on the terrain with their
+// anchor at the bottom centre: pine.png 32 × 48 a pine tree, lamp.png 16 × 40 a street lamp (the lamp bright),
+// crates.png 24 × 24 stacked crates, sign.png 20 × 24 a blank signpost. Same outline and shading as explorer.png.
 import {exampleFolder, image} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('hd2d-movement');
 const explorer = image(root, 26, 36);
@@ -30,3 +36,20 @@ for (const [id, color] of [['beacon-low', 'a9e3d6'], ['beacon-high', 'ffcf87']])
   marker.rect(6, 4, 4, 2, 'fffae1');
   await marker.save(id);
 }
+
+// Placeholder art: replaced by the drawn scenery (docs/planning/codex-art/23-hd2d-movement.md).
+await placeholder(root, 'pine', {width: 32, height: 48, shape: 'fill', color: '00000000', anchor: [16, 47], paint(pine) {
+  pine.rect(14, 38, 4, 10, '5a3a24');
+  for (const [y, half] of [[4, 5], [12, 9], [20, 12], [28, 15]]) pine.polygon([[16 - half, y + 12], [16, y], [16 + half, y + 12]], '2f6a3e');
+}});
+await placeholder(root, 'lamp', {width: 16, height: 40, shape: 'fill', color: '00000000', anchor: [8, 39], paint(lamp) {
+  lamp.rect(7, 10, 2, 30, '3a4652'); lamp.rect(4, 37, 8, 3, '2a3440');
+  lamp.rect(3, 2, 10, 9, '2a3440'); lamp.rect(5, 4, 6, 5, 'ffe7a0');
+}});
+await placeholder(root, 'crates', {width: 24, height: 24, shape: 'fill', color: '00000000', anchor: [12, 23], paint(crates) {
+  crates.rect(1, 12, 12, 12, '9a6a3a'); crates.rect(12, 12, 11, 12, '8a5a30'); crates.rect(6, 1, 12, 11, 'a8763e');
+  for (const [x, y, w] of [[1, 17, 12], [12, 17, 11], [6, 6, 12]]) crates.rect(x, y, w, 1, '5a3a20');
+}});
+await placeholder(root, 'sign', {width: 20, height: 24, shape: 'fill', color: '00000000', anchor: [10, 23], paint(sign) {
+  sign.rect(9, 10, 2, 14, '5a3a24'); sign.rect(1, 2, 18, 9, 'b08a5a'); sign.rect(1, 2, 18, 1, 'd8b880');
+}});

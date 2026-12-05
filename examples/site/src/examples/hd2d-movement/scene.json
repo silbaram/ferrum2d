@@ -84,6 +84,146 @@
                 "layer": "wall"
               }
             }
+          },
+          {
+            "id": "lamp-west",
+            "prefab": "object",
+            "x": -64,
+            "y": -38,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lamp",
+                  "width": 16,
+                  "height": 40,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lamp-east",
+            "prefab": "object",
+            "x": 64,
+            "y": -38,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lamp",
+                  "width": 16,
+                  "height": 40,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "crates",
+            "prefab": "object",
+            "x": 58,
+            "y": -86,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "crates",
+                  "width": 24,
+                  "height": 24,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "sign",
+            "prefab": "object",
+            "x": -24,
+            "y": -44,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sign",
+                  "width": 20,
+                  "height": 24,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pine-1",
+            "prefab": "object",
+            "x": -50,
+            "y": 46,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 32,
+                  "height": 48,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pine-2",
+            "prefab": "object",
+            "x": 24,
+            "y": 88,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 32,
+                  "height": 48,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pine-3",
+            "prefab": "object",
+            "x": 64,
+            "y": 86,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 32,
+                  "height": 48,
+                  "layer": 0,
+                  "originY": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
           }
         ]
       }
@@ -118,12 +258,7 @@
         "depth": 64,
         "elevation": 0,
         "baseElevation": -12,
-        "color": [
-          0.24,
-          0.44,
-          0.45,
-          1
-        ]
+        "color": [0.24, 0.44, 0.45, 1]
       },
       {
         "id": "ramp",
@@ -135,12 +270,7 @@
         "endElevation": 44,
         "baseElevation": -12,
         "kind": "ramp",
-        "color": [
-          0.33,
-          0.5,
-          0.5,
-          1
-        ]
+        "color": [0.33, 0.5, 0.5, 1]
       },
       {
         "id": "upper",
@@ -152,12 +282,7 @@
         "baseElevation": 28,
         "floorId": 1,
         "kind": "bridge",
-        "color": [
-          0.62,
-          0.49,
-          0.34,
-          1
-        ]
+        "color": [0.62, 0.49, 0.34, 1]
       }
     ],
     "connections": [
@@ -170,6 +295,19 @@
       "actor": {},
       "low-beacon": {},
       "high-beacon": {
+        "elevation": 44
+      },
+      "lamp-west": {},
+      "lamp-east": {},
+      "crates": {},
+      "sign": {},
+      "pine-1": {
+        "elevation": 44
+      },
+      "pine-2": {
+        "elevation": 44
+      },
+      "pine-3": {
         "elevation": 44
       }
     },

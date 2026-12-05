@@ -2740,7 +2740,7 @@ try {
   const spatialStage = page.locator('.stage');
   const spatialAspect = await spatialStage.boundingBox();
   assert(Math.abs(spatialAspect.width / spatialAspect.height - 16 / 9) < 0.02);
-  const spatialStart = /층 0.*발 높이 0\.0.*발판 탑승 0.*위치 0\.0, -64\.0.*보이는 지형 3.*빌보드 3/;
+  const spatialStart = /층 0.*발 높이 0\.0.*발판 탑승 0.*위치 0\.0, -64\.0.*보이는 지형 3.*빌보드 10.*목표 —/;
   await statusShows(spatialStart);
   await page.getByRole('tab', {name: '엔진'}).click();
   const spatialEngine = await page.locator('.dock-engine').textContent();
@@ -2795,6 +2795,28 @@ try {
   } finally {
     await page.keyboard.up('ArrowUp');
   }
+  // A tap on the upper yard picks that surface and walks there by the ramp; a tap off the terrain does nothing.
+  await spatialButton('처음 값으로').click();
+  await statusShows(spatialStart);
+  const spatialCanvas = page.locator('.ex-canvas');
+  const spatialBox = await spatialCanvas.boundingBox();
+  await spatialCanvas.click({position: {x: spatialBox.width * 0.04, y: spatialBox.height * 0.9}});
+  await statusShows(/목표 —/);
+  assert(await page.locator('.walk-target').isHidden());
+  await spatialCanvas.click({position: {x: spatialBox.width * 0.62, y: spatialBox.height * 0.22}});
+  await statusShows(/목표 위 마당/);
+  assert(await page.locator('.walk-target').isVisible());
+  await statusShows(/층 1.*발 높이 44\.0.*목표 위 마당/);
+  await page.locator('.walk-target').waitFor({state: 'hidden'});
+  // The scenery billboards are a display option: hiding them leaves the actor and the two beacons.
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  await page.getByRole('menuitemcheckbox', {name: '꾸밈 빌보드'}).click();
+  await page.keyboard.press('Escape');
+  await statusShows(/빌보드 3/);
+  assert.deepEqual((await readSpatial()).sceneComposition.fragments.main.instances.map(instance => instance.id), ['actor', 'low-beacon', 'high-beacon']);
+  await spatialButton('처음 값으로').click();
+  await statusShows(spatialStart);
+  assert.deepEqual(await readSpatial(), rampDocument);
 
   await page.getByRole('button', {name: '다음 예제: 부모·자식 연결'}).click();
   await page.waitForURL(base + '?example=attachments');

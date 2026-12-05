@@ -609,3 +609,9 @@ a.crumb:hover { color: var(--fg-1); }
 .stream-map-dot { width: 6px; height: 6px; border-radius: 999px; transform: translate(-50%, -50%); background: var(--accent); pointer-events: none; }
 @keyframes stream-map-blink { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .stream-map-cell[data-state=loading] { animation: none; } }
+/* Spatial movement example: the ring where a tap sent the explorer. */
+.walk-target { position: absolute; width: 18px; height: 10px; margin: -5px 0 0 -9px; border: 2px solid #ffd98a; border-radius: 50%;
+  pointer-events: none; animation: walk-target-pulse .8s ease-in-out infinite alternate; }
+.walk-target[hidden] { display: none; }
+@keyframes walk-target-pulse { to { transform: scale(.7); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .walk-target { animation: none; } }
