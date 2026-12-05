@@ -2348,25 +2348,49 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving projectiles releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['경보']);
-  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0/);
-  await statusShows(/경비 상태 왼쪽 순찰.*경비 위치 1[12]\d, 264/);
-  await statusShows(/경보 0.*경비 상태 오른쪽 순찰.*전환 수 1.*경비 위치 (?:1[3-9]\d|2\d\d), 264/);
-  const alarm = page.locator('.field', {hasText: '경보'}).locator('input[type=number]');
-  await alarm.fill('50'); await alarm.press('Enter');
-  await statusShows(/경보 50.*경비 상태 추적.*전환 수 2.*경비 위치 \d+, 1[3-9]\d/);
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  const patrolScene = await page.locator('.dock-scene pre').textContent();
-  assertSceneFit(patrolScene);
-  const authoredPatrol = JSON.parse(patrolScene);
-  assert.equal(authoredPatrol.variables[0].default, 50);
-  assert.equal(authoredPatrol.behaviorStateMachines.machines.guard.states.westbound.transitions[0].when.value, 50);
+  const museumScene = async () => JSON.parse(await page.locator('.dock-scene pre').textContent());
+  // The guard patrols the carpet (y 288) between markers at x 96 and 544; the thief waits at (560, 96).
+  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0.*도둑 위치 560, 96/);
+  const litState = () => page.locator('.fsm-chart li[data-active] b').textContent();
+  assert.deepEqual(await page.locator('.fsm-chart li b').allTextContents(), ['왼쪽 순찰', '오른쪽 순찰', '수색', '추적']);
+  assert.equal(await litState(), '왼쪽 순찰');
+  await statusShows(/경보 0.*경비 상태 오른쪽 순찰.*전환 수 1.*경비 위치 \d+, 288/);
+  assert.equal(await litState(), '오른쪽 순찰');
+  const alarm = page.locator('.field', {hasText: '경보'}).locator('input[type=number]');
+  // 25 sends the guard to search in front of the jewel case at (480, 248).
+  await alarm.fill('30'); await alarm.press('Enter');
+  await statusShows(/경보 30.*경비 상태 수색.*전환 수 2/);
+  assert.equal(await litState(), '수색');
+  await statusShows(/경비 상태 수색.*경비 위치 4[6-9]\d, 2[3-6]\d/);
+  // 50 sends it after the thief.
+  await alarm.fill('60'); await alarm.press('Enter');
+  await statusShows(/경보 60.*경비 상태 추적.*전환 수 3/);
+  await statusShows(/경비 상태 추적.*경비 위치 5[4-7]\d, (?:[89]\d|1[01]\d)(?!\d)/);
+  const museum = await museumScene();
+  assert.equal(museum.variables[0].default, 60);
+  assert.deepEqual(Object.keys(museum.behaviorStateMachines.machines.guard.states), ['westbound', 'eastbound', 'search', 'chase']);
+  assert.deepEqual(museum.behaviorStateMachines.machines.guard.states.westbound.transitions.map(rule => rule.to), ['chase', 'search', 'eastbound']);
+  // Tapping the floor walks the thief there, and the chase follows.
+  const box = await page.locator('.ex-canvas').boundingBox();
+  const scale = Math.min(box.width / 640, box.height / 384);
+  await page.mouse.click(box.x + (box.width - 640 * scale) / 2 + 160 * scale, box.y + (box.height - 384 * scale) / 2 + 320 * scale);
+  await statusShows(/경비 상태 추적.*경비 위치 (?:1\d\d|20\d), (?:2[6-9]\d|3[0-4]\d).*도둑 위치 1[56]\d, 3[12]\d/);
+  // Lowering the alarm goes back through search to patrol, one transition each.
   await alarm.fill('49'); await alarm.press('Enter');
-  await statusShows(/경보 49.*경비 상태 왼쪽 순찰.*전환 수 3/);
+  await statusShows(/경보 49.*경비 상태 수색.*전환 수 4/);
+  await alarm.fill('0'); await alarm.press('Enter');
+  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 5/);
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  await page.getByRole('menuitemcheckbox', {name: '상태 표'}).click();
+  await page.keyboard.press('Escape');
+  await page.locator('.fsm-chart[hidden]').waitFor({state: 'attached'});
   await page.getByRole('button', {name: '처음 값으로'}).click();
   // Reset puts the guard back on its patrol line and reinstalls the machine, so the patrol timer turns it again.
-  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0.*경비 위치 (?:1[1-9]\d|2[0-4]\d), 264/);
+  await statusShows(/경보 0.*경비 상태 왼쪽 순찰.*전환 수 0.*경비 위치 (?:1\d\d|2\d\d|3[0-2]\d), 288.*도둑 위치 560, 96/);
+  await page.locator('.fsm-chart:not([hidden])').waitFor();
   await statusShows(/경보 0.*경비 상태 오른쪽 순찰.*전환 수 1/);
-  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).variables[0].default, 0);
+  assert.equal((await museumScene()).variables[0].default, 0);
 
   await page.getByRole('button', {name: '다음 예제: 게임 UI'}).click();
   await page.waitForURL(base + '?example=game-ui');

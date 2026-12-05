@@ -40,7 +40,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Dialogue and quests](https://silbaram.github.io/ferrum2d/?example=dialogue) | On a lane: accept or refuse a delivery, a parcel flag condition, two objectives, and portraits that change expression. |
 | [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/?example=hud) | Change the game language independently of the site, then adjust text size, contrast, and marker motion. |
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/?example=projectiles) | Aim with the pointer in a turret range and compare stopping, passing, and bouncing shots, with sparks on the face hit and a speed slider. |
-| [Behavior recipes and state machines](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | Patrol timers, an alarm condition for pursuit, and transition counts. |
+| [Behavior recipes and state machines](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | A museum guard's four states (two patrols, search, chase), alarm thresholds 25 and 50, a thief you tap to move, and a state chart. |
 | [Cutscenes and reduced motion](https://silbaram.github.io/ferrum2d/?example=cutscene) | Tour a harbour at dawn: camera pans, subtitles, a bell and a horn, a last pan that follows a steamer in, reduced motion, and skip. |
 | [Asset Loading: Cancel and Retry](https://silbaram.github.io/ferrum2d/?example=asset-loading) | Cancel a cargo image request, retry after a missing file, and release the textures. |
 | [Level streaming](https://silbaram.github.io/ferrum2d/?example=level-streaming) | Change zones and inspect unique textures being released while shared ground remains. |

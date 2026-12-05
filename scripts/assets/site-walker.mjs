@@ -3,8 +3,15 @@
 // The antenna reaches y=0 (y=1 on the dip). Display each cell at 40 × 48.
 import {image} from './site-art-kit.mjs';
 
-export async function drawWalker(root, name) {
+/** Body colors for placeholder variants, so two walkers in one example tell apart; other variants keep the base robot. */
+const VARIANTS = {
+  guard: {torso: '2f4f86', trim: '8fb0e8', head: 'b0b8c8'},
+  thief: {torso: '3a3a46', trim: '7a6a9a', head: '8a8f9a'},
+};
+
+export async function drawWalker(root, name, variant) {
   const sheet = image(root.endsWith('/') ? root : root + '/', 80, 72);
+  const paint = VARIANTS[variant] ?? {torso: '447995', trim: '81b2bc', head: 'a6babe'};
   const ink = '1d2a33';
   for (let row = 0; row < 3; row++) {
     for (let pose = 0; pose < 4; pose++) {
@@ -31,8 +38,8 @@ export async function drawWalker(root, name) {
       boot(side ? 8 - stride * 3 : 4, 23 - Number(stride === -1), '40546a');
       boot(side ? 9 + stride * 3 : 12, 23 - Number(stride === 1), '506779');
       arm(side ? 12 : 1, -stride);
-      plate(side ? 6 : 4, 12 + bob, side ? 9 : 13, 8, '447995');
-      rect(side ? 7 : 6, 13 + bob, side ? 6 : 9, 2, '81b2bc');
+      plate(side ? 6 : 4, 12 + bob, side ? 9 : 13, 8, paint.torso);
+      rect(side ? 7 : 6, 13 + bob, side ? 6 : 9, 2, paint.trim);
       if (row === 1) {
         rect(7, 15 + bob, 7, 4, '344e62');
         rect(8, 16 + bob, 5, 1, '7899a6');
@@ -44,7 +51,7 @@ export async function drawWalker(root, name) {
       rect(10, bob, 2, 5, '5e8993');
       rect(9, bob, 3, 2, 'eb954e');
       rect(9, bob, 2, 1, 'ffda89');
-      plate(3, 3 + bob, 15, 10, 'a6babe');
+      plate(3, 3 + bob, 15, 10, paint.head);
       rect(5, 4 + bob, 10, 7, 'd4ded9');
       rect(5, 4 + bob, 9, 1, 'f0f3e3');
       if (row === 1) {

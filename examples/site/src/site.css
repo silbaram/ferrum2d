@@ -587,3 +587,12 @@ a.crumb:hover { color: var(--fg-1); }
   .ex-overlay[data-dialogue=bottom] .ferrum-ui-region-center { padding-left: 72px; }
   .dialogue-portrait { width: 52px; height: 52px; }
 }
+/* Behavior FSM example: the guard's state chart, the current state lit. */
+.fsm-chart { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.fsm-chart li { display: flex; flex-direction: column; padding: 3px 7px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(15, 23, 42, .78); color: var(--fg-2); font-size: 11px; line-height: 1.3; }
+.fsm-chart li b { font-weight: 600; color: var(--fg-1); }
+.fsm-chart li[data-active] { border-color: #f5c46b; background: rgba(80, 56, 16, .88); }
+.fsm-chart li[data-active] b { color: #ffd98a; }
+.fsm-chart[hidden] { display: none; }
+@media (max-width: 520px) { .fsm-chart li span { display: none; } }
