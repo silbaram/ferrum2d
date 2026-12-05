@@ -1,41 +1,37 @@
-import { exampleFolder, image } from './site-art-kit.mjs';
+#!/usr/bin/env node
+// Art for the example site's "광선과 영역 찾기" example: a museum vault at night, seen from above. World 640 × 384,
+// every picture shown at 2×. vault.png 320 × 192 background; its outer 8 texels are the walls, which the example cuts
+// out as wall bodies. exhibits.png five 24 × 24 cells, centered: 0 jar, 1 marble bust, 2 gem on a cushion, 3 knight's
+// helmet, 4 golden idol; 0, 2, 3 and 4 fit a radius-10 circle, 1 a centered 16 × 20 box (the colliders' shapes).
+// column.png 24 × 24 round column. crate.png 24 × 16 storage crate. alarm.png 36 × 36 floor alarm pad (a sensor).
+// drone.png two 16 × 16 cells (1 = lens lit), its center is where the queries start. hit.png two 8 × 8 spark cells.
+import {rm} from 'node:fs/promises';
+import {exampleFolder, image} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('physics-queries');
-const floor = image(root, 320, 192);
-floor.rect(0, 0, 320, 192, '172c3b');
-for (let y = 8; y < 192; y += 8) {
-  for (let x = 8; x < 320; x += 8) floor.point(x, y, '315263');
-}
-for (const y of [51, 96, 143]) floor.rect(14, y, 292, 1, '3a5867');
-await floor.save('floor');
-for (const [name, color, edge] of [
-  ['block', 'ad7055', 'f0bf8d'],
-  ['disk', '589f90', 'b1e5ad'],
-  ['pillar', '625f9e', 'b7abe8'],
-]) {
-  const panel = image(root, 32, 32);
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      const d = Math.hypot(x - 15.5, y - 15.5);
-      if (name === 'disk' && d >= 16) continue;
-      const border = name === 'disk' ? d > 13 : x < 2 || x > 29 || y < 2 || y > 29;
-      panel.point(x, y, border ? edge : color);
-    }
-  }
-  if (name === 'disk') {
-    for (const radius of [10, 6, 2]) {
-      panel.ellipse(16, 16, radius, radius, edge);
-      if (radius > 2) panel.ellipse(16, 16, radius - 1, radius - 1, color);
-    }
-  } else if (name === 'block') {
-    panel.polygon([[4, 5], [11, 5], [27, 21], [27, 28], [21, 28], [4, 11]], edge);
-    panel.line(6, 23, 23, 6, edge);
-    for (const u of [4, 26]) for (const v of [4, 26]) panel.rect(u, v, 2, 2, '4e5053');
+for (const old of ['block', 'disk', 'floor', 'pillar']) await rm(`${root}${old}.png`, {force: true});
+
+// Placeholder art: replaced by the drawn vault (docs/planning/codex-art/04-physics-queries.md).
+await placeholder(root, 'vault', {width: 320, height: 192, color: '2c323e', shape: 'fill', paint(vault) {
+  vault.rect(0, 0, 320, 8, '1a1e26'); vault.rect(0, 184, 320, 8, '1a1e26');
+  vault.rect(0, 0, 8, 192, '1a1e26'); vault.rect(312, 0, 8, 192, '1a1e26');
+}});
+const exhibits = image(root, 120, 24);
+for (const [cell, color] of ['c08850', 'd8d8d0', '60d0e0', 'a0a8b0', 'e0b040'].entries()) {
+  const x = cell * 24;
+  if (cell === 1) {
+    exhibits.rect(x + 4, 2, 16, 20, '8a8a84');
+    exhibits.rect(x + 5, 3, 14, 18, color);
   } else {
-    panel.rect(5, 5, 22, 22, '4a5175');
-    for (const v of [8, 13, 18, 23]) {
-      panel.line(8, v, 24, v, edge); panel.line(8, v + 1, 23, v + 1, color);
-    }
+    exhibits.ellipse(x + 12, 12, 10, 10, '5a4a30');
+    exhibits.ellipse(x + 12, 12, 9, 9, color);
   }
-  await panel.save(name);
+  for (let pip = 0; pip <= cell; pip++) exhibits.point(x + 8 + pip * 2, 11, 'ffffff');
 }
+await exhibits.save('exhibits');
+await placeholder(root, 'column', {width: 24, height: 24, color: 'b8b0a0', shape: 'disc'});
+await placeholder(root, 'crate', {width: 24, height: 16, color: '806040'});
+await placeholder(root, 'alarm', {width: 36, height: 36, color: '7a2a2a'});
+await placeholder(root, 'drone', {width: 16, height: 16, columns: 2, color: ['505a68', '70c8f0'], shape: 'disc', anchor: [8, 8]});
+await placeholder(root, 'hit', {width: 8, height: 8, columns: 2, color: 'ffe09a', shape: 'disc'});
