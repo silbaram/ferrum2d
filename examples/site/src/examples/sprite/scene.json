@@ -127,6 +127,132 @@
             }
           },
           {
+            "id": "memo-shadow",
+            "prefab": "object",
+            "x": 432,
+            "y": 70,
+            "layer": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "rect",
+                  "color": "#0b141966",
+                  "width": 176,
+                  "height": 72
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "memo",
+            "prefab": "object",
+            "x": 340,
+            "y": 30,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "note",
+                  "width": 176,
+                  "height": 72,
+                  "originX": 0,
+                  "originY": 0,
+                  "nineSlice": {
+                    "sourceWidth": 24,
+                    "sourceHeight": 24,
+                    "left": 4,
+                    "right": 6,
+                    "top": 7,
+                    "bottom": 6,
+                    "borderScale": 2
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-left",
+            "prefab": "object",
+            "x": 354,
+            "y": 38,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "circle",
+                  "color": "#e25b4f",
+                  "radius": 5
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-right",
+            "prefab": "object",
+            "x": 500,
+            "y": 38,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "circle",
+                  "color": "#4f8fe2",
+                  "radius": 5
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-left-shine",
+            "prefab": "object",
+            "x": 352,
+            "y": 36,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "point",
+                  "color": "#ffffffb3",
+                  "width": 3
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-right-shine",
+            "prefab": "object",
+            "x": 498,
+            "y": 36,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "point",
+                  "color": "#ffffffb3",
+                  "width": 3
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
             "id": "crateA",
             "prefab": "object",
             "x": 372,

@@ -11,6 +11,14 @@ import {exampleFolder, image, random} from './site-art-kit.mjs';
 //
 // desk.png is the 320 × 192 background: a wooden desk, a cutting mat, and the paper the sheet lies on.
 // The sheet sprite covers the paper's cells at texture pixels (20, 114)–(148, 178), world (40, 228)–(296, 356).
+//
+// note.png is a 24 × 24 memo drawn for a 9-slice: a 4 px left border, 6 px right and bottom borders around a folded
+// bottom-right corner, and a 7 px header band on top. Only the plain paper in the middle and the band's middle
+// columns are alike, so the example can stretch the memo to any size and keep the corners as drawn.
+//
+// primitive-rect.png, primitive-circle.png and primitive-point.png are plain white shapes. A primitive visual
+// (kind "primitive") draws with the texture registered under DATA_SCENE_PRIMITIVE_TEXTURES[shape], tinted by its
+// color, and the host has to load those textures; the example loads these.
 const root = await exampleFolder('sprite');
 const rng = random(23);
 const OUT = '1d2a33';
@@ -202,4 +210,38 @@ const boxed = (img, x, y, w, h, fill) => { img.rect(x - 1, y - 1, w + 2, h + 2, 
   for (const x of [19, 52, 84, 116, 148]) dash(x, 113, x, 178);
   for (const y of [113, 146, 178]) dash(19, y, 148, y);
   await d.save('desk');
+}
+
+// --- Memo for the 9-slice ------------------------------------------------------------------------------------
+{
+  const n = image(root, 24, 24);
+  const PAPER = 'fdf0c2', EDGE = 'c9b27a', BAND = 'e8735f', BAND_DARK = 'c4574a', FLAP = 'eadb9f', FLAP_EDGE = 'b89f62';
+  n.rect(1, 0, 22, 24, OUT); n.rect(0, 1, 24, 22, OUT);
+  n.rect(1, 1, 22, 22, PAPER);
+  // Header band: the top border (rows 0–6) holds it, so stretching keeps its thickness.
+  n.rect(1, 1, 22, 5, BAND); n.rect(1, 6, 22, 1, BAND_DARK); n.rect(2, 2, 20, 1, 'f39a87');
+  // A shaded rim along the left side and the bottom.
+  n.rect(1, 7, 1, 15, EDGE); n.rect(2, 22, 15, 1, EDGE);
+  // Folded bottom-right corner, all inside the 6 × 6 corner: the paper is cut along the diagonal and the flap
+  // folds back over it, so its right angle sits at (18, 18).
+  for (let y = 18; y < 24; y++) for (let x = 18; x < 24; x++) {
+    const d = (x - 18) + (y - 18);
+    if (d > 5) n.point(x, y, [0, 0, 0, 0]);
+    else if (d === 5) n.point(x, y, OUT);
+    else n.point(x, y, x === 18 || y === 18 ? FLAP_EDGE : FLAP);
+  }
+  await n.save('note');
+}
+
+// --- White shapes for primitive visuals ----------------------------------------------------------------------
+{
+  const rect = image(root, 2, 2);
+  rect.rect(0, 0, 2, 2, 'ffffff');
+  await rect.save('primitive-rect');
+  const point = image(root, 2, 2);
+  point.rect(0, 0, 2, 2, 'ffffff');
+  await point.save('primitive-point');
+  const circle = image(root, 16, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 64) circle.point(x, y, 'ffffff');
+  await circle.save('primitive-circle');
 }

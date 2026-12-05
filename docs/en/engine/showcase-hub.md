@@ -19,7 +19,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 
 | Experiment | What to try and observe |
 | --- | --- |
-| [Drawing a sprite](https://silbaram.github.io/ferrum2d/?example=sprite) | Select and drag stickers cut from one sheet, change the sheet cell (frame), rotation, scale, pivot, tint, and opacity, spin a sticker around its pivot, and see that the draw calls stay the same because every sticker shares the sheet. |
+| [Drawing a sprite](https://silbaram.github.io/ferrum2d/?example=sprite) | Select and drag stickers cut from one sheet, change the sheet cell (frame), rotation, scale, pivot, tint, and opacity, spin a sticker around its pivot, and see that the draw calls stay the same because every sticker shares the sheet. A 9-slice memo keeps its corners at any size, and its pins and shadow are primitive circle, point, and rectangle shapes. |
 | [Sprite animation](https://silbaram.github.io/ferrum2d/?example=animation) | A village square with a windmill, lanterns, a cat, a kid, and a chest: forward, reverse, and ping-pong clips, staggered start frames, per-frame times, pausing and frame stepping, flipX, and one-shot completion events. |
 | [Navigation and obstacles](https://silbaram.github.io/ferrum2d/?example=navigation) | Pick a destination across a wall and edit cells to see the new native route. |
 | [Rigid body physics](https://silbaram.github.io/ferrum2d/?example=rigid-bodies) | Launch two crates with the same impulse to compare restitution, friction, and mass, and compare the paths they leave. |
