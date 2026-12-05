@@ -52,7 +52,7 @@
 | 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 광선·원·사각형·이동 원으로 충돌체 찾기, 접촉 법선과 이동 원이 처음 닿는 자리 |
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 추나 고정점을 끌어 여섯 가지 관절의 움직임 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
-| 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
+| 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 해 질 녘 산골 철길: 소수점 속도로 달리는 기차·구름·물레방아와 좌표 정렬, 카메라 이동, 160 × 96·320 × 192·4:3 가상 해상도와 레터박스 배경색, 커서의 가상 픽셀과 핀 |
 | 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 320 × 192로 그린 등대 해안의 색 단계·디더·스캔라인. 팔레트 교체로 낮·노을·밤, 팔레트 순환으로 물결과 별 |
 | 스프라이트 재질 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 경기장을 도는 같은 그림의 로봇 네 대에 텍스처별 팀 색 팔레트, 누르면 번쩍이는 피격 색, 4방향·대각·8방향 외곽선과 색·드로우 콜, 밤·경보·흐리게 색 섞기와 양, 매 프레임 바뀌는 맥박, 더하기 블렌드를 겹쳐 적용하고 재질 값 보기 |
 | 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 헤엄치는 물고기 떼에서 아틀라스·종류별 모으기·섞기에 따른 드로우 콜을 그리기 명령 띠로 비교하기, 물고기 수, 확대하면 화면 밖을 건너뛰어 줄어드는 보이는 스프라이트와 전체 지도 |

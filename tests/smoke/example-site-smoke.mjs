@@ -1295,43 +1295,68 @@ try {
   assert.equal(townTiles.length, 60 * 36, 'the 60 × 36 town cells come from town-blocks.json');
   assert(townTiles.every((tile, index) => tile === 1 || (index >= 60 && index % 60 !== 0)), 'the top row and the left column are blocked');
 
-  // Collisions and triggers: opened with the camera example's "next" button. The robot moves by key; walls
-  // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
+  // Pixel-perfect rendering: opened with the camera example's "next" button. A mountain railway drawn at 1× moves at
+  // fractional speeds on a virtual screen. Snapping rounds the train's screen x, the camera pans, 4:3 shows a
+  // letterbox in the chosen background, the cursor reads virtual pixels, and only Fit applies the scene again.
   await page.getByRole('button', {name: '다음 예제: 픽셀 퍼펙트'}).click();
   await page.waitForURL(base + '?example=pixel-perfect');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['가상 해상도', '좌표 정렬', '가로 이동']);
-  await statusShows(/가상 해상도 320 × 192.*월드 X 320\.50.*좌표 정렬 켜짐/);
-  const pixelShift = page.locator('.field', {hasText: '가로 이동'}).locator('input[type=number]');
-  const pixelSnap = page.getByRole('switch', {name: '좌표 정렬'});
-  await pixelShift.fill('0.25'); await pixelShift.press('Enter');
-  await statusShows(/월드 X 320\.25.*명령 X 265\.25.*좌표 정렬 켜짐/);
-  const snappedPixels = await page.locator('.stage').screenshot();
-  await pixelSnap.click();
-  await statusShows(/월드 X 320\.25.*명령 X 265\.25.*좌표 정렬 꺼짐/);
-  assert.notDeepEqual(await page.locator('.stage').screenshot(), snappedPixels, 'snap changes drawn pixels while keeping the command position');
-  const virtualScale = async () => Number((await page.locator('.sb').textContent()).match(/확대 배율 ([\d.]+)×/)?.[1]);
-  const firstScale = await virtualScale();
-  await page.getByRole('button', {name: '160 × 96', exact: true}).click();
-  await statusShows(/가상 해상도 160 × 96.*월드 X 320\.25/);
-  assert((await virtualScale()) > firstScale, 'the smaller virtual frame has a higher scale');
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['가상 해상도', '좌표 정렬', '기차 속도', '카메라 이동', '배경색']);
+  await statusShows(/가상 해상도 320 × 192.*확대 배율 \d+×.*기차 화면 x [\d.]+ → \d+.*좌표 정렬 켜짐.*다시 적용 0/);
+  const trainSpeed = page.locator('.field', {hasText: '기차 속도'}).locator('input[type=number]');
+  await trainSpeed.fill('0'); await trainSpeed.press('Enter');
+  const trainScreen = async () => (await page.locator('.sb').textContent()).match(/기차 화면 x (-?[\d.]+)(?: → (-?\d+))?/);
+  const [, fractional, rounded] = await trainScreen();
+  assert(Math.abs(Number(fractional) - Number(rounded)) <= 0.5, 'snapping rounds the train to the nearest virtual pixel');
+  await page.getByRole('switch', {name: '좌표 정렬'}).click();
+  await statusShows(/기차 화면 x [\d.]+\s*커서.*좌표 정렬 꺼짐/);
+  const letterboxX = async () => Number((await page.locator('.sb').textContent()).match(/레터박스 (\d+),/)?.[1]);
+  const wideLetterbox = await letterboxX();
+  await page.getByRole('button', {name: '4:3 (256)', exact: true}).click();
+  await statusShows(/가상 해상도 256 × 192.*다시 적용 0/);
+  assert((await letterboxX()) > wideLetterbox + 40, 'the 4:3 screen leaves bars at the sides');
+  const pixelCanvas = page.locator('.ex-canvas');
+  const pixelBox = await pixelCanvas.boundingBox();
+  await page.mouse.move(pixelBox.x + 4, pixelBox.y + pixelBox.height / 2);
+  await statusShows(/커서 바깥/);
+  await page.mouse.click(pixelBox.x + 4, pixelBox.y + pixelBox.height / 2);
+  await page.mouse.click(pixelBox.x + pixelBox.width / 2, pixelBox.y + pixelBox.height * 0.6);
+  await statusShows(/커서 \d+, \d+/);
+  await page.getByRole('button', {name: '자두색', exact: true}).click();
+  await statusShows(/다시 적용 0/);
+  await page.waitForTimeout(200);
+  const {width: boxWidth, height: boxHeight, pixels: boxPixels} = decodePng(await pixelCanvas.screenshot());
+  const bar = 4 * (Math.round(boxHeight / 2) * boxWidth + 4);
+  assert.deepEqual([...boxPixels.slice(bar, bar + 3)].map(c => Math.round(c / 8)), [41, 18, 43].map(c => Math.round(c / 8)), 'the letterbox takes the background color');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const pixelScene = page.locator('.dock-scene pre');
   let pixelDocument = JSON.parse(await pixelScene.textContent());
-  assert.deepEqual(pixelDocument.display, {fit: false, pixelPerfect: {width: 160, height: 96, snap: false, background: [0.025, 0.045, 0.071]}});
-  assert.equal(pixelDocument.sceneComposition.fragments.main.instances[2].x, 320.25);
+  assert.deepEqual(pixelDocument.display, {fit: false, pixelPerfect: {width: 256, height: 192, snap: false, background: [0.16, 0.07, 0.17]}});
+  const valleyPin = pixelDocument.sceneComposition.fragments.main.instances.find(instance => instance.id === 'pin');
+  // One virtual pixel is two world units and the 4:3 view starts at x 304, y 0: the pin lands on a pixel's middle
+  // (odd x) and its bottom edge (even y).
+  assert(Number.isInteger(valleyPin.x) && Math.abs(valleyPin.x % 2) === 1 && Number.isInteger(valleyPin.y) && valleyPin.y % 2 === 0 && valleyPin.y > 0, `pin ${valleyPin.x}, ${valleyPin.y}`);
+  // The train stands still, so only the panning camera moves its screen x.
+  const stillX = (await trainScreen())[1];
+  await page.getByRole('switch', {name: '카메라 이동'}).click();
+  await page.waitForFunction(x => document.querySelector('.sb').textContent.match(/기차 화면 x (-?[\d.]+)/)?.[1] !== x, stillX);
+  await page.getByRole('switch', {name: '카메라 이동'}).click();
   await page.getByRole('button', {name: '화면 맞춤', exact: true}).click();
-  await statusShows(/가상 해상도 화면 맞춤/);
-  assertSceneFit(await pixelScene.textContent());
-  assert.equal(JSON.parse(await pixelScene.textContent()).display.pixelPerfect, false);
-  await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/가상 해상도 320 × 192.*월드 X 320\.50.*좌표 정렬 켜짐/);
+  await statusShows(/가상 해상도 화면 맞춤.*커서 —.*다시 적용 1/);
   pixelDocument = JSON.parse(await pixelScene.textContent());
-  assert.equal(pixelDocument.display.fit, false);
-  assert.equal(pixelDocument.display.pixelPerfect.snap, true);
-  assert.equal(Number(await pixelShift.inputValue()), 0.5);
+  assert.equal(pixelDocument.display.pixelPerfect, false);
+  assert.deepEqual([pixelDocument.display.fit.y, pixelDocument.display.fit.width, pixelDocument.display.fit.height], [192, 640, 384]);
+  assert.equal(pixelDocument.sceneComposition.fragments.main.instances.find(instance => instance.id === 'pin').x, valleyPin.x, 'the switch keeps the pin');
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/가상 해상도 320 × 192.*기차 화면 x [\d.]+ → \d+.*좌표 정렬 켜짐.*다시 적용 0/);
+  pixelDocument = JSON.parse(await pixelScene.textContent());
+  assert.deepEqual(pixelDocument.display, {fit: false, pixelPerfect: {width: 320, height: 192, snap: true, background: [0.025, 0.045, 0.071]}});
+  assert.equal(pixelDocument.sceneComposition.fragments.main.instances.find(instance => instance.id === 'pin').x, -200);
+  assert.equal(Number(await trainSpeed.inputValue()), 13);
 
+  // Collisions and triggers: opened with the pixel-perfect example's "next" button. The robot moves by key; walls
+  // block it, triggers report, the engine collects energy, and the "표시" menu and "이벤트" tab come from this example.
   await page.getByRole('button', {name: '다음 예제: 충돌과 트리거'}).click();
   await page.waitForURL(base + '?example=collision');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
@@ -2879,7 +2904,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (mountain railway: snapped train screen x, camera pan, 4:3 letterbox in the chosen background, cursor virtual pixels and the pin, live changes, fit reapply, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;
