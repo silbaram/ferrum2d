@@ -54,7 +54,7 @@
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 가상 해상도, 소수 이동, 화면 좌표 정렬 |
 | 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 색 양자화·디더·스캔라인과 등대 팔레트 비교 |
-| 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 원본·팔레트 교체·피격 색상·외곽선 |
+| 스프라이트 표현 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 경기장을 도는 같은 그림의 로봇 네 대에 텍스처별 팀 색 팔레트, 누르면 번쩍이는 피격 색, 4·8방향 외곽선과 드로우 콜, 밤·경보 색조를 겹쳐 적용하고 재질 값 보기 |
 | 많이 그리기 | [열기](https://silbaram.github.io/ferrum2d/?example=mass-draw) | 헤엄치는 물고기 떼에서 아틀라스·종류별 모으기·섞기에 따른 드로우 콜을 그리기 명령 띠로 비교하기, 물고기 수, 확대하면 화면 밖을 건너뛰어 줄어드는 보이는 스프라이트와 전체 지도 |
 | 글자 | [열기](https://silbaram.github.io/ferrum2d/?example=text) | 비트맵 글꼴로 안내판의 글자, 크기, 정렬 바꾸기 |
 

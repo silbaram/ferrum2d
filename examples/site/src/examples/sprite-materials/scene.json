@@ -10,81 +10,420 @@
   "behaviorRecipes": {
     "entities": {}
   },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      0,
+      0
+    ],
+    "lengthUnit": 32
+  },
   "sceneComposition": {
     "initialFragment": "main",
     "prefabs": {
-      "object": {}
+      "arena": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "arena",
+              "width": 640,
+              "height": 384,
+              "layer": 0
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "crate": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "props",
+              "width": 64,
+              "height": 64,
+              "frame": {
+                "u0": 0,
+                "v0": 0,
+                "u1": 0.25,
+                "v1": 1
+              },
+              "layer": 1
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "barrel": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "props",
+              "width": 64,
+              "height": 64,
+              "frame": {
+                "u0": 0.25,
+                "v0": 0,
+                "u1": 0.5,
+                "v1": 1
+              },
+              "layer": 1
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "cone": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "props",
+              "width": 64,
+              "height": 64,
+              "frame": {
+                "u0": 0.75,
+                "v0": 0,
+                "u1": 1,
+                "v1": 1
+              },
+              "layer": 1
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "shadow": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "props",
+              "width": 64,
+              "height": 64,
+              "frame": {
+                "u0": 0.5,
+                "v0": 0,
+                "u1": 0.75,
+                "v1": 1
+              },
+              "layer": 1
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "blue": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "blue",
+              "width": 64,
+              "height": 64,
+              "layer": 2,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ],
+                    "fps": 9
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "red": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "red",
+              "width": 64,
+              "height": 64,
+              "layer": 2,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ],
+                    "fps": 9
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "green": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "green",
+              "width": 64,
+              "height": 64,
+              "layer": 2,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ],
+                    "fps": 9
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "gold": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "gold",
+              "width": 64,
+              "height": 64,
+              "layer": 2,
+              "animationSet": {
+                "initialClip": 0,
+                "clips": [
+                  {
+                    "id": 0,
+                    "frames": [
+                      {
+                        "u0": 0,
+                        "v0": 0,
+                        "u1": 0.5,
+                        "v1": 1
+                      },
+                      {
+                        "u0": 0.5,
+                        "v0": 0,
+                        "u1": 1,
+                        "v1": 1
+                      }
+                    ],
+                    "fps": 9
+                  }
+                ]
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      }
     },
     "fragments": {
       "main": {
         "instances": [
           {
-            "id": "scout",
-            "prefab": "object",
+            "id": "arena",
+            "prefab": "arena",
             "x": 320,
-            "y": 187,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "scout",
-                  "width": 240,
-                  "height": 216,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
+            "y": 192
           },
           {
-            "id": "left-scout",
-            "prefab": "object",
-            "x": 131,
-            "y": 230,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "scout",
-                  "width": 128,
-                  "height": 115.2,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
+            "id": "crate-a",
+            "prefab": "crate",
+            "x": 62,
+            "y": 326
           },
           {
-            "id": "right-scout",
-            "prefab": "object",
-            "x": 509,
-            "y": 230,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "scout",
-                  "width": 128,
-                  "height": 115.2,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
+            "id": "crate-b",
+            "prefab": "crate",
+            "x": 116,
+            "y": 332
+          },
+          {
+            "id": "barrel",
+            "prefab": "barrel",
+            "x": 584,
+            "y": 324
+          },
+          {
+            "id": "barrel-b",
+            "prefab": "barrel",
+            "x": 584,
+            "y": 72
+          },
+          {
+            "id": "cone-a",
+            "prefab": "cone",
+            "x": 232,
+            "y": 214
+          },
+          {
+            "id": "cone-b",
+            "prefab": "cone",
+            "x": 408,
+            "y": 214
+          },
+          {
+            "id": "shadow-blue",
+            "prefab": "shadow",
+            "x": 510,
+            "y": 224
+          },
+          {
+            "id": "shadow-red",
+            "prefab": "shadow",
+            "x": 320,
+            "y": 329
+          },
+          {
+            "id": "shadow-green",
+            "prefab": "shadow",
+            "x": 130,
+            "y": 224
+          },
+          {
+            "id": "shadow-gold",
+            "prefab": "shadow",
+            "x": 320,
+            "y": 119
+          },
+          {
+            "id": "blue",
+            "prefab": "blue",
+            "x": 510,
+            "y": 180
+          },
+          {
+            "id": "red",
+            "prefab": "red",
+            "x": 320,
+            "y": 285
+          },
+          {
+            "id": "green",
+            "prefab": "green",
+            "x": 130,
+            "y": 180
+          },
+          {
+            "id": "gold",
+            "prefab": "gold",
+            "x": 320,
+            "y": 75
           }
         ]
       }
     }
-  },
-  "variables": [
-    {
-      "name": "material",
-      "scope": "scene",
-      "type": "integer",
-      "default": 0
-    }
-  ]
+  }
 }

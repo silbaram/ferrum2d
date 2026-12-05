@@ -54,7 +54,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [High-speed Collision](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | Toggle continuous collision detection and compare how many balls pass through a thin wall. |
 | [Pixel resolution and snapping](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | Compare virtual resolution and fractional positions with display snapping. |
 | [Pixel Post-Processing](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | Compare color quantization, dither, scanlines, and the beacon palette. |
-| [Sprite appearance](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | Compare palette replacement, hit flash, and outline on the same source images. |
+| [Sprite appearance](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | Layer per-texture team palettes, a hit flash on tap, 4- and 8-way outlines with their draw calls, and night or alarm tints on four copies of one robot circling an arena, with a panel of the material values. |
 | [Drawing many sprites](https://silbaram.github.io/ferrum2d/?example=mass-draw) | Compare draw calls for a swimming school of fish drawn from one atlas, from four textures grouped by kind, or from four textures mixed, on a strip of the draw commands. Change the fish count, and zoom in to see visible sprites drop as the engine skips what is off screen, with a map of the whole tank. |
 | [Bitmap text](https://silbaram.github.io/ferrum2d/?example=text) | Change a bitmap-font sign's word, scale, and alignment. |
 

@@ -225,6 +225,17 @@ a.crumb:hover { color: var(--fg-1); }
   .mass-map { width: 96px; height: 58px; }
   .mass-strip-title { display: none; }
 }
+/* Sprite materials: what renderer.setSpriteMaterial holds now, one row per part. */
+.material-panel { position: absolute; left: 8px; top: 8px; padding: 4px 8px 5px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .82); color: var(--fg-2); font: var(--fs-11)/1.5 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.material-title { margin-bottom: 1px; color: var(--fg-1); font-family: var(--ff-mono); }
+.material-row { display: flex; justify-content: space-between; gap: 12px; }
+.material-key { color: #ffd45e; font-family: var(--ff-mono); }
+.material-row[data-off=true] :is(.material-key, .material-value) { color: var(--fg-3); }
+@container (max-width: 560px) {
+  .material-panel { padding: 2px 5px; font-size: 10px; }
+  .material-title { display: none; }
+}
 /* Pivot marker: a small amber cross, outlined so it reads on light and dark pixels. */
 .pivot { position: absolute; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)); }
 .pivot::before, .pivot::after { content: ""; position: absolute; background: var(--accent); }
