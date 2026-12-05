@@ -133,7 +133,7 @@ try {
   assert.equal(await page.locator('.tree-empty').textContent(), '찾는 예제가 없습니다.');
   assert.equal(await page.locator('.home-none').textContent(), '찾는 예제가 없습니다.');
   await page.locator('.search input').fill('스프라이트');
-  assert.deepEqual(await page.locator('.item-row .t').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션', '스프라이트 표현']);
+  assert.deepEqual(await page.locator('.item-row .t').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션', '스프라이트 재질']);
   await page.locator('.search input').fill('drawing a sprite');
   assert.deepEqual(await page.locator('.card b').allTextContents(), ['스프라이트 그리기']);
   await page.locator('.search input').fill('');
@@ -150,7 +150,7 @@ try {
   await english.getByRole('searchbox', {name: 'Search Examples'}).fill('스프라이트');
   assert.deepEqual(await english.locator('.card b').allTextContents(), ['Drawing a Sprite', 'Sprite Animation', 'Sprite Materials']);
   await english.getByRole('combobox', {name: 'Language'}).selectOption('ko');
-  assert.deepEqual(await english.locator('.card b').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션', '스프라이트 표현']);
+  assert.deepEqual(await english.locator('.card b').allTextContents(), ['스프라이트 그리기', '스프라이트 애니메이션', '스프라이트 재질']);
   await english.reload(); await english.waitForSelector('.home');
   assert.equal(await english.locator('html').getAttribute('lang'), 'ko');
   assert.equal(await english.getByRole('combobox', {name: '언어'}).inputValue(), 'ko');
@@ -922,17 +922,18 @@ try {
       ).data));
     }, {png, points});
   };
-  await page.getByRole('button', {name: '다음 예제: 스프라이트 표현'}).click();
+  await page.getByRole('button', {name: '다음 예제: 스프라이트 재질'}).click();
   await page.waitForURL(base + '?example=sprite-materials');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving mass draw releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['팀 색', '외곽선', '두께', '색조']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['팀 색', '블렌드', '외곽선', '외곽선 색', '두께', '색 섞기', '섞는 양', '맥박']);
   // Markings, props with the shadows, and four robot textures: six draw calls. Three robots take a team palette.
   await statusShows(/오브젝트 15.*그리기 명령 15.*드로우 콜 6(?!\d).*팔레트 텍스처 3.*피격 0/);
   const materialPanel = page.locator('.material-panel');
   const materialRows = () => materialPanel.locator('.material-row').evaluateAll(rows => rows.map(row => `${row.textContent}:${row.dataset.off}`));
-  assert.deepEqual(await materialRows(), ['paletteSwap텍스처 3 · 색 18쌍:false', 'outline끔:true', 'colorMix끔:true']);
+  const materialDefaults = ['paletteSwap텍스처 3 · 색 18쌍:false', 'blendMode보통:true', 'outline끔:true', 'colorMix끔:true'];
+  assert.deepEqual(await materialRows(), materialDefaults);
   const materialScene = page.locator('.dock-scene pre');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   assertSceneFit(await materialScene.textContent());
@@ -946,7 +947,7 @@ try {
   const teamColors = page.getByRole('switch', {name: '팀 색'});
   await teamColors.click();
   await statusShows(/드로우 콜 6(?!\d).*팔레트 텍스처 0/);
-  assert.deepEqual(await materialRows(), ['paletteSwap끔:true', 'outline끔:true', 'colorMix끔:true']);
+  assert.deepEqual(await materialRows(), ['paletteSwap끔:true', 'blendMode보통:true', 'outline끔:true', 'colorMix끔:true']);
   await teamColors.click();
   await statusShows(/팔레트 텍스처 3/);
   // Enter flashes the robots in turn; a tap on bare floor flashes nothing.
@@ -959,20 +960,50 @@ try {
   await page.mouse.click(materialCanvas.x + materialCanvas.width * 600 / 640, materialCanvas.y + materialCanvas.height * 200 / 384);
   await page.waitForTimeout(250);
   assert.match(await page.locator('.sb').textContent(), /피격 2(?!\d)/);
-  // The outline draws every sprite batch again per direction.
+  // The outline draws every sprite batch again per direction: 4 ways and diagonal 5 times, 8 ways 9 times.
+  const materialPanelShows = part => page.waitForFunction(part => document.querySelector('.material-panel').textContent.includes(part), part);
   await page.getByRole('button', {name: '4방향', exact: true}).click();
   await statusShows(/드로우 콜 30(?!\d)/);
+  await page.getByRole('button', {name: '대각', exact: true}).click();
+  await statusShows(/드로우 콜 30(?!\d)/);
+  await materialPanelShows('대각 · 2px · 하늘색');
   await page.getByRole('button', {name: '8방향', exact: true}).click();
   await statusShows(/드로우 콜 54(?!\d)/);
   const outlineThickness = page.getByLabel('두께 값');
   await outlineThickness.fill('3'); await outlineThickness.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.material-panel').textContent.includes('8방향 · 3px'));
+  await page.getByRole('button', {name: '금색', exact: true}).click();
+  await materialPanelShows('8방향 · 3px · 금색');
+  // The color mix reaches sprites only: the clear-color floor keeps its color, the barrel sprite takes the mix.
   await page.getByRole('button', {name: '경보', exact: true}).click();
-  await page.waitForFunction(() => document.querySelector('.material-panel').textContent.includes('경보 · 30%'));
+  await materialPanelShows('경보 · 40%');
   await page.waitForTimeout(150);
   const alarmColors = await stageColors(materialPoints);
   assert.deepEqual(alarmColors[0], sourceColors[0], 'the clear-color floor takes no tint');
   assert.notDeepEqual(alarmColors[1], sourceColors[1], 'the barrel sprite takes the tint');
+  const mixAmount = page.getByLabel('섞는 양 값');
+  await mixAmount.fill('80'); await mixAmount.press('Enter');
+  await materialPanelShows('경보 · 80%');
+  await page.waitForTimeout(150);
+  assert.notDeepEqual((await stageColors(materialPoints))[1], alarmColors[1], 'more of the mix darkens the barrel further');
+  // The pulse sets the material every frame, so the barrel's color keeps changing.
+  await page.getByRole('switch', {name: '맥박'}).click();
+  await materialPanelShows('경보 · 80% · 맥박');
+  const pulseColors = [];
+  for (let i = 0; i < 6; i++) { pulseColors.push(JSON.stringify((await stageColors(materialPoints))[1])); await page.waitForTimeout(90); }
+  assert(new Set(pulseColors).size > 1, 'the pulse moves the mix');
+  await page.getByRole('switch', {name: '맥박'}).click();
+  // Fade mixes alpha too; additive adds the sprites onto the floor.
+  await page.getByRole('button', {name: '흐리게', exact: true}).click();
+  await materialPanelShows('흐리게 · 80%');
+  await page.waitForTimeout(150);
+  const fadeColors = await stageColors(materialPoints);
+  assert.deepEqual(fadeColors[0], sourceColors[0], 'the floor does not fade');
+  assert.notDeepEqual(fadeColors[1], sourceColors[1], 'the barrel fades');
+  await page.getByRole('button', {name: '없음', exact: true}).click();
+  await page.getByRole('button', {name: '더하기', exact: true}).click();
+  await materialPanelShows('blendMode더하기');
+  await page.waitForTimeout(150);
+  assert.notDeepEqual((await stageColors(materialPoints))[1], sourceColors[1], 'the barrel adds onto the floor');
   // The "표시" menu hides the panel.
   await page.getByRole('button', {name: '표시', exact: true}).click();
   assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)), ['재질 값:true']);
@@ -982,10 +1013,11 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/드로우 콜 6(?!\d).*팔레트 텍스처 3.*피격 0/);
   assert.equal(await materialPanel.isVisible(), true);
-  assert.deepEqual(await materialRows(), ['paletteSwap텍스처 3 · 색 18쌍:false', 'outline끔:true', 'colorMix끔:true']);
-  assert.equal(await page.getByRole('button', {name: '끔', exact: true}).getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.getByRole('button', {name: '없음', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await materialRows(), materialDefaults);
+  for (const name of ['보통', '끔', '하늘색', '없음']) assert.equal(await page.getByRole('button', {name, exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('switch', {name: '맥박'}).getAttribute('aria-checked'), 'false');
   assert.equal(await outlineThickness.inputValue(), '2');
+  assert.equal(await mixAmount.inputValue(), '40');
   await page.waitForTimeout(150);
   assert.deepEqual((await stageColors(materialPoints))[1], sourceColors[1], 'reset clears the tint');
 
@@ -2769,7 +2801,7 @@ try {
   const report = {ok: true, run, base, groups: 9, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'joints', 'fast-collisions', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4 and 8 way outline draw calls, tint skipping the clear-color floor, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
+  console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (keys, axes, marks, input off, joystick, reset), camera (follow, bounds, zoom, resize, fixed, pointer steering, reset), pixel perfect (snap, virtual scale, fit, reset), collision example (blocking, triggers, pickup, events, display menu), character movement (step limits, slope limit, jump, moving platform, reset), rigid bodies (equal impulses, bounce, friction, mass, paths, reset), physics queries (ray, overlaps, sweep, impact outline, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, new game), platformer (jump, lift, camera, finish, fall, pause, reset, touch), shooter (original Game Spec, movement, fire, waves, pause, reset), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);
 } catch (error) {
   await activePage?.screenshot({path: resolve(run, 'failure.png'), fullPage: true}).catch(() => {});
   throw error;

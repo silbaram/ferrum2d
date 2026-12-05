@@ -82,7 +82,7 @@ test("search matches titles and summaries in either language and hides groups wi
   assert.deepEqual(homeTitles("studio"), ["Ferrum2D Studio"]);
   assert.deepEqual(treeTitles("없는 예제 이름"), []);
   assert.deepEqual(homeTitles("없는 예제 이름"), []);
-  assert.deepEqual(treeTitles("스프라이트"), ["스프라이트 그리기", "스프라이트 애니메이션", "스프라이트 표현"]);
+  assert.deepEqual(treeTitles("스프라이트"), ["스프라이트 그리기", "스프라이트 애니메이션", "스프라이트 재질"]);
   assert.deepEqual(homeTitles("tile map"), ["타일맵"], "the English title finds the tile map example");
   assert.deepEqual(homeTitles("drawing a sprite"), ["스프라이트 그리기"], "an English query finds the Korean page entry");
   assert.deepEqual(homeTitles("스프라이트", "en"), ["Drawing a Sprite", "Sprite Animation", "Sprite Materials"], "a Korean query finds the English page entry");
