@@ -6,12 +6,27 @@ import gameSpec from "../../../../topdown-shooter/public/game.json";
 import { topdownShooterControls as text } from "./messages";
 import scene from "./scene.json";
 
+// The top-down shooter runs the original Game Spec in the engine's built-in shooter scene. The scene reports no kill or
+// shot events, so this page reads them from the draw commands: an enemy gone in a frame whose score rose was shot down,
+// and a bullet with no bullet near it in the frame before was just fired. Explosions, scorch marks and muzzle flashes
+// are particles over the arena. Art: scripts/assets/build-example-topdown-shooter.mjs (1×).
+
+/** Particle presets: the four explosion frames, the scorch mark and the muzzle flash. */
+const BURST = [1, 2, 3, 4], SCORCH = 5, MUZZLE = 6;
+/** Seconds each explosion frame shows. */
+const FRAME_SECONDS = [0.06, 0.08, 0.1, 0.22];
+/** An enemy moves a few units a frame; one with no enemy this near a frame later is gone. A bullet moves farther. */
+const ENEMY_MATCH = 12, SHOT_MATCH = 28;
+
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
   const { canvas, overlay, signal, controls } = host;
   const owner = createOwner(signal);
   try {
     let state: GameStateCode = GAME_STATE_CODE.title, paused = false, startRequested = false, last = -Infinity;
     let aim = { x: .76, y: .5 };
+    // Centers of the enemies and bullets in the last frame, explosion frames still to show, and the counts.
+    let enemiesBefore: number[] = [], shotsBefore: number[] = [], lastScore = 0, enemies = 0, shots = 0, explosions = 0;
+    let pending: { at: number; preset: number; x: number; y: number }[] = [];
     const banner = el("div", "game-banner");
     const caption = document.createTextNode("");
     banner.style.cssText = "left:50%;top:50%";
@@ -36,7 +51,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const url = (name: string) => new URL(`examples/topdown-shooter/${name}.png`, document.baseURI).href;
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
-      assets: { textures: Object.fromEntries(["player", "enemy", "bullet", "arena"].map(name => [name, url(name)])) },
+      assets: { textures: Object.fromEntries(["player", "enemy", "bullet", "arena", "explosion", "scorch", "muzzle"].map(name => [name, url(name)])) },
       inputOptions: { pointerGestures: false, virtualControls: virtual,
         keyBindings: { w: ["KeyW", "ArrowUp"], a: ["KeyA", "ArrowLeft"], s: ["KeyS", "ArrowDown"], d: ["KeyD", "ArrowRight"] } },
       inputTransform(input) {
@@ -50,16 +65,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           showBanner();
           last = -Infinity;
         }
+        if (renderer !== "custom") effects(frame.renderCommandBuffer, frame.score, frame.timeSeconds);
         const now = performance.now();
         if (renderer === "custom" || now - last < 200) return;
         last = now;
-        let enemies = 0, shots = 0;
-        commands.bind(frame.renderCommandBuffer);
-        for (let i = 0; i < frame.renderCommandBuffer.commandCount; i++) {
-          commands.select(i);
-          if (commands.textureId === enemyTexture) enemies++;
-          if (commands.textureId === bulletTexture) shots++;
-        }
         const progress = engine.builtInShooterProgress();
         const player = engine.builtInShooterPlayerHandle();
         const position = player && engine.queryGameplayPositions([player])[0];
@@ -72,6 +81,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
             { label: text.time, value: `${(progress?.waveElapsedSeconds ?? 0).toFixed(1)} s` },
             { label: text.enemies, value: enemies }, { label: text.shots, value: shots },
             { label: text.position, value: position ? `${Math.round(position.x)}, ${Math.round(position.y)}` : "—" },
+            { label: text.explosions, value: explosions }, { label: text.particles, value: engine.particleCount() },
           ],
         });
       },
@@ -83,6 +93,54 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const enemyTexture = engine.textureId("enemy"), bulletTexture = engine.textureId("bullet");
     engine.setTextureIds({ player: engine.textureId("player"), enemy: enemyTexture, bullet: bulletTexture });
     engine.setGameSpec(gameSpec as unknown as ShooterGameSpec);
+    const cell = (n: number) => ({ u0: n / 4, v0: 0, u1: (n + 1) / 4, v1: 1 });
+    BURST.forEach((id, n) => engine.setParticlePreset(id, {
+      texture: "explosion", uv: cell(n), burstCount: 1, lifetime: [FRAME_SECONDS[n]!, FRAME_SECONDS[n]!], speed: [0, 0],
+      startSize: [32 + 4 * n, 32 + 4 * n], endSize: [n === 3 ? 44 : 32 + 4 * n, n === 3 ? 44 : 32 + 4 * n],
+      startColor: [1, 1, 1, 1], endColor: [1, 1, 1, n === 3 ? 0 : 1],
+    }));
+    engine.setParticlePreset(SCORCH, { texture: "scorch", burstCount: 1, lifetime: [6, 6], speed: [0, 0],
+      startSize: [34, 34], endSize: [34, 34], startColor: [1, 1, 1, 0.85], endColor: [1, 1, 1, 0] });
+    engine.setParticlePreset(MUZZLE, { texture: "muzzle", burstCount: 1, lifetime: [0.07, 0.07], speed: [0, 0],
+      startSize: [16, 16], endSize: [10, 10], startColor: [1, 1, 1, 1], endColor: [1, 1, 1, 0] });
+
+    /** Reads this frame's enemies and bullets, and shows what happened since the last frame. */
+    function effects(buffer: Parameters<typeof commands.bind>[0], score: number, time: number): void {
+      const enemiesNow: number[] = [], shotsNow: number[] = [];
+      commands.bind(buffer);
+      for (let i = 0; i < buffer.commandCount; i++) {
+        commands.select(i);
+        const list = commands.textureId === enemyTexture ? enemiesNow : commands.textureId === bulletTexture ? shotsNow : undefined;
+        list?.push(commands.x + commands.width / 2, commands.y + commands.height / 2);
+      }
+      enemies = enemiesNow.length / 2; shots = shotsNow.length / 2;
+      const nearest = (list: number[], x: number, y: number) => {
+        let best = Infinity;
+        for (let j = 0; j < list.length; j += 2) best = Math.min(best, Math.hypot(list[j]! - x, list[j + 1]! - y));
+        return best;
+      };
+      if (state === GAME_STATE_CODE.playing) {
+        if (score > lastScore) {
+          for (let i = 0; i < enemiesBefore.length; i += 2) {
+            const x = enemiesBefore[i]!, y = enemiesBefore[i + 1]!;
+            if (nearest(enemiesNow, x, y) <= ENEMY_MATCH) continue;
+            explosions++;
+            engine.spawnParticleBurst(SCORCH, x, y);
+            let at = time;
+            BURST.forEach((preset, n) => { pending.push({ at, preset, x, y }); at += FRAME_SECONDS[n]!; });
+          }
+        }
+        for (let i = 0; i < shotsNow.length; i += 2) {
+          if (nearest(shotsBefore, shotsNow[i]!, shotsNow[i + 1]!) > SHOT_MATCH) engine.spawnParticleBurst(MUZZLE, shotsNow[i]!, shotsNow[i + 1]!);
+        }
+      }
+      pending = pending.filter(item => {
+        if (item.at > time) return true;
+        engine.spawnParticleBurst(item.preset, item.x, item.y);
+        return false;
+      });
+      enemiesBefore = enemiesNow; shotsBefore = shotsNow; lastScore = score;
+    }
 
     const fit = () => {
       if (paused) return;
@@ -128,7 +186,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         runtime.pause();
         runtime.input.clear();
         engine.restoreRuntimeCheckpoint(initial);
+        engine.clearParticles();
         startRequested = false; aim = { x: .76, y: .5 }; last = -Infinity;
+        enemiesBefore = []; shotsBefore = []; pending = []; lastScore = 0; explosions = 0;
         fit();
         state = engine.gameState();
         showBanner();

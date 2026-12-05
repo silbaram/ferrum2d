@@ -67,7 +67,7 @@ Give an agent [AI Game Development](ai-game-development.md) when you want a feat
 
 | Example | Open | What to try |
 | --- | --- | --- |
-| Top-down Shooter | [Play](https://silbaram.github.io/ferrum2d/?example=topdown-shooter) | Move, aim, fire, and survive enemy waves. |
+| Top-down Shooter | [Play](https://silbaram.github.io/ferrum2d/?example=topdown-shooter) | Move, aim, fire, and survive enemy waves, with muzzle flashes, bursting drones, and scorch marks. |
 | Platformer | [Play](https://silbaram.github.io/ferrum2d/?example=platformer) | Jump across ravines and ride a lift to the weather station, collecting star shards past a checkpoint flag, a spring pad, and a beetle to stomp. |
 | Breakout | [Play](https://silbaram.github.io/ferrum2d/?example=breakout) | Bounce the ball to break bricks that take several hits around unbreakable steel, and catch falling capsules for a wide paddle, three balls, or a slow ball. |
 | Physics Lab | [Open](https://silbaram.github.io/ferrum2d/physics-sandbox/) | Choose a scenario and compare collisions, materials, and joints. |
