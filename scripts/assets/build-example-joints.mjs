@@ -1,23 +1,41 @@
-import {exampleFolder, image} from './site-art-kit.mjs';
+#!/usr/bin/env node
+// Art for the example site's "관절" example: a machine workshop seen from the side. World 640 × 384, every picture
+// shown at 2×. workshop.png 320 × 192 background: the top 8 texels are a beam, the bottom 16 a workbench floor and the
+// outer 8 on each side pegboard walls; the example cuts those bands out as the boundary bodies.
+// anchor.png 16 × 16 bolt plate (pivot at the center). weight.png 20 × 20, hook (10, 2). plank.png 64 × 8 seesaw.
+// gear-big.png 32 × 32 (12 teeth) and gear-small.png 20 × 20 (8 teeth), centered. pulley.png 24 × 24 wheel.
+// rail.png 24 × 96 elevator rail, cab.png 32 × 16 elevator cab. chain.png 4 × 8 one link, repeated along ropes;
+// spring.png 8 × 32 coil, stretched along springs. sign.png 32 × 20 hanging sign, hooks (4, 0) and (28, 0).
+import {rm} from 'node:fs/promises';
+import {exampleFolder} from './site-art-kit.mjs';
+import {placeholder} from './site-placeholder.mjs';
 
 const root = await exampleFolder('joints');
-const room = image(root, 320, 192);
-room.rect(0, 0, 320, 192, '172731');
-room.rect(13, 15, 294, 162, '426171');
-room.rect(15, 17, 290, 158, '213641');
-for (let y = 25; y < 174; y += 8) for (let x = 23; x < 299; x += 8) room.point(x, y, '385462');
-room.rect(42, 37, 236, 3, '617a86');
-room.rect(42, 40, 236, 1, '344952');
-room.rect(154, 41, 12, 11, '566f79');
-for (let x = 63; x < 272; x += 16) room.rect(x, 153, 8, 1, '3e5868');
-await room.save('room');
-for (const [name, size, dark, light] of [['anchor', 22, '397d91', 'b2e6e3'], ['load', 26, 'a7633e', 'f9c680']]) {
-  const part = image(root, size, size);
-  part.rect(1, 2, size - 2, size - 3, '17242e');
-  part.rect(2, 2, size - 4, size - 5, dark);
-  part.rect(3, 3, size - 6, 2, light);
-  for (let x = 5; x < size - 3; x += size - 11) part.rect(x, size - 7, 2, 2, light);
-  part.rect(size / 2 - 3, size / 2 - 3, 6, 6, light);
-  part.rect(size / 2 - 1, size / 2 - 1, 2, 2, '203b48');
-  await part.save(name);
-}
+for (const old of ['load', 'room']) await rm(`${root}${old}.png`, {force: true});
+
+// Placeholder art: replaced by the drawn workshop (docs/planning/codex-art/05-joints.md).
+await placeholder(root, 'workshop', {width: 320, height: 192, color: '3c3430', shape: 'fill', paint(room) {
+  room.rect(0, 0, 320, 8, '5a4838'); room.rect(0, 176, 320, 16, '6a5440');
+  room.rect(0, 0, 8, 192, '4a4038'); room.rect(312, 0, 8, 192, '4a4038');
+}});
+await placeholder(root, 'anchor', {width: 16, height: 16, color: '7a8088', anchor: [8, 8]});
+await placeholder(root, 'weight', {width: 20, height: 20, color: '505860', shape: 'disc', anchor: [10, 2]});
+await placeholder(root, 'plank', {width: 64, height: 8, color: 'a07848'});
+await placeholder(root, 'gear-big', {width: 32, height: 32, color: 'c8a050', shape: 'disc', anchor: [16, 16], paint(gear) {
+  gear.rect(15, 2, 2, 28, '8a6a30'); gear.rect(2, 15, 28, 2, '8a6a30');
+}});
+await placeholder(root, 'gear-small', {width: 20, height: 20, color: 'd8b060', shape: 'disc', anchor: [10, 10], paint(gear) {
+  gear.rect(9, 1, 2, 18, '8a6a30');
+}});
+await placeholder(root, 'pulley', {width: 24, height: 24, color: '808890', shape: 'disc', anchor: [12, 12], paint(wheel) {
+  wheel.rect(11, 2, 2, 20, '50585e');
+}});
+await placeholder(root, 'rail', {width: 24, height: 96, color: '606870'});
+await placeholder(root, 'cab', {width: 32, height: 16, color: '4a7a9a'});
+await placeholder(root, 'chain', {width: 4, height: 8, color: 'a0a8b0'});
+await placeholder(root, 'spring', {width: 8, height: 32, color: '8a9098', paint(coil) {
+  for (let y = 1; y < 32; y += 4) coil.rect(0, y, 8, 2, 'd0d8e0');
+}});
+await placeholder(root, 'sign', {width: 32, height: 20, color: 'a06838', anchor: [4, 0], paint(sign) {
+  sign.point(28, 0, 'ffffff');
+}});

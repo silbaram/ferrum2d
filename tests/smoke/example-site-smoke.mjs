@@ -1677,48 +1677,65 @@ try {
   await page.waitForURL(base + '?example=joints');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving physics queries releases its context');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['관절 종류']);
-  await statusShows(/관절 종류 거리.*관절 수 1.*중심 간 거리 128\.0/);
-  for (const name of ['로프', '스프링', '슬라이더', '용접', '회전']) {
-    await page.getByRole('button', {name, exact: true}).click();
-    await statusShows(new RegExp('관절 종류 ' + name + '.*관절 수 1'));
-  }
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['진자 관절', '모터 속도', '짐 무게', '줄 끊어짐']);
+  // A workshop of nine joints: the motor turns the big gear and the gear joint turns the small one the other way,
+  // 1.6 times as fast; the elevator hangs level with its counterweight over the pulley.
+  await statusShows(/진자 관절 회전.*살아 있는 관절 9.*진자 거리 130\.0.*톱니 속도 1\.00 \/ -1\.60.*승강기 높이 -?[01](?!\d)/);
   const jointsCanvas = await page.locator('.ex-canvas').boundingBox();
-  await page.mouse.move(jointsCanvas.x + jointsCanvas.width / 2, jointsCanvas.y + jointsCanvas.height * 232 / 384);
-  await page.mouse.down();
-  try {
-    await page.mouse.move(jointsCanvas.x + jointsCanvas.width * 490 / 640, jointsCanvas.y + jointsCanvas.height * 155 / 384, {steps: 8});
-    await statusShows(/관절 종류 회전.*중심 간 거리 12[78]\.\d.*추 위치 (?:3[7-9]\d|4\d\d),/);
-  } finally {
-    await page.mouse.up();
-  }
-  const dragLoad = async (pattern) => {
-    await page.mouse.move(jointsCanvas.x + jointsCanvas.width / 2, jointsCanvas.y + jointsCanvas.height * 232 / 384);
+  const jointsAt = (x, y) => [jointsCanvas.x + jointsCanvas.width * x / 640, jointsCanvas.y + jointsCanvas.height * y / 384];
+  const dragJoint = async (from, to, pattern) => {
+    await page.mouse.move(...jointsAt(...from));
     await page.mouse.down();
     try {
-      await page.mouse.move(jointsCanvas.x + jointsCanvas.width * 480 / 640, jointsCanvas.y + jointsCanvas.height * 170 / 384, {steps: 8});
+      await page.mouse.move(...jointsAt(...to), {steps: 6});
       await statusShows(pattern);
     } finally {
       await page.mouse.up();
     }
   };
-  // The slider moves the weight along its horizontal rail only.
-  await page.getByRole('button', {name: '슬라이더', exact: true}).click();
-  await statusShows(/관절 종류 슬라이더.*추 위치 320, 232/);
-  await dragLoad(/관절 종류 슬라이더.*추 위치 (?:3[6-9]\d|4\d\d), 23[12]/);
-  // The weld keeps the weight at its offset from the anchor.
-  await page.getByRole('button', {name: '용접', exact: true}).click();
-  await statusShows(/관절 종류 용접.*추 위치 320, 232/);
-  await dragLoad(/관절 종류 용접.*중심 간 거리 12[78]\.\d.*추 위치 3[12]\d, 23[0-4]/);
-  await page.getByRole('button', {name: '회전', exact: true}).click();
-  await statusShows(/관절 종류 회전.*관절 수 1/);
+  const pendulum = async name => {
+    await page.locator('.field', {hasText: '진자 관절'}).getByRole('button', {name, exact: true}).click();
+    await statusShows(new RegExp('진자 관절 ' + name + '.*살아 있는 관절 9'));
+  };
+  // Pulling the weight toward its bolt: a rope goes slack, a distance joint keeps its length, a spring stretches.
+  await pendulum('로프');
+  await dragJoint([88, 210], [88, 110], /진자 관절 로프.*진자 거리 (?:[4-9]\d|1[01]\d)\./);
+  await pendulum('거리');
+  await dragJoint([88, 210], [88, 110], /진자 관절 거리.*진자 거리 1(?:29\.[5-9]|30\.[0-4])/);
+  await pendulum('스프링');
+  await dragJoint([88, 215], [88, 330], /진자 관절 스프링.*진자 거리 (?:1[89]\d|2\d\d)\./);
+  const setJointValue = async (label, value) => {
+    const field = page.locator('.field', {hasText: label}).locator('input[type=number]');
+    await field.fill(String(value));
+    await field.press('Enter');
+  };
+  // The motor speed goes into the same joint, so the gears change speed without the scene being rebuilt.
+  await setJointValue('모터 속도', -2);
+  await statusShows(/진자 관절 스프링.*톱니 속도 -2\.00 \/ 3\.20/);
+  // A heavier cab sinks to its rail's lower limit and a lighter one rises to the upper limit.
+  await setJointValue('짐 무게', 2);
+  await statusShows(/승강기 높이 -6[0-4](?!\d)/);
+  await setJointValue('짐 무게', 0.5);
+  await statusShows(/승강기 높이 (?:7[5-9]|80)(?!\d)/);
+  // With snapping on, the sign hangs as before; a hard yank breaks both ropes and the Events tab records them.
+  await page.locator('.field', {hasText: '줄 끊어짐'}).getByRole('switch').click();
+  await page.waitForTimeout(500);
+  await statusShows(/살아 있는 관절 9/);
+  await dragJoint([212, 124], [212, 330], /살아 있는 관절 7/);
+  await page.getByRole('tab', {name: '이벤트'}).click();
+  const snapped = await page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
+  assert.ok(snapped.some(row => /^줄 끊어짐sign-rope-left · \d+$/.test(row)) && snapped.some(row => /^줄 끊어짐sign-rope-right · \d+$/.test(row)), snapped.join(' | '));
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  const jointsScene = await page.locator('.dock-scene pre').textContent();
-  assertSceneFit(jointsScene);
-  assert.equal(JSON.parse(jointsScene).physics.joints.link.kind.type, 'revolute');
+  const jointsScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assert.deepEqual(jointsScene.display.fit, {width: 640, height: 384});
+  assert.equal(jointsScene.physics.joints.pendulum.kind.type, 'spring');
+  assert.equal(jointsScene.physics.joints['sign-rope-left'].breakForce, 30000);
+  assert.equal(jointsScene.physics.joints['gear-motor'].kind.motor.targetVelocity, -2);
+  assert.deepEqual(Object.values(jointsScene.physics.joints).map(joint => joint.kind.type),
+    ['spring', 'rope', 'rope', 'revolute', 'revolute', 'gear', 'revolute', 'prismatic', 'pulley']);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/관절 종류 거리.*관절 수 1.*중심 간 거리 128\.0.*추 위치 320, 232/);
+  await statusShows(/진자 관절 회전.*살아 있는 관절 9.*진자 거리 130\.0.*톱니 속도 1\.00 \/ -1\.60.*승강기 높이 -?[01](?!\d)/);
 
   await page.getByRole('button', {name: '다음 예제: 고속 충돌'}).click();
   await page.waitForURL(base + '?example=fast-collisions');

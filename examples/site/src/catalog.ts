@@ -341,6 +341,7 @@ export const examples: readonly SiteExample[] = [
     ...jointsCopy,
     thumbnail: "thumbs/example-joints.jpg",
     world: { width: 640, height: 384 },
+    events: true,
     sources: [
       "examples/site/src/examples/joints/index.ts",
       "examples/site/src/examples/joints/scene.json",

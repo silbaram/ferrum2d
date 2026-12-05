@@ -51,7 +51,7 @@
 | HD-2D 화면 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | 안개·Bloom·AO·DOF·ACES를 따로 켜거나 조합해 적용한다. |
 | 지형 파괴와 충돌 갱신 | [열기](https://silbaram.github.io/ferrum2d/?example=destructible-terrain) | 마스크 깎기·공 낙하·충돌 청크 갱신·초기화 |
 | 광선과 영역 찾기 | [열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) | 밤의 박물관 수장고에서 포인터를 따라오는 경비 드론이 광선·원·회전하는 사각형·이동 원·가장 가까운 점으로 충돌체 찾기, 번호 붙은 결과와 접촉 법선, 찾을 대상(분류 mask)·센서 포함·첫 물체만(limit)·방향 바꾸기 |
-| 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 추나 고정점을 끌어 여섯 가지 관절의 움직임 비교 |
+| 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 기계 공방에서 진자·두 줄 간판·모터 톱니·시소·레일 승강기와 평형추로 관절 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 연속 충돌을 켜고 끄며 얇은 벽을 통과한 공과 막힌 공의 수 비교 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 해 질 녘 산골 철길: 소수점 속도로 달리는 기차·구름·물레방아와 좌표 정렬, 카메라 이동, 160 × 96·320 × 192·4:3 가상 해상도와 레터박스 배경색, 커서의 가상 픽셀과 핀 |
 | 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 320 × 192로 그린 등대 해안의 색 단계·디더·스캔라인. 팔레트 교체로 낮·노을·밤, 팔레트 순환으로 물결과 별 |
