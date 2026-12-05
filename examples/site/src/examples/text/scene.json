@@ -10,55 +10,100 @@
   "behaviorRecipes": {
     "entities": {}
   },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 0, 0],
+    "lengthUnit": 32
+  },
   "sceneComposition": {
     "initialFragment": "main",
     "prefabs": {
-      "object": {}
+      "hall": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "hall",
+              "width": 640,
+              "height": 384,
+              "layer": 0
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      },
+      "train": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "train",
+              "width": 256,
+              "height": 56,
+              "layer": 1
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "kinematic-position",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 4
+                },
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "posts",
+              "width": 28,
+              "height": 32,
+              "layer": 3
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      }
     },
     "fragments": {
       "main": {
         "instances": [
           {
-            "id": "board",
-            "prefab": "object",
+            "id": "hall",
+            "prefab": "hall",
             "x": 320,
-            "y": 192,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "board",
-                  "width": 640,
-                  "height": 384,
-                  "layer": 0
-                },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
+            "y": 192
+          },
+          {
+            "id": "train",
+            "prefab": "train",
+            "x": 900,
+            "y": 318
+          },
+          {
+            "id": "post-left",
+            "prefab": "post",
+            "x": 14,
+            "y": 182
+          },
+          {
+            "id": "post-right",
+            "prefab": "post",
+            "x": 626,
+            "y": 182
           }
         ]
       }
     }
-  },
-  "variables": [
-    {
-      "name": "sign.word",
-      "scope": "scene",
-      "type": "integer",
-      "default": 0
-    },
-    {
-      "name": "sign.scale",
-      "scope": "scene",
-      "type": "integer",
-      "default": 5
-    },
-    {
-      "name": "sign.alignment",
-      "scope": "scene",
-      "type": "integer",
-      "default": 1
-    }
-  ]
+  }
 }

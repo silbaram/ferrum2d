@@ -45,6 +45,14 @@ export interface ToggleOptions {
   value: boolean;
   onChange(value: boolean): void;
 }
+export interface TextOptions {
+  label: LocalizedText;
+  value: string;
+  /** The longest text the field takes. */
+  maxLength?: number;
+  /** Called on every edit. */
+  onInput(value: string): void;
+}
 export interface Control<T> {
   set(value: T): void;
 }
@@ -54,6 +62,8 @@ export interface ExampleControls {
   slider(options: SliderOptions): Control<number>;
   choice(options: ChoiceOptions): Control<string>;
   toggle(options: ToggleOptions): Control<boolean>;
+  /** A one-line text field, such as the words an example draws. */
+  text(options: TextOptions): Control<string>;
   /** One line under the rows about what the canvas itself accepts. */
   hint(text: LocalizedText): void;
 }

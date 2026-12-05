@@ -308,6 +308,16 @@ a.crumb:hover { color: var(--fg-1); }
 @container (max-width: 560px) {
   .tile-caption { padding: 0 3px; font-size: 10px; }
 }
+/* Bitmap text: the notice's line width as a dashed box, its anchor x as a line, and a caption under the box. */
+.text-guide { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255, 212, 94, .7); }
+.text-guide[hidden] { display: none; }
+.text-guide-anchor { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 1px dashed #ffd45e; }
+.text-guide-caption { position: absolute; left: -1px; top: calc(100% + 3px); padding: 0 5px; white-space: nowrap; border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .86); color: #ffe7a3; font: var(--fs-11)/1.5 var(--ff-ui); }
+.text-guide[data-alignment=right] .text-guide-caption { left: auto; right: -1px; }
+@container (max-width: 560px) {
+  .text-guide-caption { font-size: 10px; }
+}
 /* Input: the held-action pad, marks left by presses, and the on-screen controls (hidden until turned on). */
 .input-pad { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 22px); gap: 3px;
   padding: 6px; border-radius: var(--radius-1); background: rgba(7, 10, 15, .62); }
@@ -434,6 +444,9 @@ a.crumb:hover { color: var(--fg-1); }
   font: var(--fs-11) var(--ff-mono); text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
 .num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .num:focus { border-color: var(--accent); outline: none; }
+.text-in { flex: 1; min-width: 0; height: 22px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: var(--bg-2);
+  color: var(--fg-1); font: var(--fs-12) var(--ff-ui); }
+.text-in:focus { border-color: var(--accent); outline: none; }
 .unit { flex: none; width: 12px; color: var(--fg-3); font-size: var(--fs-11); }
 .seg { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: var(--bg-2); }
 .seg-b { height: 22px; padding: 0 10px; border: 0; border-right: 1px solid var(--border-strong); background: none; color: var(--fg-2); font-size: var(--fs-12); cursor: pointer; }
