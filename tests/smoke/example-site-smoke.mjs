@@ -2480,8 +2480,8 @@ try {
     await page.waitForURL(base + '?example=scene-transition');
     await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
     assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
-    assert.deepEqual(await page.locator('.field-k').allTextContents(), ['이동할 곳']);
-    await statusShows(/현재 씬 마당.*상태 준비됨.*페이드 패스 0/);
+    assert.deepEqual(await page.locator('.field-k').allTextContents(), ['이동할 곳', '전환 방식', '전환 시간', '느린 연결']);
+    await statusShows(/현재 씬 마당.*상태 준비됨.*페이드 패스 0.*불러온 장소 1 \/ 4/);
     assert.equal(gardenRequests, 0);
     const yardStage = await page.locator('.stage').screenshot();
     const gardenChoice = page.getByRole('button', {name: '정원', exact: true});
@@ -2492,11 +2492,11 @@ try {
     await statusShows(/현재 씬 마당.*상태 불러오는 중.*페이드 패스 1.*파일 0 \/ 1/);
     assert.equal(gardenRequests, 1);
     const loadPanel = page.locator('[data-ferrum-ui-panel=scene-load]');
-    assert.equal(await loadPanel.textContent(), '불러오는 중');
+    assert.equal(await loadPanel.textContent(), '불러오는 중 · 정원');
     assert(!(await page.locator('.stage').screenshot()).equals(yardStage));
     releaseGarden();
     await statusShows(/현재 씬 정원.*상태 밝아지는 중.*페이드 패스 1/);
-    await statusShows(/현재 씬 정원.*상태 준비됨.*페이드 패스 0.*파일 1 \/ 1/);
+    await statusShows(/현재 씬 정원.*상태 준비됨.*페이드 패스 0.*파일 1 \/ 1.*불러온 장소 2 \/ 4/);
     assert.equal(await loadPanel.count(), 0);
     assert(!(await page.locator('.stage').screenshot()).equals(yardStage));
     await page.getByRole('tab', {name: '씬 파일'}).click();
@@ -2514,9 +2514,26 @@ try {
     await statusShows(/현재 씬 정원.*상태 준비됨.*페이드 패스 0/);
     assert.equal(gardenRequests, 1, 'returning to the garden reuses the loaded image');
     assert.equal(await page.locator('.event-log tbody tr').filter({hasText:'로딩 시작'}).count(), 1);
+    // Posterizing adds a pixelArt pass in front of the fade while it runs.
+    await page.getByRole('button', {name: '색 줄이기', exact: true}).click();
+    await page.getByRole('button', {name: '수정 동굴', exact: true}).click();
+    await statusShows(/상태 (?:어두워지는 중|불러오는 중).*페이드 패스 2/);
+    await statusShows(/현재 씬 수정 동굴.*상태 준비됨.*페이드 패스 0.*불러온 장소 3 \/ 4/);
+    await logged('로딩 완료수정 동굴');
+    // A slow connection holds the first load, so the loading message stays up for a while.
+    await page.getByRole('button', {name: '하얗게', exact: true}).click();
+    await page.getByRole('switch', {name: '느린 연결'}).click();
+    await page.getByRole('button', {name: '지붕 위', exact: true}).click();
+    await statusShows(/현재 씬 수정 동굴.*상태 불러오는 중.*페이드 패스 1.*파일 0 \/ 1/);
+    assert.equal(await loadPanel.textContent(), '불러오는 중 · 지붕 위');
+    await statusShows(/현재 씬 지붕 위.*상태 준비됨.*페이드 패스 0.*파일 1 \/ 1.*불러온 장소 4 \/ 4/);
+    await page.getByRole('tab', {name: '씬 파일'}).click();
+    assert.equal(JSON.parse(await transitionSource.textContent()).sceneComposition.initialFragment, 'rooftop');
     await page.getByRole('button', {name: '처음 값으로'}).click();
-    await statusShows(/현재 씬 마당.*상태 준비됨.*페이드 패스 0.*파일 —/);
+    await statusShows(/현재 씬 마당.*상태 준비됨.*페이드 패스 0.*파일 —.*불러온 장소 1 \/ 4/);
     assert.equal(await yardChoice.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', {name: '검게', exact: true}).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('switch', {name: '느린 연결'}).getAttribute('aria-checked'), 'false');
     // Reset releases the garden image, so the next first visit loads it again.
     await gardenChoice.click();
     await statusShows(/현재 씬 정원.*상태 준비됨.*페이드 패스 0.*파일 1 \/ 1/);
