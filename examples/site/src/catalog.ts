@@ -594,7 +594,7 @@ export const examples: readonly SiteExample[] = [
     group: "systems",
     ...assetLoadingCopy,
     thumbnail: "thumbs/example-asset-loading.jpg",
-    events: false,
+    events: true,
     world: { width: 640, height: 384 },
     sources: [
       "examples/site/src/examples/asset-loading/index.ts",

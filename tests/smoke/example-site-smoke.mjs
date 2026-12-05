@@ -2603,51 +2603,79 @@ try {
   await page.waitForURL(base + '?example=asset-loading');
   await page.waitForSelector('.dot[data-state=running]');
   assert.equal(await liveContexts(page), 1, 'leaving the localized HUD releases its context');
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['요청 조작']);
-  await statusShows(/텍스처 3.*요청 상태 대기.*파일 0 \/ 2.*실패 수 0.*다시 시도 수 0/);
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['요청 조작', '요청 간격', '이어 받기']);
+  await statusShows(/텍스처 3.*요청 상태 대기.*채운 칸 0 \/ 8.*실패 수 0.*다시 시도 수 0/);
   const cargoStage = page.locator('.stage');
-  const emptySlots = await cargoStage.screenshot();
+  const emptyBays = await cargoStage.screenshot();
   const cargoButton = name => page.getByRole('button', {name, exact: true});
-  const cargoUrl = base + 'examples/asset-loading/cargo-b.png';
+  const cargoSpacing = page.locator('.field', {hasText: '요청 간격'}).locator('input[type=number]');
+  await cargoSpacing.fill('0.2'); await cargoSpacing.press('Enter');
+  const cargoUrl = index => base + `examples/asset-loading/cargo-${index}.png`;
+  let firstCargoRequests = 0;
+  const countFirstCargo = request => { if (request.url() === cargoUrl(1)) firstCargoRequests++; };
+  page.on('request', countFirstCargo);
+  // Hold the third file, then cancel: the two crates that arrived are released with it.
   let heldCargo;
-  await page.route(cargoUrl, route => { heldCargo = route; });
+  await page.route(cargoUrl(3), route => { heldCargo = route; });
   try {
-    const requested = page.waitForRequest(cargoUrl);
+    const requested = page.waitForRequest(cargoUrl(3));
     await cargoButton('불러오기').click();
     await requested;
-    await statusShows(/텍스처 4.*요청 상태 불러오는 중.*파일 1 \/ 2/);
-    const aborted = page.waitForEvent('requestfailed', req => req.url() === cargoUrl);
+    await statusShows(/텍스처 5.*요청 상태 불러오는 중.*채운 칸 2 \/ 8/);
+    const aborted = page.waitForEvent('requestfailed', req => req.url() === cargoUrl(3));
     await cargoButton('취소').click();
     assert.equal((await aborted).failure()?.errorText, 'net::ERR_ABORTED');
-    await statusShows(/텍스처 3.*요청 상태 취소됨.*파일 1 \/ 2.*실패 수 0/);
+    await statusShows(/텍스처 3.*요청 상태 취소됨.*채운 칸 0 \/ 8.*실패 수 0/);
   } finally {
     await heldCargo?.abort().catch(() => {});
-    await page.unroute(cargoUrl);
+    await page.unroute(cargoUrl(3));
   }
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  await logged('취소공구함');
+  await logged('해제화물 2개');
+  // Missing File breaks the fifth file; without Resume the four crates before it are released.
   const cargoMissing = page.waitForResponse(assetExampleMissing);
   await cargoButton('실패 체험').click();
   assert.equal((await cargoMissing).status(), 404);
-  await statusShows(/텍스처 3.*요청 상태 실패.*파일 1 \/ 2.*실패 수 1/);
-  await cargoButton('다시 시도').click();
-  await statusShows(/텍스처 5.*요청 상태 완료.*파일 2 \/ 2.*실패 수 1.*다시 시도 수 1/);
-  assert.notDeepEqual(await cargoStage.screenshot(), emptySlots, 'the loaded cargo is drawn in the slots');
+  await statusShows(/텍스처 3.*요청 상태 실패.*채운 칸 0 \/ 8.*실패 수 1/);
+  await logged('실패생선 상자');
+  await logged('해제화물 4개');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const cargoScene = page.locator('.dock-scene pre');
   assertSceneFit(await cargoScene.textContent());
-  const cargoTextures = async () => JSON.parse(await cargoScene.textContent()).sceneComposition.fragments.main.instances
-    .slice(1).map(instance => instance.props.components.visual.texture);
-  assert.deepEqual(await cargoTextures(), ['cargo-a', 'cargo-b']);
+  const cargoBays = async () => JSON.parse(await cargoScene.textContent()).sceneComposition.fragments.main.instances
+    .slice(1).map(instance => [instance.id, instance.props.components.visual.texture, instance.props.components.visual.animationSet?.initialClip]);
+  assert.deepEqual(await cargoBays(), [['cargo-5', 'marks', 1]], 'the failed bay shows the red cross');
+  await cargoButton('다시 시도').click();
+  await statusShows(/텍스처 11.*요청 상태 완료.*채운 칸 8 \/ 8.*실패 수 1.*다시 시도 수 1/);
+  assert.deepEqual((await cargoBays()).map(([, texture]) => texture), [1, 2, 3, 4, 5, 6, 7, 8].map(index => `cargo-${index}`));
+  assert.notDeepEqual(await cargoStage.screenshot(), emptyBays, 'the loaded cargo is drawn in the bays');
   await cargoButton('처음 값으로').click();
-  await statusShows(/텍스처 3.*요청 상태 대기.*파일 0 \/ 2.*실패 수 0.*다시 시도 수 0/);
-  assert.deepEqual(await cargoTextures(), ['slot', 'slot']);
+  await statusShows(/텍스처 3.*요청 상태 대기.*채운 칸 0 \/ 8.*실패 수 0.*다시 시도 수 0/);
+  assert.deepEqual(await cargoBays(), []);
+  assert.equal(await cargoSpacing.inputValue(), '0.8');
+  // With Resume on, the crates that arrived stay through the failure and the retry fetches only the rest.
+  await page.getByRole('switch', {name: '이어 받기'}).click();
+  await cargoSpacing.fill('0.2'); await cargoSpacing.press('Enter');
+  await cargoButton('실패 체험').click();
+  await statusShows(/텍스처 7.*요청 상태 실패.*채운 칸 4 \/ 8.*실패 수 1/);
+  const firstCargoBefore = firstCargoRequests;
+  await cargoButton('다시 시도').click();
+  await statusShows(/텍스처 11.*요청 상태 완료.*채운 칸 8 \/ 8.*다시 시도 수 1/);
+  assert.equal(firstCargoRequests, firstCargoBefore, 'resuming keeps the crates that arrived');
+  page.off('request', countFirstCargo);
+  await cargoButton('처음 값으로').click();
+  await statusShows(/텍스처 3.*요청 상태 대기.*채운 칸 0 \/ 8/);
+  assert.equal(await page.getByRole('switch', {name: '이어 받기'}).getAttribute('aria-checked'), 'false');
   // Close the dock again so the stage has its first size, wait for the redraw, then compare.
   await page.getByRole('tab', {name: '씬 파일'}).click();
   await page.waitForFunction(() => document.querySelector('.dock').dataset.open === 'false');
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-  assert.deepEqual(await cargoStage.screenshot(), emptySlots, 'reset draws the empty slots again');
+  assert.deepEqual(await cargoStage.screenshot(), emptyBays, 'reset draws the empty bays again');
+  // Leave while a load runs: the next example starts clean.
   await cargoButton('불러오기').click();
-  await statusShows(/텍스처 4.*요청 상태 불러오는 중.*파일 1 \/ 2/);
+  await statusShows(/텍스처 4.*요청 상태 불러오는 중.*채운 칸 1 \/ 8/);
 
   await page.getByRole('button', {name: '다음 예제: 레벨 스트리밍'}).click();
   await page.waitForURL(base + '?example=level-streaming');

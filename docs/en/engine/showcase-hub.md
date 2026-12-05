@@ -42,7 +42,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/?example=projectiles) | Aim with the pointer in a turret range and compare stopping, passing, and bouncing shots, with sparks on the face hit and a speed slider. |
 | [Behavior recipes and state machines](https://silbaram.github.io/ferrum2d/?example=behavior-fsm) | A museum guard's four states (two patrols, search, chase), alarm thresholds 25 and 50, a thief you tap to move, and a state chart. |
 | [Cutscenes and reduced motion](https://silbaram.github.io/ferrum2d/?example=cutscene) | Tour a harbour at dawn: camera pans, subtitles, a bell and a horn, a last pan that follows a steamer in, reduced motion, and skip. |
-| [Asset Loading: Cancel and Retry](https://silbaram.github.io/ferrum2d/?example=asset-loading) | Cancel a cargo image request, retry after a missing file, and release the textures. |
+| [Asset Loading: Cancel and Retry](https://silbaram.github.io/ferrum2d/?example=asset-loading) | Fill a warehouse shelf's eight bays one file at a time; cancel, fail on a missing file, retry or resume, and release the textures. |
 | [Level streaming](https://silbaram.github.io/ferrum2d/?example=level-streaming) | Change zones and inspect unique textures being released while shared ground remains. |
 | [HD-2D movement](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | Traverse slopes and floors and ride vertical/horizontal platforms. |
 | [AI pursuit and combat](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | Observe obstacle avoidance, melee damage, and ranged projectiles. |
