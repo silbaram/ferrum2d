@@ -14,7 +14,7 @@ export const massDrawCopy = {
     steps: [
       { ko: "텍스처를 아틀라스(한 장), 모아서, 섞어서(종류별 네 장)로 바꾸며 아래 띠와 드로우 콜을 비교하세요.", en: "Switch Textures between Atlas (one texture), Grouped, and Mixed (four textures, one per kind) and compare the strip and the draw calls." },
       { ko: "섞어서에서 물고기 수를 올리면 드로우 콜이 물고기 수만큼 늘어납니다.", en: "In Mixed, raise the fish count and the draw calls rise with it." },
-      { ko: "확대를 올리고 화면을 눌러 볼 곳을 옮기세요. 전체 지도에서 흐린 점은 화면 밖이라 그리지 않은 물고기입니다.", en: "Raise the zoom and tap the view to look elsewhere. Faint dots on the map are fish off screen that were not drawn." },
+      { ko: "확대를 올리고 화면이나 전체 지도를 눌러 볼 곳을 옮기세요. 지도는 끌어도 됩니다. 지도에서 흐린 점은 화면 밖이라 그리지 않은 물고기입니다.", en: "Raise the zoom and tap the view or the tank map to look elsewhere; you can drag on the map too. Faint dots on the map are fish off screen that were not drawn." },
     ],
     reading: {
       ko: "물고기는 엔진의 물리가 움직이고, 수족관 양쪽 화면 밖에서 반대편으로 옮겨집니다. 엔진은 연달아 나오는 같은 텍스처의 명령만 한 드로우 콜로 묶고, 명령의 순서를 바꾸지는 않습니다. "
@@ -42,7 +42,7 @@ export const massDrawControls = {
   mixed: { ko: "섞어서", en: "Mixed" },
   zoom: { ko: "확대", en: "Zoom" },
   swim: { ko: "헤엄", en: "Swim" },
-  hint: { ko: "확대한 채 화면을 누르면 그곳을 가운데로 봅니다.", en: "While zoomed in, tap the view to center it there." },
+  hint: { ko: "확대한 채 화면이나 전체 지도를 누르면 그곳을 가운데로 봅니다. 지도는 끌어도 됩니다.", en: "While zoomed in, tap the view or the tank map to center it there. You can drag on the map too." },
   visible: { ko: "보이는 스프라이트", en: "Visible Sprites" },
   used: { ko: "사용 텍스처", en: "Textures Used" },
   strip: { ko: "그리기 명령 순서", en: "Draw Command Order" },

@@ -211,7 +211,8 @@ a.crumb:hover { color: var(--fg-1); }
   border-radius: var(--radius-1); background: rgba(9, 14, 18, .8); }
 .mass-strip-head { display: flex; justify-content: space-between; gap: 8px; color: var(--fg-2); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
 .mass-strip-bar { display: block; width: 100%; height: 8px; margin-top: 3px; border-radius: 2px; background: #0b1116; }
-.mass-map { position: absolute; top: 8px; right: 8px; width: 160px; height: 96px; border: 1px solid var(--border-strong); border-radius: var(--radius-1); }
+.mass-map { position: absolute; top: 8px; right: 8px; width: 160px; height: 96px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  pointer-events: auto; cursor: crosshair; touch-action: none; }
 @container (max-width: 560px) {
   .mass-map { width: 96px; height: 58px; }
   .mass-strip-title { display: none; }

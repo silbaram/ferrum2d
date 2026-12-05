@@ -236,6 +236,20 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       center = { x: Math.round(point.x), y: Math.round(point.y) };
       applyView();
     }, { signal });
+    // The map takes taps and drags too: a point on it is the same point in the tank.
+    const centerOnMap = (event: PointerEvent) => {
+      const box = map.getBoundingClientRect();
+      const x = (event.clientX - box.left - map.clientLeft) / map.clientWidth, y = (event.clientY - box.top - map.clientTop) / map.clientHeight;
+      center = { x: Math.round(Math.min(1, Math.max(0, x)) * WORLD.width), y: Math.round(Math.min(1, Math.max(0, y)) * WORLD.height) };
+      applyView();
+    };
+    map.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      map.setPointerCapture(event.pointerId);
+      centerOnMap(event);
+    }, { signal });
+    map.addEventListener("pointermove", event => { if (map.hasPointerCapture(event.pointerId)) centerOnMap(event); }, { signal });
 
     host.showScene(documentFor(values));
     runtime.start();
