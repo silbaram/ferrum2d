@@ -77,6 +77,7 @@ GitHub staging의 네 설치 package는 `0.1.0-beta.11`로 맞춘다.
 - 공간 렌더링과 HD-2D 전투 스모크가 지원되는 장면 상태·진행 저장을 사용하도록 고쳤다. 장치 복구·픽셀·핸들 및 전투 체크포인트 회귀 검사를 유지한다.
 - WebGPU 장치 복구 중 캔버스 크기가 바뀌면 복구 완료 후 최신 크기에 맞춰 배율을 갱신한다. 게임 카메라 위치와 일시 정지 상태를 유지한다.
 - 픽셀 퍼펙트 스모크에서 타일 검사에 레거시 Shooter 스냅샷을 사용하고 `linear-srgb` 검사에서 WebGPU 출력을 확인하도록 고쳤다.
+- 픽셀 편집 스모크가 Help 메뉴에서 버전·업데이트 창을 열도록 고쳤다.
 - 평면 native 물리에서 Data Scene 레시피의 HD-2D actor가 이동하도록 solid AABB 콜라이더를 명시하고 문서 예시도 맞췄다.
 - Linux Studio `.deb`의 Debian 패키지 이름을 `ferrum2d-studio`로 고정했다. beta.10은 Tauri가 제품명에서 만든
   `ferrum2-d-studio`였으며, 새 패키지가 이 이름을 `Replaces`/`Conflicts`로 대체해 업그레이드 설치 시 함께 정리한다.
