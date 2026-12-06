@@ -19,8 +19,8 @@ AI가 게임 요구사항을 Ferrum2D의 기존 기능과 연결할 때 읽는 �
 4. 설치 버전의 Git tag에 고정된 문서로 동작과 제약을 확인하고 게임 설정/코드에 적용한다.
 5. 프로젝트에 정의된 검증 명령과 브라우저 조작으로 확인한다.
 
-기능 안내서의 현재 기능 기준은 **엔진 `0.1.0-beta.10`**다. 안내서 자체의 배포와 엔진 기능의
-도입 버전은 별개다. [beta.10 공개 API](https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.10/docs/engine/public-api.md)를 사용한다. 배포 전 템플릿과 설치한 버전이 다르면 태그 문서를 따른다.
+기능 안내서의 현재 기능 기준은 **엔진 `0.1.0-beta.11`**다. 안내서 자체의 배포와 엔진 기능의
+도입 버전은 별개다. [beta.11 공개 API](https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api.md)를 사용한다. 배포 전 템플릿과 설치한 버전이 다르면 태그 문서를 따른다.
 안내서는 **agents `0.1.0-beta.6`부터 포함**된다. beta.6의 runtime API는 beta.5와 같으며,
 기존 beta.5 agents tarball에는 이 안내서가 없다. 이전 지침을 사용하는 프로젝트는
 안내서와 연결 지침을 비교·병합하고 설치된 API와 대조한다.
