@@ -42,6 +42,7 @@ import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import { impactsCopy } from "./examples/impacts/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
+import { buoyancyCopy } from "./examples/buoyancy/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -418,6 +419,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/vehicle/index").then(module => module.default),
     code: () => import("./examples/vehicle/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "buoyancy",
+    group: "machines",
+    ...buoyancyCopy,
+    thumbnail: "thumbs/example-buoyancy.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/buoyancy/index.ts",
+      "examples/site/src/examples/buoyancy/scene.json",
+      "examples/site/src/examples/buoyancy/messages.ts",
+      "scripts/assets/build-example-buoyancy.mjs",
+    ],
+    load: () => import("./examples/buoyancy/index").then(module => module.default),
+    code: () => import("./examples/buoyancy/index.ts?raw").then(module => module.default),
   },
   {
     id: "destructible-terrain",

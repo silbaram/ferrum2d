@@ -1,0 +1,571 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "harbor",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "harbor",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "quay-left",
+            "prefab": "object",
+            "x": 36,
+            "y": 260,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "harbor",
+                  "width": 72,
+                  "height": 184,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.4375,
+                    "u1": 0.1125,
+                    "v1": 0.916667
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [36, 92, 16]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "quay-right",
+            "prefab": "object",
+            "x": 604,
+            "y": 260,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "harbor",
+                  "width": 72,
+                  "height": 184,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.8875,
+                    "v0": 0.4375,
+                    "u1": 1.0,
+                    "v1": 0.916667
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [36, 92, 16]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "bed",
+            "prefab": "object",
+            "x": 320,
+            "y": 368,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "harbor",
+                  "width": 640,
+                  "height": 32,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.916667,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [320, 16, 16]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edge-left",
+            "prefab": "object",
+            "x": -8,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "harbor",
+                  "width": 16,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.025,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8, 192, 16]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edge-right",
+            "prefab": "object",
+            "x": 648,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "harbor",
+                  "width": 16,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.975,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8, 192, 16]
+                    },
+                    "friction": 0.8,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fan-left",
+            "prefab": "object",
+            "x": 40,
+            "y": 136,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "fan",
+                  "width": 48,
+                  "height": 64,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.125,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.125,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.125,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.375,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.375,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 16,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "fan-right",
+            "prefab": "object",
+            "x": 600,
+            "y": 136,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "fan",
+                  "width": 48,
+                  "height": 64,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.625,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.625,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.625,
+                            "v0": 0.0,
+                            "u1": 0.75,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 0.875,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.875,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 16,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "barrel",
+            "prefab": "object",
+            "x": 140,
+            "y": 132,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "barrel",
+                  "width": 36,
+                  "height": 24,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [18, 12, 12]
+                    },
+                    "density": 0.0003,
+                    "friction": 0.6,
+                    "restitution": 0.1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "crate",
+            "prefab": "object",
+            "x": 232,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "crate",
+                  "width": 34,
+                  "height": 26,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [17, 13, 12]
+                    },
+                    "density": 0.0006,
+                    "friction": 0.6,
+                    "restitution": 0.1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "log",
+            "prefab": "object",
+            "x": 340,
+            "y": 156,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "log",
+                  "width": 96,
+                  "height": 20,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [48, 10, 12]
+                    },
+                    "density": 0.0008,
+                    "friction": 0.6,
+                    "restitution": 0.1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ice",
+            "prefab": "object",
+            "x": 446,
+            "y": 214,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ice",
+                  "width": 30,
+                  "height": 26,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [15, 13, 12]
+                    },
+                    "density": 0.00092,
+                    "friction": 0.6,
+                    "restitution": 0.1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "stone",
+            "prefab": "object",
+            "x": 516,
+            "y": 140,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "stone",
+                  "width": 26,
+                  "height": 26,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 13
+                    },
+                    "density": 0.0025,
+                    "friction": 0.6,
+                    "restitution": 0.1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "water",
+            "prefab": "object",
+            "x": 320,
+            "y": 280,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "water",
+                  "width": 496,
+                  "height": 144,
+                  "layer": 6
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 400, 0],
+    "lengthUnit": 32,
+    "stepSeconds": 0.016666666666666666
+  },
+  "variables": [
+    {
+      "name": "water.density",
+      "scope": "scene",
+      "type": "real",
+      "default": 0.001
+    },
+    {
+      "name": "water.surface",
+      "scope": "scene",
+      "type": "real",
+      "default": 208
+    },
+    {
+      "name": "wind.fan",
+      "scope": "scene",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "wind.speed",
+      "scope": "scene",
+      "type": "real",
+      "default": 160
+    }
+  ]
+}
