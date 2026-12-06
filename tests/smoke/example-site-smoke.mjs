@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '9', '6', '4', '6', '5', '4', '4', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '9', '7', '4', '6', '5', '4', '4', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 49/);
+  assert.match(await page.locator('.sb').textContent(), /예제 50/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 49/);
+  assert.match(await page.locator('.sb').textContent(), /예제 50/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -2414,10 +2414,70 @@ try {
   assert.equal(terrainEvents[1], '점화180, 200');
   assert.ok(terrainEvents.includes('광차에 실림광석'), terrainEvents.join(' | '));
 
+  await page.getByRole('button', {name: '다음 예제: 되감기'}).click();
+  await page.waitForURL(base + '?example=rewind');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving destructible terrain releases its context');
+  // Rewind on a domino run: the first eight seconds are the record, with a runtime checkpoint every half second. After a
+  // rewind every body's pose matches the record bit for bit, tick by tick, until a push the record does not have.
+  assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['되감을 시각']);
+  await statusShows(/체크포인트 \d+.*기록과 비교 기록 중/);
+  await statusShows(/기록 8\.00초.*기록과 비교 기록 끝.*종 \d\.\d\d초/);
+  const rewindBell = (await page.locator('.sb').textContent()).match(/종 (\d\.\d\d)초/)[1];
+  const rewindTo = page.locator('.field', {hasText: '되감을 시각'}).locator('input[type=number]');
+  const rewindCanvas = page.locator('.ex-canvas');
+  const rewindAt = async (x, y) => { const box = await rewindCanvas.boundingBox(); return [box.x + box.width * x / 640, box.y + box.height * y / 384]; };
+  const rewindInk = () => page.locator('.rewind-marks').evaluate(sheet => {
+    const data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    let ink = 0;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) ink++;
+    return ink;
+  });
+  const rewindLogged = pattern => page.waitForFunction(source => [...document.querySelectorAll('.event-log tbody tr')]
+    .some(row => new RegExp(source).test(row.textContent.replace(/^[\d.]+/, ''))), pattern.source, {timeout: 20000});
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  // Back to 1.5 s: the run plays again exactly as recorded, and the bell rings at the same time.
+  await rewindTo.fill('1.5'); await rewindTo.press('Enter');
+  await rewindLogged(/^되감기\d+\.\d\d → 1\.\d\d초$/);
+  await rewindLogged(/^기록과 일치1\.\d\d → 8\.00초 · \d+틱$/);
+  await statusShows(new RegExp(`기록과 비교 일치 \\d+틱.*종 ${rewindBell}초`));
+  // Paused, a rewind shows the checkpoint and holds it.
+  await page.getByRole('button', {name: '일시정지'}).click();
+  await rewindTo.fill('2'); await rewindTo.press('Enter');
+  await statusShows(/시각 (1\.[5-9]\d|2\.00)초.*종 아직/);
+  const rewindHeld = (await page.locator('.sb').textContent()).match(/시각 (\d\.\d\d)초/)[1];
+  await page.waitForTimeout(500);
+  assert.match(await page.locator('.sb').textContent(), new RegExp(`시각 ${rewindHeld}초`));
+  // "표시": without the record's outlines only the timeline is drawn.
+  const rewindMarks = await rewindInk();
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['기록 윤곽:true']);
+  await page.getByRole('menuitemcheckbox', {name: '기록 윤곽'}).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  assert(await rewindInk() < rewindMarks, 'the outlines add to the marks');
+  await page.getByRole('button', {name: '계속'}).click();
+  // A push the record does not have: the run leaves the record, and the last row falls early.
+  await page.mouse.click(...await rewindAt(548, 322));
+  await rewindLogged(/^밀기domino-11 · \d\.\d\d초$/);
+  await statusShows(/기록과 비교 기록 밖.*종 [1-4]\.\d\d초/);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => /domino-12/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
+  const rewindScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(rewindScene);
+  const rewindItems = JSON.parse(rewindScene).sceneComposition.fragments.main.instances;
+  assert.equal(rewindItems.filter(item => item.props.components.body?.kind === 'dynamic').length, 14);
+  assert.equal(rewindItems.find(item => item.id === 'stand').props.components.body.collider.shape.parts.length, 6);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/시각 [0-3]\.\d\d초.*기록과 비교 기록 중.*종 아직/);
+  assert.equal(await rewindTo.inputValue(), '0.0');
+
   await page.getByRole('button', {name: '다음 예제: 파티클'}).click();
   await page.waitForURL(base + '?example=particles');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
-  assert.equal(await liveContexts(page), 1, 'leaving destructible terrain releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving rewind releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['모닥불 세기', '바람', '날씨', '분수']);
   // The campfire, chimney and fountain loop from the start, under the engine's particle limit.

@@ -43,6 +43,7 @@ import { impactsCopy } from "./examples/impacts/messages";
 import { stackingCopy } from "./examples/stacking/messages";
 import { collisionFiltersCopy } from "./examples/collision-filters/messages";
 import { physicsTicksCopy } from "./examples/physics-ticks/messages";
+import { rewindCopy } from "./examples/rewind/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
@@ -520,6 +521,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/destructible-terrain/index").then(module => module.default),
     code: () => import("./examples/destructible-terrain/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "rewind",
+    group: "machines",
+    ...rewindCopy,
+    thumbnail: "thumbs/example-rewind.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/rewind/index.ts",
+      "examples/site/src/examples/rewind/scene.json",
+      "examples/site/src/examples/rewind/messages.ts",
+      "scripts/assets/build-example-rewind.mjs",
+    ],
+    load: () => import("./examples/rewind/index").then(module => module.default),
+    code: () => import("./examples/rewind/index.ts?raw").then(module => module.default),
   },
   {
     id: "particles",

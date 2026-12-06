@@ -1,0 +1,585 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 800, 0],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "stand",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "compound",
+                      "parts": [
+                        {
+                          "pose": {
+                            "position": [0, 172, 0],
+                            "rotation": [0, 0, 0.0, 1.0]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [320, 20, 8]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [-312, -20, 0],
+                            "rotation": [0, 0, 0.0, 1.0]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [8, 172, 8]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [312, -20, 0],
+                            "rotation": [0, 0, 0.0, 1.0]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [8, 172, 8]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [-56, -16, 0],
+                            "rotation": [0, 0, 0.0, 1.0]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [128, 6, 8]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [-227.791, -54.851, 0],
+                            "rotation": [0, 0, 0.291786, 0.956484]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [68.287, 5.0, 8]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [110.758, 109.806, 0],
+                            "rotation": [0, 0, 0.345512, 0.938414]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [72.937, 5.0, 8]
+                          }
+                        }
+                      ]
+                    },
+                    "category": 2,
+                    "friction": 0.6,
+                    "restitution": 0.05
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ball-steel",
+            "prefab": "object",
+            "x": 57.37,
+            "y": 95.27,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "balls",
+                  "width": 20,
+                  "height": 20,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 0.5, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 10
+                    },
+                    "category": 1,
+                    "friction": 0.5,
+                    "restitution": 0.05,
+                    "density": 0.004
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-1",
+            "prefab": "object",
+            "x": 204,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-2",
+            "prefab": "object",
+            "x": 228,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-3",
+            "prefab": "object",
+            "x": 252,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-4",
+            "prefab": "object",
+            "x": 276,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-5",
+            "prefab": "object",
+            "x": 300,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-6",
+            "prefab": "object",
+            "x": 324,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-7",
+            "prefab": "object",
+            "x": 348,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-8",
+            "prefab": "object",
+            "x": 372,
+            "y": 148,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ball-glass",
+            "prefab": "object",
+            "x": 387,
+            "y": 160,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "balls",
+                  "width": 20,
+                  "height": 20,
+                  "layer": 2,
+                  "frame": {"u0": 0.5, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 10
+                    },
+                    "category": 1,
+                    "friction": 0.5,
+                    "restitution": 0.05,
+                    "density": 0.004
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-9",
+            "prefab": "object",
+            "x": 500,
+            "y": 322,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-10",
+            "prefab": "object",
+            "x": 524,
+            "y": 322,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-11",
+            "prefab": "object",
+            "x": 548,
+            "y": 322,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "domino-12",
+            "prefab": "object",
+            "x": 572,
+            "y": 322,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "dominoes",
+                  "width": 10,
+                  "height": 44,
+                  "layer": 2,
+                  "frame": {"u0": 0, "v0": 0, "u1": 1, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [5, 22, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.05,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
