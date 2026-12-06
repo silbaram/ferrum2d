@@ -1,0 +1,594 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      400,
+      0
+    ],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666,
+    "velocityIterations": 8,
+    "positionIterations": 4,
+    "joints": {
+      "spring-rear": {
+        "bodyA": "chassis",
+        "bodyB": "hub-rear",
+        "kind": {
+          "type": "prismatic",
+          "limits": [
+            -10,
+            6
+          ],
+          "motor": {
+            "targetPosition": 0,
+            "targetVelocity": 0,
+            "stiffness": 1500,
+            "damping": 85.7,
+            "maxForce": 100000
+          }
+        },
+        "localFrameA": {
+          "position": [
+            -30,
+            20,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0.707107,
+            0.707107
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            0,
+            0.707107,
+            0.707107
+          ]
+        }
+      },
+      "drive-rear": {
+        "bodyA": "hub-rear",
+        "bodyB": "wheel-rear",
+        "kind": {
+          "type": "revolute",
+          "motor": {
+            "targetPosition": 0,
+            "targetVelocity": 0,
+            "stiffness": 0,
+            "damping": 200000,
+            "maxForce": 3500
+          }
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ]
+        }
+      },
+      "spring-front": {
+        "bodyA": "chassis",
+        "bodyB": "hub-front",
+        "kind": {
+          "type": "prismatic",
+          "limits": [
+            -10,
+            6
+          ],
+          "motor": {
+            "targetPosition": 0,
+            "targetVelocity": 0,
+            "stiffness": 1500,
+            "damping": 85.7,
+            "maxForce": 100000
+          }
+        },
+        "localFrameA": {
+          "position": [
+            30,
+            20,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0.707107,
+            0.707107
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            0,
+            0.707107,
+            0.707107
+          ]
+        }
+      },
+      "drive-front": {
+        "bodyA": "hub-front",
+        "bodyB": "wheel-front",
+        "kind": {
+          "type": "revolute",
+          "motor": {
+            "targetPosition": 0,
+            "targetVelocity": 0,
+            "stiffness": 0,
+            "damping": 200000,
+            "maxForce": 3500
+          }
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ]
+        }
+      }
+    }
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {},
+      "hub": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "hub",
+              "width": 8,
+              "height": 8,
+              "layer": 5
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "canSleep": false,
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 3
+                },
+                "density": 0.01,
+                "sensor": true,
+                "mask": 0
+              }
+            }
+          }
+        }
+      },
+      "wheel": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "wheel",
+              "width": 24,
+              "height": 24,
+              "layer": 4
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "canSleep": false,
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 12
+                },
+                "density": 0.0005,
+                "friction": 1.2,
+                "category": 4,
+                "mask": 1
+              }
+            }
+          }
+        }
+      },
+      "crate": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "crate",
+              "width": 24,
+              "height": 24,
+              "layer": 2
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "canSleep": false,
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    12,
+                    12,
+                    8
+                  ]
+                },
+                "density": 0.0005,
+                "friction": 0.5,
+                "category": 8,
+                "mask": 11
+              }
+            }
+          }
+        }
+      },
+      "iron": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "iron",
+              "width": 24,
+              "height": 24,
+              "layer": 2
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "canSleep": false,
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    12,
+                    12,
+                    8
+                  ]
+                },
+                "density": 0.002,
+                "friction": 0.5,
+                "category": 8,
+                "mask": 11
+              }
+            }
+          }
+        }
+      }
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "hills",
+            "prefab": "object",
+            "x": 1280,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "hills",
+                  "width": 2560,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "shelf",
+            "prefab": "object",
+            "x": -280,
+            "y": 300,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "crate",
+                  "width": 120,
+                  "height": 16,
+                  "layer": -9
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        60,
+                        8,
+                        8
+                      ]
+                    },
+                    "friction": 1,
+                    "category": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "crate-wood",
+            "prefab": "crate",
+            "x": 65,
+            "y": 275
+          },
+          {
+            "id": "crate-iron",
+            "prefab": "iron",
+            "x": -250,
+            "y": 280
+          },
+          {
+            "id": "chassis",
+            "prefab": "object",
+            "x": 84,
+            "y": 287,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "truck",
+                  "width": 96,
+                  "height": 48,
+                  "layer": 3
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "compound",
+                      "parts": [
+                        {
+                          "shape": {
+                            "type": "convexHull",
+                            "points": [
+                              [
+                                -48,
+                                0,
+                                -8
+                              ],
+                              [
+                                -48,
+                                0,
+                                8
+                              ],
+                              [
+                                48,
+                                0,
+                                -8
+                              ],
+                              [
+                                48,
+                                0,
+                                8
+                              ],
+                              [
+                                48,
+                                12,
+                                -8
+                              ],
+                              [
+                                48,
+                                12,
+                                8
+                              ],
+                              [
+                                -48,
+                                12,
+                                -8
+                              ],
+                              [
+                                -48,
+                                12,
+                                8
+                              ]
+                            ]
+                          }
+                        },
+                        {
+                          "shape": {
+                            "type": "convexHull",
+                            "points": [
+                              [
+                                -46,
+                                -6,
+                                -8
+                              ],
+                              [
+                                -46,
+                                -6,
+                                8
+                              ],
+                              [
+                                -40,
+                                -6,
+                                -8
+                              ],
+                              [
+                                -40,
+                                -6,
+                                8
+                              ],
+                              [
+                                -40,
+                                0,
+                                -8
+                              ],
+                              [
+                                -40,
+                                0,
+                                8
+                              ],
+                              [
+                                -46,
+                                0,
+                                -8
+                              ],
+                              [
+                                -46,
+                                0,
+                                8
+                              ]
+                            ]
+                          }
+                        },
+                        {
+                          "shape": {
+                            "type": "convexHull",
+                            "points": [
+                              [
+                                2,
+                                0,
+                                -8
+                              ],
+                              [
+                                2,
+                                0,
+                                8
+                              ],
+                              [
+                                2,
+                                -18,
+                                -8
+                              ],
+                              [
+                                2,
+                                -18,
+                                8
+                              ],
+                              [
+                                6,
+                                -22,
+                                -8
+                              ],
+                              [
+                                6,
+                                -22,
+                                8
+                              ],
+                              [
+                                26,
+                                -22,
+                                -8
+                              ],
+                              [
+                                26,
+                                -22,
+                                8
+                              ],
+                              [
+                                38,
+                                -10,
+                                -8
+                              ],
+                              [
+                                38,
+                                -10,
+                                8
+                              ],
+                              [
+                                46,
+                                -8,
+                                -8
+                              ],
+                              [
+                                46,
+                                -8,
+                                8
+                              ],
+                              [
+                                46,
+                                0,
+                                -8
+                              ],
+                              [
+                                46,
+                                0,
+                                8
+                              ]
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "density": 0.0005,
+                    "friction": 0.6,
+                    "category": 2,
+                    "mask": 9
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hub-rear",
+            "prefab": "hub",
+            "x": 54,
+            "y": 307
+          },
+          {
+            "id": "wheel-rear",
+            "prefab": "wheel",
+            "x": 54,
+            "y": 307
+          },
+          {
+            "id": "hub-front",
+            "prefab": "hub",
+            "x": 114,
+            "y": 307
+          },
+          {
+            "id": "wheel-front",
+            "prefab": "wheel",
+            "x": 114,
+            "y": 307
+          }
+        ]
+      }
+    }
+  }
+}

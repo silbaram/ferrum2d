@@ -41,6 +41,7 @@ import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import { impactsCopy } from "./examples/impacts/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
+import { vehicleCopy } from "./examples/vehicle/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -401,6 +402,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/rope-bridge/index").then(module => module.default),
     code: () => import("./examples/rope-bridge/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "vehicle",
+    group: "machines",
+    ...vehicleCopy,
+    thumbnail: "thumbs/example-vehicle.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/vehicle/index.ts",
+      "examples/site/src/examples/vehicle/scene.json",
+      "examples/site/src/examples/vehicle/messages.ts",
+      "scripts/assets/build-example-vehicle.mjs",
+    ],
+    load: () => import("./examples/vehicle/index").then(module => module.default),
+    code: () => import("./examples/vehicle/index.ts?raw").then(module => module.default),
   },
   {
     id: "destructible-terrain",
