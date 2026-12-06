@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '6', '2', '4', '6', '5', '4', '3', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '6', '3', '4', '6', '5', '4', '3', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 41/);
+  assert.match(await page.locator('.sb').textContent(), /예제 42/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 41/);
+  assert.match(await page.locator('.sb').textContent(), /예제 42/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -1893,10 +1893,77 @@ try {
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/진자 관절 회전.*살아 있는 관절 9.*진자 거리 130\.0.*톱니 속도 1\.00 \/ -1\.60.*승강기 높이 -?[01](?!\d)/);
 
+  await page.getByRole('button', {name: '다음 예제: 흔들다리와 사슬'}).click();
+  await page.waitForURL(base + '?example=rope-bridge');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving joints releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['떨어뜨릴 것', '끊어짐', '끊어지는 힘', '밧줄 여유']);
+  // 17 deck joints, 9 chain joints and 5 puppet joints. At rest the deck's end joints or the chain's top joint carry the most.
+  const bridgeRest = /끊어지는 힘 60000.*관절 31 \/ 31.*최대 하중 (?:[5-9]\d{3}|1[0-2]\d{3}) · (?:deck-0|deck-16|chain-0).*끊어진 관절 0.*다리 위 짐 0/;
+  await statusShows(bridgeRest);
+  const bridgeCanvas = await page.locator('.ex-canvas').boundingBox();
+  const bridgeAt = (x, y) => [bridgeCanvas.x + bridgeCanvas.width * x / 640, bridgeCanvas.y + bridgeCanvas.height * y / 384];
+  const bridgeField = async (label, value) => {
+    const field = page.locator('.field', {hasText: label}).locator('input[type=number]');
+    await field.fill(String(value)); await field.press('Enter');
+  };
+  const bridgeRows = () => page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
+  // A crate set down in the middle stays on the deck, and the pull at the ends rises.
+  await page.mouse.click(...bridgeAt(320, 200));
+  await statusShows(/관절 31 \/ 31.*최대 하중 1\d{4} · deck-(?:0|16).*끊어진 관절 0.*다리 위 짐 1/);
+  // The lowest limit goes into the same joints without a jolt; an iron crate dropped from high snaps the deck.
+  await bridgeField('끊어지는 힘', 30000);
+  await page.waitForTimeout(500);
+  await statusShows(/끊어지는 힘 30000.*관절 31 \/ 31.*끊어진 관절 0.*다리 위 짐 1/);
+  await page.locator('.field', {hasText: '떨어뜨릴 것'}).getByRole('button', {name: '쇠 상자', exact: true}).click();
+  await page.mouse.click(...bridgeAt(320, 40));
+  await statusShows(/끊어지는 힘 30000.*관절 (?:[12]\d|30) \/ 31.*끊어진 관절 [1-9]/);
+  await page.getByRole('tab', {name: '이벤트'}).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.event-log tbody tr')].some(row => /관절 끊어짐deck-/.test(row.textContent)));
+  const bridgeEvents = await bridgeRows();
+  assert.ok(bridgeEvents.some(row => /^떨어뜨림crate-1 · 320, (?:199|200|201)$/.test(row)), bridgeEvents.join(' | '));
+  assert.ok(bridgeEvents.some(row => /^떨어뜨림iron-1 · 320, (?:39|40|41)$/.test(row)), bridgeEvents.join(' | '));
+  const bridgeSnaps = bridgeEvents.map(row => /^관절 끊어짐(deck-\d+) · (\d+)$/.exec(row)).filter(Boolean);
+  assert.ok(bridgeSnaps.length > 0 && bridgeSnaps.every(([, , force]) => Number(force) >= 30000), bridgeEvents.join(' | '));
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const bridgeScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assertSceneFit(JSON.stringify(bridgeScene));
+  const bridgeJoints = bridgeScene.physics.joints;
+  assert.equal(Object.keys(bridgeJoints).length, 31);
+  assert.equal(Object.keys(bridgeJoints).filter(name => name.startsWith('deck-')).length, 17);
+  assert.deepEqual(bridgeJoints['deck-8'].linearSpring, {stiffness: 20000, damping: 300});
+  assert.equal(bridgeJoints['deck-8'].breakForce, 30000);
+  assert.equal(bridgeJoints['chain-0'].breakForce, 30000);
+  assert.deepEqual(bridgeJoints.neck.kind, {type: 'revolute', limits: [-0.5, 0.5]});
+  assert.equal(bridgeJoints.neck.breakForce, undefined);
+  assert.equal(bridgeScene.sceneComposition.fragments.main.instances.filter(item => item.prefab === 'plank').length, 16);
+  // Snapping off takes the limit out of the joints; the joints that already broke stay broken.
+  const bridgeSnapping = page.locator('.field', {hasText: '끊어짐'}).getByRole('switch');
+  await bridgeSnapping.click();
+  await statusShows(/끊어지는 힘 끔.*끊어진 관절 [1-9]/);
+  assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).physics.joints['deck-8'].breakForce, undefined);
+  await bridgeSnapping.click();
+  await statusShows(/끊어지는 힘 30000.*끊어진 관절 [1-9]/);
+  // Tighter rope rebuilds the bridge whole and the same deck pulls harder on its ends. Settling after the apply
+  // overshoots the resting force, yet stays under the lowest limit even on the tightest bridge.
+  const bridgeBefore = await picture();
+  await bridgeField('밧줄 여유', 2);
+  await page.waitForTimeout(1500);
+  await statusShows(/끊어지는 힘 30000.*관절 31 \/ 31.*최대 하중 (?:9\d{3}|1\d{4}) · deck-(?:0|16).*끊어진 관절 0/);
+  assert.ok(!(await picture()).equals(bridgeBefore), 'a tighter rope changes the bridge');
+  const bridgeTight = JSON.parse(await page.locator('.dock-scene pre').textContent()).physics.joints['deck-8'];
+  assert.ok(Math.abs(bridgeTight.localFrameB.position[0] + 13.77) < 0.01 && bridgeTight.breakForce === 30000, JSON.stringify(bridgeTight));
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(bridgeRest);
+  assert.equal(await page.locator('.field', {hasText: '끊어지는 힘'}).locator('input[type=number]').inputValue(), '60000');
+  assert.equal(await page.locator('.field', {hasText: '밧줄 여유'}).locator('input[type=number]').inputValue(), '8');
+  assert.equal(await page.getByRole('button', {name: '나무 상자', exact: true}).getAttribute('aria-pressed'), 'true');
+
   await page.getByRole('button', {name: '다음 예제: 지형 파괴'}).click();
   await page.waitForURL(base + '?example=destructible-terrain');
   await page.waitForSelector('.dot[data-state=running]');
-  assert.equal(await liveContexts(page), 1, 'leaving joints releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving the rope bridge releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['도구', '깎기 반경']);
   await statusShows(/도구 삽.*깎인 셀 0.*갱신 청크 0.*광차 0 \/ 3/);
@@ -3576,7 +3643,7 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 10, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'impacts', 'physics-queries', 'fast-collisions', 'joints', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 10, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'impacts', 'physics-queries', 'fast-collisions', 'joints', 'rope-bridge', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (mountain railway: snapped train screen x, camera pan, 4:3 letterbox in the chosen background, cursor virtual pixels and the pin, live changes, fit reapply, reset), collision example (parcel depot: fence blocking and trigger, shelves, parcel pickups, scanner gate passes, forklift toggle, events, display menu, reset), character movement (construction site: step limits, slope limit, fan wind to the deck and fan off, crane beam, spring pad onto the conveyor, crates riding off the belt, belt reverse in the scene, reset), rigid bodies (test hall: object picks, equal impulses, rebound, paths, sleep events and marks, drum and paper launch speeds, sleeping off, compound beam and convex wedge in the scene, reset), physics queries (museum vault: ray hits in order, first-only limit, circle with sensors and category targets, nearest points, sweep impact outline, direction in the scene, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, wide-paddle capsule, steel and spare bodies in the scene, new game), platformer (jump, lift, camera, finish, fall, spring pad to the sky shard, flag respawn with shards left out of the scene, pause, reset, touch), shooter (original Game Spec, movement, fire, muzzle flash particles, waves, pause, reset clears the effects), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);

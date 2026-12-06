@@ -54,6 +54,7 @@
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 기계 공방에서 진자·두 줄 간판·모터 톱니·시소·레일 승강기와 평형추로 관절 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 유리 시험실에서 두께가 다른 세 판과 스텝 자리 표시로 빠를수록 더 두꺼운 판을 건너뛰는 이유와 연속 충돌 비교 |
 | 충돌 충격과 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=impacts) | 하역장에 나무·쇠·유리 상자를 떨어뜨리거나 던지면 세게 부딪힐 때만 재질별 소리와 파편, 충격 문턱값·쿨다운·소리 |
+| 흔들다리와 사슬 | [열기](https://silbaram.github.io/ferrum2d/?example=rope-bridge) | 협곡의 판자 다리·크레인 사슬·나무 인형에 걸린 관절 하중을 색으로 보고, 끊어지는 힘을 넘은 관절이 끊어지는 것과 밧줄 여유 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 해 질 녘 산골 철길: 소수점 속도로 달리는 기차·구름·물레방아와 좌표 정렬, 카메라 이동, 160 × 96·320 × 192·4:3 가상 해상도와 레터박스 배경색, 커서의 가상 픽셀과 핀 |
 | 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 320 × 192로 그린 등대 해안의 색 단계·디더·스캔라인. 팔레트 교체로 낮·노을·밤, 팔레트 순환으로 물결과 별 |
 | 스프라이트 재질 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 경기장을 도는 같은 그림의 로봇 네 대에 텍스처별 팀 색 팔레트, 누르면 번쩍이는 피격 색, 4방향·대각·8방향 외곽선과 색·드로우 콜, 밤·경보·흐리게 색 섞기와 양, 매 프레임 바뀌는 맥박, 더하기 블렌드를 겹쳐 적용하고 재질 값 보기 |

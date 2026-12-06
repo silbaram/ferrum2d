@@ -58,6 +58,7 @@ const { examples, groups, tools } = await import(await siteModule("catalog.ts", 
   ["./examples/hud/messages", await copy("hud")],
   ["./examples/scene-transition/messages", await copy("scene-transition")],
   ["./examples/impacts/messages", await copy("impacts")],
+  ["./examples/rope-bridge/messages", await copy("rope-bridge")],
 ]));
 const { siteEntries, treeGroups, homeGroups, searchQuery } = await import(await siteModule("listing.ts"));
 const { siteText } = await import(await siteModule("messages.ts"));
@@ -69,11 +70,11 @@ const homeTitles = (query, locale) => homeGroups(groups, entries, searchQuery(qu
 test("the list keeps every group in order with its full count, and the home shows only filled groups", () => {
   const tree = treeGroups(groups, entries, "");
   assert.deepEqual(tree.map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "물리 장치", "효과와 소리", "게임플레이", "게임 구성", "HD-2D", "게임 데모", "도구"]);
-  assert.deepEqual(tree.map(row => row.items.length), [8, 3, 6, 2, 4, 6, 5, 4, 3, 2]);
+  assert.deepEqual(tree.map(row => row.items.length), [8, 3, 6, 3, 4, 6, 5, 4, 3, 2]);
   assert.equal(tree.filter(row => !row.items.length).length, 0, "empty groups stay listed as coming soon");
   assert.deepEqual(homeGroups(groups, entries, "").map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "물리 장치", "효과와 소리", "게임플레이", "게임 구성", "HD-2D", "게임 데모", "도구"]);
   assert.deepEqual(groups.map(group => group.title.en), ["Rendering", "Movement & View", "Collision & Physics", "Physics Machines", "Effects & Audio", "Gameplay", "Game Systems", "HD-2D", "Game Demos", "Tools"]);
-  assert.equal(siteText.exampleCount(examples.length).ko, "예제 41");
+  assert.equal(siteText.exampleCount(examples.length).ko, "예제 42");
   assert.equal(siteText.groupCount(groups.length - 1, tools.length).en, "Categories 9 · Tools 2");
 });
 

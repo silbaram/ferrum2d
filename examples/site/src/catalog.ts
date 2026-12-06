@@ -40,6 +40,7 @@ import { effectsCopy } from "./examples/hd2d-effects/messages";
 import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import { impactsCopy } from "./examples/impacts/messages";
+import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -384,6 +385,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/joints/index").then(module => module.default),
     code: () => import("./examples/joints/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "rope-bridge",
+    group: "machines",
+    ...ropeBridgeCopy,
+    thumbnail: "thumbs/example-rope-bridge.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/rope-bridge/index.ts",
+      "examples/site/src/examples/rope-bridge/scene.json",
+      "examples/site/src/examples/rope-bridge/messages.ts",
+      "scripts/assets/build-example-rope-bridge.mjs",
+    ],
+    load: () => import("./examples/rope-bridge/index").then(module => module.default),
+    code: () => import("./examples/rope-bridge/index.ts?raw").then(module => module.default),
   },
   {
     id: "destructible-terrain",
