@@ -301,6 +301,7 @@ impl PhysicsWorld3d {
                 .remove(&collider_id(collider));
         }
         self.contact_policies.spans.remove(&id);
+        self.contact_policies.held_sleep.remove(&id);
         self.remove_body_joints(id);
         self.planar_angles.remove(&id);
         self.characters.remove(&id);

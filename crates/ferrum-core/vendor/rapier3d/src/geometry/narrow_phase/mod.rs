@@ -55,6 +55,31 @@ enum PairRemovalMode {
     Auto,
 }
 
+/// Ferrum2D: whether a begin-touch leaves both endpoints asleep. No endpoint may be an awake
+/// non-fixed body, and a sleep request must hold at least one sleeping endpoint
+/// ([`crate::pipeline::PhysicsHooks::holds_sleep`]). A fixed, disabled or missing endpoint neither wakes nor holds.
+fn begin_touch_keeps_sleep(
+    hooks: &dyn crate::pipeline::PhysicsHooks,
+    bodies: &RigidBodySet,
+    h1: Option<crate::dynamics::RigidBodyHandle>,
+    h2: Option<crate::dynamics::RigidBodyHandle>,
+) -> bool {
+    let mut held = false;
+    for h in [h1, h2].into_iter().flatten() {
+        let Some(rb) = bodies.get(h) else {
+            continue;
+        };
+        if rb.is_fixed() || !rb.is_enabled() {
+            continue;
+        }
+        if !rb.activation.sleeping {
+            return false;
+        }
+        held |= hooks.holds_sleep(h);
+    }
+    held
+}
+
 /// Strong-wakes whichever of the two bodies is a sleeping dynamic body.
 fn strong_wake_sleeping_side(
     islands: &mut IslandManager,

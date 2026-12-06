@@ -1296,7 +1296,7 @@ presence flag가 없는 핸들 필드는 무시한다. flags는 접지·슬라�
 | `addUnifiedPhysicsForces(handles, forces)` | force XYZ + torque XYZ, 6개 | dynamic body에 지속 외력 추가. 중복 행은 합산 |
 | `clearUnifiedPhysicsForces(handles)` | 없음 | 누적 force/torque 제거. 현재 속도는 유지 |
 | `applyUnifiedPhysicsImpulses(handles, impulses)` | linear impulse XYZ + angular impulse XYZ, 6개 | dynamic body의 속도를 즉시 변경. 중복 행은 합산 |
-| `setUnifiedPhysicsSleeping(handles, sleeping)` | 공통 boolean | dynamic body를 sleep/wake. sleep은 두 속도도 0으로 만듦 |
+| `setUnifiedPhysicsSleeping(handles, sleeping)` | 공통 boolean | dynamic body를 sleep/wake. sleep은 두 속도도 0으로 만듦. 씬 적용 직후처럼 접촉이 아직 없을 때 재워도 다음 틱이 찾는 새 접촉과 그 전에 만든 관절은 깨우지 않음. 깨어 있는 body가 닿거나 관절로 이어지면 깨어남 |
 
 pose는 world XYZ/XYZW, force·torque·impulse는 world 축 기준이다. 입력 벡터 각 성분의 절댓값 상한은 1,000,000이다.
 힘은 clear 전까지 유지된다. `addUnifiedPhysicsForces`를 매 프레임 호출하면 기존 힘에 계속 **추가**되므로,

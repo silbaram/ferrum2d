@@ -3,7 +3,7 @@ use super::events::collider_id;
 use super::world::native_id;
 use super::{BodyId, ColliderId, PhysicsError, PhysicsWorld3d, Space};
 use rapier3d::prelude as rp;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Logical floor/height filtering for planar games. This does not move geometry
 /// out of the XY plane; spatial worlds use their actual 3D geometry instead.
@@ -40,6 +40,9 @@ pub(super) struct ContactPolicies {
     pub(super) corrections: BTreeMap<ColliderId, super::ContactCorrection>,
     pub(super) surfaces: BTreeMap<ColliderId, [f32; 3]>,
     pub(super) spans: BTreeMap<BodyId, PlanarCollisionSpan>,
+    /// Bodies put to sleep since the last backend step. Their first step finds contacts that were
+    /// unknown at the request, and a new contact must not wake a pile nothing awake touches.
+    pub(super) held_sleep: BTreeSet<BodyId>,
 }
 
 fn body_id(handle: rp::RigidBodyHandle) -> BodyId {
@@ -126,6 +129,10 @@ impl rp::PhysicsHooks for ContactPolicies {
 
     fn filter_intersection_pair(&self, context: &rp::PairFilterContext) -> bool {
         self.pair_allows(context.rigid_body1, context.rigid_body2)
+    }
+
+    fn holds_sleep(&self, body: rp::RigidBodyHandle) -> bool {
+        self.held_sleep.contains(&body_id(body))
     }
 
     fn modify_solver_contacts(&self, context: &mut rp::ContactModificationContext) {

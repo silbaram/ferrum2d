@@ -1,3 +1,4 @@
+// Ferrum2D modified vendored source; see FERRUM-PATCHES.md.
 //! `NarrowPhase::compute_contacts`: the per-step contact-update drivers
 //! (single-threaded loop and broadcast parallel-for over the update
 //! candidates), plus the deferred solver-graph coloring pass.
@@ -8,8 +9,9 @@ use super::pair_update::{
 };
 use super::soft_contacts::SoftDetectionCtx;
 use super::{
-    NarrowPhase, assign_pair_solver_color, clear_pair_solver_color, collect_pairs_to_update,
-    pack_color_body_info, strong_wake_sleeping_side, unpack_color_body_info,
+    NarrowPhase, assign_pair_solver_color, begin_touch_keeps_sleep, clear_pair_solver_color,
+    collect_pairs_to_update, pack_color_body_info, strong_wake_sleeping_side,
+    unpack_color_body_info,
 };
 use crate::alloc_prelude::*;
 use crate::dynamics::{
@@ -180,7 +182,7 @@ impl NarrowPhase {
         }
 
         #[cfg(not(feature = "parallel"))]
-        self.apply_pair_transitions(&mut transitions, islands, bodies, colliders, events);
+        self.apply_pair_transitions(&mut transitions, islands, bodies, colliders, hooks, events);
 
         #[cfg(feature = "parallel")]
         {
@@ -293,7 +295,14 @@ impl NarrowPhase {
             // them so the apply pass can sort (it mutates persistent island and
             // coloring state whose layout must not depend on the schedule).
             let mut transitions: Vec<PairTransition> = rcv.iter().collect();
-            self.apply_pair_transitions(&mut transitions, islands, bodies, colliders, events);
+            self.apply_pair_transitions(
+                &mut transitions,
+                islands,
+                bodies,
+                colliders,
+                hooks,
+                events,
+            );
         }
 
         // The self contacts, once the transitions woke the bodies a new pair touches (the context
@@ -334,6 +343,7 @@ impl NarrowPhase {
         islands: &mut IslandManager,
         bodies: &mut RigidBodySet,
         colliders: &ColliderSet,
+        hooks: &dyn PhysicsHooks,
         events: &dyn EventHandler,
     ) {
         transitions.sort_unstable_by_key(|&(edge_id, ..)| edge_id);
@@ -364,8 +374,14 @@ impl NarrowPhase {
             // Wake rule (whole-island sleep): starts wake unconditionally; stops
             // never wake (touching implies same island, so a moving support means the
             // island is already awake — support loss can't strand a sleeping body).
+            // Ferrum2D: a start between bodies none of which is awake keeps a sleep the
+            // user requested; the link below then merges the sleeping islands asleep.
+            let wakes = any_active_contact
+                && !begin_touch_keeps_sleep(hooks, bodies, parent1, parent2);
             if any_active_contact {
-                strong_wake_sleeping_side(islands, bodies, parent1, parent2);
+                if wakes {
+                    strong_wake_sleeping_side(islands, bodies, parent1, parent2);
+                }
                 let body_info = |h: Option<crate::dynamics::RigidBodyHandle>| {
                     h.map(|h| {
                         let rb = &bodies[h];
@@ -379,7 +395,7 @@ impl NarrowPhase {
                 ));
             }
 
-            islands.interaction_changed(bodies, parent1, parent2, any_active_contact);
+            islands.interaction_changed(bodies, parent1, parent2, wakes);
             // Persistent islands: a touching transition links/unlinks the
             // pair's contact edge (link merges the two islands).
             if any_active_contact {

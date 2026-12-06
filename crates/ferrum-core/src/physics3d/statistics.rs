@@ -176,6 +176,8 @@ impl PhysicsWorld3d {
         self.backend.ccd_solver.reset_diagnostics();
         self.backend
             .step_with_events(&self.contact_policies, &self.events);
+        // The step has found the contacts a sleep request could not know; later starts wake again.
+        self.contact_policies.held_sleep.clear();
         let s = &mut self.statistics.step;
         let counters = &self.backend.physics_pipeline.counters;
         s.backend_steps = s.backend_steps.saturating_add(1);

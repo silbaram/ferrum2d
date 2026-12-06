@@ -38,7 +38,7 @@
   기존 동작을 보존하며 hook이나 추가 충돌 query를 필요로 하지 않는다.
 
 최초 마찰 수정 시점에는 상류 원본 324개 중 23개 파일을 수정하고 Rust 파일 1개를 추가했다.
-현재(2026-12-06 확인) 상류 `src`의 Rust 파일 239개 중 36개를 수정했고 Rust 파일 25개를 추가했다.
+현재(2026-12-06 확인) 상류 `src`의 Rust 파일 239개 중 37개를 수정했고 Rust 파일 25개를 추가했다.
 수정한 파일은 모두 첫 줄에 Ferrum2D 수정 고지를 둔다. 추가한 파일은 Ferrum2D 원본이다. 이전 마찰 수정만 있을 때의
 검증은 `artifacts/physics-3d/contact-policy-qa`에 보존하며, 접촉 보정 이후 검증은
 `artifacts/physics-3d/contact-correction-qa`에서 구분한다. 전역 설정 이후 최신 검증은
@@ -515,3 +515,36 @@ X·Y 각속도가 새어 들어와 쌓였다. Z가 중간 관성축이면 이 �
   `awake_planar_pixel_stacks_stand_for_thirty_seconds`(곧은 탑 8단, 5px 엇갈린 탑 5단, 피라미드 10개가 30초 동안 선다).
   세 원인 중 하나만 되돌려도 이 테스트의 한 장면이 무너진다. vendor 단위 테스트는 기본 기능과 `--features block-solver`
   둘 다 실행한다.
+
+## Ferrum2D: 잠들기 요청을 지키는 접촉 시작
+
+씬을 적용한 직후 `set_sleeping(true)`로 재운 몸체가 첫 step에서 모두 깨어났다. 원인은 둘이다. 그 step의 narrow phase는 쉬고
+있던 접촉을 모두 새 접촉으로 찾고, 상류 규칙은 접촉이 시작되면 양쪽 몸체를 무조건 깨운다(`apply_pair_transitions`의 "starts
+wake unconditionally"). 바닥 위 상자처럼 고정 몸체에만 닿은 몸체도 깨어났다. 또 관절을 만들면 상류는 두 몸체를 다음 step
+시작에 깨울 목록(`to_wake_up`)에 넣으므로, 그 뒤에 재워도 step 시작에서 깨어나고 접촉을 따라 무더기 전체가 깨어났다(투석기
+예제의 등 관절). 깨어난 탑은 한 틱 동안 자리를 잡으며 접촉 충격을 냈다.
+
+- `src/dynamics/joint/impulse_joint/impulse_joint_set.rs`: `ImpulseJointSet::cancel_queued_wake_up(body)`를 더한다. 관절을
+  만들거나 고칠 때 넣은 그 몸체의 깨우기를 목록에서 뺀다. `enhanced-determinism`에서는 순서를 지키는 `shift_remove`를 쓴다.
+  Ferrum2D는 multibody 관절을 만들지 않아 `MultibodyJointSet`의 목록은 늘 비어 있으므로 고치지 않는다.
+- `src/pipeline/physics_hooks.rs`: `PhysicsHooks::holds_sleep(body)`를 더한다. 기본값은 `false`라 hook을 쓰는 다른 코드는
+  그대로다.
+- `src/geometry/narrow_phase/mod.rs`의 `begin_touch_keeps_sleep`, `src/geometry/narrow_phase/contacts.rs`의
+  `apply_pair_transitions`: 접촉이 시작될 때 두 끝 중 깨어 있는 비고정 몸체가 없고, 잠든 끝 하나 이상을 `holds_sleep`이
+  지키면 어느 쪽도 깨우지 않는다(`strong_wake_sleeping_side`를 건너뛰고 `interaction_changed`에 wake false). 뒤따르는
+  `link_contact`가 두 잠든 island를 잠든 채 합친다. 잠든 island 둘을 관절로 이을 때 깨우지 않는 상류 규칙과 같다. 고정·비활성·
+  없는 끝은 깨우지도 지키지도 않는다. 깨어 있는 몸체가 닿으면 지금처럼 깨우고, 합쳐진 island 전체가 함께 깨어난다.
+- Ferrum2D(`crates/ferrum-core/src/physics3d`): `set_sleeping(true)`가 먼저 쌓인 관절 깨우기를 취소한다. 재운 뒤에 만든
+  관절은 지금처럼 깨운다(요청 순서를 따른다). 또 몸체를 `ContactPolicies::held_sleep`에 넣고, 깨우기와
+  몸체 제거가 뺀다. backend step 한 번이 끝나면 비운다. 그 step이 요청 때 몰랐던 접촉을 모두 찾았으므로 이후의 접촉
+  시작은 상류처럼 깨운다. 목록은 native checkpoint에 저장하고(형식 9) 복원할 때 살아 있는 동적 몸체만 허용한다.
+- 잠들기 요청이 없는 step은 결과가 비트 단위로 같다. 요청한 몸체도 접촉이 이미 있으면(접촉 시작이 없으면) 같다. 바뀌는 것은
+  요청 직후 step에서 깨어 있는 몸체가 닿지 않는 새 접촉과, 요청보다 먼저 쌓인 관절 깨우기뿐이다. 관절이 있는 world는 한
+  step을 여러 backend pass로 나누지만, 쉬고 있던 접촉은 첫 pass에서 모두 찾으므로 목록은 pass마다가 아니라 pass 하나 뒤에
+  비워도 된다(회귀 테스트로 확인). 그 step에 같이 고정 몸체를 옮겨 요청한 몸체에 겹치게 해도
+  깨우지 않는다.
+- 회귀: Ferrum2D `crates/ferrum-core/src/physics3d/sleep_request_tests.rs`(만든 직후 재운 상자 기둥과 바닥 위 상자가 30 step
+  동안 잠든 채 자세가 그대로인지, 깨어 있는 상자가 올라간 기둥은 깨어나는지, 지킴이 한 step 뒤 끝나 나중에 넣은 고정 벽이
+  상자를 깨우는지, 요청과 step 사이의 checkpoint가 지킴을 저장해 복원한 world가 같은 결과를 내는지, 관절로 pass가 나뉘어도
+  지킴이 이어지는지, 관절을 만든 뒤 재운 몸체는 잠든 채이고 재운 뒤 만든 관절은 깨우는지, 요청 뒤 종류를 바꾸거나 지운
+  몸체가 있어도 checkpoint가 복원되는지).

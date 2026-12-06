@@ -322,6 +322,15 @@ pub trait PhysicsHooks: crate::utils::MaybeSync {
     /// manifold; two soft surfaces' contacts arrive as candidates ([`ModifiableContacts::Soft`])
     /// whose direction and distance may be edited, or disabled; self contacts never reach the hook.
     fn modify_solver_contacts(&self, _context: &mut ContactModificationContext) {}
+
+    /// Ferrum2D: whether an explicit sleep request still holds this sleeping body asleep.
+    ///
+    /// A begin-touch wakes its sleeping endpoints. When no endpoint is an awake non-fixed body and
+    /// this returns `true` for a sleeping endpoint, neither endpoint is woken: their sleeping islands
+    /// merge asleep, as two sleeping islands linked by a joint do. The default holds nothing.
+    fn holds_sleep(&self, _body: crate::dynamics::RigidBodyHandle) -> bool {
+        false
+    }
 }
 
 #[cfg(feature = "alloc")]
