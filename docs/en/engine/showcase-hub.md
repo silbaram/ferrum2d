@@ -75,6 +75,7 @@ Give an agent [AI Game Development](ai-game-development.md) when you want a feat
 | Top-down Shooter | [Play](https://silbaram.github.io/ferrum2d/?example=topdown-shooter) | Move, aim, fire, and survive enemy waves, with muzzle flashes, bursting drones, and scorch marks. |
 | Platformer | [Play](https://silbaram.github.io/ferrum2d/?example=platformer) | Jump across ravines and ride a lift to the weather station, collecting star shards past a checkpoint flag, a spring pad, and a beetle to stomp. |
 | Breakout | [Play](https://silbaram.github.io/ferrum2d/?example=breakout) | Bounce the ball to break bricks that take several hits around unbreakable steel, and catch falling capsules for a wide paddle, three balls, or a slow ball. |
+| Pinball | [Play](https://silbaram.github.io/ferrum2d/?example=pinball) | Catch the ball with joint-motor flippers on a lighthouse-cove table and score off buoy bumpers, slingshots, and lane lamps, with three balls. |
 | Physics Lab | [Open](https://silbaram.github.io/ferrum2d/physics-sandbox/) | Choose a scenario and compare collisions, materials, and joints. |
 | Little Garden of Light | [Play](https://silbaram.github.io/ferrum2d/pixel-art/) | Click to move, collect seeds, and compare pixel sources, normal lighting, and palettes. |
 | 2D Lantern Garden | [Open Studio](https://silbaram.github.io/ferrum2d/studio/?scene=garden) | Compare editing, game preview, and play. |

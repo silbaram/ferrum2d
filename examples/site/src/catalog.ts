@@ -44,6 +44,7 @@ import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
 import { centerOfMassCopy } from "./examples/center-of-mass/messages";
+import { pinballCopy } from "./examples/pinball/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -793,6 +794,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/breakout/index").then(module => module.default),
     code: () => import("./examples/breakout/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "pinball",
+    group: "games",
+    ...pinballCopy,
+    thumbnail: "thumbs/example-pinball.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/pinball/index.ts",
+      "examples/site/src/examples/pinball/scene.json",
+      "examples/site/src/examples/pinball/messages.ts",
+      "scripts/assets/build-example-pinball.mjs",
+    ],
+    load: () => import("./examples/pinball/index").then(module => module.default),
+    code: () => import("./examples/pinball/index.ts?raw").then(module => module.default),
   },
   {
     id: "platformer",

@@ -12,7 +12,7 @@ Pages 첫 화면은 새 예제 사이트(`site/`)다. Pixelforge 편집기형 �
 - 게임플레이 · 상호작용과 트리거 (`?example=interaction`), 길 찾기 (`?example=navigation`), 대화와 퀘스트 (`?example=dialogue`), 컷신 (`?example=cutscene`), 사격과 발사체 (`?example=projectiles`), 행동 레시피와 상태 머신 (`?example=behavior-fsm`)
 - 게임 구성 · 게임 UI (`?example=game-ui`), 씬 전환과 로딩 (`?example=scene-transition`), HUD·다국어·접근성 (`?example=hud`), 에셋 로딩: 취소와 재시도 (`?example=asset-loading`), 레벨 스트리밍 (`?example=level-streaming`)
 - HD-2D · 공간과 이동 (`?example=hd2d-movement`), 부모·자식 연결 (`?example=attachments`), 조명과 그림자 (`?example=hd2d-shadows`), 화면 효과 (`?example=hd2d-effects`)
-- 게임 데모 · 벽돌 깨기 (`?example=breakout`), 플랫포머 (`?example=platformer`), 탑다운 슈터 (`?example=topdown-shooter`)
+- 게임 데모 · 벽돌 깨기 (`?example=breakout`), 핀볼 (`?example=pinball`), 플랫포머 (`?example=platformer`), 탑다운 슈터 (`?example=topdown-shooter`)
 예제 화면은 재생 막대·실행 화면·아래 패널(설명·씬 파일·API·소스·엔진, 이벤트를 보내는 예제는 이벤트 탭도)·오른쪽 인스펙터(해 보기·볼 것)와 상태 막대의 엔진 수치로 이뤄진다.
 상단에서 **한국어** 또는 **English**를 고르며, 실행 중에 바꿔도 예제의 조작값과 열린 탭을 유지한다.
 
