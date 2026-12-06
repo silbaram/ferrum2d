@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '7', '6', '4', '6', '5', '4', '4', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '8', '6', '4', '6', '5', '4', '4', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 47/);
+  assert.match(await page.locator('.sb').textContent(), /예제 48/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 47/);
+  assert.match(await page.locator('.sb').textContent(), /예제 48/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -1665,10 +1665,79 @@ try {
     return ink * 3 > marks;
   }, stackingMarks);
 
+  await page.getByRole('button', {name: '다음 예제: 충돌 분류와 마스크'}).click();
+  await page.waitForURL(base + '?example=collision-filters');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving stacking releases its context');
+  // Collision categories in a marble sorter: red, blue, yellow and green marbles are categories 1, 2, 4 and 8, and each
+  // gate's mask leaves out the color it lets through, so every marble drops into the jar of its color.
+  assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['떨어뜨릴 구슬', '자동 공급', '구슬끼리 부딪힘']);
+  await statusShows(/빨강 통 [1-9].*파랑 통 [1-9].*노랑 통 [1-9].*초록 통 [1-9].*다른 통 0(?!\d).*빠져나간 유령 0(?!\d)/);
+  const filtersField = name => page.locator('.field', {hasText: name});
+  const filtersMarble = name => filtersField('떨어뜨릴 구슬').getByRole('button', {name, exact: true});
+  const filtersCanvas = page.locator('.ex-canvas');
+  const filtersAt = async (x, y) => { const box = await filtersCanvas.boundingBox(); return [box.x + box.width * x / 640, box.y + box.height * y / 384]; };
+  const filtersInk = () => page.locator('.mask-marks').evaluate(sheet => {
+    const data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    let ink = 0;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) ink++;
+    return ink;
+  });
+  const filtersLogged = pattern => page.waitForFunction(source => [...document.querySelectorAll('.event-log tbody tr')]
+    .some(row => new RegExp(source).test(row.textContent.replace(/^[\d.]+/, ''))), pattern.source, {timeout: 15000});
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  await filtersLogged(/^통에 담김빨강 구슬 → 빨강 통$/);
+  // With the feed off, pressing the red gate makes it let blue through: a blue marble from the funnel lands in the red jar.
+  // Marbles still on the shelf meet the new gate too, so the wrong-jar count is at least one.
+  await filtersField('자동 공급').getByRole('switch').click();
+  await filtersMarble('파랑').click();
+  await page.mouse.click(...await filtersAt(178, 116));
+  await filtersLogged(/^문 색 바꿈gate-1 · 파랑$/);
+  await filtersCanvas.focus();
+  await page.keyboard.press('Enter');
+  await filtersLogged(/^통에 담김파랑 구슬 → 빨강 통$/);
+  await statusShows(/다음 구슬 파랑 구슬.*다른 통 [1-9]/);
+  // A ghost has category 0 and mask 0: dropped over a jar, it falls through the jar and the floor and leaves the room.
+  await filtersMarble('유령').click();
+  await page.mouse.click(...await filtersAt(186, 160));
+  await filtersLogged(/^유령 빠져나감marble-\d+$/);
+  await statusShows(/빠져나간 유령 1(?!\d)/);
+  // "표시": the gate masks are the only marks drawn over the view.
+  assert(await filtersInk() > 0, 'the gate masks are drawn');
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['문 마스크:true']);
+  await page.getByRole('menuitemcheckbox', {name: '문 마스크'}).click();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => {
+    const sheet = document.querySelector('.mask-marks'), data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) return false;
+    return true;
+  });
+  // The scene file holds the starting bits; the gates' masks are 15 without their own color.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => /gate-3/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
+  const filtersScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(filtersScene);
+  const filtersItems = Object.fromEntries(JSON.parse(filtersScene).sceneComposition.fragments.main.instances.map(item => [item.id, item.props.components.body]));
+  assert.deepEqual(['gate-1', 'gate-2', 'gate-3', 'marble-1', 'shelf-1'].map(id => [filtersItems[id].collider.category, filtersItems[id].collider.mask]),
+    [[16, 14], [16, 13], [16, 11], [1, 63], [32, undefined]]);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/다음 구슬 빨강 구슬.*빨강 통 0.*다른 통 0(?!\d).*빠져나간 유령 0(?!\d)/);
+  assert.equal(await filtersMarble('섞어서').getAttribute('aria-pressed'), 'true');
+  assert.equal(await filtersField('자동 공급').getByRole('switch').getAttribute('aria-checked'), 'true');
+  await page.waitForFunction(() => {
+    const sheet = document.querySelector('.mask-marks'), data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) return true;
+    return false;
+  });
+  await statusShows(/빨강 통 [1-9]/);
+
   await page.getByRole('button', {name: '다음 예제: 충돌 충격과 효과'}).click();
   await page.waitForURL(base + '?example=impacts');
   await page.waitForSelector('.dot[data-state=running]');
-  assert.equal(await liveContexts(page), 1, 'leaving stacking releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving collision filters releases its context');
   // Impact effects in a loading-dock storeroom: wood, steel and glass crates are collision categories 1, 2 and 4, each
   // with its own sound and debris. Only hits at or above the minimum impulse play, and a pair stays quiet for the cooldown.
   assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);

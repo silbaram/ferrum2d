@@ -1,0 +1,2633 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 800, 0],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "room",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "floor",
+            "prefab": "object",
+            "x": 320.0,
+            "y": 364.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 640,
+                  "height": 40,
+                  "layer": 1,
+                  "frame": {"u0": 0.0, "v0": 0.895833, "u1": 1.0, "v1": 1.0}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [320.0, 20.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "left-post",
+            "prefab": "object",
+            "x": 8.0,
+            "y": 172.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 16,
+                  "height": 344,
+                  "layer": 1,
+                  "frame": {"u0": 0.0, "v0": 0.0, "u1": 0.025, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8.0, 172.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "right-post",
+            "prefab": "object",
+            "x": 632.0,
+            "y": 172.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 16,
+                  "height": 344,
+                  "layer": 1,
+                  "frame": {"u0": 0.975, "v0": 0.0, "u1": 1.0, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8.0, 172.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "shelf-1",
+            "prefab": "object",
+            "x": 87.0,
+            "y": 116.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 126,
+                  "height": 8,
+                  "layer": 1,
+                  "frame": {"u0": 0.0375, "v0": 0.291667, "u1": 0.234375, "v1": 0.3125}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [63.0, 4.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "shelf-2",
+            "prefab": "object",
+            "x": 238.0,
+            "y": 116.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 64,
+                  "height": 8,
+                  "layer": 1,
+                  "frame": {"u0": 0.321875, "v0": 0.291667, "u1": 0.421875, "v1": 0.3125}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [32.0, 4.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "shelf-3",
+            "prefab": "object",
+            "x": 358.0,
+            "y": 116.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 64,
+                  "height": 8,
+                  "layer": 1,
+                  "frame": {"u0": 0.509375, "v0": 0.291667, "u1": 0.609375, "v1": 0.3125}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [32.0, 4.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "shelf-4",
+            "prefab": "object",
+            "x": 483.0,
+            "y": 116.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 74,
+                  "height": 8,
+                  "layer": 1,
+                  "frame": {"u0": 0.696875, "v0": 0.291667, "u1": 0.8125, "v1": 0.3125}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [37.0, 4.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-red-left",
+            "prefab": "object",
+            "x": 141.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.215625, "v0": 0.510417, "u1": 0.225, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-red-right",
+            "prefab": "object",
+            "x": 231.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.35625, "v0": 0.510417, "u1": 0.365625, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-blue-left",
+            "prefab": "object",
+            "x": 261.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.403125, "v0": 0.510417, "u1": 0.4125, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-blue-right",
+            "prefab": "object",
+            "x": 351.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.54375, "v0": 0.510417, "u1": 0.553125, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-yellow-left",
+            "prefab": "object",
+            "x": 381.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.590625, "v0": 0.510417, "u1": 0.6, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-yellow-right",
+            "prefab": "object",
+            "x": 471.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.73125, "v0": 0.510417, "u1": 0.740625, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-end-left",
+            "prefab": "object",
+            "x": 515.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.8, "v0": 0.510417, "u1": 0.809375, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "jar-end-right",
+            "prefab": "object",
+            "x": 613.0,
+            "y": 270.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "room",
+                  "width": 6,
+                  "height": 148,
+                  "layer": 1,
+                  "frame": {"u0": 0.953125, "v0": 0.510417, "u1": 0.9625, "v1": 0.895833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [3.0, 74.0, 8]
+                    },
+                    "category": 32,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "gate-1",
+            "prefab": "object",
+            "x": 178,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gates",
+                  "width": 56,
+                  "height": 8,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.25, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.25, "v0": 0, "u1": 0.5, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.5, "v0": 0, "u1": 0.75, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.75, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28, 4, 8]
+                    },
+                    "category": 16,
+                    "mask": 14,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "gate-2",
+            "prefab": "object",
+            "x": 298,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gates",
+                  "width": 56,
+                  "height": 8,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 1,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.25, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.25, "v0": 0, "u1": 0.5, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.5, "v0": 0, "u1": 0.75, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.75, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28, 4, 8]
+                    },
+                    "category": 16,
+                    "mask": 13,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "gate-3",
+            "prefab": "object",
+            "x": 418,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gates",
+                  "width": 56,
+                  "height": 8,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 2,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.25, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.25, "v0": 0, "u1": 0.5, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.5, "v0": 0, "u1": 0.75, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.75, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28, 4, 8]
+                    },
+                    "category": 16,
+                    "mask": 11,
+                    "friction": 0.4,
+                    "restitution": 0.2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-1",
+            "prefab": "object",
+            "x": -40,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-2",
+            "prefab": "object",
+            "x": -60,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-3",
+            "prefab": "object",
+            "x": -80,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-4",
+            "prefab": "object",
+            "x": -100,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-5",
+            "prefab": "object",
+            "x": -120,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-6",
+            "prefab": "object",
+            "x": -140,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-7",
+            "prefab": "object",
+            "x": -160,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-8",
+            "prefab": "object",
+            "x": -180,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-9",
+            "prefab": "object",
+            "x": -200,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-10",
+            "prefab": "object",
+            "x": -220,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-11",
+            "prefab": "object",
+            "x": -240,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-12",
+            "prefab": "object",
+            "x": -260,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-13",
+            "prefab": "object",
+            "x": -40,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-14",
+            "prefab": "object",
+            "x": -60,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-15",
+            "prefab": "object",
+            "x": -80,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-16",
+            "prefab": "object",
+            "x": -100,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-17",
+            "prefab": "object",
+            "x": -120,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-18",
+            "prefab": "object",
+            "x": -140,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-19",
+            "prefab": "object",
+            "x": -160,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-20",
+            "prefab": "object",
+            "x": -180,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-21",
+            "prefab": "object",
+            "x": -200,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-22",
+            "prefab": "object",
+            "x": -220,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-23",
+            "prefab": "object",
+            "x": -240,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "marble-24",
+            "prefab": "object",
+            "x": -260,
+            "y": -80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "marbles",
+                  "width": 16,
+                  "height": 16,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {"u0": 0.0, "v0": 0, "u1": 0.2, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {"u0": 0.2, "v0": 0, "u1": 0.4, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {"u0": 0.4, "v0": 0, "u1": 0.6, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {"u0": 0.6, "v0": 0, "u1": 0.8, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {"u0": 0.8, "v0": 0, "u1": 1.0, "v1": 1}
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "mask": 63,
+                    "friction": 0.3,
+                    "restitution": 0.25,
+                    "density": 0.002
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

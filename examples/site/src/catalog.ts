@@ -41,6 +41,7 @@ import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import { impactsCopy } from "./examples/impacts/messages";
 import { stackingCopy } from "./examples/stacking/messages";
+import { collisionFiltersCopy } from "./examples/collision-filters/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
@@ -342,6 +343,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/stacking/index").then(module => module.default),
     code: () => import("./examples/stacking/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "collision-filters",
+    group: "physics",
+    ...collisionFiltersCopy,
+    thumbnail: "thumbs/example-collision-filters.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/collision-filters/index.ts",
+      "examples/site/src/examples/collision-filters/scene.json",
+      "examples/site/src/examples/collision-filters/messages.ts",
+      "scripts/assets/build-example-collision-filters.mjs",
+    ],
+    load: () => import("./examples/collision-filters/index").then(module => module.default),
+    code: () => import("./examples/collision-filters/index.ts?raw").then(module => module.default),
   },
   {
     id: "impacts",

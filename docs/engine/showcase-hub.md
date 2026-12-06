@@ -54,6 +54,7 @@
 | 관절 | [열기](https://silbaram.github.io/ferrum2d/?example=joints) | 기계 공방에서 진자·두 줄 간판·모터 톱니·시소·레일 승강기와 평형추로 관절 비교 |
 | 고속 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=fast-collisions) | 유리 시험실에서 두께가 다른 세 판과 스텝 자리 표시로 빠를수록 더 두꺼운 판을 건너뛰는 이유와 연속 충돌 비교 |
 | 쌓기와 접촉 | [열기](https://silbaram.github.io/ferrum2d/?example=stacking) | 계량실 저울 위에 나무·쇠 상자를 곧은 탑·피라미드·엇갈린 탑으로 쌓고, 엔진이 찾은 접촉점과 솔버가 준 힘 화살표, 저울판에 실린 질량 읽기. 상자를 떨어뜨리고 빼내기 |
+| 충돌 분류와 마스크 | [열기](https://silbaram.github.io/ferrum2d/?example=collision-filters) | 유리구슬 공방의 분류 기계에서 빨강·파랑·노랑 구슬이 같은 색 유리문으로만 떨어지고, 초록은 끝 통까지, 유령은 아무것도 막지 않고 방 밖으로. 문을 눌러 통과시키는 색 바꾸기, 구슬끼리 부딪힘 끄고 켜기 |
 | 충돌 충격과 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=impacts) | 하역장에 나무·쇠·유리 상자를 떨어뜨리거나 던지면 세게 부딪힐 때만 재질별 소리와 파편, 충격 문턱값·쿨다운·소리 |
 | 흔들다리와 사슬 | [열기](https://silbaram.github.io/ferrum2d/?example=rope-bridge) | 협곡의 판자 다리·크레인 사슬·나무 인형에 걸린 관절 하중을 색으로 보고, 끊어지는 힘을 넘은 관절이 끊어지는 것과 밧줄 여유 |
 | 차량 | [열기](https://silbaram.github.io/ferrum2d/?example=vehicle) | 바퀴 모터(회전 관절)와 서스펜션(프리즘 관절 스프링)으로 짐 실은 트럭을 몰아 언덕길 달리기, 모터 힘·최고 속도·스프링 강도·짐 |
