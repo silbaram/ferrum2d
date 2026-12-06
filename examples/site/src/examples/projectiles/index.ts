@@ -11,7 +11,7 @@ import scene from "./scene.json";
 // An indoor turret test range seen from above, run by the built-in shooter scene with no enemy waves. The turret fires
 // at the pointer; each wall response has its own shot: a pulse that stops at the first wall, a lance that passes
 // through every wall, and an orb that bounces around the range until its lifetime ends. Wall hits come back as
-// tile-impact gameplay events, which the example turns into sparks on the face that was hit.
+// tile-impact gameplay events, which the example turns into sparks where the shot met the face it hit.
 // Art: scripts/assets/build-example-projectiles.mjs (2×).
 
 const MODES = ["despawn", "passThrough", "bounce"] as const;
@@ -23,12 +23,15 @@ const { tileWidth, tileHeight } = scene.game.tilemap;
 const COLUMNS = scene.game.tilemap.layers[0]!.columns;
 /** Spark frames last this long each; the sheet has four. */
 const SPARK_FRAME_MS = 60, SPARK_FRAMES = 4;
-const NORMALS: Record<number, Point> = {
+/** A tile-impact event's normal is the shot's direction into the tile, not the face's outward normal. */
+const INTO_TILE: Record<number, Point> = {
   [GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_POSITIVE_X]: { x: 1, y: 0 },
   [GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_NEGATIVE_X]: { x: -1, y: 0 },
   [GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_POSITIVE_Y]: { x: 0, y: 1 },
   [GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_NEGATIVE_Y]: { x: 0, y: -1 },
 };
+/** A shot moves at most 8 per frame: the same shot one frame earlier is within this distance. */
+const MATCH = 16;
 const DEFAULTS = { mode: "despawn" as Mode, speed: scene.shot.speed, aim: true, sparks: true };
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
@@ -41,6 +44,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let aim: Point = { ...DEFAULT_AIM };
     const show = { aim: DEFAULTS.aim, sparks: DEFAULTS.sparks };
     let sparks: { x: number; y: number; born: number }[] = [];
+    /** Where the engine drew each shot in the last two frames, with half its size (its box is its sprite). */
+    let drawn: (Point & { half: number })[] = [], drawnBefore: Point[] = [];
     let dirty = true;
     const url = (name: string) => new URL(`examples/projectiles/${name}.png`, document.baseURI).href;
     const marks = document.createElement("canvas");
@@ -81,23 +86,29 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           last = -Infinity;
           hits++;
           if (event.flags & GAMEPLAY_EVENT_FLAG_TILE_IMPACT_BOUNCED) bounces++;
-          // The event names the tile and the side that was hit: the spark sits on that face.
+          // The event names the tile and the direction the shot entered it: the spark sits where the shot met that face.
           const tile = event.payloadBits & GAMEPLAY_EVENT_TILE_IMPACT_TILE_MASK;
-          const normal = NORMALS[(event.flags & GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_MASK) >> GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_SHIFT] ?? { x: 0, y: 0 };
-          const column = tile % COLUMNS, row = Math.floor(tile / COLUMNS);
-          sparks.push({ x: (column + .5 + normal.x / 2) * tileWidth, y: (row + .5 + normal.y / 2) * tileHeight, born: now });
+          const into = INTO_TILE[(event.flags & GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_MASK) >> GAMEPLAY_EVENT_TILE_IMPACT_NORMAL_SHIFT] ?? { x: 0, y: 0 };
+          sparks.push({ ...impactPoint(tile % COLUMNS, Math.floor(tile / COLUMNS), into), born: now });
           dirty = true;
         }
         paint(now);
-        if (renderer === "custom" || now - last < 200) return;
-        last = now;
-        // Count the shots the engine drew this frame; a shot that left the view is not drawn.
-        let count = 0, x: number | undefined;
+        if (renderer === "custom") return;
+        // Note where the shots the engine drew this frame are in the range; a shot that left the view is not drawn.
+        // A draw command holds its top-left corner on the screen, where the camera's centre is the middle of the view.
+        const view = runtime.renderer.viewportSize();
+        const left = frame.cameraX - view.width / 2, top = frame.cameraY - view.height / 2;
+        drawnBefore = drawn; drawn = [];
         commands.bind(frame.renderCommandBuffer);
         for (let i = 0; i < frame.renderCommandBuffer.commandCount; i++) {
           commands.select(i);
-          if (commands.textureId === shotTexture) { count++; x = commands.x; }
+          if (commands.textureId === shotTexture) {
+            drawn.push({ x: left + commands.x + commands.width / 2, y: top + commands.y + commands.height / 2, half: commands.width / 2 });
+          }
         }
+        if (now - last < 200) return;
+        last = now;
+        const count = drawn.length, x = drawn.at(-1)?.x;
         host.report({
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount, drawCalls: rendererStats.drawCalls,
           extra: [
@@ -125,6 +136,37 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     fit();
     /** The aim in degrees, counter-clockwise from straight right as on a protractor. */
     const angle = () => Math.round(-Math.atan2(aim.y - TURRET.y, aim.x - TURRET.x) * 180 / Math.PI);
+
+    /**
+     * Where a shot met the face of a wall tile. The event names the tile and the shot's direction into it but not the
+     * point, and a stopped shot is already gone. So the example takes the shots the engine drew in the last frame, finds
+     * each one's line from where it was the frame before (or from the turret, for a shot drawn only once), and moves it
+     * on until the front of its box touches the face. The shot that gets there soonest, beside the tile, is the one that
+     * hit; the spark goes on the face beside the shot's centre.
+     */
+    function impactPoint(column: number, row: number, into: Point): Point {
+      const left = column * tileWidth, top = row * tileHeight;
+      // A shot moving right came through the tile's left face, and so on.
+      const faceX = into.x > 0 ? left : left + tileWidth, faceY = into.y > 0 ? top : top + tileHeight;
+      let best: Point | undefined, soonest = Infinity;
+      for (const at of drawn) {
+        const before = drawnBefore.reduce<Point | undefined>((near, p) =>
+          Math.hypot(p.x - at.x, p.y - at.y) < (near ? Math.hypot(near.x - at.x, near.y - at.y) : MATCH) ? p : near, undefined) ?? TURRET;
+        const dx = at.x - before.x, dy = at.y - before.y;
+        if ((into.x ? dx * into.x : dy * into.y) <= 0) continue;
+        // Frames until the box's front edge reaches the face, and where the centre is then.
+        const t = into.x ? (faceX - into.x * at.half - at.x) / dx : (faceY - into.y * at.half - at.y) / dy;
+        const centre = { x: at.x + dx * t, y: at.y + dy * t };
+        const across = into.x ? centre.y - top : centre.x - left, edge = into.x ? tileHeight : tileWidth;
+        if (t <= -1 || t >= soonest || across <= -at.half || across >= edge + at.half) continue;
+        // The box can reach past the tile's edge; keep the spark on the face of the tile that was hit.
+        const along = Math.max(0, Math.min(edge, across));
+        best = into.x ? { x: faceX, y: top + along } : { x: left + along, y: faceY };
+        soonest = t;
+      }
+      // No drawn shot lines up (the view was hidden, say): fall back to the middle of the face.
+      return best ?? (into.x ? { x: faceX, y: top + tileHeight / 2 } : { x: left + tileWidth / 2, y: faceY });
+    }
 
     /** Draws the aim line from the turret to the aimed spot, and the sparks still burning. */
     function paint(now: number): void {
@@ -178,7 +220,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (!configured) throw new Error("The engine did not retain the projectile profile.");
       shotSpeed = configured.speed;
       // The built-in reset returns to Title. Enter starts the range without consuming a shot.
-      hits = bounces = 0; starting = true; last = -Infinity; sparks = []; dirty = true;
+      hits = bounces = 0; starting = true; last = -Infinity; sparks = []; drawn = []; drawnBefore = []; dirty = true;
       runtime.input.clear();
       showRange();
     }
