@@ -30,6 +30,8 @@ GitHub Pages 첫 화면(`/`)에 발행하는 예제 사이트다. 2D 게임의 �
 ## 실행과 발행
 
 - 개발: `pnpm --dir examples/site dev`. SDK를 빌드한 뒤 Vite 개발 서버를 연다. Wasm 패키지가 없으면 먼저 루트에서 `pnpm build`를 실행한다.
+  Pages에서 사이트 옆에 놓이는 `/studio/`와 `/docs/`는 개발 서버가 마지막 빌드(`apps/studio/dist-demo`, `dist-pages/docs`)로 보여 준다.
+  빌드가 없으면 만드는 명령을 안내한다(`vite.config.ts`).
 - 빌드: 루트의 `pnpm build`가 이 앱도 `examples/site/dist`로 빌드한다(`vite build --base=./`). 상대 경로라 Pages 하위 경로에서도 에셋을 찾는다.
 - Pages 산출물: `pnpm build:pages`가 `examples/site/dist`를 `dist-pages/` 루트에 복사한다. 웹 데모 Studio(`pnpm --filter @ferrum2d/studio build:demo`)는 `/studio/`,
   문서는 `/docs/`에 넣고 옛 주소 안내 페이지를 만든다. 로컬에서는 `pnpm preview:examples --host 0.0.0.0 --port 4173 --strictPort`로 본다.
