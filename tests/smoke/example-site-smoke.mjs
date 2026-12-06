@@ -2103,8 +2103,8 @@ try {
   assert.equal(interactionDocument.gameplay.interactionInputActionId, 91);
   assert.deepEqual(interactionDocument.navigation.obstacles, [{instanceId: 'gate', cells: [{column: 12, row: 5}, {column: 12, row: 6}]}]);
   assert.deepEqual(interactionDocument.behaviorRecipes.entities.chest.recipes[0].guard, {variable: 'hasKey', op: '==', value: true});
-  const range = page.locator('.field', {hasText: '조작 거리'}).locator('input[type=number]');
-  await range.fill('88'); await range.press('Enter');
+  const barnRange = page.locator('.field', {hasText: '조작 거리'}).locator('input[type=number]');
+  await barnRange.fill('88'); await barnRange.press('Enter');
   await statusShows(/가까운 대상 팻말.*거리 223\.1.*문 닫힘.*열쇠 없음.*상자 잠김/);
   assert.equal(JSON.parse(await page.locator('.dock-scene pre').textContent()).behaviorRecipes.entities.lever.recipes[0].radius, 88);
   await page.getByRole('tab', {name: '이벤트'}).click();
@@ -2114,7 +2114,7 @@ try {
   }
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/가까운 대상 팻말.*거리 223\.1.*문 닫힘.*열쇠 없음.*상자 잠김.*판 위 0/);
-  assert.equal(await range.inputValue(), '56');
+  assert.equal(await barnRange.inputValue(), '56');
 
   await page.getByRole('button', {name: '다음 예제: 길 찾기'}).click();
   await page.waitForURL(base + '?example=navigation');
@@ -2163,10 +2163,10 @@ try {
   assert.equal((await gardenScene()).navigation.costs[1 * 20 + 3], 2, 'taking the mud away leaves grass again');
   // Water cannot be a destination.
   await page.getByRole('button', {name: '목적지', exact: true}).click();
-  const before = await routeNumbers();
+  const gardenRoute = await routeNumbers();
   await tapCell(12, 2);
   await page.waitForTimeout(200);
-  assert.deepEqual(await routeNumbers(), before);
+  assert.deepEqual(await routeNumbers(), gardenRoute);
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/경로 점 0.*경로 길이 0\.0.*경로 비용 0.*다시 찾기 0.*이동 대기/);
@@ -2315,17 +2315,17 @@ try {
   await tapRange(400, 60);
   await statusShows(/조준 각도 22°.*화면 내 탄 1/);
   await statusShows(/벽 명중 3.*반사 수 3/);
-  let range = await rangeScene();
-  assert.equal(range.shot.tileImpact, 'bounce');
-  assert.deepEqual(range.aim, {x: 400, y: 60});
+  let turretRange = await rangeScene();
+  assert.equal(turretRange.shot.tileImpact, 'bounce');
+  assert.deepEqual(turretRange.aim, {x: 400, y: 60});
   const speedField = page.getByLabel('탄 속도 값');
   await speedField.fill('480'); await speedField.press('Enter');
   await statusShows(/탄 속도 480.*벽 명중 0.*반사 수 0/);
   assert.equal((await rangeScene()).shot.speed, 480);
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/벽 반응 일반.*탄 속도 220.*조준 각도 0°.*화면 내 탄 0.*벽 명중 0.*반사 수 0/);
-  range = await rangeScene();
-  assert.deepEqual([range.shot.tileImpact, range.shot.speed, range.aim], ['despawn', 220, {x: 600, y: 192}]);
+  turretRange = await rangeScene();
+  assert.deepEqual([turretRange.shot.tileImpact, turretRange.shot.speed, turretRange.aim], ['despawn', 220, {x: 600, y: 192}]);
   await page.waitForFunction(() => {
     const marks = document.querySelector('.projectile-marks');
     return marks.getContext('2d').getImageData(0, 0, marks.width, marks.height).data.some((value, i) => i % 4 === 3 && value);
