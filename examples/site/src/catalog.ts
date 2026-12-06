@@ -42,6 +42,7 @@ import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import { impactsCopy } from "./examples/impacts/messages";
 import { stackingCopy } from "./examples/stacking/messages";
 import { collisionFiltersCopy } from "./examples/collision-filters/messages";
+import { physicsTicksCopy } from "./examples/physics-ticks/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
@@ -407,6 +408,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/fast-collisions/index").then(module => module.default),
     code: () => import("./examples/fast-collisions/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "physics-ticks",
+    group: "physics",
+    ...physicsTicksCopy,
+    thumbnail: "thumbs/example-physics-ticks.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/physics-ticks/index.ts",
+      "examples/site/src/examples/physics-ticks/scene.json",
+      "examples/site/src/examples/physics-ticks/messages.ts",
+      "scripts/assets/build-example-physics-ticks.mjs",
+    ],
+    load: () => import("./examples/physics-ticks/index").then(module => module.default),
+    code: () => import("./examples/physics-ticks/index.ts?raw").then(module => module.default),
   },
   {
     id: "joints",
