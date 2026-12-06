@@ -1,4 +1,4 @@
-import type { ChoiceOptions, Control, ExampleControls, SliderOptions, ToggleOptions } from "./example";
+import type { ChoiceOptions, Control, ExampleControls, SliderOptions, TextOptions, ToggleOptions } from "./example";
 import { icon } from "./icons";
 import { el, uiAttribute, uiText, type LocalizedText } from "./locale";
 import { frameText } from "./messages";
@@ -81,6 +81,19 @@ export function createControls(rows: HTMLElement, signal: AbortSignal): ExampleC
       const show = (next: boolean) => button.setAttribute("aria-checked", String(next));
       button.addEventListener("click", () => { const next = button.getAttribute("aria-checked") !== "true"; show(next); options.onChange(next); }, { signal });
       value.append(button);
+      show(options.value);
+      return { set: show };
+    },
+
+    text(options: TextOptions): Control<string> {
+      const id = uid("text");
+      const { value } = row(options.label, id);
+      const input = el("input", "text-in"); input.type = "text"; input.id = id;
+      input.spellcheck = false; input.autocomplete = "off";
+      if (options.maxLength) input.maxLength = options.maxLength;
+      input.addEventListener("input", () => options.onInput(input.value), { signal });
+      value.append(input);
+      const show = (next: string) => { input.value = next; };
       show(options.value);
       return { set: show };
     },

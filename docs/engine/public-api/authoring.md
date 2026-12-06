@@ -861,6 +861,12 @@ scene-wide `setEnvironment` patch의 선택형 `changes.lightBindings`로 함께
 기존 v1/v2/v3 입력과 렌더 command ABI는 유지한다. 범위·기본값·저장/추적/효과 순서는
 [Data Scene Spatial](../data-scene-spatial.md#광원-작성과-씬-효과)을 참조한다.
 
+## 타일 규칙과 애니메이션 타일
+
+`applyTileRules`, `resolveAnimatedTileFrame`, `bakeAnimatedTileLayer`와 그 입력 타입(`TileRuleSpec`, `AnimatedTileSpec` 등)은
+`@ferrum2d/ferrum-web/authoring`에서 가져온다. 호환용 루트 `@ferrum2d/ferrum-web`도 계속 내보낸다.
+규칙과 bake 방식은 [Top-down Shooter Game Spec](../../examples/topdown-shooter/game-spec.md)의 tile rule 설명을 따른다.
+
 ## 타일 맵 provenance
 
 개발 소스의 placement `addInstance`/`addObjectDefinition`은 기존 `props.components` 외에

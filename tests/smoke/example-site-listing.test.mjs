@@ -57,6 +57,17 @@ const { examples, groups, tools } = await import(await siteModule("catalog.ts", 
   ["./examples/hd2d-effects/messages", await copy("hd2d-effects")],
   ["./examples/hud/messages", await copy("hud")],
   ["./examples/scene-transition/messages", await copy("scene-transition")],
+  ["./examples/stacking/messages", await copy("stacking")],
+  ["./examples/collision-filters/messages", await copy("collision-filters")],
+  ["./examples/physics-ticks/messages", await copy("physics-ticks")],
+  ["./examples/rewind/messages", await copy("rewind")],
+  ["./examples/impacts/messages", await copy("impacts")],
+  ["./examples/rope-bridge/messages", await copy("rope-bridge")],
+  ["./examples/vehicle/messages", await copy("vehicle")],
+  ["./examples/buoyancy/messages", await copy("buoyancy")],
+  ["./examples/center-of-mass/messages", await copy("center-of-mass")],
+  ["./examples/pinball/messages", await copy("pinball")],
+  ["./examples/catapult/messages", await copy("catapult")],
 ]));
 const { siteEntries, treeGroups, homeGroups, searchQuery } = await import(await siteModule("listing.ts"));
 const { siteText } = await import(await siteModule("messages.ts"));
@@ -67,13 +78,13 @@ const homeTitles = (query, locale) => homeGroups(groups, entries, searchQuery(qu
 
 test("the list keeps every group in order with its full count, and the home shows only filled groups", () => {
   const tree = treeGroups(groups, entries, "");
-  assert.deepEqual(tree.map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "효과와 소리", "게임플레이", "게임 구성", "HD-2D", "게임 데모", "도구"]);
-  assert.deepEqual(tree.map(row => row.items.length), [8, 3, 7, 4, 6, 5, 4, 3, 2]);
+  assert.deepEqual(tree.map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "물리 장치", "효과와 소리", "게임플레이", "게임 구성", "HD-2D", "게임 데모", "도구"]);
+  assert.deepEqual(tree.map(row => row.items.length), [8, 3, 9, 7, 4, 6, 5, 4, 5, 2]);
   assert.equal(tree.filter(row => !row.items.length).length, 0, "empty groups stay listed as coming soon");
-  assert.deepEqual(homeGroups(groups, entries, "").map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "효과와 소리", "게임플레이", "게임 구성", "HD-2D", "게임 데모", "도구"]);
-  assert.deepEqual(groups.map(group => group.title.en), ["Rendering", "Movement & View", "Collision & Physics", "Effects & Audio", "Gameplay", "Game Systems", "HD-2D", "Game Demos", "Tools"]);
-  assert.equal(siteText.exampleCount(examples.length).ko, "예제 40");
-  assert.equal(siteText.groupCount(groups.length - 1, tools.length).en, "Categories 8 · Tools 2");
+  assert.deepEqual(homeGroups(groups, entries, "").map(row => row.group.title.ko), ["그리기", "움직임과 화면", "충돌과 물리", "물리 장치", "효과와 소리", "게임플레이", "게임 구성", "HD-2D", "게임 데모", "도구"]);
+  assert.deepEqual(groups.map(group => group.title.en), ["Rendering", "Movement & View", "Collision & Physics", "Physics Machines", "Effects & Audio", "Gameplay", "Game Systems", "HD-2D", "Game Demos", "Tools"]);
+  assert.equal(siteText.exampleCount(examples.length).ko, "예제 51");
+  assert.equal(siteText.groupCount(groups.length - 1, tools.length).en, "Categories 9 · Tools 2");
 });
 
 test("search matches titles and summaries in either language and hides groups without a match", () => {
@@ -82,11 +93,11 @@ test("search matches titles and summaries in either language and hides groups wi
   assert.deepEqual(homeTitles("studio"), ["Ferrum2D Studio"]);
   assert.deepEqual(treeTitles("없는 예제 이름"), []);
   assert.deepEqual(homeTitles("없는 예제 이름"), []);
-  assert.deepEqual(treeTitles("스프라이트"), ["스프라이트 그리기", "스프라이트 애니메이션", "스프라이트 표현"]);
+  assert.deepEqual(treeTitles("스프라이트"), ["스프라이트 그리기", "스프라이트 애니메이션", "스프라이트 재질"]);
   assert.deepEqual(homeTitles("tile map"), ["타일맵"], "the English title finds the tile map example");
   assert.deepEqual(homeTitles("drawing a sprite"), ["스프라이트 그리기"], "an English query finds the Korean page entry");
   assert.deepEqual(homeTitles("스프라이트", "en"), ["Drawing a Sprite", "Sprite Animation", "Sprite Materials"], "a Korean query finds the English page entry");
-  assert.equal(treeGroups(groups, entries, searchQuery("")).length, 9, "clearing the search restores every group");
+  assert.equal(treeGroups(groups, entries, searchQuery("")).length, 10, "clearing the search restores every group");
 });
 
 test("catalog entries carry the data the frame and list need", () => {

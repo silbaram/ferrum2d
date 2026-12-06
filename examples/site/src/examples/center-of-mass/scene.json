@@ -1,0 +1,315 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "workshop",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "workshop",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "floor",
+            "prefab": "object",
+            "x": 320,
+            "y": 360,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "workshop",
+                  "width": 640,
+                  "height": 48,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.875,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [320, 24, 16]
+                    },
+                    "friction": 1,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edge-left",
+            "prefab": "object",
+            "x": -8,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "workshop",
+                  "width": 16,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.025,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8, 192, 16]
+                    },
+                    "friction": 1,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edge-right",
+            "prefab": "object",
+            "x": 648,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "workshop",
+                  "width": 16,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.975,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8, 192, 16]
+                    },
+                    "friction": 1,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "ramp",
+            "prefab": "object",
+            "x": 300,
+            "y": 296,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ramp",
+                  "width": 220,
+                  "height": 80,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "convexHull",
+                      "points": [
+                        [-110, -40, -16],
+                        [-110, -40, 16],
+                        [-110, 40, -16],
+                        [-110, 40, 16],
+                        [110, 40, -16],
+                        [110, 40, 16]
+                      ]
+                    },
+                    "friction": 1,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "toy",
+            "prefab": "object",
+            "x": 104,
+            "y": 310,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "toy",
+                  "width": 60,
+                  "height": 104,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "angularDamping": 1.2,
+                  "linearDamping": 0.2,
+                  "collider": {
+                    "shape": {
+                      "type": "compound",
+                      "parts": [
+                        {
+                          "shape": {
+                            "type": "sphere",
+                            "radius": 26
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [0, -36, 0]
+                          },
+                          "shape": {
+                            "type": "sphere",
+                            "radius": 15
+                          }
+                        }
+                      ]
+                    },
+                    "density": 0,
+                    "friction": 0.9,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "cart",
+            "prefab": "object",
+            "x": 279.62,
+            "y": 252.41,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "cart",
+                  "width": 52,
+                  "height": 68,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "rotation": [0, 0, 0.173503, 0.984833],
+                  "angularDamping": 0.2,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [26, 34, 16]
+                    },
+                    "density": 0,
+                    "friction": 1,
+                    "restitution": 0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 400, 0],
+    "lengthUnit": 32,
+    "stepSeconds": 0.016666666666666666
+  },
+  "variables": [
+    {
+      "name": "toy.mass",
+      "scope": "scene",
+      "type": "real",
+      "default": 2
+    },
+    {
+      "name": "toy.center.x",
+      "scope": "scene",
+      "type": "real",
+      "default": 0
+    },
+    {
+      "name": "toy.center.y",
+      "scope": "scene",
+      "type": "real",
+      "default": 16
+    },
+    {
+      "name": "cart.mass",
+      "scope": "scene",
+      "type": "real",
+      "default": 2
+    },
+    {
+      "name": "cart.center.x",
+      "scope": "scene",
+      "type": "real",
+      "default": 0
+    },
+    {
+      "name": "cart.center.y",
+      "scope": "scene",
+      "type": "real",
+      "default": 8
+    }
+  ]
+}

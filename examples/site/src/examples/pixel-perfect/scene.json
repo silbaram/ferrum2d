@@ -7,11 +7,7 @@
       "width": 320,
       "height": 192,
       "snap": true,
-      "background": [
-        0.025,
-        0.045,
-        0.071
-      ]
+      "background": [0.025, 0.045, 0.071]
     }
   },
   "behaviorRecipes": {
@@ -26,16 +22,16 @@
       "main": {
         "instances": [
           {
-            "id": "grid",
+            "id": "valley",
             "prefab": "object",
-            "x": 320,
+            "x": 480,
             "y": 192,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "grid",
-                  "width": 640,
+                  "texture": "valley",
+                  "width": 960,
                   "height": 384,
                   "layer": 0
                 },
@@ -45,45 +41,238 @@
             }
           },
           {
-            "id": "reference",
+            "id": "cloud-0",
             "prefab": "object",
-            "x": 320,
-            "y": 89,
+            "x": 120,
+            "y": 46,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "reference",
-                  "width": 112,
-                  "height": 80,
-                  "layer": 1
+                  "texture": "clouds",
+                  "width": 96,
+                  "height": 32,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0,
+                    "u1": 0.333333,
+                    "v1": 1
+                  }
                 },
                 "collider": "none",
-                "layer": "wall"
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-velocity",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 4
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
               }
             }
           },
           {
-            "id": "pointer",
+            "id": "cloud-1",
             "prefab": "object",
-            "x": 320.5,
-            "y": 217,
+            "x": 470,
+            "y": 30,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "pointer",
-                  "width": 110,
-                  "height": 79,
+                  "texture": "clouds",
+                  "width": 96,
+                  "height": 32,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.333333,
+                    "v0": 0,
+                    "u1": 0.666667,
+                    "v1": 1
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-velocity",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 4
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "cloud-2",
+            "prefab": "object",
+            "x": 760,
+            "y": 58,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "clouds",
+                  "width": 96,
+                  "height": 32,
+                  "layer": 1,
+                  "frame": {
+                    "u0": 0.666667,
+                    "v0": 0,
+                    "u1": 1.0,
+                    "v1": 1
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-velocity",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 4
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "wheel",
+            "prefab": "object",
+            "x": 784,
+            "y": 236,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "wheel",
+                  "width": 64,
+                  "height": 64,
                   "layer": 1
                 },
                 "collider": "none",
-                "layer": "wall"
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-velocity",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 4
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "train",
+            "prefab": "object",
+            "x": 300,
+            "y": 320,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "train",
+                  "width": 192,
+                  "height": 48,
+                  "originX": 0.5,
+                  "originY": 1,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 8,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-velocity",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 4
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pin",
+            "prefab": "object",
+            "x": -200,
+            "y": -200,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pin",
+                  "width": 14,
+                  "height": 22,
+                  "originX": 0.5,
+                  "originY": 1,
+                  "layer": 3
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-velocity",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 4
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
               }
             }
           }
         ]
       }
     }
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 0, 0],
+    "lengthUnit": 32
   }
 }

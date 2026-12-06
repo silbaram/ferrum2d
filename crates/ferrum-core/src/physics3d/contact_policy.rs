@@ -3,7 +3,7 @@ use super::events::collider_id;
 use super::world::native_id;
 use super::{BodyId, ColliderId, PhysicsError, PhysicsWorld3d, Space};
 use rapier3d::prelude as rp;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Logical floor/height filtering for planar games. This does not move geometry
 /// out of the XY plane; spatial worlds use their actual 3D geometry instead.
@@ -40,6 +40,9 @@ pub(super) struct ContactPolicies {
     pub(super) corrections: BTreeMap<ColliderId, super::ContactCorrection>,
     pub(super) surfaces: BTreeMap<ColliderId, [f32; 3]>,
     pub(super) spans: BTreeMap<BodyId, PlanarCollisionSpan>,
+    /// Bodies put to sleep since the last backend step. Their first step finds contacts that were
+    /// unknown at the request, and a new contact must not wake a pile nothing awake touches.
+    pub(super) held_sleep: BTreeSet<BodyId>,
 }
 
 fn body_id(handle: rp::RigidBodyHandle) -> BodyId {
@@ -128,6 +131,10 @@ impl rp::PhysicsHooks for ContactPolicies {
         self.pair_allows(context.rigid_body1, context.rigid_body2)
     }
 
+    fn holds_sleep(&self, body: rp::RigidBodyHandle) -> bool {
+        self.held_sleep.contains(&body_id(body))
+    }
+
     fn modify_solver_contacts(&self, context: &mut rp::ContactModificationContext) {
         let surface = |id| {
             rp::Vector::from(
@@ -161,12 +168,16 @@ impl rp::PhysicsHooks for ContactPolicies {
                         .then(a.anchor1.y.total_cmp(&b.anchor1.y))
                         .then(a.contact_id.cmp(&b.contact_id))
                 });
+                // The two witnesses agree only to a few ulps of their world coordinates, so an
+                // absolute bound kept duplicates away from the origin; that flickering third
+                // point broke the face's two-point block solve and toppled leaning stacks.
+                let same = |a: f32, b: f32| (a - b).abs() <= 1e-6 * a.abs().max(b.abs()).max(1.0);
                 manifold.solver_contacts.dedup_by(|a, b| {
-                    (a.anchor1.x - b.anchor1.x).abs() <= 1e-6
-                        && (a.anchor1.y - b.anchor1.y).abs() <= 1e-6
-                        && (a.anchor2.x - b.anchor2.x).abs() <= 1e-6
-                        && (a.anchor2.y - b.anchor2.y).abs() <= 1e-6
-                        && (a.dist - b.dist).abs() <= 1e-6
+                    same(a.anchor1.x, b.anchor1.x)
+                        && same(a.anchor1.y, b.anchor1.y)
+                        && same(a.anchor2.x, b.anchor2.x)
+                        && same(a.anchor2.y, b.anchor2.y)
+                        && same(a.dist, b.dist)
                 });
             }
             let tangent = velocity - *manifold.normal * velocity.dot(*manifold.normal);

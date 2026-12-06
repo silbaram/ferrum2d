@@ -724,3 +724,106 @@ fn distance_between_two_dynamic_bodies_preserves_center_and_spatial_orbit() {
     }
     assert!(z_extent > 0.5);
 }
+
+/// A flipper-shaped hull deeper in Z than tall in Y, so Z is its middle inertia axis: a free 3D spin about it
+/// is unstable. Planar locks must still keep every spin about Z, with the hull free or on a fast hinge motor.
+#[test]
+fn planar_hull_spinning_about_its_middle_inertia_axis_stays_in_plane() {
+    let flipper = || {
+        let mut points = Vec::new();
+        for z in [-0.5, 0.5] {
+            points.extend([
+                [-0.375, -0.375, z],
+                [-0.375, 0.375, z],
+                [2.875, -0.1875, z],
+                [2.875, 0.1875, z],
+            ]);
+        }
+        ColliderDesc::new(Shape::ConvexHull { points })
+    };
+    let in_plane = |w: &PhysicsWorld3d, body: BodyId, at: &str| {
+        let s = w.body_state(body).unwrap();
+        let tilt = [
+            s.pose.rotation[0],
+            s.pose.rotation[1],
+            s.angular_velocity[0],
+            s.angular_velocity[1],
+            s.pose.position[2],
+        ];
+        assert!(tilt.iter().all(|v| *v == 0.0), "{at}: {s:?}");
+    };
+    let mut w = world(Space::PlanarXy, [0.0; 3]);
+    let free = w
+        .create_body(
+            BodyDesc {
+                kind: BodyKind::Dynamic,
+                pose: Pose {
+                    position: [10.0, 0.0, 0.0],
+                    ..Pose::default()
+                },
+                angular_velocity: [0.0, 0.0, 18.0],
+                can_sleep: false,
+                ..BodyDesc::default()
+            },
+            flipper(),
+        )
+        .unwrap();
+    let pivot = w
+        .create_body(
+            BodyDesc {
+                kind: BodyKind::Fixed,
+                ..BodyDesc::default()
+            },
+            ColliderDesc {
+                sensor: true,
+                mask: 0,
+                ..ColliderDesc::new(Shape::Sphere { radius: 0.25 })
+            },
+        )
+        .unwrap();
+    let hinged = w
+        .create_body(
+            BodyDesc {
+                kind: BodyKind::Dynamic,
+                pose: Pose {
+                    rotation: rp::Rotation::from_rotation_z(0.5).to_array(),
+                    ..Pose::default()
+                },
+                can_sleep: false,
+                ..BodyDesc::default()
+            },
+            flipper(),
+        )
+        .unwrap();
+    // The pinball flipper's stiff speed motor, reversed after holds of one to twenty steps.
+    let swing = |velocity: f32| {
+        let mut desc = JointDesc::new(
+            pivot,
+            hinged,
+            JointKind::Revolute {
+                limits: Some([-0.45, 0.5]),
+                motor: Some(JointMotor {
+                    target_position: 0.0,
+                    target_velocity: velocity,
+                    stiffness: 0.0,
+                    damping: 1.0e6,
+                    max_force: 1.0e9,
+                }),
+            },
+        );
+        hinge_frames(&mut desc);
+        desc
+    };
+    let joint = w.create_joint(swing(18.0)).unwrap();
+    let holds = [1, 2, 3, 4, 6, 8, 12, 20];
+    for round in 0..64 {
+        w.update_joint(joint, swing(if round % 2 == 0 { -18.0 } else { 18.0 }))
+            .unwrap();
+        for step in 0..holds[round % holds.len()] {
+            w.step();
+            let at = format!("round {round} step {step}");
+            in_plane(&w, free, &at);
+            in_plane(&w, hinged, &at);
+        }
+    }
+}

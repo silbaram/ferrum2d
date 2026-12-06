@@ -71,6 +71,33 @@
                 "layer": "wall"
               }
             }
+          },
+          {
+            "id": "parcel",
+            "prefab": "object",
+            "x": 198,
+            "y": 266,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "parcel",
+                  "width": 24,
+                  "height": 24,
+                  "layer": 1
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 10,
+                  "halfHeight": 10,
+                  "isTrigger": true
+                },
+                "layer": "pickup",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
           }
         ]
       }

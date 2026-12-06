@@ -6,17 +6,17 @@ import { createOwner, type ExampleHost, type ExampleSession } from "../../exampl
 import { collisionControls as text } from "./messages";
 import scene from "./scene.json";
 
-// Collisions and triggers: a kinematic robot among static walls, trigger energy cells and a trigger zone.
-// The example only sets the robot's velocity; the engine blocks, slides, reports and collects.
-// The art is Ferrum2D's own, drawn by scripts/assets/build-example-collision.mjs: floor, wall (a nine-slice),
-// zone and a four-frame energy cell, plus the Engine Playground robot sheet.
+// Collisions and triggers in a parcel depot: a kinematic robot among static walls and shelves, a moving forklift,
+// trigger parcels and a scanner gate that is a trigger zone. The example only sets velocities; the engine blocks,
+// slides, reports and collects. Art: scripts/assets/build-example-collision.mjs (shown at 2×).
 
-const WORLD = { width: 640, height: 384 };
-const START = { x: 96, y: 248 };
-const FIRST = { speed: 160, shape: "box", inner: "solid" };
+const START = { x: 64, y: 192 };
+const FIRST = { speed: 160, shape: "box", inner: "solid", forklift: true };
 type Values = typeof FIRST;
 const INNER_WALLS = ["inner_a", "inner_b"];
-const ZONE = { x: 520, y: 104, width: 112, height: 96 };
+const PARCELS = 6;
+/** The forklift drives back and forth along the lane under the right shelf. */
+const LANE = { left: 456, right: 592, y: 304, speed: 70 };
 
 /** The part of the scene document this example edits. */
 interface Instance {
@@ -27,8 +27,8 @@ interface Instance {
 }
 interface SceneDocument { sceneComposition: { fragments: { main: { instances: Instance[] } } } }
 
-/** Where the robot is and what it has collected carry over when a setting changes the document. */
-interface Progress { robot: { x: number; y: number }; collected: Set<string> }
+/** Where the robot and the forklift are, and what has been collected, carry over when a setting changes the document. */
+interface Progress { robot: { x: number; y: number }; forklift: { x: number; direction: number }; collected: Set<string> }
 
 function documentFor(values: Values, progress: Progress): SceneDocument {
   const document = structuredClone(scene) as unknown as SceneDocument;
@@ -39,8 +39,10 @@ function documentFor(values: Values, progress: Progress): SceneDocument {
       instance.x = Math.round(progress.robot.x);
       instance.y = Math.round(progress.robot.y);
       instance.props.components.collider = values.shape === "circle"
-        ? { type: "circle", radius: 18, isTrigger: false }
-        : { type: "aabb", halfWidth: 14, halfHeight: 20, isTrigger: false };
+        ? { type: "circle", radius: 16, isTrigger: false }
+        : { type: "aabb", halfWidth: 12, halfHeight: 16, isTrigger: false };
+    } else if (instance.id === "forklift") {
+      instance.x = Math.round(progress.forklift.x);
     } else if (INNER_WALLS.includes(instance.id) && values.inner === "trigger") {
       // A trigger wall looks see-through so it reads differently from the solid ones.
       instance.props.components.collider = { ...instance.props.components.collider as object, isTrigger: true };
@@ -51,7 +53,8 @@ function documentFor(values: Values, progress: Progress): SceneDocument {
 }
 const spec = (document: SceneDocument) => document as unknown as SceneAuthoringDocumentSpec;
 
-const pose = (clip: number) => ({ up: { clip }, down: { clip }, left: { clip, flipX: true }, right: { clip } });
+// Sheet rows: 0 faces down, 1 faces up, 2 faces right (left is the same row flipped). Even clips stand, odd walk.
+const pose = (row: number) => ({ down: { clip: row }, up: { clip: row + 2 }, left: { clip: row + 4, flipX: true }, right: { clip: row + 4 } });
 const POSES = { idle: pose(0), walk: pose(1) };
 
 const KEYS: Record<string, [number, number]> = {
@@ -66,7 +69,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const clearColor: [number, number, number, number] = [0.027, 0.039, 0.059, 1];
     const url = (file: string) => new URL(`examples/collision/${file}`, document.baseURI).href;
     let values: Values = { ...FIRST };
-    const progress: Progress = { robot: { ...START }, collected: new Set() };
+    const progress: Progress = { robot: { ...START }, forklift: { x: LANE.left + 24, direction: 1 }, collected: new Set() };
+    let passes = 0;
     const debug = { colliders: true, contacts: false };
     let last = 0, ready = false;
     // Pairs touching or overlapping now, counted from the begin and end events this example reads.
@@ -78,9 +82,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true,
       webgl2: { clearColor }, webgpu: { clearColor },
-      assets: { textures: {
-        robot: url("robot.png"), floor: url("floor.png"), wall: url("wall.png"), energy: url("energy.png"), zone: url("zone.png"),
-      } },
+      assets: { textures: Object.fromEntries(["depot", "shelf-h", "shelf-v", "fence-h", "fence-v", "parcel", "gate", "forklift", "robot"]
+        .map(name => [name, url(`${name}.png`)])) },
       dataScene: spec(documentFor(values, progress)), autostart: false,
       engine: { includeCollisionEvents: true, includeGameplayEvents: true, fixedTimestep: { enabled: true, stepSeconds: 1 / 60 } },
       // The renderer draws the engine's physics lines; the "표시" menu chooses which ones the engine writes.
@@ -88,6 +91,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       onFrame: ({ frame, rendererStats, fps }) => {
         if (!ready) return;
         steer();
+        drive();
         for (const event of frame.collisionEvents) logCollision(event);
         for (const event of frame.gameplayEvents) {
           if (event.kind !== "pickupCollected") continue;
@@ -105,7 +109,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           extra: [
             { label: text.contactCount, value: contacts.size },
             { label: text.triggerCount, value: overlaps.size },
-            { label: text.energy, value: `${progress.collected.size} / 3` },
+            { label: text.parcels, value: `${progress.collected.size} / ${PARCELS}` },
+            { label: text.passes, value: passes },
+            { label: text.forkliftX, value: Math.round(progress.forklift.x) },
           ],
         });
       },
@@ -123,21 +129,20 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       // The engine picks the robot's walk or idle clip from how far it actually moved in each step.
       if (!engine.configureDataSceneMovementAnimation({ idle: POSES.idle, walk: POSES.walk })) throw new Error("The robot's walk animation was not accepted.");
       engine.setPhysicsDebugLinesEnabled(debug.colliders || debug.contacts ? { colliders: debug.colliders, contacts: debug.contacts } : false);
+      faceForklift();
+    };
+    /** The gate's frame follows the trigger: lit while the robot is inside. */
+    const lightGate = (inside: boolean) => {
+      if (handles.gate) engine.updateDataSceneSpriteAnimations([{ entity: handles.gate, clip: inside ? 1 : 0 }]);
+    };
+    const faceForklift = () => {
+      if (handles.forklift) engine.updateDataSceneSpriteAnimations([{ entity: handles.forklift, flipX: progress.forklift.direction < 0 }]);
     };
     physicsSetup();
 
-    // The red zone lights up while the robot is inside it, straight from the trigger events.
-    const zone = document.createElement("span"); zone.className = "zone-mark";
-    overlay.append(zone);
-    const place = () => {
-      if (canvas.clientWidth <= 0 || canvas.clientHeight <= 0) return;
-      const from = view.worldToScreen({ x: ZONE.x - ZONE.width / 2, y: ZONE.y - ZONE.height / 2 });
-      const to = view.worldToScreen({ x: ZONE.x + ZONE.width / 2, y: ZONE.y + ZONE.height / 2 });
-      Object.assign(zone.style, { left: `${from.x}px`, top: `${from.y}px`, width: `${to.x - from.x}px`, height: `${to.y - from.y}px` });
-    };
-    // A small "+1" rises where a cell was collected. It is page decoration; the engine already removed the cell.
+    // A small "+1" rises where a parcel was collected. It is page decoration; the engine already removed the parcel.
     const cells = new Map((scene as unknown as SceneDocument).sceneComposition.fragments.main.instances
-      .filter(instance => instance.id.startsWith("energy_")).map(instance => [instance.id, instance]));
+      .filter(instance => instance.id.startsWith("parcel_")).map(instance => [instance.id, instance]));
     function pop(name: string): void {
       const cell = cells.get(name);
       if (!cell || canvas.clientWidth <= 0 || canvas.clientHeight <= 0) return;
@@ -147,10 +152,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       label.addEventListener("animationend", () => label.remove(), { once: true });
       overlay.append(label);
     }
-    const resize = new ResizeObserver(place);
-    resize.observe(canvas);
-    owner.own(() => resize.disconnect());
-    place();
 
     const kinds: Partial<Record<CollisionEventView["kind"], { label: typeof text.events.enter; tone: "enter" | "exit" | "info" }>> = {
       enter: { label: text.events.enter, tone: "enter" },
@@ -163,13 +164,17 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const kind = kinds[event.kind];
       if (!kind) return;
       const a = nameOf(event.aId, event.aGeneration) ?? `#${event.aId}`, b = nameOf(event.bId, event.bGeneration) ?? `#${event.bId}`;
-      // The robot first reads better: "robot ↔ zone".
+      // The robot first reads better: "robot ↔ gate".
       const [first, second] = b === "robot" ? [b, a] : [a, b];
       const pair = `${first} ↔ ${second}`;
       if (event.kind === "enter") contacts.add(pair); else if (event.kind === "exit") contacts.delete(pair);
       if (event.kind === "trigger-enter") overlaps.add(pair); else if (event.kind === "trigger-exit") overlaps.delete(pair);
       host.event({ kind: kind.label, detail: pair, tone: kind.tone });
-      if (second === "zone" && event.kind.startsWith("trigger-")) zone.dataset.inside = String(event.kind === "trigger-enter");
+      if (first === "robot" && second === "gate" && event.kind.startsWith("trigger-")) {
+        const inside = event.kind === "trigger-enter";
+        if (inside) passes++;
+        lightGate(inside);
+      }
     }
 
     // Input: arrow keys or WASD while nothing else takes them, or the held pointer as a target.
@@ -213,6 +218,21 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       engine.setPhysicsBodyVelocity(robot, dx * speed, dy * speed);
     }
 
+    /** The forklift turns at the lane's ends. It is kinematic too, so only the example decides where it goes. */
+    function drive(): void {
+      const forklift = handles.forklift;
+      if (!forklift) return;
+      const at = engine.getPhysicsEntity(forklift);
+      if (!at) return;
+      progress.forklift.x = at.x;
+      const { direction } = progress.forklift;
+      if ((direction > 0 && at.x >= LANE.right) || (direction < 0 && at.x <= LANE.left)) {
+        progress.forklift.direction = -direction;
+        faceForklift();
+      }
+      engine.setPhysicsBodyVelocity(forklift, values.forklift ? progress.forklift.direction * LANE.speed : 0, 0);
+    }
+
     // Settings change the scene document, which is applied again at most once a frame. The robot keeps its place
     // and collected cells stay collected.
     let queued = 0;
@@ -226,8 +246,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         // The new entities report their own begin events; the old pairs end with the old entities.
         contacts.clear(); overlaps.clear();
         physicsSetup();
-        zone.dataset.inside = "false";
-        place();
         host.showScene(document, "robot");
       });
     };
@@ -240,6 +258,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       options: [{ value: "box", text: text.box }, { value: "circle", text: text.circle }] });
     const inner = controls.choice({ label: text.inner, value: FIRST.inner, onChange: value => set({ inner: value }),
       options: [{ value: "solid", text: text.solid }, { value: "trigger", text: text.trigger }] });
+    // The forklift's motion is only the velocity the example sets each frame.
+    const forklift = controls.toggle({ label: text.forklift, value: FIRST.forklift, onChange: value => { values = { ...values, forklift: value }; } });
     controls.hint(text.moveHint);
 
     const showDebug = () => engine.setPhysicsDebugLinesEnabled(debug.colliders || debug.contacts ? { colliders: debug.colliders, contacts: debug.contacts } : false);
@@ -256,8 +276,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       reset() {
         values = { ...FIRST };
         progress.robot = { ...START };
+        progress.forklift = { x: LANE.left + 24, direction: 1 };
         progress.collected.clear();
-        speed.set(FIRST.speed); shape.set(FIRST.shape); inner.set(FIRST.inner);
+        passes = 0;
+        speed.set(FIRST.speed); shape.set(FIRST.shape); inner.set(FIRST.inner); forklift.set(FIRST.forklift);
         apply();
       },
       destroy: owner.destroy,

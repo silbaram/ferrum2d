@@ -165,3 +165,6 @@ mod kinematic_accepted_motion_tests;
 
 #[cfg(test)]
 mod kinematic_replay_tests;
+
+#[cfg(test)]
+mod sleep_request_tests;

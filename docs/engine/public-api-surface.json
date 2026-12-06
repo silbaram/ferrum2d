@@ -713,7 +713,10 @@
         "ResolvedDataSceneSpriteSurface",
         "SpatialLightSelectionSpec",
         "SpatialLightSelectionBufferView",
-        "SpatialLightSelectionProgressSnapshot"
+        "SpatialLightSelectionProgressSnapshot",
+        "applyTileRules",
+        "bakeAnimatedTileLayer",
+        "resolveAnimatedTileFrame"
       ]
     },
     {

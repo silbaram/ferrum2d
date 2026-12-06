@@ -130,6 +130,16 @@ impl ImpulseJointSet {
         self.joint_graph.graph.edges.is_empty()
     }
 
+    /// Ferrum2D: drops the wake-up of `body` that an earlier joint insertion or edit queued for the
+    /// start of the next step, so a sleep requested after it is not undone there. The queue keeps
+    /// its order (it is drained in order under `enhanced-determinism`).
+    pub fn cancel_queued_wake_up(&mut self, body: RigidBodyHandle) {
+        #[cfg(feature = "enhanced-determinism")]
+        self.to_wake_up.shift_remove(&body);
+        #[cfg(not(feature = "enhanced-determinism"))]
+        self.to_wake_up.remove(&body);
+    }
+
     /// Returns the internal graph structure (nodes=bodies, edges=joints).
     ///
     /// Advanced usage - most users should use `attached_joints()` instead.

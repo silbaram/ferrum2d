@@ -1,6 +1,12 @@
 {
   "format": "ferrum2d.consumer.scene-authoring",
   "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
   "behaviorRecipes": {
     "entities": {}
   },
@@ -13,27 +19,18 @@
       "main": {
         "instances": [
           {
-            "id": "backdrop",
+            "id": "desk",
             "prefab": "object",
             "x": 320,
             "y": 192,
-            "layer": -100,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "panel",
-                  "width": 576,
-                  "height": 320,
-                  "nineSlice": {
-                    "sourceWidth": 24,
-                    "sourceHeight": 24,
-                    "left": 4,
-                    "right": 4,
-                    "top": 4,
-                    "bottom": 4,
-                    "borderScale": 2
-                  }
+                  "texture": "desk",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -41,58 +38,487 @@
             }
           },
           {
-            "id": "origin",
+            "id": "sheet",
             "prefab": "object",
-            "x": 320,
-            "y": 192,
-            "layer": 0,
+            "x": 168,
+            "y": 292,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "robot",
-                  "width": 96,
-                  "height": 120,
+                  "texture": "sheet",
+                  "width": 256,
+                  "height": 128,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "tapeA",
+            "prefab": "object",
+            "x": 296,
+            "y": 226,
+            "rotationRadians": 0.7854,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 80,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.75,
+                    "v0": 0.5,
+                    "u1": 1,
+                    "v1": 1
+                  },
+                  "nineSlice": {
+                    "sourceWidth": 32,
+                    "sourceHeight": 32,
+                    "left": 6,
+                    "right": 6,
+                    "top": 10,
+                    "bottom": 10,
+                    "borderScale": 2
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "tapeB",
+            "prefab": "object",
+            "x": 40,
+            "y": 358,
+            "rotationRadians": 0.7854,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 72,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.75,
+                    "v0": 0.5,
+                    "u1": 1,
+                    "v1": 1
+                  },
+                  "nineSlice": {
+                    "sourceWidth": 32,
+                    "sourceHeight": 32,
+                    "left": 6,
+                    "right": 6,
+                    "top": 10,
+                    "bottom": 10,
+                    "borderScale": 2
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "memo-shadow",
+            "prefab": "object",
+            "x": 432,
+            "y": 70,
+            "layer": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "rect",
+                  "color": "#0b141966",
+                  "width": 176,
+                  "height": 72
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "memo",
+            "prefab": "object",
+            "x": 340,
+            "y": 30,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "note",
+                  "width": 176,
+                  "height": 72,
+                  "originX": 0,
+                  "originY": 0,
+                  "nineSlice": {
+                    "sourceWidth": 24,
+                    "sourceHeight": 24,
+                    "left": 4,
+                    "right": 6,
+                    "top": 7,
+                    "bottom": 6,
+                    "borderScale": 2
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-left",
+            "prefab": "object",
+            "x": 354,
+            "y": 38,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "circle",
+                  "color": "#e25b4f",
+                  "radius": 5
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-right",
+            "prefab": "object",
+            "x": 500,
+            "y": 38,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "circle",
+                  "color": "#4f8fe2",
+                  "radius": 5
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-left-shine",
+            "prefab": "object",
+            "x": 352,
+            "y": 36,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "point",
+                  "color": "#ffffffb3",
+                  "width": 3
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pin-right-shine",
+            "prefab": "object",
+            "x": 498,
+            "y": 36,
+            "layer": 3,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "primitive",
+                  "shape": "point",
+                  "color": "#ffffffb3",
+                  "width": 3
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "crateA",
+            "prefab": "object",
+            "x": 372,
+            "y": 312,
+            "rotationRadians": 0,
+            "scale": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.5,
+                    "v0": 0,
+                    "u1": 0.75,
+                    "v1": 0.5
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ffffffff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "crateB",
+            "prefab": "object",
+            "x": 420,
+            "y": 312,
+            "rotationRadians": 0,
+            "scale": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.5,
+                    "v0": 0,
+                    "u1": 0.75,
+                    "v1": 0.5
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#80d8ffff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "crateC",
+            "prefab": "object",
+            "x": 396,
+            "y": 264,
+            "rotationRadians": 0,
+            "scale": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.5,
+                    "v0": 0,
+                    "u1": 0.75,
+                    "v1": 0.5
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ff8a80ff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "jar",
+            "prefab": "object",
+            "x": 488,
+            "y": 312,
+            "rotationRadians": 0,
+            "scale": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.5,
+                    "v0": 0.5,
+                    "u1": 0.75,
+                    "v1": 1
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ffffffff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "plant",
+            "prefab": "object",
+            "x": 556,
+            "y": 312,
+            "rotationRadians": 0,
+            "scale": 1,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.75,
+                    "v0": 0,
+                    "u1": 1,
+                    "v1": 0.5
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ffffffff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "rocket",
+            "prefab": "object",
+            "x": 566,
+            "y": 128,
+            "rotationRadians": 0.3491,
+            "scale": 1.25,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
                   "frame": {
                     "u0": 0,
-                    "v0": 0,
+                    "v0": 0.5,
                     "u1": 0.25,
                     "v1": 1
                   },
-                  "tint": "#ffffff30"
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ffffffff",
+                  "layer": 4
                 },
                 "collider": "none",
-                "layer": "player"
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "drone",
+            "prefab": "object",
+            "x": 150,
+            "y": 100,
+            "rotationRadians": -0.2094,
+            "scale": 1.25,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.25,
+                    "v0": 0,
+                    "u1": 0.5,
+                    "v1": 0.5
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ffffffff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "star",
+            "prefab": "object",
+            "x": 276,
+            "y": 84,
+            "rotationRadians": 0.2094,
+            "scale": 0.75,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
+                  "frame": {
+                    "u0": 0.25,
+                    "v0": 0.5,
+                    "u1": 0.5,
+                    "v1": 1
+                  },
+                  "originX": 0.5,
+                  "originY": 0.5,
+                  "tint": "#ffffffff",
+                  "layer": 4
+                },
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
           {
             "id": "robot",
             "prefab": "object",
-            "x": 320,
-            "y": 192,
+            "x": 412,
+            "y": 164,
             "rotationRadians": 0,
-            "scale": 1,
-            "layer": 1,
+            "scale": 1.5,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "robot",
-                  "width": 96,
-                  "height": 120,
+                  "texture": "sheet",
+                  "width": 64,
+                  "height": 64,
                   "frame": {
                     "u0": 0,
                     "v0": 0,
                     "u1": 0.25,
-                    "v1": 1
+                    "v1": 0.5
                   },
                   "originX": 0.5,
                   "originY": 0.5,
-                  "tint": "#ffffffff"
+                  "tint": "#ffffffff",
+                  "layer": 4
                 },
                 "collider": "none",
-                "layer": "player"
+                "layer": "wall"
               }
             }
           }

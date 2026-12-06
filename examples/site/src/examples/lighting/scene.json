@@ -19,7 +19,7 @@
       "main": {
         "instances": [
           {
-            "id": "room",
+            "id": "crypt",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,10 +27,14 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "room",
+                  "texture": "crypt",
                   "width": 640,
                   "height": 384,
-                  "layer": 0
+                  "layer": 0,
+                  "normalTexture": "crypt-normal",
+                  "lighting": {
+                    "mode": "opaque"
+                  }
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -38,19 +42,168 @@
             }
           },
           {
-            "id": "ceramic",
+            "id": "pillar-left",
             "prefab": "object",
-            "x": 320,
-            "y": 174,
+            "x": 192,
+            "y": 240,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ceramic",
-                  "width": 272,
-                  "height": 272,
+                  "texture": "pillar",
+                  "width": 48,
+                  "height": 192,
                   "layer": 1,
-                  "normalTexture": "normal"
+                  "normalTexture": "pillar-normal",
+                  "lighting": {
+                    "mode": "cutout",
+                    "shadowMask": 0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pillar-right",
+            "prefab": "object",
+            "x": 448,
+            "y": 240,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pillar",
+                  "width": 48,
+                  "height": 192,
+                  "layer": 1,
+                  "normalTexture": "pillar-normal",
+                  "lighting": {
+                    "mode": "cutout",
+                    "shadowMask": 0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "chest",
+            "prefab": "object",
+            "x": 320,
+            "y": 320,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "chest",
+                  "width": 48,
+                  "height": 32,
+                  "layer": 1,
+                  "normalTexture": "chest-normal",
+                  "lighting": {
+                    "mode": "cutout"
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "torch-left",
+            "prefab": "object",
+            "x": 128,
+            "y": 168,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "torch",
+                  "width": 16,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 8,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "torch-right",
+            "prefab": "object",
+            "x": 512,
+            "y": 168,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "torch",
+                  "width": 16,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.333333,
+                            "v0": 0.0,
+                            "u1": 0.666667,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.333333,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 8,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -62,26 +215,80 @@
     }
   },
   "lighting": {
+    "profile": "lit",
     "enabled": true,
-    "ambient": [
-      0.08,
-      0.09,
-      0.14,
-      0.52
-    ],
+    "ambientIrradiance": [0.1, 0.1, 0.16],
     "pointLights": [
       {
-        "x": 230,
-        "y": 118,
+        "x": 320,
+        "y": 150,
         "height": 62,
-        "radius": 225,
-        "color": [
-          1,
-          0.63,
-          0.27
-        ],
-        "intensity": 1.2
+        "radius": 300,
+        "color": [1, 0.63, 0.27],
+        "intensity": 1.3
+      },
+      {
+        "x": 128,
+        "y": 150,
+        "height": 28,
+        "radius": 150,
+        "color": [1, 0.5, 0.18],
+        "intensity": 1.0
+      },
+      {
+        "x": 512,
+        "y": 150,
+        "height": 28,
+        "radius": 150,
+        "color": [1, 0.5, 0.18],
+        "intensity": 1.0
       }
-    ]
+    ],
+    "polygonOccluders": [
+      {
+        "vertices": [
+          {
+            "x": 172,
+            "y": 148
+          },
+          {
+            "x": 212,
+            "y": 148
+          },
+          {
+            "x": 212,
+            "y": 336
+          },
+          {
+            "x": 172,
+            "y": 336
+          }
+        ]
+      },
+      {
+        "vertices": [
+          {
+            "x": 428,
+            "y": 148
+          },
+          {
+            "x": 468,
+            "y": 148
+          },
+          {
+            "x": 468,
+            "y": 336
+          },
+          {
+            "x": 428,
+            "y": 336
+          }
+        ]
+      }
+    ],
+    "shadows": {
+      "enabled": true,
+      "color": [0, 0, 0, 0.75]
+    }
   }
 }

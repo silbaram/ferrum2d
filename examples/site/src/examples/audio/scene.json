@@ -7,6 +7,9 @@
       "height": 384
     }
   },
+  "gameplay": {
+    "primaryActor": "scout"
+  },
   "behaviorRecipes": {
     "entities": {}
   },
@@ -19,7 +22,7 @@
       "main": {
         "instances": [
           {
-            "id": "room",
+            "id": "clearing",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,10 +30,10 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "room",
+                  "texture": "clearing",
                   "width": 640,
                   "height": 384,
-                  "layer": 0
+                  "layer": -10
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -38,40 +41,457 @@
             }
           },
           {
-            "id": "listener",
+            "id": "campfire",
+            "prefab": "object",
+            "x": 128,
+            "y": 256,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "campfire",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 6,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "bird",
+            "prefab": "object",
+            "x": 480,
+            "y": 92,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bird",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "frameDurationsMs": [150, 130, 150, 130, 150, 2290],
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "ring-stream",
+            "prefab": "object",
+            "x": 538,
+            "y": 140,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ripple",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.333333,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.333333,
+                            "v0": 0,
+                            "u1": 0.666667,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 4,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "ring-fire",
+            "prefab": "object",
+            "x": 128,
+            "y": 256,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ripple",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.333333,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.333333,
+                            "v0": 0,
+                            "u1": 0.666667,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 4,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "ring-bird",
+            "prefab": "object",
+            "x": 480,
+            "y": 92,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ripple",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 3,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.333333,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.333333,
+                            "v0": 0,
+                            "u1": 0.666667,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.666667,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 4,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "scout",
             "prefab": "object",
             "x": 320,
-            "y": 270,
+            "y": 290,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "listener",
-                  "width": 56,
+                  "texture": "scout",
+                  "width": 40,
                   "height": 48,
-                  "layer": 1
+                  "layer": 4,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.25,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 0.75,
+                            "v1": 0.333333
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.333333
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.25,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.333333,
+                            "u1": 0.25,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.333333,
+                            "u1": 0.5,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.333333,
+                            "u1": 0.75,
+                            "v1": 0.666667
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.333333,
+                            "u1": 1.0,
+                            "v1": 0.666667
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 5,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.666667,
+                            "u1": 0.25,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0.666667,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.666667,
+                            "u1": 0.75,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0.666667,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "frameDurationsMs": [130, 110, 130, 110],
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
-                "collider": "none",
-                "layer": "wall"
-              }
-            }
-          },
-          {
-            "id": "source",
-            "prefab": "object",
-            "x": 210,
-            "y": 130,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "beacon",
-                  "width": 60,
-                  "height": 48,
-                  "layer": 1
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 12.0,
+                  "halfHeight": 16.0,
+                  "isTrigger": false
                 },
-                "collider": "none",
-                "layer": "wall"
+                "layer": "player",
+                "body": {
+                  "type": "kinematic"
+                }
               }
             }
           }

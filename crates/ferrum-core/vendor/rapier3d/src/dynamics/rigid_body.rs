@@ -1658,6 +1658,7 @@ impl RigidBody {
             mprops.principal_inertia(),
             mprops.inv_principal_inertia,
             dt,
+            self.mprops.flags,
         )
     }
 }
@@ -2228,9 +2229,41 @@ impl From<RigidBodyBuilder> for RigidBody {
 /// One explicit, angular-momentum-preserving gyroscopic correction of a world-space angular velocity,
 /// computed in the world principal-inertia frame (`principal_axes`) so `w × I·w` is exact for tilted
 /// axes. Shared by [`RigidBody::angvel_with_gyroscopic_forces`] and the solver's per-substep pass.
+///
+/// Ferrum2D: world rotation axes in `locked` keep their incoming component, as the solver's zeroed
+/// effective inertia keeps them for every other force. The correction uses the full local inertia,
+/// so without this a body locked to spin about Z (planar) gained X/Y spin whenever Z was not
+/// exactly principal, and the locks never removed it again.
 #[cfg(feature = "dim3")]
 #[inline]
 pub(crate) fn gyroscopic_corrected_angvel(
+    angvel: AngVector,
+    principal_axes: Rotation,
+    principal_inertia: AngVector,
+    inv_principal_inertia: AngVector,
+    dt: Real,
+    locked: LockedAxes,
+) -> AngVector {
+    let corrected = gyroscopic_corrected_angvel_unlocked(
+        angvel,
+        principal_axes,
+        principal_inertia,
+        inv_principal_inertia,
+        dt,
+    );
+    let keep = |axis: LockedAxes, input: Real, output: Real| {
+        if locked.contains(axis) { input } else { output }
+    };
+    AngVector::new(
+        keep(LockedAxes::ROTATION_LOCKED_X, angvel.x, corrected.x),
+        keep(LockedAxes::ROTATION_LOCKED_Y, angvel.y, corrected.y),
+        keep(LockedAxes::ROTATION_LOCKED_Z, angvel.z, corrected.z),
+    )
+}
+
+#[cfg(feature = "dim3")]
+#[inline]
+fn gyroscopic_corrected_angvel_unlocked(
     angvel: AngVector,
     principal_axes: Rotation,
     principal_inertia: AngVector,
@@ -2254,6 +2287,10 @@ pub(crate) fn gyroscopic_corrected_angvel(
         angvel
     }
 }
+
+#[cfg(all(test, feature = "dim3"))]
+#[path = "rigid_body_gyroscopic_tests.rs"]
+mod gyroscopic_lock_tests;
 
 #[cfg(all(test, feature = "dim3"))]
 mod kinematic_accepted_prediction_tests {

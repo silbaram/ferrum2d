@@ -4,14 +4,15 @@ Pages 첫 화면은 새 예제 사이트(`site/`)다. Pixelforge 편집기형 �
 2D 게임의 필수 기능을 하나씩 눈으로 확인하는 예제를 차례로 추가한다.
 예제 사이트에서 다음 장면을 열 수 있다.
 
-- 그리기 · 스프라이트 그리기 (`?example=sprite`), 레이어와 그리기 순서 (`?example=layers`), 타일맵 (`?example=tilemap`), 스프라이트 애니메이션 (`?example=animation`), 글자 (`?example=text`), 많이 그리기 (`?example=mass-draw`), 스프라이트 표현 (`?example=sprite-materials`), 도트 후처리 (`?example=pixel-postprocess`)
+- 그리기 · 스프라이트 그리기 (`?example=sprite`), 레이어와 그리기 순서 (`?example=layers`), 타일맵 (`?example=tilemap`), 스프라이트 애니메이션 (`?example=animation`), 글자 (`?example=text`), 많이 그리기 (`?example=mass-draw`), 스프라이트 재질 (`?example=sprite-materials`), 도트 후처리 (`?example=pixel-postprocess`)
 - 움직임과 화면 · 입력 (`?example=input`), 카메라 (`?example=camera`), 픽셀 퍼펙트 (`?example=pixel-perfect`)
-- 충돌과 물리 · 충돌과 트리거 (`?example=collision`), 캐릭터 이동 (`?example=movement`), 강체 물리 (`?example=rigid-bodies`), 광선과 영역 찾기 (`?example=physics-queries`), 관절 (`?example=joints`), 고속 충돌 (`?example=fast-collisions`), 지형 파괴 (`?example=destructible-terrain`)
+- 충돌과 물리 · 충돌과 트리거 (`?example=collision`), 캐릭터 이동 (`?example=movement`), 강체 물리 (`?example=rigid-bodies`), 쌓기와 접촉 (`?example=stacking`), 충돌 분류와 마스크 (`?example=collision-filters`), 충돌 충격과 효과 (`?example=impacts`), 광선과 영역 찾기 (`?example=physics-queries`), 고속 충돌 (`?example=fast-collisions`), 물리 틱과 보간 (`?example=physics-ticks`)
+- 물리 장치 · 관절 (`?example=joints`), 흔들다리와 사슬 (`?example=rope-bridge`), 차량 (`?example=vehicle`), 바람과 부력 (`?example=buoyancy`), 무게중심 (`?example=center-of-mass`), 지형 파괴 (`?example=destructible-terrain`), 되감기 (`?example=rewind`)
 - 효과와 소리 · 파티클 (`?example=particles`), 조명 (`?example=lighting`), 화면 후처리 (`?example=postprocess`), 소리 (`?example=audio`)
 - 게임플레이 · 상호작용과 트리거 (`?example=interaction`), 길 찾기 (`?example=navigation`), 대화와 퀘스트 (`?example=dialogue`), 컷신 (`?example=cutscene`), 사격과 발사체 (`?example=projectiles`), 행동 레시피와 상태 머신 (`?example=behavior-fsm`)
 - 게임 구성 · 게임 UI (`?example=game-ui`), 씬 전환과 로딩 (`?example=scene-transition`), HUD·다국어·접근성 (`?example=hud`), 에셋 로딩: 취소와 재시도 (`?example=asset-loading`), 레벨 스트리밍 (`?example=level-streaming`)
 - HD-2D · 공간과 이동 (`?example=hd2d-movement`), 부모·자식 연결 (`?example=attachments`), 조명과 그림자 (`?example=hd2d-shadows`), 화면 효과 (`?example=hd2d-effects`)
-- 게임 데모 · 벽돌 깨기 (`?example=breakout`), 플랫포머 (`?example=platformer`), 탑다운 슈터 (`?example=topdown-shooter`)
+- 게임 데모 · 벽돌 깨기 (`?example=breakout`), 핀볼 (`?example=pinball`), 투석기와 탑 (`?example=catapult`), 플랫포머 (`?example=platformer`), 탑다운 슈터 (`?example=topdown-shooter`)
 예제 화면은 재생 막대·실행 화면·아래 패널(설명·씬 파일·API·소스·엔진, 이벤트를 보내는 예제는 이벤트 탭도)·오른쪽 인스펙터(해 보기·볼 것)와 상태 막대의 엔진 수치로 이뤄진다.
 상단에서 **한국어** 또는 **English**를 고르며, 실행 중에 바꿔도 예제의 조작값과 열린 탭을 유지한다.
 

@@ -1,3 +1,9 @@
+#!/usr/bin/env node
+// Art for the example site's "부모·자식 연결" example: a dock trolley carrying a crate, in an HD-2D spatial scene.
+// cart.glb and crate.glb are box models written here (their bytes set the scene's contentId), and blank.png is the
+// transparent 1 × 1 sprite the model instances use. Two billboards ride along, shown at 1×: flag.png 16 × 24, a small
+// red flag on a pole whose foot (1, 23) is the anchor, and lantern.png 10 × 16, a hanging lantern with a warm light
+// whose hook (5, 0) is the anchor.
 import {writeFile} from 'node:fs/promises';
 import {exampleFolder, image} from './site-art-kit.mjs';
 
@@ -84,3 +90,26 @@ await writeBoxModel('crate.glb', [
 
 // Spatial models still need a sprite component; this transparent pixel fills it.
 await image(root, 1, 1).save('blank');
+
+const flag = image(root, 16, 24);
+flag.rect(0, 1, 3, 23, '334148');
+flag.rect(1, 2, 1, 22, 'c2a177');
+flag.polygon([[2, 3], [6, 2], [11, 4], [16, 3], [16, 12], [12, 14], [7, 12], [2, 13]], '683f4a');
+flag.polygon([[2, 4], [6, 3], [11, 5], [15, 4], [15, 11], [12, 12], [7, 10], [2, 12]], 'c66157');
+flag.polygon([[6, 4], [9, 5], [9, 11], [7, 10]], 'e3886c');
+flag.rect(0, 0, 3, 2, 'f1c37d');
+await flag.save('flag');
+
+const lantern = image(root, 10, 16);
+lantern.line(5, 0, 3, 2, 'a99b7b');
+lantern.line(3, 2, 4, 4, '5a6260');
+lantern.line(5, 0, 6, 2, 'c1b18c');
+lantern.line(6, 2, 5, 4, '79807a');
+lantern.polygon([[1, 7], [3, 4], [7, 4], [9, 7], [9, 12], [7, 15], [3, 15], [1, 12]], '374549');
+lantern.rect(2, 7, 6, 6, 'e7a95a');
+lantern.rect(3, 8, 4, 4, 'ffedac');
+lantern.rect(2, 5, 6, 2, '958468');
+lantern.rect(3, 5, 4, 1, 'd5b57c');
+lantern.rect(5, 7, 1, 6, 'c78e4e');
+lantern.rect(3, 13, 4, 1, '9b8363');
+await lantern.save('lantern');

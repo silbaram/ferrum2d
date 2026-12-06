@@ -1,0 +1,286 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 0, 0],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "arcade",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "table",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "rail-top",
+            "prefab": "object",
+            "x": 320.0,
+            "y": 28.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "table",
+                  "width": 640,
+                  "height": 56,
+                  "layer": 1,
+                  "frame": {"u0": 0.0, "v0": 0.0, "u1": 1.0, "v1": 0.145833}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [320.0, 28.0, 8]
+                    },
+                    "category": 2,
+                    "friction": 0,
+                    "restitution": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "rail-bottom",
+            "prefab": "object",
+            "x": 320.0,
+            "y": 356.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "table",
+                  "width": 640,
+                  "height": 56,
+                  "layer": 1,
+                  "frame": {"u0": 0.0, "v0": 0.854167, "u1": 1.0, "v1": 1.0}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [320.0, 28.0, 8]
+                    },
+                    "category": 2,
+                    "friction": 0,
+                    "restitution": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "rail-left",
+            "prefab": "object",
+            "x": 32.0,
+            "y": 192.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "table",
+                  "width": 64,
+                  "height": 272,
+                  "layer": 1,
+                  "frame": {"u0": 0.0, "v0": 0.145833, "u1": 0.1, "v1": 0.854167}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [32.0, 136.0, 8]
+                    },
+                    "category": 2,
+                    "friction": 0,
+                    "restitution": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "rail-right",
+            "prefab": "object",
+            "x": 608.0,
+            "y": 192.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "table",
+                  "width": 64,
+                  "height": 272,
+                  "layer": 1,
+                  "frame": {"u0": 0.9, "v0": 0.145833, "u1": 1.0, "v1": 0.854167}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [32.0, 136.0, 8]
+                    },
+                    "category": 2,
+                    "friction": 0,
+                    "restitution": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "puck-1",
+            "prefab": "object",
+            "x": 200,
+            "y": 132,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pucks",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {"u0": 0.0, "v0": 0, "u1": 0.333333, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "ccd": true,
+                  "linearVelocity": [423.815, -225.346, 0],
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 16
+                    },
+                    "category": 1,
+                    "friction": 0,
+                    "restitution": 1,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "puck-2",
+            "prefab": "object",
+            "x": 330,
+            "y": 236,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pucks",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {"u0": 0.333333, "v0": 0, "u1": 0.666667, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "ccd": true,
+                  "linearVelocity": [-423.815, 225.346, 0],
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 16
+                    },
+                    "category": 1,
+                    "friction": 0,
+                    "restitution": 1,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "puck-3",
+            "prefab": "object",
+            "x": 450,
+            "y": 170,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pucks",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 2,
+                  "frame": {"u0": 0.666667, "v0": 0, "u1": 1.0, "v1": 1}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "ccd": true,
+                  "linearVelocity": [210.418, 431.421, 0],
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 16
+                    },
+                    "category": 1,
+                    "friction": 0,
+                    "restitution": 1,
+                    "density": 0.001
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,9 @@
+// Ferrum2D modified vendored source; see FERRUM-PATCHES.md.
 use crate::alloc_prelude::*;
 use crate::dynamics::solver::solver_body::SolverBodies;
 use crate::dynamics::{MultibodyLinkId, solver::SolverVel};
+#[cfg(feature = "dim3")]
+use crate::dynamics::LockedAxes;
 #[cfg(feature = "dim3")]
 use crate::math::{AngVector, Rotation};
 use crate::math::{DVector, Real};
@@ -19,6 +22,8 @@ pub(crate) struct GyroParams {
     /// (`MassProperties::principal_inertia_local_frame`); the gyroscopic pass composes it with
     /// the world rotation, so bodies with tilted principal axes are handled correctly.
     pub principal_frame: Rotation,
+    /// The body's locked axes; the pass leaves locked world rotation components unchanged.
+    pub locked: LockedAxes,
     pub enabled: bool,
 }
 
@@ -29,6 +34,7 @@ impl Default for GyroParams {
             principal_inertia: AngVector::ZERO,
             inv_principal_inertia: AngVector::ZERO,
             principal_frame: Rotation::IDENTITY,
+            locked: LockedAxes::empty(),
             enabled: false,
         }
     }

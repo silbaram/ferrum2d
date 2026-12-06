@@ -79,6 +79,11 @@ impl PhysicsWorld3d {
     }
 
     /// Explicitly sleeps a dynamic body (zeroing its velocities) or wakes it.
+    ///
+    /// A sleep holds through the next step even where that step finds new contacts, such as a
+    /// pile put to sleep right after it was created, and overrides the wake a joint created before
+    /// it queued: only an awake body touching it (directly or through the bodies it touches), a
+    /// joint to an awake body or made after the request, or an explicit wake wakes it.
     pub fn set_sleeping(&mut self, id: BodyId, sleeping: bool) -> Result<(), PhysicsError> {
         self.validate_dynamic_body(id)?;
         let body = self
@@ -88,8 +93,14 @@ impl PhysicsWorld3d {
             .ok_or(PhysicsError::StaleBody)?;
         if sleeping {
             body.sleep();
+            // A joint created or edited before the request queued a wake-up for the next step.
+            self.backend
+                .impulse_joints
+                .cancel_queued_wake_up(native_id(id));
+            self.contact_policies.held_sleep.insert(id);
         } else {
             body.wake_up(true);
+            self.contact_policies.held_sleep.remove(&id);
         }
         Ok(())
     }

@@ -178,8 +178,8 @@ fn native_snapshot_backend_capture_rejects_live_and_retired_soft_state() {
 #[test]
 fn native_snapshot_backend_previous_native_version_is_rejected() {
     let world = PhysicsWorld3d::new(WorldConfig::default()).unwrap();
-    assert_eq!(super::super::PHYSICS_SNAPSHOT_VERSION, 8);
-    for previous in [2u32, 3, 4, 5, 6, 7] {
+    assert_eq!(super::super::PHYSICS_SNAPSHOT_VERSION, 9);
+    for previous in [2u32, 3, 4, 5, 6, 7, 8] {
         let mut packet = world.capture_snapshot().unwrap();
         packet.bytes[8..12].copy_from_slice(&previous.to_le_bytes());
         assert!(matches!(

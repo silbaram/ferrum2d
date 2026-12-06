@@ -10,6 +10,259 @@
   "behaviorRecipes": {
     "entities": {}
   },
+  "gameplay": {
+    "primaryActor": "walker"
+  },
+  "navigation": {
+    "columns": 20,
+    "rows": 12,
+    "cellWidth": 32,
+    "cellHeight": 32,
+    "originX": 0,
+    "originY": 0,
+    "costs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
   "sceneComposition": {
     "initialFragment": "main",
     "prefabs": {
@@ -19,7 +272,7 @@
       "main": {
         "instances": [
           {
-            "id": "mat",
+            "id": "ground",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,7 +280,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "mat",
+                  "texture": "ground",
                   "width": 640,
                   "height": 384,
                   "layer": 0
@@ -40,16 +293,16 @@
           {
             "id": "teal",
             "prefab": "object",
-            "x": 320,
-            "y": 192,
+            "x": 126,
+            "y": 72,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
                   "texture": "teal",
-                  "width": 384,
-                  "height": 280,
-                  "layer": 2,
+                  "width": 112,
+                  "height": 84,
+                  "layer": 1,
                   "sortOrder": 2
                 },
                 "collider": "none",
@@ -60,17 +313,364 @@
           {
             "id": "amber",
             "prefab": "object",
-            "x": 320,
-            "y": 192,
+            "x": 178,
+            "y": 100,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
                   "texture": "amber",
-                  "width": 384,
-                  "height": 280,
-                  "layer": 2,
+                  "width": 112,
+                  "height": 84,
+                  "layer": 1,
                   "sortOrder": 3
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "flowersA",
+            "prefab": "object",
+            "x": 560,
+            "y": 356,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "flowersA",
+                  "width": 88,
+                  "height": 40,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "flowersB",
+            "prefab": "object",
+            "x": 392,
+            "y": 316,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "flowersB",
+                  "width": 72,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "oak",
+            "prefab": "object",
+            "x": 372,
+            "y": 236,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "oak",
+                  "width": 112,
+                  "height": 144,
+                  "originY": 1,
+                  "layer": 2,
+                  "depthSort": "hd2d"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "pine",
+            "prefab": "object",
+            "x": 528,
+            "y": 196,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pine",
+                  "width": 80,
+                  "height": 152,
+                  "originY": 1,
+                  "layer": 2,
+                  "depthSort": "hd2d"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "birch",
+            "prefab": "object",
+            "x": 206,
+            "y": 330,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "birch",
+                  "width": 80,
+                  "height": 140,
+                  "originY": 1,
+                  "layer": 2,
+                  "depthSort": "hd2d"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lamp",
+            "prefab": "object",
+            "x": 456,
+            "y": 330,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lamp",
+                  "width": 32,
+                  "height": 116,
+                  "originY": 1,
+                  "layer": 2,
+                  "depthSort": "hd2d"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "bench",
+            "prefab": "object",
+            "x": 588,
+            "y": 296,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "bench",
+                  "width": 72,
+                  "height": 44,
+                  "originY": 1,
+                  "layer": 2,
+                  "depthSort": "hd2d"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "walker",
+            "prefab": "object",
+            "x": 304,
+            "y": 208,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "walker",
+                  "width": 48,
+                  "height": 64,
+                  "originY": 1,
+                  "layer": 2,
+                  "depthSort": "hd2d",
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.2,
+                            "v1": 0.3333333333333333
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.0,
+                            "u1": 0.4,
+                            "v1": 0.3333333333333333
+                          },
+                          {
+                            "u0": 0.4,
+                            "v0": 0.0,
+                            "u1": 0.6,
+                            "v1": 0.3333333333333333
+                          },
+                          {
+                            "u0": 0.6,
+                            "v0": 0.0,
+                            "u1": 0.8,
+                            "v1": 0.3333333333333333
+                          },
+                          {
+                            "u0": 0.8,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 0.3333333333333333
+                          }
+                        ],
+                        "fps": 8,
+                        "loop": true
+                      },
+                      {
+                        "id": 2,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.3333333333333333,
+                            "u1": 0.2,
+                            "v1": 0.6666666666666666
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 3,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.3333333333333333,
+                            "u1": 0.4,
+                            "v1": 0.6666666666666666
+                          },
+                          {
+                            "u0": 0.4,
+                            "v0": 0.3333333333333333,
+                            "u1": 0.6,
+                            "v1": 0.6666666666666666
+                          },
+                          {
+                            "u0": 0.6,
+                            "v0": 0.3333333333333333,
+                            "u1": 0.8,
+                            "v1": 0.6666666666666666
+                          },
+                          {
+                            "u0": 0.8,
+                            "v0": 0.3333333333333333,
+                            "u1": 1.0,
+                            "v1": 0.6666666666666666
+                          }
+                        ],
+                        "fps": 8,
+                        "loop": true
+                      },
+                      {
+                        "id": 4,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.6666666666666666,
+                            "u1": 0.2,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 5,
+                        "frames": [
+                          {
+                            "u0": 0.2,
+                            "v0": 0.6666666666666666,
+                            "u1": 0.4,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.4,
+                            "v0": 0.6666666666666666,
+                            "u1": 0.6,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.6,
+                            "v0": 0.6666666666666666,
+                            "u1": 0.8,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.8,
+                            "v0": 0.6666666666666666,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 8,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 8,
+                  "halfHeight": 5,
+                  "isTrigger": false
+                },
+                "layer": "player",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "leaves",
+            "prefab": "object",
+            "x": 544,
+            "y": 64,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "leaves",
+                  "width": 192,
+                  "height": 128,
+                  "layer": 3
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "grass",
+            "prefab": "object",
+            "x": 80,
+            "y": 352,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "grass",
+                  "width": 160,
+                  "height": 64,
+                  "layer": 3
                 },
                 "collider": "none",
                 "layer": "wall"

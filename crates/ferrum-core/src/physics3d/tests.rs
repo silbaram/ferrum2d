@@ -256,6 +256,96 @@ fn rejected_velocity_change_preserves_both_components() {
     assert_eq!(world.body_state(id).unwrap(), before);
 }
 
+/// Awake planar crates at pixel scale (`length_unit` 16, gravity 800): a column, a stack that
+/// leans 5 px per level and a pyramid must stand for 30 seconds; the soft contacts of the
+/// column sag about 1 px. Each face keeps two solver points once the extruded witnesses are
+/// merged, and the pair is solved as one block.
+#[test]
+fn awake_planar_pixel_stacks_stand_for_thirty_seconds() {
+    let column: Vec<[f32; 2]> = (0..8).map(|i| [232.0, 304.0 - 32.0 * i as f32]).collect();
+    let leaning: Vec<[f32; 2]> = (0..5)
+        .map(|i| [232.0 + 5.0 * i as f32, 304.0 - 32.0 * i as f32])
+        .collect();
+    let pyramid: Vec<[f32; 2]> = [4, 3, 2, 1]
+        .into_iter()
+        .enumerate()
+        .flat_map(|(level, n)| {
+            (0..n).map(move |i| {
+                [
+                    232.0 - 16.0 * (n - 1) as f32 + 32.0 * i as f32,
+                    304.0 - 32.0 * level as f32,
+                ]
+            })
+        })
+        .collect();
+    for (name, boxes, reach) in [
+        ("column", column, 0.01),
+        ("leaning", leaning, 3.0),
+        ("pyramid", pyramid, 0.25),
+    ] {
+        let mut world = PhysicsWorld3d::new(WorldConfig {
+            space: Space::PlanarXy,
+            gravity: [0.0, 800.0, 0.0],
+            length_unit: 16.0,
+            ..WorldConfig::default()
+        })
+        .unwrap();
+        let mut floor = ColliderDesc::new(Shape::Box {
+            half_extents: [300.0, 6.0, 8.0],
+        });
+        floor.friction = 0.8;
+        world
+            .create_body(
+                BodyDesc {
+                    kind: BodyKind::Fixed,
+                    pose: Pose {
+                        position: [232.0, 326.0, 0.0],
+                        ..Pose::default()
+                    },
+                    ..BodyDesc::default()
+                },
+                floor,
+            )
+            .unwrap();
+        let ids: Vec<_> = boxes
+            .iter()
+            .map(|at| {
+                let mut collider = ColliderDesc::new(Shape::Box {
+                    half_extents: [16.0, 16.0, 8.0],
+                });
+                collider.friction = 0.7;
+                collider.density = 5.0 / 16384.0;
+                world
+                    .create_body(
+                        BodyDesc {
+                            pose: Pose {
+                                position: [at[0], at[1], 0.0],
+                                ..Pose::default()
+                            },
+                            can_sleep: false,
+                            ..BodyDesc::default()
+                        },
+                        collider,
+                    )
+                    .unwrap()
+            })
+            .collect();
+        for tick in 1..=1800 {
+            world.step();
+            if tick % 60 != 0 {
+                continue;
+            }
+            for (id, at) in ids.iter().zip(&boxes) {
+                let position = world.body_state(*id).unwrap().pose.position;
+                assert!(
+                    (position[0] - at[0]).abs() < reach && (position[1] - at[1]).abs() < 2.0,
+                    "{name} tick {tick}: {position:?} from {at:?}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn spatial_and_planar_stacks_settle_without_lateral_drift() {
     for space in [Space::Spatial, Space::PlanarXy] {

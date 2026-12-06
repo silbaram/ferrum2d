@@ -11,7 +11,8 @@ interface EnvironmentExample {
   focus: string;
   folder: string;
   model: string;
-  texture: string;
+  /** Billboard textures, `<name>.png` in the folder. */
+  textures: readonly string[];
   clearColor: [number, number, number, number];
   controls(controls: ExampleControls, apply: () => void): { document(): SpatialSceneDocument; reset(): void };
   metrics(stats: SpatialRendererStats, environment: SpatialEnvironmentSpec | undefined, shadows: ShadowUpdate): EngineNumbers["extra"];
@@ -30,7 +31,7 @@ export async function startSpatialEnvironment(host: ExampleHost, example: Enviro
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
       dataScene: { ...initial, spatial: { ...initial.spatial, models: {} } },
-      assets: { textures: { [example.texture]: url(example.texture + ".png") } },
+      assets: { textures: Object.fromEntries(example.textures.map(name => [name, url(name + ".png")])) },
       webgl2: { clearColor: example.clearColor }, webgpu: { clearColor: example.clearColor },
       onFrame({ frame, fps, rendererStats }) {
         const stats = rendererStats.spatial;

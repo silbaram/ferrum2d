@@ -685,7 +685,7 @@ O(raw island slots + scan id-space)이며 전체 frame 시간/할당량 상한�
 geometry topology 검증은 별도 미완이며 외부 byte importer는 공개하지 않는다.
 Native checkpoint는 impulse joint의 대기 중 island event와 modified 목록/flag를 실제 저장한다. 첫 step 뒤 관절을
 생성한 직후에도 원본의 연결 순서와 이후 continuation을 유지하며 bootstrapped를 false로 강제하지 않는다.
-현재 형식 8이 아닌 native checkpoint는 거절한다. Engine outer 형식 2와 Web memory-checkpoint capability 1은 그대로다.
+형식 9는 다음 step이 아직 지키는 잠들기 요청(`set_sleeping(true)` 뒤 첫 step 전)을 저장한다. 현재 형식 9가 아닌 native checkpoint는 거절한다. Engine outer 형식 2와 Web memory-checkpoint capability 1은 그대로다.
 실제 backend IntegrationParameters는 config와 공통 생성 계약으로 대조한다. 정상 native tuning의
 CCD substep 1..32(continuous off는0), warm-start 계수0..1, 두 friction model은 보존한다.
 그 밖의 반복 수·softness·중첩 미사용 soft 설정도 검사하므로 정상 config 뒤에 다른 solver 설정을 숨겨 복원하지 못한다.

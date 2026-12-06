@@ -1,79 +1,178 @@
 #!/usr/bin/env node
-// Original, deterministic art for the example site's "충돌과 트리거" example. No downloaded assets.
-// The robot sheet is the Engine Playground robot (build-engine-playground.mjs), copied as is.
-import {copyFile} from 'node:fs/promises';
-import {fileURLToPath} from 'node:url';
-import {exampleFolder, image as imageIn, random} from './site-art-kit.mjs';
+// Art for the example site's "충돌과 트리거" example: a parcel depot seen from above. No downloaded assets.
+// World 640 × 384; every picture is shown at 2× (one texture pixel = two world units).
+// depot.png 320 × 192: concrete slabs, aisle lines, hatched zones, 8 px outer walls (the example cuts its wall sprites
+// from these bands), and a half-open loading door on the left wall at y 80–112.
+// shelf-h.png 48 × 24, shelf-v.png 24 × 48: solid shelves. fence-h.png 64 × 8, fence-v.png 8 × 64: inner fences.
+// parcel.png four 16 × 16 cells, centered. gate.png two 56 × 48 cells (0 idle, 1 active).
+// forklift.png two 32 × 24 cells facing right. robot.png: the shared four-direction walker (courier).
+// Props and sheet cells are centered on their entity; the walker's feet sit at (10,23) of each 20 × 24 cell.
+import {rm} from 'node:fs/promises';
+import {exampleFolder, image, random} from './site-art-kit.mjs';
+import {drawWalker} from './site-walker.mjs';
 
 const root = await exampleFolder('collision');
-const image = (width, height) => imageIn(root, width, height);
+for (const old of ['energy', 'floor', 'wall', 'zone']) await rm(`${root}${old}.png`, {force: true});
+await drawWalker(root, 'robot', 'courier');
 
-// Floor: 32px slate tiles across the arena (608 × 352, world 16..624 × 16..368), drawn at 1:1 so nothing
-// stretches. A soft shade runs along the outer walls.
-{
-  const floor = image(608, 352), next = random(2026);
-  for (let ty = 0; ty < 11; ty++) for (let tx = 0; tx < 19; tx++) {
-    const x = tx * 32, y = ty * 32, tone = next();
-    floor.rect(x, y, 32, 32, tone < 0.12 ? '2b4752' : tone > 0.9 ? '27414c' : '29434e');
-    floor.rect(x, y, 32, 1, '1c313b'); floor.rect(x, y, 1, 32, '1c313b');
-    floor.rect(x + 1, y + 1, 30, 1, '33515c'); floor.rect(x + 1, y + 1, 1, 30, '2f4c57');
-    floor.rect(x + 1, y + 31, 31, 1, '223a45'); floor.rect(x + 31, y + 1, 1, 31, '223a45');
-    // A few worn pixels per tile.
-    for (let n = 0; n < 3; n++) floor.point(x + 3 + Math.floor(next() * 26), y + 3 + Math.floor(next() * 26), next() < 0.5 ? '35545f' : '233c47');
-    if (next() < 0.08) { const cx = x + 8 + Math.floor(next() * 14), cy = y + 8 + Math.floor(next() * 14); floor.rect(cx, cy, 3, 1, '1f3640'); floor.rect(cx + 2, cy + 1, 2, 1, '1f3640'); }
+const next = random(813);
+const ink = '23333b';
+const depot = image(root, 320, 192);
+for (let row = 0; row < 7; row++) {
+  for (let col = -1; col < 8; col++) {
+    const x = col * 48 + row % 2 * 24, y = row * 32;
+    depot.rect(x, y, 48, 32, '6f7e80');
+    depot.rect(x + 1, y + 1, 47, 31, ['9da9a2','a3aca3','a7ada2','9faaa4'][Math.floor(next() * 4)]);
+    depot.rect(x + 2, y + 1, 42, 1, 'b2b9ae');
+    depot.point(x + 3, y + 3, '83918a');
   }
-  for (let y = 0; y < 352; y++) for (let x = 0; x < 608; x++) {
-    const edge = Math.min(x, y, 607 - x, 351 - y) - 16;
-    if (edge >= 0 && edge < 14) floor.point(x, y, [6, 14, 20, Math.round(110 * (1 - edge / 14) ** 2)]);
-  }
-  await floor.save('floor');
 }
-
-// Wall: a 16 × 16 nine-slice with 4px borders. Light from the top left, a flat face in the middle so any
-// length stretches cleanly, and a rivet in each corner.
-{
-  const wall = image(16, 16);
-  wall.rect(0, 0, 16, 16, '0c1c26');
-  wall.rect(1, 1, 14, 14, '4a6d77');
-  wall.rect(1, 1, 14, 1, '9cbcc0'); wall.rect(1, 2, 14, 2, '6f9298');
-  wall.rect(1, 1, 1, 14, '7fa2a8');
-  wall.rect(1, 12, 14, 2, '33525f'); wall.rect(1, 14, 14, 1, '213b48');
-  wall.rect(14, 2, 1, 12, '3a5b68');
-  for (const [x, y] of [[2, 2], [13, 2], [2, 12], [13, 12]]) wall.point(x, y, 'c8e0dc');
-  await wall.save('wall');
+for (let i = 0; i < 760; i++) {
+  depot.rect(Math.floor(next() * 320), Math.floor(next() * 192), 1 + Math.floor(next() * 3), 1,
+    next() > .5 ? '96a19b' : 'afb5aa');
 }
-
-// Zone: 112 × 96 hazard area at 1:1, red diagonal stripes inside a bright frame with corner brackets.
-{
-  const zone = image(112, 96);
-  for (let y = 0; y < 96; y++) for (let x = 0; x < 112; x++) zone.point(x, y, ((x + y) % 16) < 8 ? [255, 107, 107, 72] : [255, 107, 107, 26]);
-  zone.rect(0, 0, 112, 2, [255, 107, 107, 220]); zone.rect(0, 94, 112, 2, [255, 107, 107, 220]);
-  zone.rect(0, 0, 2, 96, [255, 107, 107, 220]); zone.rect(110, 0, 2, 96, [255, 107, 107, 220]);
-  zone.rect(2, 2, 108, 1, [255, 107, 107, 90]); zone.rect(2, 93, 108, 1, [255, 107, 107, 90]);
-  zone.rect(2, 2, 1, 92, [255, 107, 107, 90]); zone.rect(109, 2, 1, 92, [255, 107, 107, 90]);
-  for (const [x, y, dx, dy] of [[0, 0, 1, 1], [111, 0, -1, 1], [0, 95, 1, -1], [111, 95, -1, -1]]) {
-    for (let i = 0; i < 10; i++) { zone.point(x + dx * i, y, 'ffc2b8'); zone.point(x, y + dy * i, 'ffc2b8'); zone.point(x + dx * i, y + dy, 'ffc2b8'); zone.point(x + dx, y + dy * i, 'ffc2b8'); }
-  }
-  await zone.save('zone');
+for (const [x,y,r] of [[72,25,9],[189,117,6],[279,167,11]]) {
+  depot.ellipse(x,y,r,Math.floor(r / 2),'8d9891');
+  depot.ellipse(x+3,y-2,r-4,2,'87968f');
+  depot.ellipse(x+r+4,y+2,2,1,'89948d');
 }
-
-// Energy: four 24 × 24 frames of the Engine Playground cell, its halo breathing in and out.
-{
-  const energy = image(96, 24);
-  for (const [frame, glow] of [[0, 34], [1, 64], [2, 96], [3, 64]]) {
-    const ox = frame * 24;
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
-      const d = Math.hypot(x - 11.5, y - 11.5);
-      if (d < 12) energy.point(ox + x, y, [110, 247, 208, Math.round(glow * (1 - d / 12) ** 1.5)]);
+for (const y of [79,113]) depot.rect(8,y,82,2,'debc71');
+depot.rect(89,50,2,31,'debc71');
+depot.rect(89,48,137,2,'debc71');
+for (const [x,y,w] of [[13,125,40],[242,14,61]]) {
+  depot.rect(x,y,w,12,'89968e');
+  for (let dy = 0; dy < 12; dy++) {
+    for (let dx = 0; dx < w; dx++) {
+      if ((dx + dy) % 8 < 2 || dy === 0 || dy === 11) depot.point(x+dx,y+dy,'cbb777');
     }
-    for (let y = 1; y < 23; y++) for (let x = 1; x < 23; x++) {
-      const d = Math.abs(x - 12) + Math.abs(y - 12);
-      if (d < 10) energy.point(ox + x, y, d < 6 ? (frame === 2 ? 'd2fff0' : 'b0ffe4') : '3cbbba');
-    }
-    energy.rect(ox + 11, 7, 2, 10, 'e5fff1');
   }
-  await energy.save('energy');
 }
+// Rubber shadows on the inner edge of the four separate wall strips.
+for (const [x,y,w,h] of [[8,8,304,3],[8,181,304,3],[8,8,3,176],[309,8,3,176]]) depot.rect(x,y,w,h,'788781');
+for (const y of [0,184]) {
+  depot.rect(0,y,320,8,ink);
+  for (let x = 1; x < 320; x += 24) {
+    depot.rect(x,y+1,23,5,y === 0 ? '94a6a2' : '839591');
+    depot.rect(x,y+1,22,1,'c0c9b9');
+    depot.rect(x,y+5,23,2,'50646a');
+    depot.point(x+3,y+3,'64767a');
+  }
+}
+for (const x of [0,312]) {
+  depot.rect(x,0,8,192,ink);
+  for (let y = 1; y < 192; y += 24) {
+    depot.rect(x+1,y,6,23,'74888a');
+    depot.rect(x+1,y,2,22,'9badaa');
+    depot.rect(x+6,y,1,23,'53676c');
+    depot.point(x+4,y+3,'c0c7b6');
+  }
+}
+depot.rect(0,80,8,32,'374951');
+for (let y = 82; y < 100; y += 3) {
+  depot.rect(1,y,6,2,'94a4a5');
+  depot.rect(1,y,6,1,'c6c9b9');
+}
+for (let y = 80; y < 112; y++) depot.rect(6,y,2,1,(y % 6 < 3) ? 'f3c661' : ink);
+for (const y of [80,110]) depot.rect(0,y,8,2,'d8a94e');
+await depot.save('depot');
 
-await copyFile(fileURLToPath(new URL('../../examples/starter-runtime/public/playground/robot.png', import.meta.url)), root + 'robot.png');
-console.log('Collision example art: floor, wall, zone, energy (4 frames) and the playground robot.');
+function packageBox(art,x,y,w,h) {
+  art.rect(x,y,w,h,ink);
+  art.rect(x+1,y+1,w-2,h-2,'ae7954');
+  art.rect(x+1,y+1,w-3,h-5,'ddb584');
+  art.rect(x+1,y+1,w-3,1,'f1cd97');
+  art.rect(x+Math.floor(w/2)-1,y+1,2,h-2,'f2d29b');
+  art.rect(x+2,y+h-4,3,2,'ede1bd');
+}
+for (const [id,w,h] of [['shelf-h',48,24],['shelf-v',24,48]]) {
+  const rack = image(root,w,h);
+  rack.rect(0,0,w,h,ink);
+  rack.rect(2,2,w-4,h-4,'647b7d');
+  for (let y = 4; y < h-2; y+=4) rack.rect(2,y,w-4,1,'476168');
+  const boxes = w > h ? [[4,4,12,14],[17,7,10,11],[28,4,7,13]] : [[4,4,15,10],[5,16,12,12],[4,32,8,10]];
+  for (const box of boxes) packageBox(rack,...box);
+  const cx = w > h ? 40 : 16, cy = w > h ? 12 : 36;
+  rack.ellipse(cx,cy+2,5,6,ink);
+  rack.ellipse(cx,cy,5,5,'53797b');
+  rack.ellipse(cx,cy-1,4,4,'8da79b');
+  rack.ellipse(cx+1,cy-2,1,1,'d1d1ae');
+  for (const y of [0,h-4]) {
+    rack.rect(1,y,w-2,3,'3e5b63');
+    rack.rect(1,y,w-2,1,'91a5a1');
+    for (const x of [1,w-4]) rack.rect(x,y,3,3,'c49761');
+  }
+  await rack.save(id);
+}
+for (const vertical of [false,true]) {
+  const fence = image(root,vertical ? 8 : 64,vertical ? 64 : 8);
+  const pixel = (x,y,color) => vertical ? fence.point(y,x,color) : fence.point(x,y,color);
+  for (let x = 0; x < 64; x++) {
+    for (let y = 0; y < 8; y++) {
+      if ([1,6].includes(y)) pixel(x,y,ink);
+      else if (y === 0 || y === 5) pixel(x,y,'cedcd4');
+      else if ((x+y)%4 === 0 || (x-y)%4 === 0) pixel(x,y,'92a9aa');
+      if (x < 3 || (x >= 31 && x < 34) || x >= 61) pixel(x,y,x%3 === 0 ? ink : y < 2 ? 'f2ddae' : 'bcc3b7');
+    }
+  }
+  await fence.save(vertical ? 'fence-v' : 'fence-h');
+}
+const parcel = image(root,64,16);
+for (let frame = 0; frame < 4; frame++) {
+  const x = frame*16, lift = [0,1,2,1][frame];
+  parcel.ellipse(x+8,14,5,1,[34,47,51,110]);
+  packageBox(parcel,x+2,4-lift,12,10);
+  if (frame === 1 || frame === 2) {
+    parcel.line(x+12,1,x+12,3,'fff4c3');
+    parcel.line(x+11,2,x+13,2,'fff4c3');
+  }
+}
+await parcel.save('parcel');
+
+const gate = image(root,112,48);
+for (const x of [0,56]) {
+  gate.rect(x+2,3,52,43,'485a60');
+  gate.rect(x+3,4,50,41,'768a88');
+  gate.rect(x+8,7,40,35,'829490');
+  for (let y=10; y<41; y+=4) gate.rect(x+9,y,38,1,'758882');
+  for (const y of [6,40]) for (let dx=10; dx<47; dx+=6) gate.rect(x+dx,y,3,2,'cfb374');
+  for (const dx of [0,48]) {
+    gate.rect(x+dx,3,8,42,ink);
+    gate.rect(x+dx+1,4,6,38,'61777f');
+    gate.rect(x+dx+2,5,4,7,'a8bab7');
+    gate.rect(x+dx+2,14,4,9,x ? '7ef3af' : '79d9f7');
+    for (const y of [26,29,32,35]) gate.rect(x+dx+2,y,4,1,'354b54');
+    gate.rect(x+dx+1,40,6,2,'a9b9af');
+  }
+  if (x) {
+    gate.rect(x+8,19,40,5,[92,244,167,74]);
+    gate.rect(x+8,21,40,1,'acffcf');
+  }
+}
+await gate.save('gate');
+
+const forklift = image(root,64,24);
+for (const x of [0,32]) {
+  for (const dy of [2,17]) {
+    for (const dx of [3,17]) {
+      forklift.rect(x+dx,dy,6,5,ink);
+      forklift.rect(x+dx+(x ? 1 : 3),dy+1,2,3,'637078');
+    }
+  }
+  forklift.rect(x+1,5,22,14,ink);
+  forklift.rect(x+2,6,19,11,'d19b3e');
+  forklift.rect(x+2,6,8,10,'eabb52');
+  for (const dy of [8,10,12]) forklift.rect(x+4,dy,4,1,'836337');
+  forklift.rect(x+11,5,10,14,'324751');
+  forklift.rect(x+13,7,6,9,'587577');
+  forklift.rect(x+14,9,4,6,'443f39');
+  forklift.rect(x+11,5,10,2,'e9b651');
+  forklift.rect(x+11,17,10,2,'a6713b');
+  forklift.rect(x+21,4,3,16,'526772');
+  for (const dy of [5,16]) {
+    forklift.rect(x+23,dy,9,2,'87979b');
+    forklift.rect(x+23,dy,8,1,'d0d8ca');
+  }
+  forklift.rect(x+7,4,3,3,x ? 'ffe89a' : 'be613d');
+  forklift.point(x+8,4,x ? 'fff7d1' : 'f1b05d');
+}
+await forklift.save('forklift');

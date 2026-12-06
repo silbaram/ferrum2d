@@ -1,0 +1,1252 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [
+      0,
+      300,
+      0
+    ],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666,
+    "velocityIterations": 8,
+    "positionIterations": 4,
+    "joints": {
+      "chain-0": {
+        "bodyA": "crane-hook",
+        "bodyB": "link-0",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            -1,
+            4,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-1": {
+        "bodyA": "link-0",
+        "bodyB": "link-1",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-2": {
+        "bodyA": "link-1",
+        "bodyB": "link-2",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-3": {
+        "bodyA": "link-2",
+        "bodyB": "link-3",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-4": {
+        "bodyA": "link-3",
+        "bodyB": "link-4",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-5": {
+        "bodyA": "link-4",
+        "bodyB": "link-5",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-6": {
+        "bodyA": "link-5",
+        "bodyB": "link-6",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-7": {
+        "bodyA": "link-6",
+        "bodyB": "link-7",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -6,
+            0
+          ]
+        }
+      },
+      "chain-8": {
+        "bodyA": "link-7",
+        "bodyB": "ball",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -12,
+            0
+          ]
+        }
+      },
+      "neck": {
+        "bodyA": "puppet-torso",
+        "bodyB": "puppet-head",
+        "kind": {
+          "type": "revolute",
+          "limits": [
+            -0.5,
+            0.5
+          ]
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -11,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            6,
+            0
+          ]
+        }
+      },
+      "shoulder-left": {
+        "bodyA": "puppet-torso",
+        "bodyB": "puppet-arm-left",
+        "kind": {
+          "type": "revolute",
+          "limits": [
+            -2.2,
+            2.2
+          ]
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            -4,
+            -8,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -7,
+            0
+          ]
+        }
+      },
+      "shoulder-right": {
+        "bodyA": "puppet-torso",
+        "bodyB": "puppet-arm-right",
+        "kind": {
+          "type": "revolute",
+          "limits": [
+            -2.2,
+            2.2
+          ]
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            4,
+            -8,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -7,
+            0
+          ]
+        }
+      },
+      "hip-left": {
+        "bodyA": "puppet-torso",
+        "bodyB": "puppet-leg-left",
+        "kind": {
+          "type": "revolute",
+          "limits": [
+            -1.2,
+            1.2
+          ]
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            -3,
+            10,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -8,
+            0
+          ]
+        }
+      },
+      "hip-right": {
+        "bodyA": "puppet-torso",
+        "bodyB": "puppet-leg-right",
+        "kind": {
+          "type": "revolute",
+          "limits": [
+            -1.2,
+            1.2
+          ]
+        },
+        "localFrameA": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            3,
+            10,
+            0
+          ]
+        },
+        "localFrameB": {
+          "rotation": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ],
+          "position": [
+            0,
+            -8,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {},
+      "plank": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "plank",
+              "width": 28,
+              "height": 8,
+              "layer": 2
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    14,
+                    4,
+                    8
+                  ]
+                },
+                "density": 0.0006,
+                "friction": 0.9
+              },
+              "canSleep": false,
+              "linearDamping": 0.6,
+              "angularDamping": 1.0
+            }
+          }
+        }
+      },
+      "link-a": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "link",
+              "width": 8,
+              "height": 16,
+              "layer": 2,
+              "frame": {
+                "u0": 0,
+                "v0": 0,
+                "u1": 0.5,
+                "v1": 1
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    2,
+                    6,
+                    8
+                  ]
+                },
+                "density": 0.002,
+                "friction": 0.6
+              },
+              "canSleep": false
+            }
+          }
+        }
+      },
+      "link-b": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "link",
+              "width": 8,
+              "height": 16,
+              "layer": 2,
+              "frame": {
+                "u0": 0.5,
+                "v0": 0,
+                "u1": 1,
+                "v1": 1
+              }
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    2,
+                    6,
+                    8
+                  ]
+                },
+                "density": 0.002,
+                "friction": 0.6
+              },
+              "canSleep": false
+            }
+          }
+        }
+      },
+      "crate": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "crate",
+              "width": 24,
+              "height": 24,
+              "layer": 4
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    12,
+                    12,
+                    8
+                  ]
+                },
+                "density": 0.001,
+                "friction": 0.7
+              }
+            }
+          }
+        }
+      },
+      "iron": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "iron",
+              "width": 24,
+              "height": 24,
+              "layer": 4
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    12,
+                    12,
+                    8
+                  ]
+                },
+                "density": 0.004,
+                "friction": 0.5
+              }
+            }
+          }
+        }
+      },
+      "puppet-torso": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "torso",
+              "width": 12,
+              "height": 22,
+              "layer": 5
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    6,
+                    11,
+                    8
+                  ]
+                },
+                "density": 0.001,
+                "friction": 0.8,
+                "category": 32,
+                "mask": 4294967263
+              }
+            }
+          }
+        }
+      },
+      "puppet-head": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "head",
+              "width": 12,
+              "height": 12,
+              "layer": 5
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "sphere",
+                  "radius": 6
+                },
+                "density": 0.001,
+                "friction": 0.8,
+                "category": 32,
+                "mask": 4294967263
+              }
+            }
+          }
+        }
+      },
+      "puppet-arm": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "arm",
+              "width": 6,
+              "height": 16,
+              "layer": 5
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    3,
+                    8,
+                    8
+                  ]
+                },
+                "density": 0.001,
+                "friction": 0.8,
+                "category": 32,
+                "mask": 4294967263
+              }
+            }
+          }
+        }
+      },
+      "puppet-leg": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "leg",
+              "width": 6,
+              "height": 18,
+              "layer": 5
+            },
+            "collider": "none",
+            "layer": "wall",
+            "body": {
+              "kind": "dynamic",
+              "collider": {
+                "shape": {
+                  "type": "box",
+                  "halfExtents": [
+                    3,
+                    9,
+                    8
+                  ]
+                },
+                "density": 0.001,
+                "friction": 0.8,
+                "category": 32,
+                "mask": 4294967263
+              }
+            }
+          }
+        }
+      }
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "gorge",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "cliff-left",
+            "prefab": "object",
+            "x": 50.0,
+            "y": 276.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 100,
+                  "height": 216,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.4375,
+                    "u1": 0.15625,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        50,
+                        108,
+                        8
+                      ]
+                    },
+                    "friction": 0.9
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "cliff-right",
+            "prefab": "object",
+            "x": 590.0,
+            "y": 276.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 100,
+                  "height": 216,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.84375,
+                    "v0": 0.4375,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        50,
+                        108,
+                        8
+                      ]
+                    },
+                    "friction": 0.9
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "riverbed",
+            "prefab": "object",
+            "x": 320.0,
+            "y": 372.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 440,
+                  "height": 24,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.15625,
+                    "v0": 0.9375,
+                    "u1": 0.84375,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        220,
+                        12,
+                        8
+                      ]
+                    },
+                    "friction": 0.9
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-left",
+            "prefab": "object",
+            "x": 100.0,
+            "y": 154.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 12,
+                  "height": 36,
+                  "layer": 3,
+                  "frame": {
+                    "u0": 0.146875,
+                    "v0": 0.354167,
+                    "u1": 0.165625,
+                    "v1": 0.447917
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 2
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-right",
+            "prefab": "object",
+            "x": 540.0,
+            "y": 154.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 12,
+                  "height": 36,
+                  "layer": 3,
+                  "frame": {
+                    "u0": 0.834375,
+                    "v0": 0.354167,
+                    "u1": 0.853125,
+                    "v1": 0.447917
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 2
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "crane-hook",
+            "prefab": "object",
+            "x": 441.0,
+            "y": 46.0,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 18,
+                  "height": 8,
+                  "layer": 3,
+                  "frame": {
+                    "u0": 0.675,
+                    "v0": 0.109375,
+                    "u1": 0.703125,
+                    "v1": 0.130208
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 2
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "shelf",
+            "prefab": "object",
+            "x": -400,
+            "y": 60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gorge",
+                  "width": 440,
+                  "height": 24,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.15625,
+                    "v0": 0.9375,
+                    "u1": 0.84375,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [
+                        220,
+                        12,
+                        8
+                      ]
+                    },
+                    "friction": 0.9
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "link-0",
+            "prefab": "link-a",
+            "x": 440,
+            "y": 56
+          },
+          {
+            "id": "link-1",
+            "prefab": "link-b",
+            "x": 440,
+            "y": 68
+          },
+          {
+            "id": "link-2",
+            "prefab": "link-a",
+            "x": 440,
+            "y": 80
+          },
+          {
+            "id": "link-3",
+            "prefab": "link-b",
+            "x": 440,
+            "y": 92
+          },
+          {
+            "id": "link-4",
+            "prefab": "link-a",
+            "x": 440,
+            "y": 104
+          },
+          {
+            "id": "link-5",
+            "prefab": "link-b",
+            "x": 440,
+            "y": 116
+          },
+          {
+            "id": "link-6",
+            "prefab": "link-a",
+            "x": 440,
+            "y": 128
+          },
+          {
+            "id": "link-7",
+            "prefab": "link-b",
+            "x": 440,
+            "y": 140
+          },
+          {
+            "id": "ball",
+            "prefab": "object",
+            "x": 440,
+            "y": 158,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ball",
+                  "width": 24,
+                  "height": 24,
+                  "layer": 3
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": false,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 11
+                    },
+                    "density": 0.002,
+                    "friction": 0.6
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "crate-1",
+            "prefab": "crate",
+            "x": -520,
+            "y": 36
+          },
+          {
+            "id": "crate-2",
+            "prefab": "crate",
+            "x": -480,
+            "y": 36
+          },
+          {
+            "id": "crate-3",
+            "prefab": "crate",
+            "x": -440,
+            "y": 36
+          },
+          {
+            "id": "iron-1",
+            "prefab": "iron",
+            "x": -380,
+            "y": 36
+          },
+          {
+            "id": "iron-2",
+            "prefab": "iron",
+            "x": -340,
+            "y": 36
+          },
+          {
+            "id": "iron-3",
+            "prefab": "iron",
+            "x": -300,
+            "y": 36
+          },
+          {
+            "id": "puppet-torso",
+            "prefab": "puppet-torso",
+            "x": 52,
+            "y": 160,
+            "rotationRadians": -1.570796
+          },
+          {
+            "id": "puppet-head",
+            "prefab": "puppet-head",
+            "x": 35,
+            "y": 160,
+            "rotationRadians": -1.570796
+          },
+          {
+            "id": "puppet-arm-left",
+            "prefab": "puppet-arm",
+            "x": 53,
+            "y": 164,
+            "rotationRadians": -1.570796
+          },
+          {
+            "id": "puppet-arm-right",
+            "prefab": "puppet-arm",
+            "x": 53,
+            "y": 156,
+            "rotationRadians": -1.570796
+          },
+          {
+            "id": "puppet-leg-left",
+            "prefab": "puppet-leg",
+            "x": 71,
+            "y": 163,
+            "rotationRadians": -1.570796
+          },
+          {
+            "id": "puppet-leg-right",
+            "prefab": "puppet-leg",
+            "x": 71,
+            "y": 157,
+            "rotationRadians": -1.570796
+          }
+        ]
+      }
+    }
+  }
+}

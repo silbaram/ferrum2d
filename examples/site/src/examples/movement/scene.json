@@ -1,12 +1,23 @@
 {
   "format": "ferrum2d.consumer.scene-authoring",
   "version": 1,
-  "display": {"fit": {"width": 800, "height": 480}},
-  "gameplay": {"primaryActor": "robot"},
-  "behaviorRecipes": {"entities": {}},
+  "display": {
+    "fit": {
+      "width": 800,
+      "height": 480
+    }
+  },
+  "gameplay": {
+    "primaryActor": "robot"
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
   "sceneComposition": {
     "initialFragment": "main",
-    "prefabs": {"object": {}},
+    "prefabs": {
+      "object": {}
+    },
     "fragments": {
       "main": {
         "instances": [
@@ -17,7 +28,13 @@
             "y": 240,
             "props": {
               "components": {
-                "visual": {"kind": "sprite", "texture": "sky", "width": 800, "height": 480, "layer": 0},
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "site",
+                  "width": 800,
+                  "height": 480,
+                  "layer": 0
+                },
                 "collider": "none",
                 "layer": "wall"
               }
@@ -32,15 +49,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 880,
                   "height": 40,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [440, 20, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [440, 20, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -53,15 +86,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 40,
                   "height": 648,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [20, 324, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [20, 324, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -74,15 +123,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 40,
                   "height": 648,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [20, 324, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [20, 324, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -95,15 +160,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 56,
                   "height": 8,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28, 4, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28, 4, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -116,15 +197,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 56,
                   "height": 16,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28, 8, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28, 8, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -137,15 +234,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 56,
                   "height": 24,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28, 12, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28, 12, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -159,15 +272,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 92.282,
                   "height": 60,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 1
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [46.141, 30.0, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [46.141, 30.0, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -180,15 +309,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 90,
                   "height": 46,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [45, 23, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [45, 23, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -202,15 +347,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 57.271,
                   "height": 60,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 1
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [28.636, 30.0, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [28.636, 30.0, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -223,36 +384,31 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "ground",
+                  "texture": "block",
                   "width": 100,
                   "height": 52,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [50, 26, 16]}}}
-              }
-            }
-          },
-          {
-            "id": "shelf",
-            "prefab": "object",
-            "x": 133,
-            "y": 241,
-            "props": {
-              "components": {
-                "visual": {
-                  "kind": "sprite",
-                  "texture": "ground",
-                  "width": 186,
-                  "height": 18,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 48, "left": 4, "right": 4, "top": 12, "bottom": 4},
-                  "layer": 2
-                },
-                "collider": "none",
-                "layer": "wall",
-                "body": {"kind": "fixed", "collider": {"shape": {"type": "box", "halfExtents": [93, 9, 16]}}}
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [50, 26, 16]
+                    }
+                  }
+                }
               }
             }
           },
@@ -265,17 +421,483 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "platform",
+                  "texture": "beam",
                   "width": 96,
-                  "height": 14,
-                  "nineSlice": {"sourceWidth": 48, "sourceHeight": 16, "left": 6, "right": 6, "top": 4, "bottom": 4},
+                  "height": 16,
                   "layer": 2
                 },
                 "collider": "none",
                 "layer": "wall",
                 "body": {
                   "kind": "kinematic-position",
-                  "collider": {"shape": {"type": "box", "halfExtents": [48, 7, 16]}}
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [48, 8, 16]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "conveyor-a",
+            "prefab": "object",
+            "x": 88,
+            "y": 241,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "conveyor",
+                  "width": 96,
+                  "height": 16,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.75,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 12,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.75,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.75,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 12,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [48, 8, 16]
+                    },
+                    "surfaceVelocity": [80, 0, 0]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "conveyor-b",
+            "prefab": "object",
+            "x": 184,
+            "y": 241,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "conveyor",
+                  "width": 96,
+                  "height": 16,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.75,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 12,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.75,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.75,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 12,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [48, 8, 16]
+                    },
+                    "surfaceVelocity": [80, 0, 0]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hook",
+            "prefab": "object",
+            "x": 445,
+            "y": 279,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "hook",
+                  "width": 32,
+                  "height": 64,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-position",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 2
+                    },
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "spring",
+            "prefab": "object",
+            "x": 384,
+            "y": 440,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "spring",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [14, 4, 16]
+                    }
+                  },
+                  "renderOffset": [0, -8, 0]
+                }
+              }
+            }
+          },
+          {
+            "id": "deck",
+            "prefab": "object",
+            "x": 640,
+            "y": 212,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "block",
+                  "width": 160,
+                  "height": 16,
+                  "nineSlice": {
+                    "sourceWidth": 48,
+                    "sourceHeight": 48,
+                    "left": 4,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 4,
+                    "borderScale": 2
+                  },
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [80, 8, 16]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fan",
+            "prefab": "object",
+            "x": 760,
+            "y": 380,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "fan",
+                  "width": 48,
+                  "height": 32,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.75,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 16,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [24, 16, 16]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "cone",
+            "prefab": "object",
+            "x": 600,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "cone",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "crate-a",
+            "prefab": "object",
+            "x": 72,
+            "y": 219,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "crate",
+                  "width": 28,
+                  "height": 28,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [14, 14, 16]
+                    },
+                    "friction": 0.6,
+                    "mask": 4294967293
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "crate-b",
+            "prefab": "object",
+            "x": 168,
+            "y": 219,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "crate",
+                  "width": 28,
+                  "height": 28,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [14, 14, 16]
+                    },
+                    "friction": 0.6,
+                    "mask": 4294967293
+                  }
                 }
               }
             }
@@ -295,14 +917,46 @@
                   "animationSet": {
                     "initialClip": 0,
                     "clips": [
-                      {"id": 0, "frames": [{"u0": 0, "v0": 0, "u1": 0.25, "v1": 1}], "fps": 1, "loop": true},
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
                       {
                         "id": 1,
                         "frames": [
-                          {"u0": 0, "v0": 0, "u1": 0.25, "v1": 1},
-                          {"u0": 0.25, "v0": 0, "u1": 0.5, "v1": 1},
-                          {"u0": 0.5, "v0": 0, "u1": 0.75, "v1": 1},
-                          {"u0": 0.75, "v0": 0, "u1": 1, "v1": 1}
+                          {
+                            "u0": 0,
+                            "v0": 0,
+                            "u1": 0.25,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.25,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 0.75,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.75,
+                            "v0": 0,
+                            "u1": 1,
+                            "v1": 1
+                          }
                         ],
                         "frameDurationsMs": [140, 100, 140, 100],
                         "loop": true
@@ -315,7 +969,14 @@
                 "layer": "player",
                 "body": {
                   "kind": "kinematic-position",
-                  "collider": {"shape": {"type": "capsule", "halfHeight": 11, "radius": 13}},
+                  "collider": {
+                    "shape": {
+                      "type": "capsule",
+                      "halfHeight": 11,
+                      "radius": 13
+                    },
+                    "category": 2
+                  },
                   "character": {
                     "up": [0, -1, 0],
                     "skinWidth": 0.1,
@@ -323,7 +984,8 @@
                     "stepHeight": 12,
                     "stepMinWidth": 10,
                     "snapDistance": 8,
-                    "maxVerticalSpeed": 1200
+                    "maxVerticalSpeed": 1200,
+                    "pushMass": 1
                   }
                 }
               }
@@ -333,5 +995,9 @@
       }
     }
   },
-  "physics": {"space": "planar-xy", "gravity": [0, 1600, 0], "lengthUnit": 32}
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 1600, 0],
+    "lengthUnit": 32
+  }
 }

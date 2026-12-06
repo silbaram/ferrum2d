@@ -68,7 +68,8 @@ struct Restore {
 
 /// Native checkpoint format. Changing persistent fields requires a new version.
 /// Version 8 stores the interpolated projectile capture and prescribed path stops.
-pub const PHYSICS_SNAPSHOT_VERSION: u32 = 8;
+/// Version 9 stores the sleep requests the next step still holds.
+pub const PHYSICS_SNAPSHOT_VERSION: u32 = 9;
 /// Maximum encoded checkpoint size, including its envelope.
 pub const PHYSICS_SNAPSHOT_MAX_BYTES: usize = 64 * 1024 * 1024;
 const HEADER: usize = 32;
@@ -421,6 +422,17 @@ impl PhysicsWorld3d {
             {
                 return Err(invalid());
             }
+        }
+        // A held sleep request names a live body; it never outlives one step. The body may have changed kind
+        // since the request (which wakes it), and the hold only acts on sleeping dynamic bodies.
+        if self.contact_policies.held_sleep.len() > self.body_count()
+            || self
+                .contact_policies
+                .held_sleep
+                .iter()
+                .any(|id| self.backend.bodies.get(native_id(*id)).is_none())
+        {
+            return Err(invalid());
         }
         character_admission::validate(self, character_admission::LIMITS)?;
         if !self.step_statistics().reserved_diagnostics_are_zero() {

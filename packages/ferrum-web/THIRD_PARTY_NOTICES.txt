@@ -9947,7 +9947,7 @@ Vendored upstream: https://crates.io/api/v1/crates/rapier3d/0.36.1/download
 Upstream archive SHA-256: 033e2edc815d61ab97bd74ed5d1cbea5ebe575218774a7cfedbd3551f0033317
 Ferrum2D modifies this vendored source. The recorded changes below do not replace its upstream license.
 
------ BEGIN FERRUM-PATCHES.md (original-source SHA-256 7d9a56b516395af215d9428803e903840909019b0cf63dd10577b79375162572) -----
+----- BEGIN FERRUM-PATCHES.md (original-source SHA-256 40f9afdc96c361bb190b43d398cfb9d697bb0e2778dd38083c13df5158b3992a) -----
 # Ferrum2D의 Rapier3D 수정
 
 원본은 crates.io `rapier3d 0.36.1`이다. `UPSTREAM.json`은 원본 archive SHA-256,
@@ -9988,7 +9988,7 @@ Ferrum2D modifies this vendored source. The recorded changes below do not replac
   기존 동작을 보존하며 hook이나 추가 충돌 query를 필요로 하지 않는다.
 
 최초 마찰 수정 시점에는 상류 원본 324개 중 23개 파일을 수정하고 Rust 파일 1개를 추가했다.
-현재(2026-11-29 확인) 상류 `src`의 Rust 파일 239개 중 35개를 수정했고 Rust 파일 23개를 추가했다.
+현재(2026-12-06 확인) 상류 `src`의 Rust 파일 239개 중 37개를 수정했고 Rust 파일 25개를 추가했다.
 수정한 파일은 모두 첫 줄에 Ferrum2D 수정 고지를 둔다. 추가한 파일은 Ferrum2D 원본이다. 이전 마찰 수정만 있을 때의
 검증은 `artifacts/physics-3d/contact-policy-qa`에 보존하며, 접촉 보정 이후 검증은
 `artifacts/physics-3d/contact-correction-qa`에서 구분한다. 전역 설정 이후 최신 검증은
@@ -10411,6 +10411,93 @@ cast하면 나란히 미끄러질 그 면을 막힘으로 보고했다. 멈춘 �
 (느린 걸음·반지름보다 높은 계단·경사 한도 35°/45°와 한도 초과 계단 정지), `planar_pixel_scale_steps_follow_the_step_limit`
 (up −Y planar 픽셀 단위의 한도 이하 통과·초과 정지), `a_character_stopped_at_a_step_climbs_it_after_a_higher_limit`
 (계단 앞에 멈춘 뒤 한도를 올려 다시 설정), 기존 `stairs_obey_height_and_headroom_limits`와 캐릭터끼리 막는 테스트. `landing_trajectory_tests.rs`의 낮은 계단 한 구간 결과는 모서리 위로 올라서는 새 위치로 바뀌었다.
+
+## Ferrum2D: 자이로 보정의 회전 잠금
+
+상류의 substep 자이로 보정(`gyroscopic_corrected_angvel`)은 몸체의 전체 주관성으로 각속도를 다시 계산하고, 잠근 회전축을
+보지 않는다. solver는 잠근 축의 유효 역관성을 0으로 두어 다른 힘이 그 성분을 바꾸지 못하게 하지만, 이미 생긴 성분을 지우지도
+않는다. 그래서 Z 회전만 허용한 평면 몸체라도 주축이 Z에서 조금 어긋나 있으면(수치로 계산한 볼록 다면체가 그렇다) 빠르게 돌 때
+X·Y 각속도가 새어 들어와 쌓였다. Z가 중간 관성축이면 이 성분이 지수적으로 커져 몸체가 판 밖으로 넘어졌고, 회전 관절에 매인
+몸체는 축에서 벗어나 튀었다.
+
+- `src/dynamics/rigid_body.rs`의 `gyroscopic_corrected_angvel`: 몸체의 `LockedAxes`를 받아, 잠근 world 회전축의 성분은 들어온
+  값을 그대로 둔다. 잠그지 않은 성분은 상류 계산(`gyroscopic_corrected_angvel_unlocked`) 그대로다.
+  `RigidBody::angvel_with_gyroscopic_forces`도 몸체의 잠금을 넘긴다.
+- `src/dynamics/solver/velocity_solver.rs`의 `GyroParams`에 `locked`를 더하고, `src/dynamics/solver/staged_island_solver/worker.rs`가
+  body 복사 단계에서 기록해 substep 보정에 넘긴다. `GyroParams`는 저장하지 않는 solver 작업 공간이다.
+- 회전을 잠그지 않은 몸체와, 주축 하나가 정확히 world Z에 놓인 평면 몸체(상자·구 등)는 결과가 비트 단위로 같다. 이런 평면 몸체는
+  상류 보정도 X·Y를 정확히 0으로 냈다. 주축이 Z에서 어긋난 평면 몸체만 결과가 바뀐다. 저장 형식·공개 API·의존성은 바뀌지 않는다.
+- 잠그지 않은 Z 성분은 상류 보정 그대로라 평면 몸체의 자유 회전 속도가 상류처럼 조금 변한다(1/60초 틱, 18 rad/s로 3600틱:
+  위 볼록 다면체 18.07, 상자 18.002). 회전축이 하나뿐인 몸체는 보정을 통째로 건너뛰면 18.0을 유지하지만, 그러면 평면 상자
+  8단 더미가 900틱 안에 가라앉지 않아(`spatial_and_planar_stacks_settle_without_lateral_drift`) 상류 Z 보정을 유지한다.
+- 회귀: vendor `src/dynamics/rigid_body_gyroscopic_tests.rs`(추가 파일)의 `locked_rotation_axes_keep_their_component`, Ferrum2D
+  `crates/ferrum-core/src/physics3d/joint_tests.rs`의 `planar_hull_spinning_about_its_middle_inertia_axis_stays_in_plane`
+  (Z로 두꺼운 볼록 다면체의 자유 회전과, 회전 관절 속도 모터를 1~20틱마다 64번 뒤집는 경우에 기울기가 정확히 0).
+
+## Ferrum2D: 평면 접촉면의 두 점 블록 풀이와 마찰 결합
+
+잠들지 않는 평면 상자 탑이 옆으로 밀려 무너졌다(픽셀 단위 32px 상자, 중력 800, `length_unit` 16: 5단 곧은 탑이 15초 안에
+120px 밀려 쓰러지고, 칸마다 5px 엇갈린 탑은 5초 안에 쓰러졌다). 공간 물리의 같은 탑은 서 있었다. 원인은 둘이 vendor에 있고
+하나는 Ferrum2D의 평면 접점 합치기(`crates/ferrum-core/src/physics3d/contact_policy.rs`)에 있었다.
+
+- `src/dynamics/solver/contact_constraint/contact_with_twist_friction.rs`와 `contact_with_coulomb_friction.rs`: 두 마찰 tangent
+  사이의 유효 질량 결합 `r[2]`에 직선 이동 항 `t0·(M⁻¹ t1)`을 더한다(`contact_constraint_element.rs`의
+  `linear_tangent_coupling`). 상류는 회전 항만 계산한다. 직교한 tangent에서 이 항은 역질량이 모든 축에서 같으면 0이지만,
+  평면 몸체는 Z 이동을 잠가 역질량이 `(m, m, 0)`이다. tangent 기저가 법선 둘레로 돌아 XZ에 놓이면 실제 K는 rank 1인데
+  상류 식은 정칙으로 보아, 2×2 풀이가 움직이지 않는 Z 방향에 마찰을 쓰고 마찰 원뿔이 Z로 포화돼 X 마찰이 거의 남지 않았다.
+  이제 K가 rank 1이 되어 기존 Ferrum2D 패치(`solve_tangent_mass`의 지지 부분공간 풀이)가 X 방향만 푼다. 항은 X 역질량을 뺀
+  값으로 계산해 직교 tangent에서 같고, 이동을 잠그지 않은 몸체에서는 정확히 0이라 결과가 비트 단위로 같다.
+- Ferrum2D는 상류의 선택 기능 `block-solver`를 켠다(`crates/ferrum-core/Cargo.toml`). 상류는 3D 도미노 장면의 떨림 때문에
+  3D 기본값에서 이 기능을 뺐다. 그래서 위 두 builder는 두 몸체 모두 Z로 움직일 수 없는 접촉(역질량 합의 Z 성분이 정확히 0,
+  평면 world의 모든 접촉)만 2×2 블록으로 묶는다. 평면 world에서 상자 한 면은 앞뒤 접점을 합친 두 점이고, 이를 차례로 풀면
+  먼저 푼 쪽으로 치우쳐(풀이 순서를 뒤집으면 기울어지는 방향도 뒤집혔다) 탑이 기울었다. 2D 물리에서 흔히 쓰는 두 점
+  동시 풀이가 이를 없앤다.
+- `contact_constraint_element.rs`의 두 `solve_pair`: 블록 표시가 없는 쌍(어느 lane도 블록이 아닌 쌍)은 스칼라 `solve`를 두 번
+  부른다. 상류의 degraded 경로는 수학적으로 같지만 두 번째 점의 속도를 `k12`로 갱신해 반올림이 달랐다. 이로써 공간
+  접촉은 기능을 끈 빌드와 비트 단위로 같다. SIMD lane이 섞인 경우에만 상류 degraded 경로를 쓴다(Ferrum2D 빌드는 SIMD를
+  쓰지 않는다).
+- 검증: 공간 기둥 8단·피라미드 10개·회전하며 떨어지는 상자 8개를 30초 돌린 상태 해시가 커밋된 vendor, 기능을 끈 빌드,
+  이 패치에서 모두 같았다. 평면 world의 결과와 리플레이 해시는 바뀐다. 저장 형식·공개 API·의존성은 바뀌지 않고, normal
+  constraint마다 `r_mat_elts` 두 칸이 늘어난다.
+- 회귀: vendor `src/dynamics/solver/contact_constraint/planar_contact_tests.rs`(추가 파일; 결합 항이 등방 역질량에서 정확히
+  0, 평면 역질량에서 rank 1 K가 X만 푸는지, 블록 표시가 없는 쌍이 스칼라 풀이와 비트 단위로 같은지 — 마지막은
+  `--features block-solver`로 실행), Ferrum2D `crates/ferrum-core/src/physics3d/tests.rs`의
+  `awake_planar_pixel_stacks_stand_for_thirty_seconds`(곧은 탑 8단, 5px 엇갈린 탑 5단, 피라미드 10개가 30초 동안 선다).
+  세 원인 중 하나만 되돌려도 이 테스트의 한 장면이 무너진다. vendor 단위 테스트는 기본 기능과 `--features block-solver`
+  둘 다 실행한다.
+
+## Ferrum2D: 잠들기 요청을 지키는 접촉 시작
+
+씬을 적용한 직후 `set_sleeping(true)`로 재운 몸체가 첫 step에서 모두 깨어났다. 원인은 둘이다. 그 step의 narrow phase는 쉬고
+있던 접촉을 모두 새 접촉으로 찾고, 상류 규칙은 접촉이 시작되면 양쪽 몸체를 무조건 깨운다(`apply_pair_transitions`의 "starts
+wake unconditionally"). 바닥 위 상자처럼 고정 몸체에만 닿은 몸체도 깨어났다. 또 관절을 만들면 상류는 두 몸체를 다음 step
+시작에 깨울 목록(`to_wake_up`)에 넣으므로, 그 뒤에 재워도 step 시작에서 깨어나고 접촉을 따라 무더기 전체가 깨어났다(투석기
+예제의 등 관절). 깨어난 탑은 한 틱 동안 자리를 잡으며 접촉 충격을 냈다.
+
+- `src/dynamics/joint/impulse_joint/impulse_joint_set.rs`: `ImpulseJointSet::cancel_queued_wake_up(body)`를 더한다. 관절을
+  만들거나 고칠 때 넣은 그 몸체의 깨우기를 목록에서 뺀다. `enhanced-determinism`에서는 순서를 지키는 `shift_remove`를 쓴다.
+  Ferrum2D는 multibody 관절을 만들지 않아 `MultibodyJointSet`의 목록은 늘 비어 있으므로 고치지 않는다.
+- `src/pipeline/physics_hooks.rs`: `PhysicsHooks::holds_sleep(body)`를 더한다. 기본값은 `false`라 hook을 쓰는 다른 코드는
+  그대로다.
+- `src/geometry/narrow_phase/mod.rs`의 `begin_touch_keeps_sleep`, `src/geometry/narrow_phase/contacts.rs`의
+  `apply_pair_transitions`: 접촉이 시작될 때 두 끝 중 깨어 있는 비고정 몸체가 없고, 잠든 끝 하나 이상을 `holds_sleep`이
+  지키면 어느 쪽도 깨우지 않는다(`strong_wake_sleeping_side`를 건너뛰고 `interaction_changed`에 wake false). 뒤따르는
+  `link_contact`가 두 잠든 island를 잠든 채 합친다. 잠든 island 둘을 관절로 이을 때 깨우지 않는 상류 규칙과 같다. 고정·비활성·
+  없는 끝은 깨우지도 지키지도 않는다. 깨어 있는 몸체가 닿으면 지금처럼 깨우고, 합쳐진 island 전체가 함께 깨어난다.
+- Ferrum2D(`crates/ferrum-core/src/physics3d`): `set_sleeping(true)`가 먼저 쌓인 관절 깨우기를 취소한다. 재운 뒤에 만든
+  관절은 지금처럼 깨운다(요청 순서를 따른다). 또 몸체를 `ContactPolicies::held_sleep`에 넣고, 깨우기와
+  몸체 제거가 뺀다. backend step 한 번이 끝나면 비운다. 그 step이 요청 때 몰랐던 접촉을 모두 찾았으므로 이후의 접촉
+  시작은 상류처럼 깨운다. 목록은 native checkpoint에 저장하고(형식 9) 복원할 때 살아 있는 동적 몸체만 허용한다.
+- 잠들기 요청이 없는 step은 결과가 비트 단위로 같다. 요청한 몸체도 접촉이 이미 있으면(접촉 시작이 없으면) 같다. 바뀌는 것은
+  요청 직후 step에서 깨어 있는 몸체가 닿지 않는 새 접촉과, 요청보다 먼저 쌓인 관절 깨우기뿐이다. 관절이 있는 world는 한
+  step을 여러 backend pass로 나누지만, 쉬고 있던 접촉은 첫 pass에서 모두 찾으므로 목록은 pass마다가 아니라 pass 하나 뒤에
+  비워도 된다(회귀 테스트로 확인). 그 step에 같이 고정 몸체를 옮겨 요청한 몸체에 겹치게 해도
+  깨우지 않는다.
+- 회귀: Ferrum2D `crates/ferrum-core/src/physics3d/sleep_request_tests.rs`(만든 직후 재운 상자 기둥과 바닥 위 상자가 30 step
+  동안 잠든 채 자세가 그대로인지, 깨어 있는 상자가 올라간 기둥은 깨어나는지, 지킴이 한 step 뒤 끝나 나중에 넣은 고정 벽이
+  상자를 깨우는지, 요청과 step 사이의 checkpoint가 지킴을 저장해 복원한 world가 같은 결과를 내는지, 관절로 pass가 나뉘어도
+  지킴이 이어지는지, 관절을 만든 뒤 재운 몸체는 잠든 채이고 재운 뒤 만든 관절은 깨우는지, 요청 뒤 종류를 바꾸거나 지운
+  몸체가 있어도 checkpoint가 복원되는지).
 ----- END FERRUM-PATCHES.md -----
 
 ----- BEGIN LICENSE (original-source SHA-256 ceacfa4d7fa67df64ab09a56fe248c50a3bfc9bc00374d69bd74ad763b14b89c) -----

@@ -193,60 +193,204 @@ a.crumb:hover { color: var(--fg-1); }
 .ex-canvas[data-cursor=grab] { cursor: grab; }
 .ex-canvas[data-cursor=grabbing] { cursor: grabbing; }
 .ex-canvas[data-cursor=crosshair] { cursor: crosshair; }
-.rigid-body-traces { width: 100%; height: 100%; }
-.animation-strip {
-  position: absolute; bottom: 2%; left: 50%; transform: translateX(-50%);
-  width: min(42%, 228px); aspect-ratio: 6; background: #253049 center top / 100% 200%;
-  border-radius: 2px; box-shadow: 0 0 0 1px #b4aa98; image-rendering: pixelated;
+.rigid-body-traces, .rigid-body-marks, .fast-collision-steps, .terrain-charges, .audio-ranges, .interaction-guides, .navigation-marks, .projectile-marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+/* Sprite drawing: the selected sticker's drawn rectangle and name, and the sheet cell it uses. */
+.sprite-marks { position: absolute; inset: 0; }
+.sprite-marks > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.sprite-box { box-sizing: border-box; border: 1px dashed #ffd45e; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.sprite-name, .sheet-caption { padding: 1px 6px; white-space: nowrap; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .84); color: var(--fg-2); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.sprite-name { border-color: #ffd45e; color: #ffe7a3; }
+.sheet-cell { box-sizing: border-box; border: 2px solid #ffd45e; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 12px rgba(255, 212, 94, .35); }
+@container (max-width: 560px) {
+  .sprite-name, .sheet-caption { padding: 0 3px; font-size: 10px; }
 }
-.animation-strip::after {
-  content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / 6);
-  box-shadow: inset 0 0 0 2px #ffe6a7; transform: translateX(calc(var(--frame, 0) * 100%));
+/* Drawing many sprites: the draw command strip (one stripe per command, colored by texture) and the tank map. */
+.mass-strip { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 3px 6px 6px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background: rgba(9, 14, 18, .8); }
+.mass-strip-head { display: flex; justify-content: space-between; gap: 8px; color: var(--fg-2); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.mass-strip-bar { display: block; width: 100%; height: 8px; margin-top: 3px; border-radius: 2px; background: #0b1116; }
+.mass-map { position: absolute; top: 8px; right: 8px; width: 160px; height: 96px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  pointer-events: auto; cursor: crosshair; touch-action: none; }
+@container (max-width: 560px) {
+  .mass-map { width: 96px; height: 58px; }
+  .mass-strip-title { display: none; }
 }
-.ex-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* Sprite materials: what renderer.setSpriteMaterial holds now, one row per part. */
+.material-panel { position: absolute; left: 8px; top: 8px; padding: 4px 8px 5px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .82); color: var(--fg-2); font: var(--fs-11)/1.5 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.material-title { margin-bottom: 1px; color: var(--fg-1); font-family: var(--ff-mono); }
+.material-row { display: flex; justify-content: space-between; gap: 12px; }
+.material-key { color: #ffd45e; font-family: var(--ff-mono); }
+.material-row[data-off=true] :is(.material-key, .material-value) { color: var(--fg-3); }
+@container (max-width: 560px) {
+  .material-panel { padding: 2px 5px; font-size: 10px; }
+  .material-title { display: none; }
+}
+/* Sprite animation: a label over each animated thing, and the selected one's frames with the current frame outlined. */
+.anim-label { position: absolute; left: 0; top: 0; padding: 0 6px; border: 1px solid transparent; border-radius: var(--radius-1); white-space: nowrap;
+  background: rgba(9, 14, 18, .78); color: var(--fg-2); font: var(--fs-11)/1.6 var(--ff-ui); }
+.anim-label[data-selected=true] { border-color: #ffd45e; color: #ffe7a3; }
+.anim-label[hidden], .anim-strip[hidden] { display: none; }
+.anim-strip { position: absolute; left: 50%; bottom: 8px; display: flex; gap: 2px; padding: 3px; translate: -50% 0; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background: rgba(9, 14, 18, .82); }
+.anim-cell { position: relative; height: 32px; aspect-ratio: var(--aspect, 1); background: #33475a no-repeat 0 0 / 800% 100%; image-rendering: pixelated; }
+.anim-cell[data-current=true] { box-shadow: inset 0 0 0 2px #ffd45e; }
+.anim-cell b { position: absolute; right: 2px; bottom: 0; color: #e8eef2; font: 600 9px/1.2 var(--ff-mono); text-shadow: 0 0 2px #000, 0 0 2px #000; }
+@container (max-width: 560px) {
+  .anim-label { padding: 0 4px; font-size: 10px; line-height: 1.4; }
+  .anim-cell { height: 24px; }
+  .anim-cell b { display: none; }
+}
+@container (max-width: 400px) {
+  .anim-label { display: none; }
+}
+/* Pixel post-processing: the palette table, each color as a chip with its original on top and what it shows below. */
+.palette-panel { position: absolute; right: 8px; bottom: 8px; padding: 3px 7px 5px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .82); color: var(--fg-2); font: 10px/13px var(--ff-ui); font-variant-numeric: tabular-nums; }
+.palette-panel[hidden] { display: none; }
+.palette-title { margin-bottom: 1px; color: var(--fg-1); font-size: var(--fs-11); line-height: 15px; }
+.palette-title b { color: #ffd45e; font-weight: 600; }
+.palette-row { display: grid; grid-template-columns: 38px auto 30px; align-items: center; gap: 5px; }
+.palette-count { color: var(--fg-3); font-family: var(--ff-mono); text-align: right; }
+.palette-chips { display: flex; height: 9px; }
+.palette-chips i { width: 3px; background: linear-gradient(var(--from) 50%, var(--to) 50%); }
+@container (max-width: 560px) {
+  .palette-panel { right: 4px; bottom: 4px; padding: 2px 5px 3px; font-size: 9px; line-height: 11px; }
+  .palette-row { grid-template-columns: 30px auto 24px; gap: 3px; }
+  .palette-chips { height: 7px; }
+  .palette-chips i { width: 2px; }
+}
+@container (max-width: 400px) {
+  .palette-panel { display: none; }
+}
 /* Pivot marker: a small amber cross, outlined so it reads on light and dark pixels. */
 .pivot { position: absolute; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)); }
 .pivot::before, .pivot::after { content: ""; position: absolute; background: var(--accent); }
 .pivot::before { left: -8px; top: -1px; width: 16px; height: 2px; }
 .pivot::after { left: -1px; top: -8px; width: 2px; height: 16px; }
+/* Layers: one tag per sprite with the engine's draw order and the sprite's layer and sort order. Each tag sits
+   where no card covers the map. A narrow view shrinks the tags and drops the background tag, which would run into the teal one. */
+.layer-tags { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+/* Badge colors follow the layer; the postcards keep their own color. */
+.layer-tags [data-layer="0"] { --tag-color: #a3ad9f; }
+.layer-tags [data-layer="1"] { --tag-color: #b9d77e; }
+.layer-tags [data-layer="2"] { --tag-color: #f0c264; }
+.layer-tags [data-layer="3"] { --tag-color: #86b8e0; }
+.layer-tag { position: absolute; display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 2px; white-space: nowrap;
+  border: 1px solid var(--tag-color); border-radius: var(--radius-1); background: rgba(9, 14, 18, .84); color: var(--fg-2);
+  font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.layer-tag[data-side=right] { transform: translate(-9px, -50%); }
+.layer-tag[data-side=left] { flex-direction: row-reverse; padding: 1px 2px 1px 6px; transform: translate(calc(-100% + 9px), -50%); }
+.layer-tag[data-side=above] { transform: translateY(calc(-100% - 2px)); }
+.layer-tag[data-side=below] { transform: translate(-100%, 2px); }
+.layer-tag[data-side=head] { transform: translate(-50%, -100%); }
+.layer-tag[data-sprite=teal] { --tag-color: #96cbca; }
+.layer-tag[data-sprite=amber] { --tag-color: #e99a67; }
+.layer-tag[data-sprite=walker] { z-index: 1; }
+.layer-tag-order { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 2px; border-radius: 8px;
+  background: var(--tag-color); color: #10171c; font-weight: 700; }
+.layer-tag-name { color: var(--fg-1); font-weight: 600; }
+.layer-tag-values:empty { display: none; }
+.layer-tag-values::before { content: "· "; }
+/* The postcard drawn last, which is the one on top. */
+.layer-tag[data-top] { color: var(--fg-1); background: rgba(9, 14, 18, .95); box-shadow: 0 0 0 1px var(--tag-color), 0 0 14px rgba(0, 0, 0, .6); }
+/* Feet: a short mark under each standing thing, and a dashed line across the view at the walker's feet. */
+.layer-foot { position: absolute; width: 30px; height: 0; border-top: 2px solid rgba(255, 255, 255, .85); transform: translate(-50%, -1px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+.layer-foot-line { position: absolute; width: 100%; height: 0; border-top: 1px dashed #ffd45e; opacity: .9; transform: translateY(-.5px); }
+/* With sorting by feet off, the feet no longer decide the order. */
+.layer-tags[data-feet-off] :is(.layer-foot, .layer-foot-line) { opacity: .3; }
+.layer-legend { position: absolute; display: grid; grid-template-columns: auto auto; gap: 0 10px; padding: 3px 7px; white-space: nowrap;
+  border-radius: var(--radius-1); background: rgba(9, 14, 18, .78); color: var(--fg-2); font: var(--fs-11)/1.45 var(--ff-ui); }
+.layer-legend-title { grid-column: 1 / -1; color: var(--fg-1); font-weight: 600; }
+.layer-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.layer-legend-item::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tag-color); }
+@container (max-width: 560px) {
+  .layer-tag-name, .layer-tag-values { display: none; }
+  .layer-tag { padding: 1px; gap: 0; }
+  .layer-tag[data-sprite=teal] .layer-tag-name, .layer-tag[data-sprite=amber] .layer-tag-name,
+  .layer-tag[data-sprite=walker] .layer-tag-name { display: inline; }
+  .layer-tag[data-sprite=teal], .layer-tag[data-sprite=amber], .layer-tag[data-sprite=walker] { padding: 1px 5px 1px 1px; gap: 3px; }
+  .layer-legend { display: none; }
+  /* Above the teal postcard there is no room left at this size, so its tag sits on the card's top edge. */
+  .layer-tag[data-sprite=teal] { transform: translateY(2px); }
+}
 /* Trigger zone marker: lit while the robot is inside, from the engine's trigger events. */
-.zone-mark { position: absolute; border: 2px dashed transparent; border-radius: var(--radius-1); transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
-.zone-mark[data-inside=true] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 16px var(--accent-soft); }
 .pickup-pop { position: absolute; transform: translate(-50%, -50%); color: #b0ffe4; font: 600 var(--fs-13) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8);
   pointer-events: none; animation: pickup-pop 700ms var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) { .pickup-pop { animation-duration: 1ms; } }
 @keyframes pickup-pop { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -24px; } }
-/* Tile map: cell grid lines sized to one cell, and the outline of the cell under the pointer. */
+/* Tile map: cell grid lines sized to one cell, the blocking cells, the outline of the cell under the pointer, and
+   the caption that tells its brush and tile. */
 .tile-grid { position: absolute; background-image: linear-gradient(to right, rgba(255, 255, 255, .22) 1px, transparent 1px),
   linear-gradient(to bottom, rgba(255, 255, 255, .22) 1px, transparent 1px); box-shadow: inset -1px -1px 0 rgba(255, 255, 255, .22); }
 .tile-cursor { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
-.tile-grid[hidden], .tile-cursor[hidden] { display: none; }
-/* Input: the held-action pad, marks left by presses, and the on-screen controls (hidden until turned on). */
-.input-pad { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 22px); gap: 3px;
-  padding: 6px; border-radius: var(--radius-1); background: rgba(7, 10, 15, .62); }
-.input-key { display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; color: var(--fg-3);
-  font: 600 var(--fs-12) var(--ff-mono); transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-.input-key[data-action=moveUp] { grid-area: 1 / 2; }
-.input-key[data-action=moveLeft] { grid-area: 2 / 1; }
-.input-key[data-action=moveDown] { grid-area: 2 / 2; }
-.input-key[data-action=moveRight] { grid-area: 2 / 3; }
-.input-key[data-action=mark] { grid-area: 1 / 3; border-radius: 999px; }
-.input-key[data-held=true] { border-color: var(--accent); background: var(--accent); color: #0b0f14; }
-.input-marks { position: absolute; inset: 0; }
-.input-mark { position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg); background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.tile-blocked { position: absolute; image-rendering: pixelated; }
+.tile-caption { position: absolute; padding: 1px 6px; white-space: nowrap; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .86); color: var(--fg-1); font: var(--fs-11)/1.4 var(--ff-ui); font-variant-numeric: tabular-nums; }
+.tile-caption[data-side=right] { translate: -100% 0; }
+.tile-grid[hidden], .tile-cursor[hidden], .tile-blocked[hidden], .tile-caption[hidden] { display: none; }
+@container (max-width: 560px) {
+  .tile-caption { padding: 0 3px; font-size: 10px; }
+}
+/* Bitmap text: the notice's line width as a dashed box, its anchor x as a line, and a caption under the box. */
+.text-guide { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255, 212, 94, .7); }
+.text-guide[hidden] { display: none; }
+.text-guide-anchor { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 1px dashed #ffd45e; }
+.text-guide-caption { position: absolute; left: -1px; top: calc(100% + 3px); padding: 0 5px; white-space: nowrap; border-radius: var(--radius-1);
+  background: rgba(9, 14, 18, .86); color: #ffe7a3; font: var(--fs-11)/1.5 var(--ff-ui); }
+.text-guide[data-alignment=right] .text-guide-caption { left: auto; right: -1px; }
+@container (max-width: 560px) {
+  .text-guide-caption { font-size: 10px; }
+}
+/* Input: the flow panel over the bottom wall (controls pressed, the actions they make, the axes), the beacon's charge gauge over the
+   robot, and the on-screen controls (hidden until turned on). A chip flashes when its action is pressed or released. */
+.input-flow { position: absolute; left: 6px; bottom: 6px; display: grid; gap: 2px; padding: 4px 7px; max-width: calc(100% - 12px);
+  border-radius: var(--radius-1); background: rgba(7, 10, 15, .74); box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+.input-flow[data-place=top] { top: 6px; bottom: auto; }
+.input-flow[hidden] { display: none; }
+.input-flow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.input-flow-label { min-width: 44px; margin-right: 2px; color: var(--fg-3); font: 600 var(--fs-11) var(--ff-ui); }
+.input-chip { padding: 0 5px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 4px; color: var(--fg-3);
+  font: 500 10px/1.45 var(--ff-mono); transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.input-chip[data-held=true] { border-color: var(--accent); background: var(--accent); color: #0b0f14; }
+.input-chip[data-edge=pressed] { animation: input-pressed .45s var(--ease-out); }
+.input-chip[data-edge=released] { animation: input-released .45s var(--ease-out); }
+@keyframes input-pressed { from { box-shadow: 0 0 0 3px rgba(255, 196, 92, .85); } to { box-shadow: 0 0 0 3px rgba(255, 196, 92, 0); } }
+@keyframes input-released { from { box-shadow: 0 0 0 3px rgba(120, 200, 255, .85); } to { box-shadow: 0 0 0 3px rgba(120, 200, 255, 0); } }
+.input-flow-axes { color: #f3f5f8; font: 500 10px/1.5 var(--ff-mono); }
+.input-gauge { position: absolute; width: 44px; height: 6px; transform: translate(-50%, -100%); overflow: hidden;
+  border-radius: 999px; background: rgba(7, 10, 15, .8); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
+.input-gauge[hidden] { display: none; }
+.input-gauge i { display: block; height: 100%; background: #ffbd5c; }
+@container (max-width: 560px) {
+  .input-flow { width: max-content; max-width: none; transform: scale(.7); transform-origin: left bottom; }
+  .input-flow[data-place=top] { transform-origin: left top; }
+}
 .input-virtual[hidden], .move-virtual[hidden] { display: none; }
-/* Camera: a minimap of the cells, the camera's visible range and the robot. The 12px margin around the map
+/* Camera: a minimap of the town with the camera's visible range, the robot and the landmarks (tap to visit the
+   nearest), the dead zone box around the camera's center, and landmark name tags. The 12px margin around the map
    leaves room to see an unbounded camera look past the map's edge. */
-.cam-mini { position: absolute; right: 10px; bottom: 10px; width: 144px; height: 96px; overflow: hidden;
-  border-radius: var(--radius-1); background: rgba(7, 10, 15, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+.cam-mini { position: absolute; right: 10px; bottom: 10px; width: 144px; height: 96px; overflow: hidden; pointer-events: auto; cursor: pointer;
+  border-radius: var(--radius-1); background: rgba(7, 10, 15, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); touch-action: none; }
 .cam-mini[hidden] { display: none; }
 .cam-mini > * { position: absolute; left: 0; top: 0; margin: 12px 0 0 12px; }
-.cam-mini-map { width: 120px; height: 72px; image-rendering: pixelated; }
-.cam-mini-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; background: rgba(243, 245, 248, .14); }
+.cam-mini-map { width: 120px; height: 72px; user-select: none; }
+.cam-mini-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; background: rgba(243, 245, 248, .14); pointer-events: none; }
 .cam-mini-robot { width: 6px; height: 6px; border-radius: 999px; transform: translate(-50%, -50%); background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); }
-@media (max-width: 640px) { .cam-mini { transform: scale(.7); transform-origin: right bottom; } }
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); pointer-events: none; }
+.cam-mini-pin { width: 4px; height: 4px; border-radius: 999px; transform: translate(-50%, -50%); background: #f3f5f8;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); pointer-events: none; }
+.cam-mini-pin[data-current=true] { width: 6px; height: 6px; background: #7fd3ff; }
+.cam-dead { position: absolute; box-sizing: border-box; border: 2px dashed #ffc45c; background: rgba(255, 196, 92, .08);
+  box-shadow: 0 0 0 1px rgba(9, 14, 18, .45), inset 0 0 0 1px rgba(9, 14, 18, .45); }
+.cam-dead[hidden] { display: none; }
+.cam-tag { position: absolute; transform: translate(-50%, -100%); margin-top: -18px; padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  background: rgba(9, 14, 18, .8); color: #f3f5f8; font: 600 var(--fs-11)/1.5 var(--ff-ui); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+.cam-tag[hidden] { display: none; }
+@container (max-width: 560px) { .cam-mini { transform: scale(.6); transform-origin: right bottom; } }
 /* Game HUD drawn over the picture: score, lives and a centered message. */
 .game-score, .game-lives { position: absolute; transform: translateY(-50%); color: var(--fg-0); font: var(--fs-12) var(--ff-mono); text-shadow: 0 1px 0 rgba(0, 0, 0, .8); white-space: nowrap; }
 .game-score { color: var(--fg-2); }
@@ -347,12 +491,18 @@ a.crumb:hover { color: var(--fg-1); }
   font: var(--fs-11) var(--ff-mono); text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
 .num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .num:focus { border-color: var(--accent); outline: none; }
+.text-in { flex: 1; min-width: 0; height: 22px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: var(--bg-2);
+  color: var(--fg-1); font: var(--fs-12) var(--ff-ui); }
+.text-in:focus { border-color: var(--accent); outline: none; }
 .unit { flex: none; width: 12px; color: var(--fg-3); font-size: var(--fs-11); }
-.seg { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: var(--bg-2); }
-.seg-b { height: 22px; padding: 0 10px; border: 0; border-right: 1px solid var(--border-strong); background: none; color: var(--fg-2); font-size: var(--fs-12); cursor: pointer; }
-.seg-b:last-child { border-right: 0; }
+/* A row of choices. Buttons keep their labels on one line and wrap as whole buttons when the row is too narrow;
+   the 1px gaps over the border color draw the lines between them in either direction. */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 1px; max-width: 100%; overflow: hidden; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background: var(--border-strong); }
+.seg-b { flex: 1 0 auto; height: 22px; padding: 0 10px; border: 0; background: var(--bg-2); color: var(--fg-2); font-size: var(--fs-12);
+  white-space: nowrap; cursor: pointer; }
 .seg-b:hover { background: var(--bg-3); color: var(--fg-1); }
-.seg-b[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.seg-b[aria-pressed=true] { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-2); color: var(--accent); }
 .seg-b.swatch { display: grid; place-items: center; width: 28px; padding: 0; }
 .seg-b.swatch[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); }
 .chip { width: 14px; height: 14px; border-radius: var(--radius-1); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35); }
@@ -427,3 +577,41 @@ a.crumb:hover { color: var(--fg-1); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
 }
+/* Dialogue example: the dialog sits at the bottom of the view beside the speaker's portrait. The overlay sets its
+   region's layout inline, so these rules need !important. */
+.ex-overlay[data-dialogue=bottom] .ferrum-ui-region-center { justify-content: flex-end !important; padding: 0 12px 12px 104px; box-sizing: border-box; }
+.dialogue-portrait { position: absolute; left: 12px; bottom: 12px; width: 80px; height: 80px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-1); background-color: rgba(15, 23, 42, .86); background-size: 300% 200%; image-rendering: pixelated; }
+.dialogue-portrait[hidden] { display: none; }
+@media (max-width: 520px) {
+  .ex-overlay[data-dialogue=bottom] .ferrum-ui-region-center { padding-left: 72px; }
+  .dialogue-portrait { width: 52px; height: 52px; }
+}
+/* Behavior FSM example: the guard's state chart, the current state lit. */
+.fsm-chart { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.fsm-chart li { display: flex; flex-direction: column; padding: 3px 7px; border: 1px solid var(--border-strong); border-radius: var(--radius-1);
+  background: rgba(15, 23, 42, .78); color: var(--fg-2); font-size: 11px; line-height: 1.3; }
+.fsm-chart li b { font-weight: 600; color: var(--fg-1); }
+.fsm-chart li[data-active] { border-color: #f5c46b; background: rgba(80, 56, 16, .88); }
+.fsm-chart li[data-active] b { color: #ffd98a; }
+.fsm-chart[hidden] { display: none; }
+@media (max-width: 520px) { .fsm-chart li span { display: none; } }
+/* Level streaming example: the chunk map, one cell per chunk, with the view and the traveller. */
+.stream-map { position: absolute; right: 10px; top: 10px; width: 108px; height: 66px; padding: 4px; box-sizing: content-box;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-1); background: rgba(15, 23, 42, .78); pointer-events: auto; }
+.stream-map[hidden] { display: none; }
+.stream-map > * { position: absolute; margin: 4px 0 0 4px; }
+.stream-map-cell { width: 35px; height: 21px; padding: 0; border: 0; border-radius: 2px; background: #1b2230; cursor: pointer; }
+.stream-map-cell[data-state=loaded] { background: #4f7a5a; }
+.stream-map-cell[data-state=loading] { background: #b8862e; animation: stream-map-blink .6s ease-in-out infinite alternate; }
+.stream-map-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stream-map-view { box-sizing: border-box; border: 1.5px solid #f3f5f8; pointer-events: none; }
+.stream-map-dot { width: 6px; height: 6px; border-radius: 999px; transform: translate(-50%, -50%); background: var(--accent); pointer-events: none; }
+@keyframes stream-map-blink { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .stream-map-cell[data-state=loading] { animation: none; } }
+/* Spatial movement example: the ring where a tap sent the explorer. */
+.walk-target { position: absolute; width: 18px; height: 10px; margin: -5px 0 0 -9px; border: 2px solid #ffd98a; border-radius: 50%;
+  pointer-events: none; animation: walk-target-pulse .8s ease-in-out infinite alternate; }
+.walk-target[hidden] { display: none; }
+@keyframes walk-target-pulse { to { transform: scale(.7); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .walk-target { animation: none; } }

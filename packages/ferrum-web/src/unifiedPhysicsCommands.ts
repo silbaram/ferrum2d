@@ -20,7 +20,9 @@ export interface FerrumUnifiedPhysicsCommandApi {
    * Duplicate rows add. Locked axes discard impulse components through inverse mass/inertia.
    */
   applyUnifiedPhysicsImpulses(handles: Uint32Array, impulses: Float32Array): void;
-  /** Sleep (also zero velocities) or wake dynamic bodies. */
+  /** Sleep (also zero velocities) or wake dynamic bodies. A sleep set before the next tick, e.g. right after a scene
+   * apply, holds through the contacts that tick finds and the wake of joints made before it; an awake body touching or
+   * jointed to the sleeping ones still wakes them. */
   setUnifiedPhysicsSleeping(handles: Uint32Array, sleeping: boolean): void;
 }
 

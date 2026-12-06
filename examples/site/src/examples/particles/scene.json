@@ -19,7 +19,7 @@
       "main": {
         "instances": [
           {
-            "id": "bench",
+            "id": "plaza",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,10 +27,287 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "bench",
+                  "texture": "plaza",
                   "width": 640,
                   "height": 384,
-                  "layer": 0
+                  "layer": -10
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "logs",
+            "prefab": "object",
+            "x": 112,
+            "y": 312,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "logs",
+                  "width": 48,
+                  "height": 24,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-1",
+            "prefab": "object",
+            "x": 80,
+            "y": 100,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-2",
+            "prefab": "object",
+            "x": 176,
+            "y": 100,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-3",
+            "prefab": "object",
+            "x": 272,
+            "y": 100,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-4",
+            "prefab": "object",
+            "x": 368,
+            "y": 100,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-5",
+            "prefab": "object",
+            "x": 464,
+            "y": 100,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "lantern-6",
+            "prefab": "object",
+            "x": 560,
+            "y": 100,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "lantern",
+                  "width": 16,
+                  "height": 24,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0.0,
+                            "u1": 1.0,
+                            "v1": 1.0
+                          },
+                          {
+                            "u0": 0.0,
+                            "v0": 0.0,
+                            "u1": 0.5,
+                            "v1": 1.0
+                          }
+                        ],
+                        "fps": 3,
+                        "loop": true
+                      }
+                    ]
+                  }
                 },
                 "collider": "none",
                 "layer": "wall"
@@ -43,16 +320,28 @@
   },
   "variables": [
     {
-      "name": "emitter.effect",
+      "name": "campfire",
+      "scope": "scene",
+      "type": "integer",
+      "default": 6
+    },
+    {
+      "name": "wind",
+      "scope": "scene",
+      "type": "integer",
+      "default": 20
+    },
+    {
+      "name": "weather",
       "scope": "scene",
       "type": "integer",
       "default": 0
     },
     {
-      "name": "emitter.burstCount",
+      "name": "fountain",
       "scope": "scene",
       "type": "integer",
-      "default": 12
+      "default": 1
     }
   ]
 }

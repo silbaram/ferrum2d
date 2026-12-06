@@ -19,7 +19,7 @@
       "main": {
         "instances": [
           {
-            "id": "room",
+            "id": "workshop",
             "prefab": "object",
             "x": 320,
             "y": 192,
@@ -27,7 +27,7 @@
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "room",
+                  "texture": "workshop",
                   "width": 640,
                   "height": 384,
                   "layer": -10
@@ -38,68 +38,612 @@
             }
           },
           {
-            "id": "anchor",
+            "id": "ceiling",
             "prefab": "object",
             "x": 320,
-            "y": 104,
+            "y": 8,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "anchor",
-                  "width": 44,
-                  "height": 44,
-                  "layer": 1
+                  "texture": "workshop",
+                  "width": 640,
+                  "height": 16,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 0.041667
+                  }
                 },
                 "collider": "none",
-                "layer": "player",
+                "layer": "wall",
                 "body": {
-                  "kind": "kinematic-position",
+                  "kind": "fixed",
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        22,
-                        22,
-                        8
-                      ]
-                    }
+                      "halfExtents": [320.0, 8.0, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.8
                   }
                 }
               }
             }
           },
           {
-            "id": "load",
+            "id": "floor",
             "prefab": "object",
             "x": 320,
-            "y": 232,
+            "y": 368,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "load",
-                  "width": 52,
-                  "height": 52,
+                  "texture": "workshop",
+                  "width": 640,
+                  "height": 32,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.916667,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [320.0, 16.0, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.8
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-left",
+            "prefab": "object",
+            "x": 8,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "workshop",
+                  "width": 16,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.0,
+                    "v0": 0.0,
+                    "u1": 0.025,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8.0, 192.0, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.8
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-right",
+            "prefab": "object",
+            "x": 632,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "workshop",
+                  "width": 16,
+                  "height": 384,
+                  "layer": -9,
+                  "frame": {
+                    "u0": 0.975,
+                    "v0": 0.0,
+                    "u1": 1.0,
+                    "v1": 1.0
+                  }
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [8.0, 192.0, 8]
+                    },
+                    "category": 1,
+                    "friction": 0.8
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pendulum-anchor",
+            "prefab": "object",
+            "x": 88,
+            "y": 64,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 32,
+                  "height": 32,
                   "layer": 1
                 },
                 "collider": "none",
-                "layer": "player",
+                "layer": "wall",
+                "body": {
+                  "kind": "kinematic-position",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pendulum-weight",
+            "prefab": "object",
+            "x": 88,
+            "y": 210,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "weight",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 18
+                    },
+                    "category": 1,
+                    "density": 0.0006,
+                    "friction": 0.5
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "sign-left",
+            "prefab": "object",
+            "x": 172,
+            "y": 40,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "sign-right",
+            "prefab": "object",
+            "x": 252,
+            "y": 40,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "sign",
+            "prefab": "object",
+            "x": 212,
+            "y": 124,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "sign",
+                  "width": 64,
+                  "height": 40,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
                 "body": {
                   "kind": "dynamic",
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [
-                        26,
-                        26,
-                        8
-                      ]
+                      "halfExtents": [32, 20, 8]
                     },
-                    "density": 0.0004
+                    "category": 1,
+                    "density": 0.0005,
+                    "friction": 0.5
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "gear-axle-big",
+            "prefab": "object",
+            "x": 340,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "gear-axle-small",
+            "prefab": "object",
+            "x": 388,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "gear-big",
+            "prefab": "object",
+            "x": 340,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gear-big",
+                  "width": 64,
+                  "height": 64,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 30
+                    },
+                    "category": 1,
+                    "density": 0.0005
                   },
-                  "linearDamping": 1,
-                  "angularDamping": 1
+                  "canSleep": false
+                }
+              }
+            }
+          },
+          {
+            "id": "gear-small",
+            "prefab": "object",
+            "x": 388,
+            "y": 116,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gear-small",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 3
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 18
+                    },
+                    "category": 1,
+                    "density": 0.0005
+                  },
+                  "canSleep": false
+                }
+              }
+            }
+          },
+          {
+            "id": "seesaw-pivot",
+            "prefab": "object",
+            "x": 330,
+            "y": 316,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "anchor",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "seesaw",
+            "prefab": "object",
+            "x": 330,
+            "y": 316,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "plank",
+                  "width": 128,
+                  "height": 16,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [64, 8, 8]
+                    },
+                    "category": 1,
+                    "density": 0.0008,
+                    "friction": 0.6
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "rail",
+            "prefab": "object",
+            "x": 470,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "rail",
+                  "width": 48,
+                  "height": 192,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [24, 96, 8]
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pulley",
+            "prefab": "object",
+            "x": 499,
+            "y": 56,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "pulley",
+                  "width": 48,
+                  "height": 48,
+                  "layer": 1
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 8
+                    },
+                    "category": 1,
+                    "sensor": true,
+                    "mask": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "cab",
+            "prefab": "object",
+            "x": 470,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "cab",
+                  "width": 64,
+                  "height": 32,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [32, 16, 8]
+                    },
+                    "category": 1,
+                    "density": 0.001,
+                    "friction": 0.5
+                  },
+                  "canSleep": false
+                }
+              }
+            }
+          },
+          {
+            "id": "counterweight",
+            "prefab": "object",
+            "x": 527,
+            "y": 232,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "weight",
+                  "width": 40,
+                  "height": 40,
+                  "layer": 2
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 18
+                    },
+                    "category": 1,
+                    "density": 0.00134,
+                    "friction": 0.5
+                  },
+                  "canSleep": false
                 }
               }
             }
@@ -110,20 +654,131 @@
   },
   "physics": {
     "space": "planar-xy",
-    "gravity": [
-      0,
-      150,
-      0
-    ],
+    "gravity": [0, 300, 0],
     "lengthUnit": 16,
     "stepSeconds": 0.016666666666666666,
     "joints": {
-      "link": {
-        "bodyA": "anchor",
-        "bodyB": "load",
+      "pendulum": {
+        "bodyA": "pendulum-anchor",
+        "bodyB": "pendulum-weight",
         "kind": {
-          "type": "distance",
-          "length": 128
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        },
+        "localFrameB": {
+          "position": [0, -130, 0],
+          "rotation": [0, -0.707107, 0, 0.707107]
+        }
+      },
+      "sign-rope-left": {
+        "bodyA": "sign-left",
+        "bodyB": "sign",
+        "kind": {
+          "type": "rope",
+          "maxLength": 66
+        },
+        "localFrameB": {
+          "position": [-24, -20, 0]
+        }
+      },
+      "sign-rope-right": {
+        "bodyA": "sign-right",
+        "bodyB": "sign",
+        "kind": {
+          "type": "rope",
+          "maxLength": 66
+        },
+        "localFrameB": {
+          "position": [24, -20, 0]
+        }
+      },
+      "gear-motor": {
+        "bodyA": "gear-axle-big",
+        "bodyB": "gear-big",
+        "kind": {
+          "type": "revolute",
+          "motor": {
+            "targetPosition": 0,
+            "targetVelocity": 1,
+            "stiffness": 0,
+            "damping": 1000000,
+            "maxForce": 100000000
+          }
+        },
+        "localFrameA": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        },
+        "localFrameB": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        }
+      },
+      "gear-axle": {
+        "bodyA": "gear-axle-small",
+        "bodyB": "gear-small",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        },
+        "localFrameB": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        }
+      },
+      "gear-mesh": {
+        "bodyA": "gear-big",
+        "bodyB": "gear-small",
+        "kind": {
+          "type": "gear",
+          "ratio": 1.6,
+          "referenceAngle": 0
+        }
+      },
+      "seesaw": {
+        "bodyA": "seesaw-pivot",
+        "bodyB": "seesaw",
+        "kind": {
+          "type": "revolute",
+          "limits": [-0.35, 0.35]
+        },
+        "localFrameA": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        },
+        "localFrameB": {
+          "rotation": [0, -0.707107, 0, 0.707107]
+        }
+      },
+      "elevator-rail": {
+        "bodyA": "rail",
+        "bodyB": "cab",
+        "kind": {
+          "type": "prismatic",
+          "limits": [-80, 64]
+        },
+        "localFrameA": {
+          "rotation": [0, 0, 0.707107, 0.707107]
+        },
+        "localFrameB": {
+          "rotation": [0, 0, 0.707107, 0.707107]
+        }
+      },
+      "elevator-rope": {
+        "bodyA": "cab",
+        "bodyB": "counterweight",
+        "kind": {
+          "type": "pulley",
+          "groundA": [475, 56, 0],
+          "groundB": [523, 56, 0],
+          "length": 320.128098,
+          "ratio": 1
+        },
+        "localFrameA": {
+          "position": [0, -16, 0]
+        },
+        "localFrameB": {
+          "position": [0, -16, 0]
         }
       }
     }

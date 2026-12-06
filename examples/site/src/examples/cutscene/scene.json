@@ -16,21 +16,203 @@
       "main": {
         "instances": [
           {
-            "id": "station",
+            "id": "harbour",
             "prefab": "object",
-            "x": 320,
+            "x": 640,
             "y": 192,
             "props": {
               "components": {
                 "visual": {
                   "kind": "sprite",
-                  "texture": "station",
-                  "width": 960,
+                  "texture": "harbour",
+                  "width": 1280,
                   "height": 384,
-                  "layer": 0
+                  "layer": -100
                 },
                 "collider": "none",
                 "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "beam",
+            "prefab": "object",
+            "x": 192,
+            "y": 80,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "beam",
+                  "width": 128,
+                  "height": 48,
+                  "originX": 0,
+                  "originY": 0.5,
+                  "layer": 5
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 4,
+                  "halfHeight": 4,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "ship",
+            "prefab": "object",
+            "x": 1160,
+            "y": 312,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "ship",
+                  "width": 128,
+                  "height": 64,
+                  "layer": 2,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 2,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 16,
+                  "halfHeight": 16,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "gull-1",
+            "prefab": "object",
+            "x": 520,
+            "y": 120,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gull",
+                  "width": 24,
+                  "height": 16,
+                  "layer": 4,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 4,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 6,
+                  "halfHeight": 6,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
+                }
+              }
+            }
+          },
+          {
+            "id": "gull-2",
+            "prefab": "object",
+            "x": 760,
+            "y": 96,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gull",
+                  "width": 24,
+                  "height": 16,
+                  "layer": 4,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          },
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 5,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 6,
+                  "halfHeight": 6,
+                  "isTrigger": true
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "kinematic"
+                }
               }
             }
           }

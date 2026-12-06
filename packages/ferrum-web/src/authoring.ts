@@ -143,6 +143,22 @@ export {
   resolvePostProcessPasses,
   resolveQuestDocument,
 } from "./public/platformExports.js";
+export {
+  applyTileRules,
+  bakeAnimatedTileLayer,
+  resolveAnimatedTileFrame,
+} from "./public/platformExports.js";
+export type {
+  AnimatedTileFrameSpec,
+  AnimatedTileLayerOptions,
+  AnimatedTileSpec,
+  ApplyTileRulesOptions,
+  TileRuleCellMatch,
+  TileRuleGrid,
+  TileRuleNeighborDirection,
+  TileRuleNeighborMatch,
+  TileRuleSpec,
+} from "./public/platformExports.js";
 export type {
   AnimationTimelineSpec,
   ApplyBehaviorRecipesOptions,
