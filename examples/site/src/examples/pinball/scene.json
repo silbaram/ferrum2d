@@ -784,19 +784,35 @@
                   "canSleep": false,
                   "collider": {
                     "shape": {
-                      "type": "convexHull",
-                      "points": [
-                        [-6, -6, -8],
-                        [-6, 6, -8],
-                        [46, -3, -8],
-                        [46, 3, -8],
-                        [-6, -6, 8],
-                        [-6, 6, 8],
-                        [46, -3, 8],
-                        [46, 3, 8]
+                      "type": "compound",
+                      "parts": [
+                        {
+                          "shape": {
+                            "type": "sphere",
+                            "radius": 6
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [20, 0, 0]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [20, 4.4, 2]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [40, 0, 0]
+                          },
+                          "shape": {
+                            "type": "sphere",
+                            "radius": 4.4
+                          }
+                        }
                       ]
                     },
-                    "density": 0.002,
+                    "density": 0.0056,
                     "friction": 0.3,
                     "restitution": 0.1,
                     "category": 4,
@@ -871,19 +887,35 @@
                   "canSleep": false,
                   "collider": {
                     "shape": {
-                      "type": "convexHull",
-                      "points": [
-                        [6, -6, -8],
-                        [6, 6, -8],
-                        [-46, -3, -8],
-                        [-46, 3, -8],
-                        [6, -6, 8],
-                        [6, 6, 8],
-                        [-46, -3, 8],
-                        [-46, 3, 8]
+                      "type": "compound",
+                      "parts": [
+                        {
+                          "shape": {
+                            "type": "sphere",
+                            "radius": 6
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [-20, 0, 0]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [20, 4.4, 2]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [-40, 0, 0]
+                          },
+                          "shape": {
+                            "type": "sphere",
+                            "radius": 4.4
+                          }
+                        }
                       ]
                     },
-                    "density": 0.002,
+                    "density": 0.0056,
                     "friction": 0.3,
                     "restitution": 0.1,
                     "category": 4,

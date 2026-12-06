@@ -32,11 +32,13 @@ export const pinballCopy = {
     reading: {
       ko: "플리퍼는 dynamic body이고, 고정된 축과 revolute 관절로 이어집니다. 관절의 각도 제한이 내려간 자리와 올라간 자리를 정하고, 키를 누르고 뗄 때 예제가 모터의 목표 속도(플리퍼 속도, 초당 라디안)만 바꿉니다. "
         + "플리퍼 충돌체는 공(분류 1)하고만 부딪혀 옆 레일에 걸리지 않습니다. 공은 연속 충돌(CCD)을 켜 빠르게 움직여도 얇은 레일을 뚫지 않습니다. "
+        + "플리퍼 충돌체는 축의 구, 얇은 막대 상자, 끝의 구를 합친 모양입니다. 평면 물리도 3D로 풀기 때문에 막대의 Z 두께(2)를 Y 두께(4.4)보다 얇게 해, 도는 축(Z)의 관성을 가장 크게 둡니다. 그래야 빠르게 돌아도 판 밖으로 기울지 않습니다. "
         + "범퍼·새총·레인·빠짐 구멍과의 충돌은 엔진의 충돌 이벤트로 받고, 점수·불·보너스·공 개수·게임 끝은 예제 코드가 정합니다. "
         + "소리와 불꽃은 충돌 분류마다 정한 충격 효과 프로필로 엔진이 냅니다. 범퍼 2, 플리퍼 4, 레일 8, 새총 16입니다. "
         + "한 프레임에 물리 틱을 하나만 돌리고 플런저를 1초 채우면 늘 같은 세기로 나가므로, 같은 발사는 늘 같은 길로 갑니다.",
       en: "Each flipper is a dynamic body tied to a fixed pivot by a revolute joint. The joint's angle limits set the down and up positions, and the example changes only the motor's target speed (Flipper Speed, in radians per second) when a key goes down or up. "
         + "The flipper colliders touch only the ball (category 1), so they never catch on the rails beside them. The ball uses continuous collision (CCD), so it does not pass through thin rails even when fast. "
+        + "Each flipper collider joins a sphere at the pivot, a thin bar box, and a sphere at the tip. Planar physics still solves in 3D, so the bar is thinner in Z (2) than in Y (4.4), which gives the turning axis (Z) the most inertia; that keeps a fast swing from tipping the flipper out of the plane. "
         + "Hits on bumpers, slingshots, lanes, and the drain arrive as the engine's collision events; the example code keeps the score, lamps, bonus, balls left, and the game's end. "
         + "The engine plays the sounds and sparks from impact profiles set per collision category: bumpers 2, flippers 4, rails 8, slingshots 16. "
         + "With one physics tick per frame and a plunger pulled for the full second, every launch has the same strength, so the same launch always takes the same path.",

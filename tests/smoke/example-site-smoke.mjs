@@ -3572,6 +3572,8 @@ try {
     .filter(item => item.props.components.body).map(item => [item.id, item.props.components.body]));
   assert.equal(pinballBodies.ball.ccd, true);
   assert.deepEqual(['left-flipper', 'right-flipper'].map(id => pinballBodies[id].collider.mask), [1, 1]);
+  // Each flipper's bar is thinner in Z than in Y, so Z keeps the most inertia and a fast swing stays in the plane.
+  assert.deepEqual(['left-flipper', 'right-flipper'].map(id => pinballBodies[id].collider.shape.parts[1].shape.halfExtents), [[20, 4.4, 2], [20, 4.4, 2]]);
   assert.deepEqual(['lane-1', 'lane-2', 'lane-3', 'drain'].map(id => pinballBodies[id].collider.sensor), [true, true, true, true]);
   assert.equal(pinballBodies['bumper-1'].collider.restitution, 0.9);
   // A new game: the score, the balls and the lamps start over with the ball back on the plunger.

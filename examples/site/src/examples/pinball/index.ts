@@ -171,7 +171,11 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const { floats, stride } = engine.queryUnifiedPhysicsBodyStates(pair("ball", "left-flipper", "right-flipper"));
       const x = floats[BODY.position]!, y = floats[BODY.position + 1]!;
       speed = Math.hypot(floats[BODY.linearVelocity]!, floats[BODY.linearVelocity + 1]!);
-      const turn = (row: number) => 2 * Math.atan2(floats[row * stride + BODY.rotation + 2]!, floats[row * stride + BODY.rotation + 3]!);
+      // The turn about Z from its quaternion; the same either way the quaternion's sign falls.
+      const turn = (row: number) => {
+        const z = floats[row * stride + BODY.rotation + 2]!, w = floats[row * stride + BODY.rotation + 3]!;
+        return Math.atan2(2 * w * z, w * w - z * z);
+      };
       // Up is positive for both flippers.
       angles = { left: -turn(1), right: turn(2) };
       if (phase !== "playing") return;
