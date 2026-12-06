@@ -1,3 +1,4 @@
+// Ferrum2D modified vendored source; see FERRUM-PATCHES.md.
 // Ferrum2D patch: axis locks make the 3D tangent matrix rank deficient.
 // Solve its supported subspace instead of dropping both friction directions.
 #[cfg(feature = "dim3")]
@@ -20,6 +21,23 @@ fn solve_tangent_mass<N: ScalarType>(k11: N, k22: N, k12: N, v0: N, v1: N) -> na
     ]
 }
 
+/// Ferrum2D patch: the linear part `t0·(M⁻¹ t1)` of the coupling between the two friction
+/// tangents. Upstream keeps only the angular part: for orthonormal tangents the linear part
+/// vanishes when the inverse mass is the same on every axis. A locked translation (planar Z)
+/// makes it unequal, and a tangent basis turned about the normal then couples the tangents
+/// through it; without this term the locked direction looked solvable and took friction that
+/// moved nothing. Measured from the X inverse mass, the term is the same for orthonormal
+/// tangents and exactly zero when no translation is locked, so those results stay bit-identical.
+#[inline]
+pub(crate) fn linear_tangent_coupling(
+    imsum: na::Vector3<crate::math::SimdReal>,
+    tangent0: na::Vector3<crate::math::SimdReal>,
+    tangent1: na::Vector3<crate::math::SimdReal>,
+) -> crate::math::SimdReal {
+    let spread = imsum - na::Vector3::repeat(imsum.x);
+    tangent0.gdot(spread.component_mul(&tangent1))
+}
+
 use crate::dynamics::solver::SolverVel;
 use crate::math::{DIM, TangentImpulse};
 #[cfg(feature = "dim3")]
@@ -28,7 +46,7 @@ use crate::utils::{ComponentMul, DotProduct, ScalarType};
 #[cfg(feature = "block-solver")]
 use na::Vector2;
 #[cfg(feature = "block-solver")]
-use simba::simd::SimdValue;
+use simba::simd::{SimdBool, SimdValue};
 
 #[cfg(feature = "dim3")]
 mod centered_face {
@@ -560,6 +578,13 @@ impl<N: ScalarType> ContactConstraintNormalPart<N> {
     ) where
         N::AngVector: DotProduct<N::AngVector, Result = N>,
     {
+        // Ferrum2D patch: a pair that no lane block-solves takes the scalar solve twice, so the
+        // feature leaves it bit-identical to a build without it (see FERRUM-PATCHES.md).
+        if !constraint_a.r_mat_elts[1].simd_gt(N::splat(0.5)).any() {
+            constraint_a.solve(dir1, im1, im2, solver_vel1, solver_vel2);
+            constraint_b.solve(dir1, im1, im2, solver_vel1, solver_vel2);
+            return;
+        }
         let dvel_lin1 = dir1.gdot(solver_vel1.linear);
         let dvel_lin2 = dir1.gdot(solver_vel2.linear);
         let dvel_lin = dvel_lin1 - dvel_lin2;
@@ -732,6 +757,13 @@ where
     ) where
         N::AngVector: DotProduct<N::AngVector, Result = N>,
     {
+        // Ferrum2D patch: a pair that no lane block-solves takes the scalar solve twice, so the
+        // feature leaves it bit-identical to a build without it (see FERRUM-PATCHES.md).
+        if !constraint_a.r_mat_elts[1].simd_gt(N::splat(0.5)).any() {
+            constraint_a.solve(dir1, im1, im2, solver_vel1, solver_vel2);
+            constraint_b.solve(dir1, im1, im2, solver_vel1, solver_vel2);
+            return;
+        }
         let torque_dir1_a = constraint_a.torque_dir1;
         let torque_dir2_a = constraint_a.torque_dir2;
         let torque_dir1_b = constraint_b.torque_dir1;
@@ -1117,6 +1149,10 @@ mod test {
         assert!(part.impulse.iter().all(|x| x.is_finite()));
     }
 }
+
+#[cfg(all(test, feature = "dim3"))]
+#[path = "planar_contact_tests.rs"]
+mod planar_contact_tests;
 
 #[cfg(all(test, feature = "dim3"))]
 mod tangent_mass_tests {

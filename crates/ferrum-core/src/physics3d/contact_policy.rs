@@ -161,12 +161,16 @@ impl rp::PhysicsHooks for ContactPolicies {
                         .then(a.anchor1.y.total_cmp(&b.anchor1.y))
                         .then(a.contact_id.cmp(&b.contact_id))
                 });
+                // The two witnesses agree only to a few ulps of their world coordinates, so an
+                // absolute bound kept duplicates away from the origin; that flickering third
+                // point broke the face's two-point block solve and toppled leaning stacks.
+                let same = |a: f32, b: f32| (a - b).abs() <= 1e-6 * a.abs().max(b.abs()).max(1.0);
                 manifold.solver_contacts.dedup_by(|a, b| {
-                    (a.anchor1.x - b.anchor1.x).abs() <= 1e-6
-                        && (a.anchor1.y - b.anchor1.y).abs() <= 1e-6
-                        && (a.anchor2.x - b.anchor2.x).abs() <= 1e-6
-                        && (a.anchor2.y - b.anchor2.y).abs() <= 1e-6
-                        && (a.dist - b.dist).abs() <= 1e-6
+                    same(a.anchor1.x, b.anchor1.x)
+                        && same(a.anchor1.y, b.anchor1.y)
+                        && same(a.anchor2.x, b.anchor2.x)
+                        && same(a.anchor2.y, b.anchor2.y)
+                        && same(a.dist, b.dist)
                 });
             }
             let tangent = velocity - *manifold.normal * velocity.dot(*manifold.normal);

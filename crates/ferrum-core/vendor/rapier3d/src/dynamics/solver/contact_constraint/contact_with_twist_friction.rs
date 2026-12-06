@@ -390,7 +390,12 @@ impl ContactWithTwistFrictionBuilder<SimdReal> {
         out_constraint.tangent_part.ii_torque_dir2 = ii_torque_dirs2;
 
         out_constraint.tangent_part.r[2] = SimdReal::splat(2.0)
-            * (ii_torque_dirs1[0].gdot(torque_dirs1[1]) + ii_torque_dirs2[0].gdot(torque_dirs2[1]));
+            * (super::contact_constraint_element::linear_tangent_coupling(
+                poses1.im + poses2.im,
+                tangents1[0],
+                tangents1[1],
+            ) + ii_torque_dirs1[0].gdot(torque_dirs1[1])
+                + ii_torque_dirs2[0].gdot(torque_dirs2[1]));
 
         #[cfg(feature = "block-solver")]
         {
@@ -427,7 +432,9 @@ impl ContactWithTwistFrictionBuilder<SimdReal> {
 
                 // Degenerate or partially-active lanes store `[0, 0]`:
                 // `solve_pair` degrades to the scalar soft solve of point k0.
-                let block = is_invertible & pair_active;
+                // Ferrum2D patch: only contacts whose bodies cannot translate along Z (every
+                // contact of a planar world) form blocks; the others keep the sequential solve.
+                let block = is_invertible & pair_active & imsum.z.simd_eq(SimdReal::zero());
                 // `k12` stays on every lane: the degraded path propagates the first point's
                 // impulse change to the second.
                 out_constraint.normal_part[k0].r_mat_elts =

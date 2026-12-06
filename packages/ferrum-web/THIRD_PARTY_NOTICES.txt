@@ -9947,7 +9947,7 @@ Vendored upstream: https://crates.io/api/v1/crates/rapier3d/0.36.1/download
 Upstream archive SHA-256: 033e2edc815d61ab97bd74ed5d1cbea5ebe575218774a7cfedbd3551f0033317
 Ferrum2D modifies this vendored source. The recorded changes below do not replace its upstream license.
 
------ BEGIN FERRUM-PATCHES.md (original-source SHA-256 089b255c2ac180f7f0d072dc1528eccb2dd80981ce532b7edca9c94369bab9a6) -----
+----- BEGIN FERRUM-PATCHES.md (original-source SHA-256 23cd4ee3995d530dcc249fb497ef949cb199b2caafc2306d3349f35db26267a2) -----
 # Ferrum2D의 Rapier3D 수정
 
 원본은 crates.io `rapier3d 0.36.1`이다. `UPSTREAM.json`은 원본 archive SHA-256,
@@ -9988,7 +9988,7 @@ Ferrum2D modifies this vendored source. The recorded changes below do not replac
   기존 동작을 보존하며 hook이나 추가 충돌 query를 필요로 하지 않는다.
 
 최초 마찰 수정 시점에는 상류 원본 324개 중 23개 파일을 수정하고 Rust 파일 1개를 추가했다.
-현재(2026-12-06 확인) 상류 `src`의 Rust 파일 239개 중 36개를 수정했고 Rust 파일 24개를 추가했다.
+현재(2026-12-06 확인) 상류 `src`의 Rust 파일 239개 중 36개를 수정했고 Rust 파일 25개를 추가했다.
 수정한 파일은 모두 첫 줄에 Ferrum2D 수정 고지를 둔다. 추가한 파일은 Ferrum2D 원본이다. 이전 마찰 수정만 있을 때의
 검증은 `artifacts/physics-3d/contact-policy-qa`에 보존하며, 접촉 보정 이후 검증은
 `artifacts/physics-3d/contact-correction-qa`에서 구분한다. 전역 설정 이후 최신 검증은
@@ -10433,6 +10433,38 @@ X·Y 각속도가 새어 들어와 쌓였다. Z가 중간 관성축이면 이 �
 - 회귀: vendor `src/dynamics/rigid_body_gyroscopic_tests.rs`(추가 파일)의 `locked_rotation_axes_keep_their_component`, Ferrum2D
   `crates/ferrum-core/src/physics3d/joint_tests.rs`의 `planar_hull_spinning_about_its_middle_inertia_axis_stays_in_plane`
   (Z로 두꺼운 볼록 다면체의 자유 회전과, 회전 관절 속도 모터를 1~20틱마다 64번 뒤집는 경우에 기울기가 정확히 0).
+
+## Ferrum2D: 평면 접촉면의 두 점 블록 풀이와 마찰 결합
+
+잠들지 않는 평면 상자 탑이 옆으로 밀려 무너졌다(픽셀 단위 32px 상자, 중력 800, `length_unit` 16: 5단 곧은 탑이 15초 안에
+120px 밀려 쓰러지고, 칸마다 5px 엇갈린 탑은 5초 안에 쓰러졌다). 공간 물리의 같은 탑은 서 있었다. 원인은 둘이 vendor에 있고
+하나는 Ferrum2D의 평면 접점 합치기(`crates/ferrum-core/src/physics3d/contact_policy.rs`)에 있었다.
+
+- `src/dynamics/solver/contact_constraint/contact_with_twist_friction.rs`와 `contact_with_coulomb_friction.rs`: 두 마찰 tangent
+  사이의 유효 질량 결합 `r[2]`에 직선 이동 항 `t0·(M⁻¹ t1)`을 더한다(`contact_constraint_element.rs`의
+  `linear_tangent_coupling`). 상류는 회전 항만 계산한다. 직교한 tangent에서 이 항은 역질량이 모든 축에서 같으면 0이지만,
+  평면 몸체는 Z 이동을 잠가 역질량이 `(m, m, 0)`이다. tangent 기저가 법선 둘레로 돌아 XZ에 놓이면 실제 K는 rank 1인데
+  상류 식은 정칙으로 보아, 2×2 풀이가 움직이지 않는 Z 방향에 마찰을 쓰고 마찰 원뿔이 Z로 포화돼 X 마찰이 거의 남지 않았다.
+  이제 K가 rank 1이 되어 기존 Ferrum2D 패치(`solve_tangent_mass`의 지지 부분공간 풀이)가 X 방향만 푼다. 항은 X 역질량을 뺀
+  값으로 계산해 직교 tangent에서 같고, 이동을 잠그지 않은 몸체에서는 정확히 0이라 결과가 비트 단위로 같다.
+- Ferrum2D는 상류의 선택 기능 `block-solver`를 켠다(`crates/ferrum-core/Cargo.toml`). 상류는 3D 도미노 장면의 떨림 때문에
+  3D 기본값에서 이 기능을 뺐다. 그래서 위 두 builder는 두 몸체 모두 Z로 움직일 수 없는 접촉(역질량 합의 Z 성분이 정확히 0,
+  평면 world의 모든 접촉)만 2×2 블록으로 묶는다. 평면 world에서 상자 한 면은 앞뒤 접점을 합친 두 점이고, 이를 차례로 풀면
+  먼저 푼 쪽으로 치우쳐(풀이 순서를 뒤집으면 기울어지는 방향도 뒤집혔다) 탑이 기울었다. 2D 물리에서 흔히 쓰는 두 점
+  동시 풀이가 이를 없앤다.
+- `contact_constraint_element.rs`의 두 `solve_pair`: 블록 표시가 없는 쌍(어느 lane도 블록이 아닌 쌍)은 스칼라 `solve`를 두 번
+  부른다. 상류의 degraded 경로는 수학적으로 같지만 두 번째 점의 속도를 `k12`로 갱신해 반올림이 달랐다. 이로써 공간
+  접촉은 기능을 끈 빌드와 비트 단위로 같다. SIMD lane이 섞인 경우에만 상류 degraded 경로를 쓴다(Ferrum2D 빌드는 SIMD를
+  쓰지 않는다).
+- 검증: 공간 기둥 8단·피라미드 10개·회전하며 떨어지는 상자 8개를 30초 돌린 상태 해시가 커밋된 vendor, 기능을 끈 빌드,
+  이 패치에서 모두 같았다. 평면 world의 결과와 리플레이 해시는 바뀐다. 저장 형식·공개 API·의존성은 바뀌지 않고, normal
+  constraint마다 `r_mat_elts` 두 칸이 늘어난다.
+- 회귀: vendor `src/dynamics/solver/contact_constraint/planar_contact_tests.rs`(추가 파일; 결합 항이 등방 역질량에서 정확히
+  0, 평면 역질량에서 rank 1 K가 X만 푸는지, 블록 표시가 없는 쌍이 스칼라 풀이와 비트 단위로 같은지 — 마지막은
+  `--features block-solver`로 실행), Ferrum2D `crates/ferrum-core/src/physics3d/tests.rs`의
+  `awake_planar_pixel_stacks_stand_for_thirty_seconds`(곧은 탑 8단, 5px 엇갈린 탑 5단, 피라미드 10개가 30초 동안 선다).
+  세 원인 중 하나만 되돌려도 이 테스트의 한 장면이 무너진다. vendor 단위 테스트는 기본 기능과 `--features block-solver`
+  둘 다 실행한다.
 ----- END FERRUM-PATCHES.md -----
 
 ----- BEGIN LICENSE (original-source SHA-256 ceacfa4d7fa67df64ab09a56fe248c50a3bfc9bc00374d69bd74ad763b14b89c) -----
