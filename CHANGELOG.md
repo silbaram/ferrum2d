@@ -6,6 +6,13 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ## Unreleased
 
+## 0.1.0-beta.11 - 2026-12-07
+
+GitHub Release 설치용 열두 번째 beta 후보다. 통합 물리 캐릭터의 지지면 조회와 한도·속도 변경, 런타임 시작 에셋과
+화면 맞춤, 빌드와 무관한 게임 상태 비교를 더했다. 평면 물리의 회전·상자 탑·첫 틱 잠들기 문제와 공간 경로 문제를 고쳤고,
+설치판 Studio에서 예제를 뺐다. 소스 package는 `0.1.0`/`private: true`를 유지하며,
+GitHub staging의 네 설치 package는 `0.1.0-beta.11`로 맞춘다.
+
 ### Added
 
 - 통합 공간 캐릭터의 발 높이와 실제 지지면의 층·높이를 `queryUnifiedPhysicsCharacterSupport`로 일괄 조회할 수 있다.
