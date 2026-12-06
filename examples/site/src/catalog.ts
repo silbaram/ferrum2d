@@ -49,6 +49,7 @@ import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
 import { centerOfMassCopy } from "./examples/center-of-mass/messages";
 import { pinballCopy } from "./examples/pinball/messages";
+import { catapultCopy } from "./examples/catapult/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -878,6 +879,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/pinball/index").then(module => module.default),
     code: () => import("./examples/pinball/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "catapult",
+    group: "games",
+    ...catapultCopy,
+    thumbnail: "thumbs/example-catapult.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/catapult/index.ts",
+      "examples/site/src/examples/catapult/scene.json",
+      "examples/site/src/examples/catapult/messages.ts",
+      "scripts/assets/build-example-catapult.mjs",
+    ],
+    load: () => import("./examples/catapult/index").then(module => module.default),
+    code: () => import("./examples/catapult/index.ts?raw").then(module => module.default),
   },
   {
     id: "platformer",

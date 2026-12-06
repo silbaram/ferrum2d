@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '9', '7', '4', '6', '5', '4', '4', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '9', '7', '4', '6', '5', '4', '5', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 50/);
+  assert.match(await page.locator('.sb').textContent(), /예제 51/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 50/);
+  assert.match(await page.locator('.sb').textContent(), /예제 51/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -3853,10 +3853,106 @@ try {
   }
   assert(pinballOutlined, 'the collider outlines show over the table');
 
+  await page.getByRole('button', {name: '다음 예제: 투석기와 탑'}).click();
+  await page.waitForURL(base + '?example=catapult');
+  await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving pinball releases its context');
+  // Catapult and tower: a timber tower asleep until something hits it, clay pots that break on a hard hit, a tip or a
+  // fall, and lanterns on joints that snap past their break force. One tick per frame, and the tower lies still until
+  // the stone arrives, so every throw plays out the same.
+  assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '게임 데모', '투석기와 탑']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['당기는 힘', '돌 무게']);
+  assert.equal(await page.locator('.game-banner').textContent(), '투석기에서 뒤로 끌었다 놓으세요');
+  // The tower goes to sleep after the first tick, whose settling contacts are not counted as hits.
+  await statusShows(/점수 0(?!\d).*투석기 장전됨.*남은 돌 4 \/ 4.*깨진 항아리 0 \/ 3.*끊어진 줄 0 \/ 2.*잠든 몸체 14.*가장 센 충격 0(?!\d)/);
+  const catapultCanvas = page.locator('.ex-canvas');
+  const catapultAt = async (x, y) => { const box = await catapultCanvas.boundingBox(); return [box.x + box.width * x / 640, box.y + box.height * y / 384]; };
+  const catapultLogged = pattern => page.waitForFunction(source => [...document.querySelectorAll('.event-log tbody tr')]
+    .some(row => new RegExp(source).test(row.textContent.replace(/^[\d.]+/, ''))), pattern.source, {timeout: 20000});
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  // From the keyboard: the aim starts as a 45° throw at two thirds of the pull; ← seven times pulls it all the way.
+  await catapultCanvas.focus();
+  for (let step = 0; step < 7; step++) await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Space');
+  await catapultLogged(/^발사stone-1 · 45° · 792$/);
+  assert.equal(await page.locator('.game-banner').isHidden(), true);
+  // Paused in flight, the stone hangs where it is.
+  await page.getByRole('button', {name: '일시정지'}).click();
+  assert.equal(await page.locator('.game-banner').textContent(), '일시정지');
+  const catapultStill = await page.locator('.stage').screenshot();
+  await page.waitForTimeout(400);
+  assert.deepEqual(await page.locator('.stage').screenshot(), catapultStill, 'nothing moves while paused');
+  await page.getByRole('button', {name: '계속'}).click();
+  // The full pull clears the top floor: the top pot breaks on the hit and both lantern cords snap.
+  await catapultLogged(/^항아리 깨짐pot-3 · \d+ · \+100$/);
+  await catapultLogged(/^줄 끊어짐lantern-1 · \d+ · \+50$/);
+  await catapultLogged(/^줄 끊어짐lantern-2 · \d+ · \+50$/);
+  // Once the stone comes to rest the next one loads. A flatter throw into the middle floor brings the rest down.
+  await statusShows(/점수 200.*투석기 장전됨.*남은 돌 3 \/ 4.*깨진 항아리 1 \/ 3.*끊어진 줄 2 \/ 2/);
+  await catapultCanvas.focus();
+  for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowLeft');
+  for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Space');
+  await catapultLogged(/^발사stone-2 · 33° · 684$/);
+  await catapultLogged(/^탑 함락800 · \+400$/);
+  await statusShows(/점수 800.*투석기 함락.*남은 돌 2 \/ 4.*깨진 항아리 3 \/ 3/);
+  assert.equal(await page.locator('.game-banner').textContent(), '탑 함락! 누르면 새 판');
+  // The scene file: the lantern cords' break force above the first tick's reaction, and stones heavier than timber.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const catapultScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(catapultScene);
+  const catapultDocument = JSON.parse(catapultScene);
+  assert.deepEqual(['lantern-1-cord', 'lantern-2-cord'].map(id => catapultDocument.physics.joints[id].breakForce), [30000, 30000]);
+  const catapultBodies = Object.fromEntries(catapultDocument.sceneComposition.fragments.main.instances
+    .filter(item => item.props.components.body).map(item => [item.id, item.props.components.body]));
+  assert.equal(Object.values(catapultBodies).filter(body => body.kind === 'dynamic').length, 18);
+  assert.deepEqual([catapultBodies['stone-1'].collider.density, catapultBodies['plank-1'].collider.density], [0.008, 0.003]);
+  assert.equal(catapultBodies.yard.collider.shape.parts.length, 2);
+  // Space after the round starts a new one: the tower rebuilt and asleep, four stones.
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  await catapultCanvas.focus();
+  await page.keyboard.press('Space');
+  await statusShows(/점수 0(?!\d).*투석기 장전됨.*남은 돌 4 \/ 4.*깨진 항아리 0 \/ 3.*잠든 몸체 14/);
+  assert.equal(await page.locator('.game-banner').textContent(), '투석기에서 뒤로 끌었다 놓으세요');
+  // Dragged the wrong way, every stone flies off to the left; after the fourth the round ends.
+  for (let stone = 1; stone <= 4; stone++) {
+    await statusShows(new RegExp(`투석기 장전됨.*남은 돌 ${5 - stone} \\/ 4`));
+    const [fromX, fromY] = await catapultAt(100, 248), [toX, toY] = await catapultAt(190, 248);
+    await page.mouse.move(fromX, fromY);
+    await page.mouse.down();
+    await page.mouse.move(toX, toY, {steps: 6});
+    await page.mouse.up();
+    await catapultLogged(new RegExp(`^발사stone-${stone} · 180° · 810$`));
+  }
+  await catapultLogged(/^돌 다 씀0$/);
+  assert.equal(await page.locator('.game-banner').textContent(), '돌을 다 썼습니다. 누르면 새 판');
+  await statusShows(/투석기 돌 없음.*남은 돌 0 \/ 4/);
+  // The heavy stone and a reset: the choice goes back to normal and the round starts over.
+  await page.getByRole('button', {name: '무거움', exact: true}).click();
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/점수 0(?!\d).*투석기 장전됨.*남은 돌 4 \/ 4.*잠든 몸체 14/);
+  assert.equal(await page.getByRole('button', {name: '보통', exact: true}).getAttribute('aria-pressed'), 'true');
+  // "표시": the sleep marks and the throw path drawn over the yard, and the colliders.
+  const catapultInk = () => page.locator('.catapult-marks').evaluate(sheet => {
+    const data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    let ink = 0;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) ink++;
+    return ink;
+  });
+  const catapultMarks = await catapultInk();
+  assert(catapultMarks > 0, 'the sleeping tower shows its marks');
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['날아갈 길:true', '잠든 몸체:true', '충돌체:false']);
+  await page.getByRole('menuitemcheckbox', {name: '잠든 몸체'}).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  assert(await catapultInk() < catapultMarks, 'turning the sleep marks off clears them');
+
   await page.getByRole('button', {name: '다음 예제: 플랫포머'}).click();
   await page.waitForURL(base + '?example=platformer');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
-  assert.equal(await liveContexts(page), 1, 'leaving pinball releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving the catapult releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '게임 데모', '플랫포머']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['중력']);

@@ -1,0 +1,731 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "physics": {
+    "space": "planar-xy",
+    "gravity": [0, 800, 0],
+    "lengthUnit": 16,
+    "stepSeconds": 0.016666666666666666,
+    "velocityIterations": 8,
+    "positionIterations": 4,
+    "joints": {
+      "lantern-1-cord": {
+        "bodyA": "plank-3",
+        "bodyB": "lantern-1",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [0, -0.707107, 0, 0.707107],
+          "position": [-26, 5, 0]
+        },
+        "localFrameB": {
+          "rotation": [0, -0.707107, 0, 0.707107],
+          "position": [0, -11, 0]
+        },
+        "breakForce": 30000
+      },
+      "lantern-2-cord": {
+        "bodyA": "plank-3",
+        "bodyB": "lantern-2",
+        "kind": {
+          "type": "revolute"
+        },
+        "localFrameA": {
+          "rotation": [0, -0.707107, 0, 0.707107],
+          "position": [26, 5, 0]
+        },
+        "localFrameB": {
+          "rotation": [0, -0.707107, 0, 0.707107],
+          "position": [0, -11, 0]
+        },
+        "breakForce": 30000
+      }
+    }
+  },
+  "sceneComposition": {
+    "initialFragment": "main",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "main": {
+        "instances": [
+          {
+            "id": "yard",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "yard",
+                  "width": 640,
+                  "height": 384,
+                  "layer": 0
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "fixed",
+                  "collider": {
+                    "shape": {
+                      "type": "compound",
+                      "parts": [
+                        {
+                          "pose": {
+                            "position": [0, 172, 0],
+                            "rotation": [0, 0, 0, 1]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [480, 20, 8]
+                          }
+                        },
+                        {
+                          "pose": {
+                            "position": [180, 140, 0],
+                            "rotation": [0, 0, 0, 1]
+                          },
+                          "shape": {
+                            "type": "box",
+                            "halfExtents": [110, 12, 8]
+                          }
+                        }
+                      ]
+                    },
+                    "category": 2,
+                    "friction": 0.8,
+                    "restitution": 0.05
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-1a",
+            "prefab": "object",
+            "x": 414,
+            "y": 290,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 12,
+                  "height": 60,
+                  "layer": 2,
+                  "frame": {"u0": 0.92, "v0": 0.0, "u1": 0.98, "v1": 0.9375}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 30, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-1b",
+            "prefab": "object",
+            "x": 586,
+            "y": 290,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 12,
+                  "height": 60,
+                  "layer": 2,
+                  "frame": {"u0": 0.92, "v0": 0.0, "u1": 0.98, "v1": 0.9375}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 30, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "plank-1",
+            "prefab": "object",
+            "x": 500,
+            "y": 255,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 184,
+                  "height": 10,
+                  "layer": 2,
+                  "frame": {"u0": 0.0, "v0": 0.0, "u1": 0.92, "v1": 0.15625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [92, 5, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-2a",
+            "prefab": "object",
+            "x": 430,
+            "y": 220,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 12,
+                  "height": 60,
+                  "layer": 2,
+                  "frame": {"u0": 0.92, "v0": 0.0, "u1": 0.98, "v1": 0.9375}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 30, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-2b",
+            "prefab": "object",
+            "x": 570,
+            "y": 220,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 12,
+                  "height": 60,
+                  "layer": 2,
+                  "frame": {"u0": 0.92, "v0": 0.0, "u1": 0.98, "v1": 0.9375}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 30, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "plank-2",
+            "prefab": "object",
+            "x": 500,
+            "y": 185,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 152,
+                  "height": 10,
+                  "layer": 2,
+                  "frame": {"u0": 0.0, "v0": 0.25, "u1": 0.76, "v1": 0.40625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [76, 5, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-3a",
+            "prefab": "object",
+            "x": 446,
+            "y": 150,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 12,
+                  "height": 60,
+                  "layer": 2,
+                  "frame": {"u0": 0.92, "v0": 0.0, "u1": 0.98, "v1": 0.9375}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 30, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "post-3b",
+            "prefab": "object",
+            "x": 554,
+            "y": 150,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 12,
+                  "height": 60,
+                  "layer": 2,
+                  "frame": {"u0": 0.92, "v0": 0.0, "u1": 0.98, "v1": 0.9375}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 30, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "plank-3",
+            "prefab": "object",
+            "x": 500,
+            "y": 115,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "tower",
+                  "width": 120,
+                  "height": 10,
+                  "layer": 2,
+                  "frame": {"u0": 0.0, "v0": 0.5, "u1": 0.6, "v1": 0.65625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [60, 5, 8]
+                    },
+                    "category": 4,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.003
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pot-1",
+            "prefab": "object",
+            "x": 500,
+            "y": 306,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 28,
+                  "layer": 3,
+                  "frame": {"u0": 0.0, "v0": 0.0, "u1": 0.3125, "v1": 0.875}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [9, 14, 8]
+                    },
+                    "category": 8,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.0006
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pot-2",
+            "prefab": "object",
+            "x": 500,
+            "y": 236,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 28,
+                  "layer": 3,
+                  "frame": {"u0": 0.0, "v0": 0.0, "u1": 0.3125, "v1": 0.875}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [9, 14, 8]
+                    },
+                    "category": 8,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.0006
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "pot-3",
+            "prefab": "object",
+            "x": 500,
+            "y": 166,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 28,
+                  "layer": 3,
+                  "frame": {"u0": 0.0, "v0": 0.0, "u1": 0.3125, "v1": 0.875}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [9, 14, 8]
+                    },
+                    "category": 8,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.0006
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "lantern-1",
+            "prefab": "object",
+            "x": 474,
+            "y": 131,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 12,
+                  "height": 18,
+                  "layer": 3,
+                  "frame": {"u0": 0.34375, "v0": 0.0, "u1": 0.53125, "v1": 0.5625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 9, 8]
+                    },
+                    "category": 16,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.0005
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "lantern-2",
+            "prefab": "object",
+            "x": 526,
+            "y": 131,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 12,
+                  "height": 18,
+                  "layer": 3,
+                  "frame": {"u0": 0.34375, "v0": 0.0, "u1": 0.53125, "v1": 0.5625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "box",
+                      "halfExtents": [6, 9, 8]
+                    },
+                    "category": 16,
+                    "friction": 0.7,
+                    "restitution": 0.05,
+                    "density": 0.0005
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "stone-1",
+            "prefab": "object",
+            "x": -60,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 20,
+                  "layer": 4,
+                  "frame": {"u0": 0.5625, "v0": 0.0, "u1": 0.875, "v1": 0.625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 10
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.1,
+                    "density": 0.008
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "stone-2",
+            "prefab": "object",
+            "x": -90,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 20,
+                  "layer": 4,
+                  "frame": {"u0": 0.5625, "v0": 0.0, "u1": 0.875, "v1": 0.625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 10
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.1,
+                    "density": 0.008
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "stone-3",
+            "prefab": "object",
+            "x": -120,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 20,
+                  "layer": 4,
+                  "frame": {"u0": 0.5625, "v0": 0.0, "u1": 0.875, "v1": 0.625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 10
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.1,
+                    "density": 0.008
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "stone-4",
+            "prefab": "object",
+            "x": -150,
+            "y": -60,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "props",
+                  "width": 20,
+                  "height": 20,
+                  "layer": 4,
+                  "frame": {"u0": 0.5625, "v0": 0.0, "u1": 0.875, "v1": 0.625}
+                },
+                "collider": "none",
+                "layer": "wall",
+                "body": {
+                  "kind": "dynamic",
+                  "canSleep": true,
+                  "collider": {
+                    "shape": {
+                      "type": "sphere",
+                      "radius": 10
+                    },
+                    "category": 1,
+                    "friction": 0.6,
+                    "restitution": 0.1,
+                    "density": 0.008
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
