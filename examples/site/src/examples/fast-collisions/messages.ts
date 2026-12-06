@@ -10,8 +10,12 @@ export const fastCollisionsCopy = {
       en: "The yellow rings are where each ball was after each physics step. With continuous collision off, the engine checks for overlaps only there, so where the rings jump over a pane the ball passes and the pane stays whole.",
     },
     {
-      ko: "속도 2400(한 스텝 40)에서는 얇은 판만 건너뛰고, 6000(한 스텝 100)에서는 셋 다 건너뜁니다. 연속 충돌을 켜면 같은 속도에서도 세 판 모두 공을 막고 금이 갑니다.",
-      en: "At 2400 (40 per step) only the thin pane is skipped; at 6000 (100 per step) all three are. With continuous collision on, every pane stops its ball and cracks at the same speed.",
+      ko: "한 스텝 이동이 판 두께에 공 지름(12)을 더한 값보다 길면 판을 건너뜁니다. 속도 2400(한 스텝 40)에서는 두께 4와 16인 판을 건너뛰고 40인 판에 막히며, 3300(한 스텝 55)부터는 셋 다 건너뜁니다.",
+      en: "A ball skips a pane when one step is longer than the pane's thickness plus the ball's diameter (12). At 2400 (40 per step) it skips the panes 4 and 16 thick and is stopped by the 40 one; from 3300 (55 per step) it skips all three.",
+    },
+    {
+      ko: "연속 충돌을 켜면 같은 속도에서도 세 판 모두 공을 막고 금이 갑니다.",
+      en: "With continuous collision on, every pane stops its ball and cracks at the same speed.",
     },
   ],
   about: {
@@ -25,12 +29,16 @@ export const fastCollisionsCopy = {
       { ko: "속도를 바꾸거나 연속 충돌을 켜고 다시 쏘세요. 이벤트 탭에 레인마다 결과가 남습니다.", en: "Change the speed or turn on continuous collision and fire again. The Events tab records each lane's result." },
     ],
     reading: {
-      ko: "한 스텝 이동은 발사 속도 × 1/60초입니다. 연속 충돌이 없으면 엔진은 스텝이 끝난 자리에서 겹침을 찾고, 겹침이 판 중심 앞에서 잡히면 공을 뒤로, 중심을 지난 뒤에 잡히면 앞으로 밀어냅니다. "
-        + "그래서 공이 걸리는지는 속도뿐 아니라 스텝 자리가 판에 어떻게 떨어지는지에 달려 있고, 한 스텝 이동이 판 두께의 반과 공 반지름(6)의 합보다 작으면 언제나 막힙니다. "
+      ko: "한 스텝 이동은 발사 속도 × 1/60초입니다. 발사할 때 예제는 판 가운데가 두 스텝 자리의 한가운데에 오도록 공의 출발 위치를 맞춥니다. 스텝 검사가 판을 가장 놓치기 쉬운 자리입니다. "
+        + "연속 충돌이 없으면 엔진은 스텝이 끝난 자리에서만 겹침을 찾습니다. 한 스텝 이동이 판 두께 + 공 지름(12)보다 길면 판 앞뒤의 두 자리 모두 판에 닿지 않아 공이 지나가고, 짧으면 판 앞쪽 자리에서 겹침이 잡혀 공이 뒤로 밀려납니다. "
+        + "그래서 두께 4·16·40인 판은 발사 속도가 960·1680·3120을 넘으면 건너뜁니다. 실제 게임에서는 스텝 자리가 운 좋게 판 안에 떨어질 수도 있지만, 이 속도를 넘으면 언제든 놓칠 수 있습니다. "
+        + "평면 물리도 3D로 풀기 때문에 판의 충돌 상자는 화면 안쪽(Z)으로도 두껍게(반두께 40) 만들었습니다. Z 두께가 얇으면 깊이 박힌 공을 엔진이 Z축으로 밀어내려 하고, 평면에서는 Z 움직임이 막혀 있어 공이 그대로 지나갑니다. "
         + "연속 충돌은 월드의 continuous와 공의 ccd를 함께 켜서 스텝 사이의 이동 경로를 검사합니다. 판을 지난 공은 오른쪽 완충벽 앞에서 예제가 멈춥니다. "
         + "엔진은 동적 몸체의 속도를 400 × lengthUnit(이 씬은 16이라 6400)으로 제한하므로 발사 속도는 6000까지입니다.",
-      en: "Distance per step is the launch speed × 1/60 s. Without continuous collision the engine looks for overlaps where each step ends: an overlap found before the pane's center pushes the ball back, and one found past the center pushes it on. "
-        + "So whether a pane catches a ball depends not only on speed but on where the steps happen to land, and a ball is always stopped when it moves less per step than half the pane's thickness plus its radius (6). "
+      en: "Distance per step is the launch speed × 1/60 s. On each launch the example places the balls so that the middle of each pane falls halfway between two step positions, the spot where a step check misses a pane most easily. "
+        + "Without continuous collision the engine looks for overlaps only where each step ends. When one step is longer than the pane's thickness plus the ball's diameter (12), neither the position before the pane nor the one after it touches the pane, and the ball goes through; when it is shorter, the position before the pane overlaps it and the ball is pushed back. "
+        + "So the panes 4, 16, and 40 thick are skipped above launch speeds of 960, 1680, and 3120. In a real game a step can happen to land inside a pane, but above these speeds a pane can always be missed. "
+        + "Planar physics is still solved in 3D, so the panes' collision boxes are also deep into the screen (Z half-depth 40). With a thin Z depth the engine would push a deeply stuck ball out along Z, which a planar world locks, and the ball would carry on through. "
         + "Continuous collision turns on the world's continuous setting and each ball's ccd, and checks the path between steps. The example stops a ball that got past its pane at the buffer wall on the right. "
         + "The engine caps a dynamic body's speed at 400 × lengthUnit (6400 with this scene's 16), so the launch speed goes up to 6000.",
     },
@@ -55,6 +63,7 @@ export const fastCollisionsControls = {
   stride: { ko: "한 스텝 이동", en: "Per Step" }, ready: { ko: "대기", en: "Ready" },
   moving: { ko: "진행 중", en: "Running" }, done: { ko: "완료", en: "Complete" },
   thickness: { ko: "두께", en: "Thickness" }, lane: { ko: "레인", en: "Lane" },
+  skips: { ko: "한 스텝 {step} 넘으면 통과", en: "passes above {step} per step" },
   on: { ko: "연속 충돌 켬", en: "CCD on" }, off: { ko: "연속 충돌 끔", en: "CCD off" },
   stepMarks: { ko: "스텝 자리", en: "Step Marks" }, trails: { ko: "잔상", en: "Trails" },
   hint: { ko: "발사를 누르거나 실행 화면을 눌러 같은 자리에서 다시 쏩니다.", en: "Use Launch or tap the view to fire again from the same spots." },

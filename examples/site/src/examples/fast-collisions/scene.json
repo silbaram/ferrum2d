@@ -139,7 +139,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [2.0, 32, 8]
+                      "halfExtents": [2.0, 32, 40]
                     },
                     "restitution": 0
                   }
@@ -280,7 +280,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [8.0, 32, 8]
+                      "halfExtents": [8.0, 32, 40]
                     },
                     "restitution": 0
                   }
@@ -421,7 +421,7 @@
                   "collider": {
                     "shape": {
                       "type": "box",
-                      "halfExtents": [20.0, 32, 8]
+                      "halfExtents": [20.0, 32, 40]
                     },
                     "restitution": 0
                   }

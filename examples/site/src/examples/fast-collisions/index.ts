@@ -6,9 +6,10 @@ import { fastCollisionsControls as text } from "./messages";
 import scene from "./scene.json";
 
 // A glass test lab: three launchers fire a ball each at the same speed into glass panes 4, 16 and 40 thick. Without
-// continuous collision the engine only checks where a ball is after each physics step, so a ball that moves farther in
-// one step than a pane can catch skips it and the pane stays whole. The overlay marks every step's position, which shows
-// why. Art: scripts/assets/build-example-fast-collisions.mjs (2×).
+// continuous collision the engine only checks where a ball is after each physics step. Each launch places the balls so
+// that the panes stand halfway between two step positions, the spot a step check misses most easily: a ball then skips
+// its pane exactly when one step is longer than the pane plus the ball's diameter, so faster shots skip thicker panes.
+// The overlay marks every step's position, which shows why. Art: scripts/assets/build-example-fast-collisions.mjs (2×).
 
 const START_SPEED = scene.variables[0]!.default;
 const STEP = scene.physics.stepSeconds;
@@ -18,12 +19,25 @@ const LANES = [1, 2, 3].map(lane => {
   return { lane, y: ball.y, start: ball.x, pane: pane.x, half: pane.props.components.visual.width / 2 };
 });
 const BALL_RADIUS = 6;
+/** All three panes stand at the same x. */
+const PANE_X = LANES[0]!.pane;
+/** How far past the halfway point the step grid sits (see launchX). */
+const NUDGE = .25;
+/**
+ * Where a launch puts the balls: at or behind the muzzle, on a step grid with the panes halfway between two steps.
+ * The grid sits a hair (NUDGE) later, so that a step never lands with the ball's centre exactly on a pane's face,
+ * where the engine can push it either way. At the slider's speeds this changes no outcome.
+ */
+function launchX(speed: number): number {
+  const stride = speed * STEP, before = PANE_X - stride / 2 + NUDGE;
+  return before - Math.ceil((before - LANES[0]!.start) / stride) * stride;
+}
 /** The buffer wall at the lab's right end: a ball that got past its pane is stopped here by the example. */
 const BUFFER = 592;
 const FLASH_MS = 160;
 
 function documentFor(ccd: boolean, speed: number, launch: boolean): SceneAuthoringDocumentSpec {
-  const instances = items.map(item => item.id.startsWith("ball-") ? { ...item, props: { components: {
+  const instances = items.map(item => item.id.startsWith("ball-") ? { ...item, x: launch ? launchX(speed) : item.x, props: { components: {
     ...item.props.components, body: { ...item.props.components.body, ccd, linearVelocity: [launch ? speed : 0, 0, 0] },
   } } } : item);
   return { ...scene, variables: [{ ...scene.variables[0], default: speed }], physics: { ...scene.physics, continuous: ccd },
@@ -98,7 +112,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const { floats, stride } = engine.queryUnifiedPhysicsBodyStates(handles);
       LANES.forEach((lane, index) => {
         const x = floats[index * stride + BODY.position]!, vx = floats[index * stride + BODY.linearVelocity]!;
-        const trace = steps[index]!, previous = trace.at(-1) ?? { x: lane.start, vx };
+        const trace = steps[index]!, previous = trace.at(-1) ?? { x: launchX(speed), vx };
         if (Math.abs(previous.vx - vx) < 1) for (let k = 1; k < count; k++) trace.push({ x: previous.x + (x - previous.x) * k / count, vx });
         trace.push({ x, vx });
         if (outcomes[index] === "moving") {
@@ -107,7 +121,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         }
         if (outcomes[index] === "passed" && x > BUFFER) catchAtBuffer(index);
       });
-      if (outcomes.every(outcome => outcome !== "moving") || simulated >= Math.max(0.5, 1.5 * (BUFFER - LANES[0]!.start) / speed)) {
+      // A trial ends when every ball has stopped at its pane or been caught at the buffer wall.
+      const settled = outcomes.every((outcome, index) => outcome === "stopped" || (outcome === "passed" && steps[index]!.at(-1)!.x >= BUFFER));
+      if (settled || simulated >= Math.max(0.5, 1.5 * (BUFFER - launchX(speed)) / speed)) {
         runtime.dataScene!.pause();
         phase = "done";
         last = -Infinity;
@@ -138,12 +154,15 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const screen = (x: number, y: number) => view.worldToScreen({ x, y }, snapshot);
       const scale = screen(100, 0).x - screen(0, 0).x;
       const unit = scale / 100;
-      pen.font = `${Math.max(10, 11 * unit)}px var(--ff-ui), sans-serif`;
+      // A canvas font cannot read CSS variables, so resolve the site's UI font first.
+      pen.font = `${Math.max(10, 11 * unit)}px ${getComputedStyle(canvas).getPropertyValue("--ff-ui") || "sans-serif"}`;
       pen.textAlign = "center";
       LANES.forEach((lane, index) => {
         const label = screen(lane.pane, lane.y + 44);
         pen.fillStyle = "#cfe3ee";
-        pen.fillText(`${translate(text.thickness)} ${lane.half * 2}`, label.x, label.y);
+        // The thickness, and the step length past which the pane is skipped (the pane plus the ball's diameter).
+        const limit = translate(text.skips).replace("{step}", String(lane.half * 2 + BALL_RADIUS * 2));
+        pen.fillText(`${translate(text.thickness)} ${lane.half * 2} · ${limit}`, label.x, label.y);
         const trace = steps[index]!;
         if (show.trails && trace.length > 1 && trail.complete && trail.naturalWidth) {
           const a = screen(trace.at(-2)!.x, lane.y), b = screen(trace.at(-1)!.x, lane.y);
@@ -175,7 +194,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         bind();
         simulated = 0;
         outcomes = LANES.map(() => "moving");
-        steps = LANES.map(lane => queuedLaunch ? [{ x: lane.start, vx: speed }] : []);
+        steps = LANES.map(() => queuedLaunch ? [{ x: launchX(speed), vx: speed }] : []);
         phase = queuedLaunch ? "moving" : "ready";
         if (queuedLaunch) {
           runtime.dataScene!.resume();

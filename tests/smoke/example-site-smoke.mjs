@@ -1680,12 +1680,20 @@ try {
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['연속 충돌', '발사 속도', '비교']);
   await statusShows(/비교 대기.*통과한 공 0.*막힌 공 0.*한 스텝 이동 40\.0/);
-  // Panes 4, 16 and 40 thick. At 2400 a ball moves 40 per step: it skips the thin pane, and the two thicker panes
-  // catch an overlapping step before their centers and push the balls back.
+  // Panes 4, 16 and 40 thick. A launch puts the panes halfway between two step positions, so a ball skips its pane
+  // exactly when one step is longer than the pane plus the ball's diameter (16, 28, 52). At 2400 a ball moves 40 per
+  // step: it skips the panes 4 and 16 thick, and the 40 one catches the step before its center and pushes it back.
   const ccdLaunch = page.getByRole('button', {name: '발사', exact: true});
   await ccdLaunch.click();
-  await statusShows(/비교 완료.*통과한 공 1.*막힌 공 2/);
+  await statusShows(/비교 완료.*통과한 공 2.*막힌 공 1/);
   const ccdSpeed = page.locator('.field', {hasText: '발사 속도'}).locator('input[type=number]');
+  // Faster shots skip thicker panes: at 1500 (25 per step) only the thin pane, at 3000 (50) still not the thickest.
+  for (const [speed, passed] of [['1500', 1], ['3000', 2], ['3300', 3]]) {
+    await ccdSpeed.fill(speed); await ccdSpeed.press('Enter');
+    await statusShows(new RegExp(`비교 대기.*한 스텝 이동 ${(+speed / 60).toFixed(1).replace('.', '\\.')}`));
+    await ccdLaunch.click();
+    await statusShows(new RegExp(`비교 완료.*통과한 공 ${passed}.*막힌 공 ${3 - passed}`));
+  }
   await ccdSpeed.fill('6000'); await ccdSpeed.press('Enter');
   await statusShows(/비교 대기.*한 스텝 이동 100\.0/);
   await ccdLaunch.click();
@@ -1697,7 +1705,7 @@ try {
   await page.getByRole('tab', {name: '이벤트'}).click();
   const ccdEvents = await page.locator('.event-log tbody tr').evaluateAll(rows => rows.map(row => row.textContent.replace(/^[\d.]+/, '')));
   assert.deepEqual(ccdEvents.slice(0, 4).sort(), ['막힘레인 1 · 4', '막힘레인 2 · 16', '막힘레인 3 · 40', '발사6000 · 연속 충돌 켬']);
-  assert.ok(ccdEvents.includes('통과레인 1 · 4') && ccdEvents.includes('발사2400 · 연속 충돌 끔'), ccdEvents.join(' | '));
+  assert.ok(ccdEvents.includes('통과레인 1 · 4') && ccdEvents.includes('통과레인 2 · 16') && ccdEvents.includes('발사2400 · 연속 충돌 끔'), ccdEvents.join(' | '));
   await page.getByRole('tab', {name: '씬 파일'}).click();
   const ccdScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
   assert.deepEqual(ccdScene.display.fit, {width: 640, height: 384});
@@ -1705,7 +1713,9 @@ try {
   assert.equal(ccdScene.physics.continuous, true);
   assert.equal(ccdScene.sceneComposition.fragments.main.instances.find(item => item.id === 'ball-1').props.components.body.ccd, true);
   assert.deepEqual(ccdScene.sceneComposition.fragments.main.instances.filter(item => item.id.startsWith('pane-'))
-    .map(item => item.props.components.body.collider.shape.halfExtents[0] * 2), [4, 16, 40]);
+    .map(item => item.props.components.body.collider.shape.halfExtents), [[2, 32, 40], [8, 32, 40], [20, 32, 40]]);
+  // At 6000 a step is 100: the balls start 50 + 100k before the panes' x 336 (and a 0.25 nudge), at or behind the muzzle (84).
+  assert.equal(ccdScene.sceneComposition.fragments.main.instances.find(item => item.id === 'ball-1').x, -13.75);
   // At 300 a step moves 5, so every pane catches the overlap before the ball's center reaches its own.
   await ccdToggle.click();
   await ccdSpeed.fill('300'); await ccdSpeed.press('Enter');
