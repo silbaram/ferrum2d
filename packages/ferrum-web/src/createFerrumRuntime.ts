@@ -742,6 +742,9 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
         resizePending = true;
         return;
       }
+      applyResize();
+    }
+    function applyResize(): void {
       resizePending = false;
       if (!activeFit) {
         runtimeRenderer.resize();
@@ -759,7 +762,8 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
     if (dataScene && runtimeRenderer instanceof WebGPURenderer) {
       const detachResize = detachRendererResize;
       const detachRecovery = observeWebGpuDeviceRecovery(runtimeRenderer, () => {
-        if (fitResizePending && activeFit) resize();
+        // Device loss already discarded the presented image, so a size held for the paused loop applies now.
+        if (activeFit && (fitResizePending || resizePending)) applyResize();
       });
       detachRendererResize = () => disposeRuntimeResources([detachRecovery, detachResize]);
     }
