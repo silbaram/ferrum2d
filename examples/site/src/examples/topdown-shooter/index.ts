@@ -1,4 +1,4 @@
-import { createFerrumRuntime, GAME_STATE_CODE, gameStateName, VirtualControls, type GameStateCode } from "@ferrum2d/ferrum-web/core";
+import { createFerrumRuntime, GAME_STATE_CODE, gameStateName, VirtualControls, type FrameState, type GameStateCode } from "@ferrum2d/ferrum-web/core";
 import type { ShooterGameSpec } from "@ferrum2d/ferrum-web/starter-scenes";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { el, setUiText, translate, uiAttribute, uiText } from "../../locale";
@@ -24,7 +24,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
   try {
     let state: GameStateCode = GAME_STATE_CODE.title, paused = false, startRequested = false, last = -Infinity;
     let aim = { x: .76, y: .5 };
-    // Centers of the enemies and bullets in the last frame, explosion frames still to show, and the counts.
+    // World centers of the enemies and bullets in the last frame, explosion frames still to show, and the counts.
     let enemiesBefore: number[] = [], shotsBefore: number[] = [], lastScore = 0, enemies = 0, shots = 0, explosions = 0;
     let pending: { at: number; preset: number; x: number; y: number }[] = [];
     const banner = el("div", "game-banner");
@@ -65,7 +65,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           showBanner();
           last = -Infinity;
         }
-        if (renderer !== "custom") effects(frame.renderCommandBuffer, frame.score, frame.timeSeconds);
+        if (renderer !== "custom") effects(frame);
         const now = performance.now();
         if (renderer === "custom" || now - last < 200) return;
         last = now;
@@ -105,13 +105,16 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       startSize: [16, 16], endSize: [10, 10], startColor: [1, 1, 1, 1], endColor: [1, 1, 1, 0] });
 
     /** Reads this frame's enemies and bullets, and shows what happened since the last frame. */
-    function effects(buffer: Parameters<typeof commands.bind>[0], score: number, time: number): void {
+    function effects({ renderCommandBuffer: buffer, score, timeSeconds: time, cameraX, cameraY, cameraGroundYScale }: FrameState): void {
       const enemiesNow: number[] = [], shotsNow: number[] = [];
+      // Draw commands sit on the screen: the camera's centre is the middle of the view. Particles sit in the world.
+      const viewport = runtime.renderer.viewportSize(), scaleY = cameraGroundYScale || 1;
+      const left = cameraX - viewport.width / 2, top = cameraY - viewport.height / scaleY / 2;
       commands.bind(buffer);
       for (let i = 0; i < buffer.commandCount; i++) {
         commands.select(i);
         const list = commands.textureId === enemyTexture ? enemiesNow : commands.textureId === bulletTexture ? shotsNow : undefined;
-        list?.push(commands.x + commands.width / 2, commands.y + commands.height / 2);
+        list?.push(left + commands.x + commands.width / 2, top + (commands.y + commands.height / 2) / scaleY);
       }
       enemies = enemiesNow.length / 2; shots = shotsNow.length / 2;
       const nearest = (list: number[], x: number, y: number) => {
