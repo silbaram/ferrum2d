@@ -71,7 +71,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let flight = { ticks: 0, still: 0 }, ending = 0;
     let score = 0, peak = 0, asleep = 0;
     let brokenPots = new Set<string>(), cutLanterns = new Set<string>();
-    let showPath = true, showSleep = true, sleepPending = true;
+    let showPath = true, showSleep = true;
 
     const sheet = document.createElement("canvas");
     Object.assign(sheet.style, { position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none" });
@@ -125,16 +125,16 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const showColliders = () => engine.setPhysicsDebugLinesEnabled(colliders ? { colliders: true } : false);
     for (const [id, preset] of Object.entries(PARTICLES)) engine.setParticlePreset(Number(id), preset);
 
-    /** After each apply: handles, the tower asleep after the first tick, one tick per frame for the impacts, joint
-     * events, and the first stone in the catapult. */
+    /** After each apply: handles, the tower asleep, one tick per frame for the impacts, joint events, and the first
+     * stone in the catapult. */
     function setup(): void {
       handles = dataScene!.result.entityHandles;
       names = new Map(Object.entries(handles).map(([id, handle]) => [`${handle.entityId}:${handle.entityGeneration}`, id]));
       const joints = dataScene!.result.physicsJoints as Record<string, UnifiedPhysicsJointHandle>;
       jointNames = new Map(Object.entries(joints).map(([name, joint]) => [`${joint.slot}:${joint.generation}`, name]));
-      // The tower is put to sleep after the first tick: that tick finds every resting contact as a new one, and a new
-      // contact wakes both of its bodies, so a sleep set before it would not last.
-      sleepPending = true;
+      // The whole tower sleeps from the start. The first tick finds its resting contacts and links the lantern joints,
+      // and the engine keeps the sleep through both: only something awake touching the tower wakes it.
+      engine.setUnifiedPhysicsSleeping(pair(...TOWER), true);
       // Contact impacts hold only the last tick, so one tick per frame reads every hit.
       engine.configureFixedTimestep({ enabled: true, stepSeconds: STEP, maxStepsPerUpdate: 1 });
       engine.configurePhysicsContactImpacts({ minApproachSpeed: 1 });
@@ -191,15 +191,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     /** Each frame: hold the loaded stone, read the last tick's hits and snapped joints, and follow the thrown stone. */
     function update(ticks: number): void {
       if (phase === "aim") hold();
-      if (ticks > 0) {
-        // The first tick's contacts are the tower settling, not hits, so they are not read.
-        if (!sleepPending) impacts();
-        else {
-          sleepPending = false;
-          engine.setUnifiedPhysicsSleeping(pair(...TOWER), true);
-        }
-        snaps();
-      }
+      if (ticks > 0) { impacts(); snaps(); }
       const watched = [...TOWER, stoneId()];
       // The query's view is borrowed until the next query, and breaking a pot queries again, so copy it first.
       const state = engine.queryUnifiedPhysicsBodyStates(pair(...watched));

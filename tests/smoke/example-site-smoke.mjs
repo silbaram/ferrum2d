@@ -3863,7 +3863,7 @@ try {
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '게임 데모', '투석기와 탑']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['당기는 힘', '돌 무게']);
   assert.equal(await page.locator('.game-banner').textContent(), '투석기에서 뒤로 끌었다 놓으세요');
-  // The tower goes to sleep after the first tick, whose settling contacts are not counted as hits.
+  // The tower starts asleep and stays so through the contacts the first tick finds, so nothing has hit anything yet.
   await statusShows(/점수 0(?!\d).*투석기 장전됨.*남은 돌 4 \/ 4.*깨진 항아리 0 \/ 3.*끊어진 줄 0 \/ 2.*잠든 몸체 14.*가장 센 충격 0(?!\d)/);
   const catapultCanvas = page.locator('.ex-canvas');
   const catapultAt = async (x, y) => { const box = await catapultCanvas.boundingBox(); return [box.x + box.width * x / 640, box.y + box.height * y / 384]; };

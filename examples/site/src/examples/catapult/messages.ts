@@ -30,11 +30,11 @@ export const catapultCopy = {
       { ko: "판이 끝나면 화면을 누르거나 Space로 새 판을 시작합니다.", en: "When a round ends, press the view or Space for a new one." },
     ],
     reading: {
-      ko: "탑의 기둥·널빤지·항아리·등은 처음에 setUnifiedPhysicsSleeping으로 재워 둡니다. 잠든 몸체는 계산하지 않다가 다른 몸체가 닿으면 깨어납니다. 씬을 적용한 첫 틱에는 쉬고 있던 접촉이 모두 새 접촉으로 잡혀 몸체가 깨어나므로, 재우기는 첫 틱이 지난 뒤에 합니다. "
+      ko: "탑의 기둥·널빤지·항아리·등은 처음에 setUnifiedPhysicsSleeping으로 재워 둡니다. 잠든 몸체는 계산하지 않다가 다른 몸체가 닿으면 깨어납니다. 첫 틱에 쉬고 있던 접촉이 새로 잡히고 등의 관절이 이어져도, 엔진은 깨어 있는 몸체가 닿지 않으면 재운 몸체를 깨우지 않습니다. "
         + "항아리는 queryPhysicsContactImpacts가 알려 준 지난 틱의 접촉 충격량이 600 이상이면 깨집니다. 충격은 지난 틱 것만 남으므로 프레임마다 틱을 하나만 돌립니다. "
         + "등의 관절에는 breakForce 30000을 두었습니다. 씬을 적용한 첫 틱에 관절 반력이 매달린 무게의 몇 배로 튀므로, 한계는 그보다 넉넉히 높여 처음부터 끊어지지 않게 했습니다. 끊어진 관절은 drainUnifiedPhysicsJointEvents의 사건으로 옵니다. "
         + "던지는 속도는 당긴 거리 × '당기는 힘'이고 가장 빨라도 1080으로, 동적 몸체 속도 한계(6400)보다 낮습니다. 돌에는 연속 충돌(ccd)을 켜서 빠르게 날아도 널빤지를 뚫지 않습니다.",
-      en: "The tower's posts, planks, pots, and lanterns are put to sleep with setUnifiedPhysicsSleeping at the start. The engine skips sleeping bodies until another body touches them. On the first tick after the scene is applied, every resting contact counts as a new one and wakes its bodies, so the example puts the tower to sleep after that tick. "
+      en: "The tower's posts, planks, pots, and lanterns are put to sleep with setUnifiedPhysicsSleeping at the start. The engine skips sleeping bodies until another body touches them. The first tick finds the resting contacts as new ones and links the lantern joints, and the engine keeps the bodies asleep unless something awake touches them. "
         + "A pot breaks when queryPhysicsContactImpacts reports a contact impulse of 600 or more from the last tick. Impacts hold only the last tick, so the example runs one tick per frame. "
         + "The lantern joints have a breakForce of 30000. On the first tick after the scene is applied a joint's reaction jumps to several times the hanging weight, so the limit sits well above that and nothing snaps at the start. Snapped joints arrive as drainUnifiedPhysicsJointEvents events. "
         + "The throw speed is the pull distance × Pull Strength, at most 1080, below the dynamic body speed cap (6400). Stones use continuous collision (ccd) so a fast throw does not pass through a plank.",
@@ -42,8 +42,8 @@ export const catapultCopy = {
   },
   api: [
     { name: "engine.setUnifiedPhysicsSleeping", text: {
-      ko: "판을 시작하고 첫 틱이 지나면 탑 전체를 재웁니다.",
-      en: "Puts the whole tower to sleep after the first tick of a round.",
+      ko: "판을 시작할 때 탑 전체를 재웁니다.",
+      en: "Puts the whole tower to sleep when a round starts.",
     } },
     { name: "engine.queryPhysicsContactImpacts", text: {
       ko: "지난 틱의 접촉 충격량을 읽어 항아리를 깨고, 가장 센 충격을 셉니다.",
