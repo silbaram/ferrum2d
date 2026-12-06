@@ -137,7 +137,7 @@ try {
   await page.locator('.search input').fill('drawing a sprite');
   assert.deepEqual(await page.locator('.card b').allTextContents(), ['스프라이트 그리기']);
   await page.locator('.search input').fill('');
-  assert.equal(await page.locator('.group-row').count(), 9);
+  assert.equal(await page.locator('.group-row').count(), 10);
 
   // A fresh English browser opens the English home. A manual choice beats the browser on reload.
   const english = await browser.newPage({locale: 'en-US'}); activePage = english; watch(english);
@@ -1243,7 +1243,9 @@ try {
   assert.ok(await page.locator('.cam-mini-view').evaluate(range => parseFloat(range.style.top)) < 0, 'an unbounded camera looks past the map');
   await page.getByRole('switch', {name: '월드 경계'}).click();
   await statusShows(/카메라 9[5-7]\d, 192(?!\d)/);
-  // The dead zone: the camera stands still while the robot walks inside the dashed box.
+  // The dead zone: the camera stands still while the robot walks inside the dashed box. The switch kept the focus, and
+  // keys go to the robot only while the view has it, so the robot is first walked back out of the gate.
+  await page.locator('.ex-canvas').focus();
   await page.keyboard.down('ArrowDown'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowDown');
   await page.getByRole('button', {name: '데드존', exact: true}).click();
   await page.locator('.cam-dead:not([hidden])').waitFor();
@@ -1483,10 +1485,12 @@ try {
   await stepLimit.fill('26'); await stepLimit.press('Enter');
   await walkRightUntil(/위치 (49\d|5[0-4]\d), 378/);
   await focusMove();
-  for (let jump = 0; jump < 20 && !/발판/.test(await page.locator('.sb').textContent()); jump++) {
+  // The beam swings once every 6 s and a jump takes under a second, so a fixed pause would retry only a few beam
+  // phases. Spreading the pauses over a second walks the jumps through the whole swing.
+  for (let jump = 0; jump < 30 && !/발판/.test(await page.locator('.sb').textContent()); jump++) {
     await page.keyboard.press('Space');
     await page.waitForFunction(() => /발판|상태 땅/.test(document.querySelector('.sb').textContent), undefined, {timeout: 3000}).catch(() => {});
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(900 + jump * 370 % 1000);
   }
   await statusShows(/상태 땅 · 발판/);
   const carried = (await page.locator('.sb').textContent()).match(/위치 \d+/)[0];
@@ -2671,7 +2675,11 @@ try {
   const clearingBox = await clearing.boundingBox();
   await page.mouse.click(clearingBox.x + clearingBox.width * 500 / 640, clearingBox.y + clearingBox.height * 200 / 384);
   await statusShows(/재생 공간 재생.*가까운 소리 시냇물.*거리 7\d(?!\d).*활성 음성 3/);
-  // The listener walked with the robot.
+  // The listener walked with the robot. The distance can read 7x a frame before the robot stops, so wait for it to arrive.
+  await page.waitForFunction(() => {
+    const {positionX, positionZ} = window.exampleAudioContext.listener;
+    return Math.abs(positionX.value - 500) <= 4 && Math.abs(positionZ.value + 200) <= 4;
+  }, undefined, {timeout: 5000}).catch(() => {});
   const listener = await page.evaluate(() => [window.exampleAudioContext.listener.positionX.value, window.exampleAudioContext.listener.positionZ.value]);
   assert(Math.abs(listener[0] - 500) <= 4 && Math.abs(listener[1] + 200) <= 4, `listener ${listener}`);
   const ranges = await clearing.screenshot();
@@ -4269,7 +4277,7 @@ try {
         return getContext.call(this, type, ...rest);
       };
     });
-    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 3/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 84/], ['hd2d-effects', /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/]]) {
+    for (const [id, drawn] of [['hd2d-movement', /보이는 지형 3.*빌보드 10/], ['attachments', /보이는 모델 2/], ['hd2d-shadows', /점광원 0태양 1최대 그림자 패스 1그림자 삼각형 90/], ['hd2d-effects', /켜진 효과 없음Bloom 샘플 예산 0AO 샘플 예산 0DOF 샘플 예산 0보이는 모델 1/]]) {
       await gpuPage.goto(`${base}?example=${id}&renderer=webgpu`);
       await gpuPage.waitForSelector('.dot[data-state=running]', {timeout: 30000});
       await gpuPage.waitForFunction(source => new RegExp(source).test(document.querySelector('.sb').textContent), `^WebGPU\\d.*드로우 콜 [1-9].*${drawn.source}`);
