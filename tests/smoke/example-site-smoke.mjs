@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '5', '2', '4', '6', '5', '4', '3', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '6', '2', '4', '6', '5', '4', '3', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 40/);
+  assert.match(await page.locator('.sb').textContent(), /예제 41/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 40/);
+  assert.match(await page.locator('.sb').textContent(), /예제 41/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -1595,11 +1595,112 @@ try {
   // Back to the ball: its collider is a sphere in the scene file.
   await page.waitForFunction(() => /"type": "sphere"/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
 
+  await page.getByRole('button', {name: '다음 예제: 충돌 충격과 효과'}).click();
+  await page.waitForURL(base + '?example=impacts');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving rigid bodies releases its context');
+  // Impact effects in a loading-dock storeroom: wood, steel and glass crates are collision categories 1, 2 and 4, each
+  // with its own sound and debris. Only hits at or above the minimum impulse play, and a pair stays quiet for the cooldown.
+  assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['상자 재질', '문턱 충격량', '쿨다운', '소리']);
+  await statusShows(/효과 재생 0(?!\d).*상자 4(?!\d)/);
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  const impactsCanvas = page.locator('.ex-canvas');
+  const impactsBox = async () => {
+    let box = await impactsCanvas.boundingBox();
+    for (let tries = 0; tries < 20; tries++) {
+      await page.waitForTimeout(100);
+      const next = await impactsCanvas.boundingBox();
+      if (next.width === box.width && next.height === box.height) return next;
+      box = next;
+    }
+    return box;
+  };
+  const impactsAt = async (x, y) => { const box = await impactsBox(); return [box.x + box.width * x / 640, box.y + box.height * y / 384]; };
+  const impactsCount = async label => Number((await page.locator('.sb').textContent()).match(new RegExp(label + ' (\\d+)'))[1]);
+  const impactsLogged = pattern => page.waitForFunction(source => [...document.querySelectorAll('.event-log tbody tr')]
+    .some(row => new RegExp(source).test(row.textContent.replace(/^[0-9.]+/, ''))), pattern.source, {timeout: 10000});
+  const impactsRows = pattern => page.locator('.event-log tbody tr').evaluateAll((rows, source) => rows
+    .filter(row => new RegExp(source).test(row.textContent.replace(/^[0-9.]+/, ''))).length, pattern.source);
+  const impactsMarked = () => page.locator('.impact-marks').evaluate(sheet => sheet.getContext('2d')
+    .getImageData(0, 0, sheet.width, sheet.height).data.some((value, index) => index % 4 === 3 && value > 0));
+  const impactsField = label => page.locator('.field', {hasText: label}).locator('input[type=number]');
+  const impactsMaterial = name => page.locator('.field', {hasText: '상자 재질'}).getByRole('button', {name, exact: true});
+  // Enter drops a steel crate from under the hoist; the first press also unlocks the audio and loads the three sounds.
+  const impactsSounds = Promise.all(['thud', 'clang', 'clink'].map(name => page.waitForRequest(base + 'examples/impacts/' + name + '.wav')));
+  await impactsCanvas.focus();
+  await page.keyboard.press('Enter');
+  await impactsLogged(/^쇠 효과metal-2 ↔ floor · \d+$/);
+  assert(await impactsMarked(), 'a hit draws a ring with its impulse');
+  await impactsSounds;
+  await statusShows(/효과 재생 [1-9].*상자 5(?!\d)/);
+  // The crate bounces back onto the same floor within the 0.4 s cooldown, so that second hit plays nothing.
+  await statusShows(/쿨다운에 건너뜀 [1-9]/);
+  // A wooden crate is a third as heavy: from the same height it stays under a 600 threshold and plays nothing.
+  const impactsThreshold = impactsField('문턱 충격량');
+  await impactsThreshold.fill('600'); await impactsThreshold.press('Enter');
+  await impactsMaterial('나무').click();
+  await page.waitForTimeout(1500);
+  const impactsPlayed = await impactsCount('효과 재생'), impactsSoft = await impactsCount('약해서 건너뜀');
+  await page.mouse.click(...await impactsAt(300, 40));
+  await statusShows(/최근 최대 충격량 [1-9]\d*.*상자 6(?!\d)/);
+  await page.waitForTimeout(1500);
+  assert.equal(await impactsCount('효과 재생'), impactsPlayed);
+  assert(await impactsCount('약해서 건너뜀') > impactsSoft, 'a soft landing counts as skipped');
+  assert(await impactsCount('최근 최대 충격량') < 600);
+  assert.equal(await impactsRows(/wood-3/), 0);
+  // Thrown hard at the right wall, the same wood clears the threshold.
+  await page.mouse.move(...await impactsAt(120, 80));
+  await page.mouse.down();
+  await page.mouse.move(...await impactsAt(420, 80), {steps: 6});
+  await page.mouse.up();
+  await impactsLogged(/^나무 효과wood-4 ↔ right-wall · ([6-9]\d\d|\d{4,})$/);
+  // With no cooldown every bounce of a steel crate plays again, and nothing is skipped for the cooldown.
+  await impactsThreshold.fill('240'); await impactsThreshold.press('Enter');
+  const impactsCooldown = impactsField('쿨다운');
+  await impactsCooldown.fill('0'); await impactsCooldown.press('Enter');
+  await impactsMaterial('쇠').click();
+  await page.waitForTimeout(1500);
+  const impactsCooling = await impactsCount('쿨다운에 건너뜀');
+  await page.mouse.click(...await impactsAt(440, 40));
+  await page.waitForFunction(() => [...document.querySelectorAll('.event-log tbody tr')].filter(row => /metal-3 ↔ floor/.test(row.textContent)).length >= 2,
+    undefined, {timeout: 10000});
+  assert.equal(await impactsCount('쿨다운에 건너뜀'), impactsCooling);
+  // The settings are scene variables; the crates' categories are in the scene file.
+  await page.locator('.field', {hasText: '소리'}).getByRole('switch').click();
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => /"default": false/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
+  const impactsScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(impactsScene);
+  const impactsDocument = JSON.parse(impactsScene);
+  assert.deepEqual(impactsDocument.variables.map(item => `${item.name}=${item.default}`), ['impact.minImpulse=240', 'impact.cooldownSeconds=0', 'impact.sound=false']);
+  const impactsItems = Object.fromEntries(impactsDocument.sceneComposition.fragments.main.instances.map(item => [item.id, item.props.components.body]));
+  assert.deepEqual(['wood-1', 'metal-1', 'glass-1', 'floor', 'shelf'].map(id => impactsItems[id].collider.category), [1, 2, 4, 8, 8]);
+  assert.equal(impactsItems['metal-1'].ccd, true);
+  // "표시": with the hit marks off, a new hit draws nothing over the view.
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['충격 표시:true']);
+  await page.getByRole('menuitemcheckbox', {name: '충격 표시'}).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1500);
+  await impactsCanvas.focus();
+  await page.keyboard.press('Enter');
+  await statusShows(/상자 9(?!\d)/);
+  await page.waitForTimeout(600);
+  assert.equal(await impactsMarked(), false);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/효과 재생 0\s*약해서 건너뜀 0\s*쿨다운에 건너뜀 0(?!\d).*상자 4(?!\d)/);
+  assert.deepEqual([await impactsThreshold.inputValue(), await impactsCooldown.inputValue()], ['240', '0.40']);
+  assert.equal(await impactsMaterial('쇠').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.field', {hasText: '소리'}).getByRole('switch').getAttribute('aria-checked'), 'true');
+
   // Physics queries in a museum vault: a drone follows the pointer and queries from there. Exhibits are category 2,
   // columns, crates and walls 1, and the alarm pad under the idol is a category 4 sensor.
   await page.getByRole('button', {name: '다음 예제: 광선과 영역 찾기'}).click();
   await page.waitForURL(base + '?example=physics-queries');
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
+  assert.equal(await liveContexts(page), 1, 'leaving impact effects releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['검색 모양', '검색 크기', '방향', '찾을 대상', '센서 포함', '첫 물체만']);
   const queryField = label => page.locator('.field', {hasText: label});
@@ -3475,7 +3576,7 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 10, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'physics-queries', 'fast-collisions', 'joints', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 10, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'impacts', 'physics-queries', 'fast-collisions', 'joints', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (mountain railway: snapped train screen x, camera pan, 4:3 letterbox in the chosen background, cursor virtual pixels and the pin, live changes, fit reapply, reset), collision example (parcel depot: fence blocking and trigger, shelves, parcel pickups, scanner gate passes, forklift toggle, events, display menu, reset), character movement (construction site: step limits, slope limit, fan wind to the deck and fan off, crane beam, spring pad onto the conveyor, crates riding off the belt, belt reverse in the scene, reset), rigid bodies (test hall: object picks, equal impulses, rebound, paths, sleep events and marks, drum and paper launch speeds, sleeping off, compound beam and convex wedge in the scene, reset), physics queries (museum vault: ray hits in order, first-only limit, circle with sensors and category targets, nearest points, sweep impact outline, direction in the scene, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, wide-paddle capsule, steel and spare bodies in the scene, new game), platformer (jump, lift, camera, finish, fall, spring pad to the sky shard, flag respawn with shards left out of the scene, pause, reset, touch), shooter (original Game Spec, movement, fire, muzzle flash particles, waves, pause, reset clears the effects), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);

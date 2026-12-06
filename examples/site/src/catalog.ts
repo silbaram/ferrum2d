@@ -39,6 +39,7 @@ import { shadowsCopy } from "./examples/hd2d-shadows/messages";
 import { effectsCopy } from "./examples/hd2d-effects/messages";
 import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
+import { impactsCopy } from "./examples/impacts/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -319,6 +320,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/rigid-bodies/index").then(module => module.default),
     code: () => import("./examples/rigid-bodies/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "impacts",
+    group: "physics",
+    ...impactsCopy,
+    thumbnail: "thumbs/example-impacts.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/impacts/index.ts",
+      "examples/site/src/examples/impacts/scene.json",
+      "examples/site/src/examples/impacts/messages.ts",
+      "scripts/assets/build-example-impacts.mjs",
+    ],
+    load: () => import("./examples/impacts/index").then(module => module.default),
+    code: () => import("./examples/impacts/index.ts?raw").then(module => module.default),
   },
   {
     id: "physics-queries",
