@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '6', '6', '4', '6', '5', '4', '4', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '7', '6', '4', '6', '5', '4', '4', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 46/);
+  assert.match(await page.locator('.sb').textContent(), /예제 47/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 46/);
+  assert.match(await page.locator('.sb').textContent(), /예제 47/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -1595,10 +1595,80 @@ try {
   // Back to the ball: its collider is a sphere in the scene file.
   await page.waitForFunction(() => /"type": "sphere"/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
 
+  await page.getByRole('button', {name: '다음 예제: 쌓기와 접촉'}).click();
+  await page.waitForURL(base + '?example=stacking');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving rigid bodies releases its context');
+  // Stacking in a freight weighing room: five wooden crates (mass 5) stand on a platform scale. The dots come from the
+  // contact patch query; the arrows and the scale come from the impulses the solver applied in the last tick.
+  assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['쌓는 모양', '떨어뜨릴 상자']);
+  // Each crate face is solved at two points, so the bottom one carries half the column.
+  await statusShows(/저울 25\.0.*가장 센 접점 12\.5.*접촉면 5(?!\d).*상자 5(?!\d)/);
+  const stackingInk = () => page.locator('.contact-marks').evaluate(sheet => {
+    const data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    let ink = 0;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) ink++;
+    return ink;
+  });
+  const stackingShape = name => page.locator('.field', {hasText: '쌓는 모양'}).getByRole('button', {name, exact: true});
+  const stackingMaterial = name => page.locator('.field', {hasText: '떨어뜨릴 상자'}).getByRole('button', {name, exact: true});
+  const stackingCanvas = page.locator('.ex-canvas');
+  const stackingAt = async (x, y) => { const box = await stackingCanvas.boundingBox(); return [box.x + box.width * x / 640, box.y + box.height * y / 384]; };
+  // The leaning stack stands, with most of its weight on the right edge of the bottom crate.
+  await stackingShape('엇갈린 탑').click();
+  await statusShows(/저울 25\.0.*가장 센 접점 (19|2[0-3])\.\d.*상자 5(?!\d)/);
+  await page.waitForTimeout(3000);
+  await statusShows(/저울 25\.0.*가장 센 접점 (19|2[0-3])\.\d.*상자 5(?!\d)/);
+  await stackingShape('피라미드').click();
+  await statusShows(/저울 30\.0.*접촉면 9(?!\d).*상자 6(?!\d)/);
+  // Enter drops the chosen crate over the scale: a steel crate adds 15.
+  await page.getByRole('tab', {name: /^이벤트/}).click();
+  await stackingMaterial('쇠 (15)').click();
+  await stackingCanvas.focus();
+  await page.keyboard.press('Enter');
+  await logged('상자 내려놓음steel-1 · 15');
+  await statusShows(/저울 45\.0.*상자 7(?!\d)/);
+  // Pressing the steel crate lifts it out again; pressing the floor drops one there, off the scale.
+  await page.mouse.click(...await stackingAt(232, 208));
+  await logged('상자 뺌steel-1 · 15');
+  await statusShows(/저울 30\.0.*상자 6(?!\d)/);
+  await page.mouse.click(...await stackingAt(500, 200));
+  await logged('상자 내려놓음steel-1 · 15');
+  await statusShows(/저울 30\.0.*접촉면 10(?!\d).*상자 7(?!\d)/);
+  // "표시": without the dots and arrows only the dial's needle is drawn over the view.
+  const stackingMarks = await stackingInk();
+  await page.getByRole('button', {name: '표시', exact: true}).click();
+  assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
+    ['접촉점:true', '힘 화살표:true']);
+  await page.getByRole('menuitemcheckbox', {name: '접촉점'}).click();
+  await page.getByRole('menuitemcheckbox', {name: '힘 화살표'}).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  assert(await stackingInk() * 3 < stackingMarks, 'the needle alone is a small part of the marks');
+  // The crates are categories 1 (wood) and 2 (steel) and never sleep, so every contact keeps its impulses.
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  await page.waitForFunction(() => /scale-plate/.test(document.querySelector('.dock-scene pre')?.textContent ?? ''));
+  const stackingScene = await page.locator('.dock-scene pre').textContent();
+  assertSceneFit(stackingScene);
+  const stackingItems = Object.fromEntries(JSON.parse(stackingScene).sceneComposition.fragments.main.instances.map(item => [item.id, item.props.components.body]));
+  assert.deepEqual(['wood-1', 'steel-1', 'scale-plate', 'floor'].map(id => stackingItems[id].collider.category), [1, 2, 16, 8]);
+  assert(Object.values(stackingItems).filter(body => body?.kind === 'dynamic').every(body => body.canSleep === false));
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/저울 25\.0.*접촉면 5(?!\d).*상자 5(?!\d)/);
+  assert.equal(await stackingShape('곧은 탑').getAttribute('aria-pressed'), 'true');
+  assert.equal(await stackingMaterial('나무 (5)').getAttribute('aria-pressed'), 'true');
+  await page.waitForFunction(marks => {
+    const sheet = document.querySelector('.contact-marks'), data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data;
+    let ink = 0;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) ink++;
+    return ink * 3 > marks;
+  }, stackingMarks);
+
   await page.getByRole('button', {name: '다음 예제: 충돌 충격과 효과'}).click();
   await page.waitForURL(base + '?example=impacts');
   await page.waitForSelector('.dot[data-state=running]');
-  assert.equal(await liveContexts(page), 1, 'leaving rigid bodies releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving stacking releases its context');
   // Impact effects in a loading-dock storeroom: wood, steel and glass crates are collision categories 1, 2 and 4, each
   // with its own sound and debris. Only hits at or above the minimum impulse play, and a pair stays quiet for the cooldown.
   assert.deepEqual((await page.getByRole('tab').allTextContents()).map(tab => tab.replace(/\d+$/, '')), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);

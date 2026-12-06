@@ -40,6 +40,7 @@ import { effectsCopy } from "./examples/hd2d-effects/messages";
 import { attachmentsCopy } from "./examples/attachments/messages";
 import { hd2dMovementCopy } from "./examples/hd2d-movement/messages";
 import { impactsCopy } from "./examples/impacts/messages";
+import { stackingCopy } from "./examples/stacking/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
@@ -325,6 +326,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/rigid-bodies/index").then(module => module.default),
     code: () => import("./examples/rigid-bodies/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "stacking",
+    group: "physics",
+    ...stackingCopy,
+    thumbnail: "thumbs/example-stacking.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/stacking/index.ts",
+      "examples/site/src/examples/stacking/scene.json",
+      "examples/site/src/examples/stacking/messages.ts",
+      "scripts/assets/build-example-stacking.mjs",
+    ],
+    load: () => import("./examples/stacking/index").then(module => module.default),
+    code: () => import("./examples/stacking/index.ts?raw").then(module => module.default),
   },
   {
     id: "impacts",
