@@ -38,7 +38,7 @@
   기존 동작을 보존하며 hook이나 추가 충돌 query를 필요로 하지 않는다.
 
 최초 마찰 수정 시점에는 상류 원본 324개 중 23개 파일을 수정하고 Rust 파일 1개를 추가했다.
-현재(2026-11-29 확인) 상류 `src`의 Rust 파일 239개 중 35개를 수정했고 Rust 파일 23개를 추가했다.
+현재(2026-12-06 확인) 상류 `src`의 Rust 파일 239개 중 36개를 수정했고 Rust 파일 24개를 추가했다.
 수정한 파일은 모두 첫 줄에 Ferrum2D 수정 고지를 둔다. 추가한 파일은 Ferrum2D 원본이다. 이전 마찰 수정만 있을 때의
 검증은 `artifacts/physics-3d/contact-policy-qa`에 보존하며, 접촉 보정 이후 검증은
 `artifacts/physics-3d/contact-correction-qa`에서 구분한다. 전역 설정 이후 최신 검증은
@@ -461,3 +461,25 @@ cast하면 나란히 미끄러질 그 면을 막힘으로 보고했다. 멈춘 �
 (느린 걸음·반지름보다 높은 계단·경사 한도 35°/45°와 한도 초과 계단 정지), `planar_pixel_scale_steps_follow_the_step_limit`
 (up −Y planar 픽셀 단위의 한도 이하 통과·초과 정지), `a_character_stopped_at_a_step_climbs_it_after_a_higher_limit`
 (계단 앞에 멈춘 뒤 한도를 올려 다시 설정), 기존 `stairs_obey_height_and_headroom_limits`와 캐릭터끼리 막는 테스트. `landing_trajectory_tests.rs`의 낮은 계단 한 구간 결과는 모서리 위로 올라서는 새 위치로 바뀌었다.
+
+## Ferrum2D: 자이로 보정의 회전 잠금
+
+상류의 substep 자이로 보정(`gyroscopic_corrected_angvel`)은 몸체의 전체 주관성으로 각속도를 다시 계산하고, 잠근 회전축을
+보지 않는다. solver는 잠근 축의 유효 역관성을 0으로 두어 다른 힘이 그 성분을 바꾸지 못하게 하지만, 이미 생긴 성분을 지우지도
+않는다. 그래서 Z 회전만 허용한 평면 몸체라도 주축이 Z에서 조금 어긋나 있으면(수치로 계산한 볼록 다면체가 그렇다) 빠르게 돌 때
+X·Y 각속도가 새어 들어와 쌓였다. Z가 중간 관성축이면 이 성분이 지수적으로 커져 몸체가 판 밖으로 넘어졌고, 회전 관절에 매인
+몸체는 축에서 벗어나 튀었다.
+
+- `src/dynamics/rigid_body.rs`의 `gyroscopic_corrected_angvel`: 몸체의 `LockedAxes`를 받아, 잠근 world 회전축의 성분은 들어온
+  값을 그대로 둔다. 잠그지 않은 성분은 상류 계산(`gyroscopic_corrected_angvel_unlocked`) 그대로다.
+  `RigidBody::angvel_with_gyroscopic_forces`도 몸체의 잠금을 넘긴다.
+- `src/dynamics/solver/velocity_solver.rs`의 `GyroParams`에 `locked`를 더하고, `src/dynamics/solver/staged_island_solver/worker.rs`가
+  body 복사 단계에서 기록해 substep 보정에 넘긴다. `GyroParams`는 저장하지 않는 solver 작업 공간이다.
+- 회전을 잠그지 않은 몸체와, 주축 하나가 정확히 world Z에 놓인 평면 몸체(상자·구 등)는 결과가 비트 단위로 같다. 이런 평면 몸체는
+  상류 보정도 X·Y를 정확히 0으로 냈다. 주축이 Z에서 어긋난 평면 몸체만 결과가 바뀐다. 저장 형식·공개 API·의존성은 바뀌지 않는다.
+- 잠그지 않은 Z 성분은 상류 보정 그대로라 평면 몸체의 자유 회전 속도가 상류처럼 조금 변한다(1/60초 틱, 18 rad/s로 3600틱:
+  위 볼록 다면체 18.07, 상자 18.002). 회전축이 하나뿐인 몸체는 보정을 통째로 건너뛰면 18.0을 유지하지만, 그러면 평면 상자
+  8단 더미가 900틱 안에 가라앉지 않아(`spatial_and_planar_stacks_settle_without_lateral_drift`) 상류 Z 보정을 유지한다.
+- 회귀: vendor `src/dynamics/rigid_body_gyroscopic_tests.rs`(추가 파일)의 `locked_rotation_axes_keep_their_component`, Ferrum2D
+  `crates/ferrum-core/src/physics3d/joint_tests.rs`의 `planar_hull_spinning_about_its_middle_inertia_axis_stays_in_plane`
+  (Z로 두꺼운 볼록 다면체의 자유 회전과, 회전 관절 속도 모터를 1~20틱마다 64번 뒤집는 경우에 기울기가 정확히 0).

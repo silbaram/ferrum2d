@@ -81,6 +81,7 @@ pub(super) unsafe fn run_worker(ctx: &SharedCtx, worker_id: usize) {
                         gyro.principal_inertia = rb.mprops.local_mprops.principal_inertia();
                         gyro.inv_principal_inertia = rb.mprops.local_mprops.inv_principal_inertia;
                         gyro.principal_frame = rb.mprops.local_mprops.principal_inertia_local_frame;
+                        gyro.locked = rb.mprops.flags;
                         gyro.enabled = true;
                         // SAFETY: shared atomic; claimed slots make the writes disjoint.
                         unsafe { &*ctx.any_gyroscopic }.store(true, Ordering::Relaxed);
@@ -303,6 +304,7 @@ pub(super) unsafe fn run_worker(ctx: &SharedCtx, worker_id: usize) {
                                     gyro.principal_inertia,
                                     gyro.inv_principal_inertia,
                                     params.dt,
+                                    gyro.locked,
                                 );
                             }
                         }
