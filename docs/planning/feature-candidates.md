@@ -111,6 +111,8 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 그림자 전용 부피와 같은 자리의 빌보드 | 문서의 대리 그림자 방식(빌보드 `castShadow: false`, 모델 `shadowOnly: true`)대로 둘을 같은 자리에 두면, 숨은 부피가 빌보드에도 그림자를 드리운다. 가는 기둥에는 줄무늬가 생긴다. 조명과 그림자 예제는 등불 빌보드에 `receiveShadow: false`를 준다. [기록](example-site-rebuild-plan.md#조명과-그림자화면-효과-검증) | 그림자 전용 모델이 대신하는 빌보드를 그림자 수신에서 뺄지, 아니면 문서 예시에 `receiveShadow: false`를 적을지 |
 | 고정 스텝마다 부르는 콜백 | 지속 힘(`addUnifiedPhysicsForces`)은 프레임마다만 바꿀 수 있다. 위치에 따라 달라지는 힘이 한 프레임 늦고, 한 프레임에 스텝이 둘이면 같은 힘이 두 번 걸린다. 바람과 부력 예제는 물 저항을 더해 출렁임을 줄인다. | 스텝마다 부르는 훅이나 위치에 따른 힘 콜백을 둘지 |
 | 지점에 거는 힘·충격 | 힘과 충격은 질량중심 기준의 힘·토크로만 받는다. 지점에 거는 힘은 예제가 r × F를 직접 계산하는데, 질량중심을 읽을 수 없어 충돌체 밀도가 0인 몸체에서만 맞다. | 지점 기준 힘·충격 API를 둘지 |
+| 씬 문서의 질량 속성 | Data Scene body에 mass·centerOfMass·principalInertia를 적는 칸이 없다. apply·reapply마다 몸체가 충돌체 질량으로 다시 만들어져, 무게중심 예제는 `setUnifiedPhysicsMassProperties`를 다시 부른다. | `body.massProperties` 같은 필드를 스키마에 둘지 |
+| 몸체 상태 위치의 기준점 | `queryUnifiedPhysicsBodyStates`의 position은 질량중심이 아니라 몸체 원점이다(무게중심 예제에서 확인). linearVelocity가 어느 점의 속도인지는 문서에 없다. | 상태 배치 문서에 기준점을 적을지 |
 | 통합 물리 접촉 충격 누적 | 한 프레임에 물리 틱이 둘 이상이면 `queryPhysicsContactImpacts`에 마지막 틱의 접촉만 나왔다. 문서는 "지난 업데이트 이후"라고 적는다. 원인은 확인하지 못했다. 충돌 충격·핀볼 예제는 `maxStepsPerUpdate: 1`로 피한다. | 프레임 안의 모든 틱을 모을지, 문서를 고칠지 |
 | 충격 효과 건너뜀 통계 | `physicsImpactFeedbackStats.dropped`는 프레임 예산과 넘침으로 버린 것만 센다. 문턱값·쿨다운으로 건너뛴 수가 없어서, 충돌 충격 예제는 엔진 규칙을 흉내 내 센다. | 문턱·쿨다운 건너뜀 수를 통계에 더할지 |
 | reapply 뒤 런타임 설정 | `dataScene.reapply`가 충격 효과 프로필, 접촉 충격 설정, 고정 틱의 `maxStepsPerUpdate`를 지운다. 예제는 apply마다 다시 설정한다. | 설정을 유지할지, 문서에 적을지 |

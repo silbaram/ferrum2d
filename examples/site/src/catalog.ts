@@ -43,6 +43,7 @@ import { impactsCopy } from "./examples/impacts/messages";
 import { ropeBridgeCopy } from "./examples/rope-bridge/messages";
 import { vehicleCopy } from "./examples/vehicle/messages";
 import { buoyancyCopy } from "./examples/buoyancy/messages";
+import { centerOfMassCopy } from "./examples/center-of-mass/messages";
 import type { LocalizedText } from "./locale";
 
 /** Groups of the example list, in order: the essential features, then games and tools
@@ -435,6 +436,22 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/buoyancy/index").then(module => module.default),
     code: () => import("./examples/buoyancy/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "center-of-mass",
+    group: "machines",
+    ...centerOfMassCopy,
+    thumbnail: "thumbs/example-center-of-mass.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/center-of-mass/index.ts",
+      "examples/site/src/examples/center-of-mass/scene.json",
+      "examples/site/src/examples/center-of-mass/messages.ts",
+      "scripts/assets/build-example-center-of-mass.mjs",
+    ],
+    load: () => import("./examples/center-of-mass/index").then(module => module.default),
+    code: () => import("./examples/center-of-mass/index.ts?raw").then(module => module.default),
   },
   {
     id: "destructible-terrain",

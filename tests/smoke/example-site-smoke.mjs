@@ -95,7 +95,7 @@ try {
   // List: the essential-feature groups, then games and tools. Examples arrive one at a time.
   const groups = page.locator('.group-row');
   assert.deepEqual(await groups.locator('.t').allTextContents(), ['그리기', '움직임과 화면', '충돌과 물리', '물리 장치', '효과와 소리', '게임플레이', '게임 구성', 'HD-2D', '게임 데모', '도구']);
-  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '6', '5', '4', '6', '5', '4', '3', '2']);
+  assert.deepEqual(await groups.locator('.n').allTextContents(), ['8', '3', '6', '6', '4', '6', '5', '4', '3', '2']);
   assert.equal(await page.locator('.empty-row').count(), 0);
   // Tools are their own apps: they open in a new window and say so.
   const studioRow = page.getByRole('link', {name: 'Ferrum2D Studio (새 창)', exact: true});
@@ -119,7 +119,7 @@ try {
   assert.equal(await spriteCard.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'the example thumbnail loads');
   assert.equal(await page.locator('.card', {hasText: 'Ferrum2D Studio'}).getAttribute('target'), '_blank');
   assert.match(await page.locator('.home-note a').getAttribute('href'), /^https:\/\/github\.com\/silbaram\/ferrum2d\/tree\/[0-9a-f]{40}\/examples$/);
-  assert.match(await page.locator('.sb').textContent(), /예제 44/);
+  assert.match(await page.locator('.sb').textContent(), /예제 45/);
   await page.screenshot({path: resolve(run, 'home-1440.png')});
 
   // Search filters the list and the first screen; "/" focuses it.
@@ -381,7 +381,7 @@ try {
   await page.goBack(); await page.waitForSelector('.home');
   assert.equal(page.url(), base);
   await released(page, 'leaving an example');
-  assert.match(await page.locator('.sb').textContent(), /예제 44/);
+  assert.match(await page.locator('.sb').textContent(), /예제 45/);
   await page.goForward(); await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   for (const wait of [0, 50, 250]) {
     await page.locator('.brand').click(); await page.waitForSelector('.home');
@@ -2087,10 +2087,93 @@ try {
   }
   await statusShows(/뜬 것 4.*잠긴 것 1.*상자 잠김 60%/);
 
+  await page.getByRole('button', {name: '다음 예제: 무게중심'}).click();
+  await page.waitForURL(base + '?example=center-of-mass');
+  await page.waitForSelector('.dot[data-state=running]');
+  assert.equal(await liveContexts(page), 1, 'leaving wind and buoyancy releases its context');
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['고른 물체', '중심 높이', '중심 좌우', '질량', '동작']);
+  // The toy's and the cart's colliders have density 0, so the mass, inertia and center that the page sets are the
+  // whole mass. The toy's center starts 10 above its base: 16 below the belly's center, with +y down.
+  await statusShows(/물체 오뚝이.*무게중심 \(0, 16\).*기울기 -?[0-2]°.*상태 서 있음.*질량 2\.0/);
+  const centerOfMassSet = async (label, value) => {
+    const field = page.locator('.field', {hasText: label}).locator('input[type=number]');
+    await field.fill(String(value));
+    await field.press('Enter');
+  };
+  const centerOfMassCount = (line, times) => page.waitForFunction(([text, count]) => [...document.querySelectorAll('.event-log tbody tr')]
+    .filter(row => row.textContent.replace(/^[\d.]+/, '') === text).length === count, [line, times], {timeout: 15000});
+  await page.getByRole('tab', {name: '이벤트'}).click();
+  const centerOfMassCanvas = await page.locator('.ex-canvas').boundingBox();
+  const centerOfMassAt = (x, y) => [centerOfMassCanvas.x + centerOfMassCanvas.width * x / 640, centerOfMassCanvas.y + centerOfMassCanvas.height * y / 384];
+  // Dragging the toy's head down to the floor lays it over; let go and it stands back up.
+  await page.mouse.move(...centerOfMassAt(104, 274));
+  await page.mouse.down();
+  try {
+    await page.mouse.move(...centerOfMassAt(190, 330), {steps: 6});
+    await statusShows(/상태 넘어짐/);
+  } finally {
+    await page.mouse.up();
+  }
+  await centerOfMassCount('넘어짐toy', 1);
+  await centerOfMassCount('일어섬toy', 1);
+  await page.waitForTimeout(2500);
+  await statusShows(/기울기 -?[0-2]°.*상태 서 있음/);
+  // Space pushes the settled toy's top: it rocks and settles without tipping.
+  await page.locator('.ex-canvas').focus();
+  await page.keyboard.press(' ');
+  await centerOfMassCount('밀기toy', 1);
+  await page.waitForTimeout(1500);
+  await statusShows(/기울기 -?[0-4]°.*상태 서 있음/);
+  await centerOfMassCount('넘어짐toy', 1);
+  // Above the belly's center the toy cannot stand: the push lays it down, and lowering the center again stands it up.
+  await centerOfMassSet('중심 높이', 40);
+  await statusShows(/무게중심 \(0, -14\)/);
+  await page.getByRole('button', {name: '밀기', exact: true}).click();
+  await centerOfMassCount('넘어짐toy', 2);
+  await statusShows(/상태 넘어짐/);
+  await centerOfMassSet('중심 높이', 10);
+  await centerOfMassCount('일어섬toy', 2);
+  await statusShows(/무게중심 \(0, 16\).*상태 서 있음/);
+  // The cart on the ramp stands with its center 14 downhill and tips at 18, where its plumb line leaves the low wheel.
+  await page.getByRole('button', {name: '수레', exact: true}).click();
+  await statusShows(/물체 수레.*무게중심 \(0, 8\).*기울기 -?[0-2]°.*상태 서 있음.*질량 2\.0/);
+  assert.equal(await page.locator('.field', {hasText: '중심 높이'}).locator('input[type=number]').inputValue(), '26');
+  await centerOfMassSet('중심 좌우', 14);
+  await statusShows(/무게중심 \(14, 8\)/);
+  await page.waitForTimeout(1500);
+  await statusShows(/기울기 -?[0-2]°.*상태 서 있음/);
+  await centerOfMassSet('중심 좌우', 18);
+  await centerOfMassCount('넘어짐cart', 1);
+  // Put Back stands it again with the center as it is now; a push rocks it at mass 2 and tips it at 0.5.
+  await centerOfMassSet('중심 좌우', 0);
+  await page.getByRole('button', {name: '제자리', exact: true}).click();
+  await centerOfMassCount('제자리cart', 1);
+  await statusShows(/무게중심 \(0, 8\).*기울기 -?[0-2]°.*상태 서 있음/);
+  await page.getByRole('button', {name: '밀기', exact: true}).click();
+  await centerOfMassCount('밀기cart', 1);
+  await page.waitForTimeout(1500);
+  await statusShows(/기울기 -?[0-4]°.*상태 서 있음/);
+  await centerOfMassSet('질량', 0.5);
+  await statusShows(/질량 0\.5/);
+  await page.getByRole('button', {name: '밀기', exact: true}).click();
+  await centerOfMassCount('넘어짐cart', 2);
+  await page.getByRole('tab', {name: '씬 파일'}).click();
+  const centerOfMassScene = JSON.parse(await page.locator('.dock-scene pre').textContent());
+  assertSceneFit(JSON.stringify(centerOfMassScene));
+  assert.deepEqual(Object.fromEntries(centerOfMassScene.variables.map(item => [item.name, item.default])),
+    {'toy.mass': 2, 'toy.center.x': 0, 'toy.center.y': 16, 'cart.mass': 0.5, 'cart.center.x': 0, 'cart.center.y': 8});
+  assert.deepEqual(centerOfMassScene.sceneComposition.fragments.main.instances.filter(item => item.props.components.body?.kind === 'dynamic')
+    .map(item => [item.id, item.props.components.body.collider.density]), [['toy', 0], ['cart', 0]]);
+  await page.getByRole('button', {name: '처음 값으로'}).click();
+  await statusShows(/물체 오뚝이.*무게중심 \(0, 16\).*상태 서 있음.*질량 2\.0/);
+  assert.equal(await page.getByRole('button', {name: '오뚝이', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.field', {hasText: '중심 높이'}).locator('input[type=number]').inputValue(), '10');
+
   await page.getByRole('button', {name: '다음 예제: 지형 파괴'}).click();
   await page.waitForURL(base + '?example=destructible-terrain');
   await page.waitForSelector('.dot[data-state=running]');
-  assert.equal(await liveContexts(page), 1, 'leaving wind and buoyancy releases its context');
+  assert.equal(await liveContexts(page), 1, 'leaving center of mass releases its context');
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['도구', '깎기 반경']);
   await statusShows(/도구 삽.*깎인 셀 0.*갱신 청크 0.*광차 0 \/ 3/);
@@ -3770,7 +3853,7 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  const report = {ok: true, run, base, groups: 10, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'impacts', 'physics-queries', 'fast-collisions', 'joints', 'rope-bridge', 'vehicle', 'buoyancy', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
+  const report = {ok: true, run, base, groups: 10, examples: ['sprite', 'layers', 'tilemap', 'animation', 'text', 'mass-draw', 'sprite-materials', 'pixel-postprocess', 'input', 'camera', 'pixel-perfect', 'collision', 'movement', 'rigid-bodies', 'impacts', 'physics-queries', 'fast-collisions', 'joints', 'rope-bridge', 'vehicle', 'buoyancy', 'center-of-mass', 'destructible-terrain', 'particles', 'lighting', 'postprocess', 'audio', 'interaction', 'navigation', 'dialogue', 'cutscene', 'projectiles', 'behavior-fsm', 'game-ui', 'scene-transition', 'hud', 'asset-loading', 'level-streaming', 'hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects', 'breakout', 'platformer', 'topdown-shooter'], webgpu: ['hd2d-movement', 'attachments', 'hd2d-shadows', 'hd2d-effects'], locales: ['ko', 'en'], rendererSwitch, formerRoutes: formerRoutes.length, widths: [1440, 1024, 390, 320], browser: browser.version()};
   await writeFile(resolve(run, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   await writeFile(resolve(parent, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(`Example site passed: shell, list, bilingual search, language selection, sprite example (controls, drag, scene, 9-slice memo, primitive shapes, reset, panels, renderer ${rendererSwitch}, release), layers (walker in front of and behind the oak, draw order tags, replay, sorting by feet off, walker layers, board tap and Enter swap by sort order, pinned comparison, layer switches, narrow tags, reset), tile map (rule shapes in the caption, waves, auto tiles off, painting, erasing, keys, scene rows, grid and blocking cells, reset), animation (labels, lanterns out of step, tap to select, per-frame times, pause, frame steps, speed in the scene, reverse walking with steps, one-shot chest events, display menu, reset), text (scrolling line, fallback glyphs, board relayout by size and tracking, line height, tint, shadow, line width and alignment guide, scrolling off, Enter departure, scene sprites, reset), mass draw (atlas, grouped and mixed batches, command strip, swimming, culling when zoomed, map taps and drags, map, reset), sprite materials (team palettes per texture, Enter flash, 4-way, diagonal and 8-way outline draw calls, outline color, color mix skipping the clear-color floor, mix amount, per-frame pulse, fade, additive blend, panel, reset), pixel post-processing (palette cycling, exact palette colors, sunset and night swaps, lit windows, levels, dither, scanlines, time passing, pixel-perfect scene, palette table, reset), input (training yard: keys to controls to actions and axes, a code-bound dash, a held beacon and its release ring, a click flag and its cancel, input off, joystick and on-screen B, reset), camera (harbour town: engine follow, bounds at the gate, CameraRigController dead zone, landmark tour by button and minimap, wheel zoom across a resize, shake, pointer steering, reset), pixel perfect (mountain railway: snapped train screen x, camera pan, 4:3 letterbox in the chosen background, cursor virtual pixels and the pin, live changes, fit reapply, reset), collision example (parcel depot: fence blocking and trigger, shelves, parcel pickups, scanner gate passes, forklift toggle, events, display menu, reset), character movement (construction site: step limits, slope limit, fan wind to the deck and fan off, crane beam, spring pad onto the conveyor, crates riding off the belt, belt reverse in the scene, reset), rigid bodies (test hall: object picks, equal impulses, rebound, paths, sleep events and marks, drum and paper launch speeds, sleeping off, compound beam and convex wedge in the scene, reset), physics queries (museum vault: ray hits in order, first-only limit, circle with sensors and category targets, nearest points, sweep impact outline, direction in the scene, overlay, reset), joints (six constraints, drag, scene, reset), high-speed collision (CCD off and on, speed, reset), destructible terrain (brush, chunks, fall, reset), particles (tap and Enter bursts, presets, counts, stop, decay, reset), lighting (normals, pointer light, position, color, original, reset), post-processing (effects, strength, passes, reset), audio (gesture, panner position, distance, stop, reset), interactions (distance, switch, door guard, zone occupancy, reset), pathfinding (wall edits, native route, arrival, reset), dialogue and quests (branches, flag guard, objective state, reset), cutscenes (subtitles, audio cue, reduced motion, skip, reset), projectiles (wall impacts, penetration, bounce, reset), behavior FSM (patrol, condition, tracking, reset), game UI (health HUD, stretch, 9-slice, reset), scene transitions (fade, real loading, cached return, reset), localized HUD (independent language, text size, contrast, reduced motion, reset), asset loading (abort, missing file, retry, release), level streaming (shared ground, texture release, cancelled switch, reset), spatial movement (ramp, floors, lift exit, platforms, orbit during a route, screen-up keys, reset), parent–child attachments (translation, turn, detach, reattach, camera, reset order), spatial lights and shadows (light counts, shadow passes and triangles, sun direction, caster, reset), spatial screen effects (each effect, sample budgets, reset order), breakout (launch, bricks, spark burst, pause, miss, wide-paddle capsule, steel and spare bodies in the scene, new game), platformer (jump, lift, camera, finish, fall, spring pad to the sky shard, flag respawn with shards left out of the scene, pause, reset, touch), shooter (original Game Spec, movement, fire, muzzle flash particles, waves, pause, reset clears the effects), spatial examples on WebGPU (offscreen), missing example, ${formerRoutes.length} former routes, drawer. ${run}`);

@@ -57,6 +57,7 @@
 | 흔들다리와 사슬 | [열기](https://silbaram.github.io/ferrum2d/?example=rope-bridge) | 협곡의 판자 다리·크레인 사슬·나무 인형에 걸린 관절 하중을 색으로 보고, 끊어지는 힘을 넘은 관절이 끊어지는 것과 밧줄 여유 |
 | 차량 | [열기](https://silbaram.github.io/ferrum2d/?example=vehicle) | 바퀴 모터(회전 관절)와 서스펜션(프리즘 관절 스프링)으로 짐 실은 트럭을 몰아 언덕길 달리기, 모터 힘·최고 속도·스프링 강도·짐 |
 | 바람과 부력 | [열기](https://silbaram.github.io/ferrum2d/?example=buoyancy) | 항구 물막이에서 나무통·상자·통나무·얼음·돌공이 밀도에 따라 뜨고 가라앉으며 선풍기 바람에 밀리기, 물 밀도·바람 세기. 부력·물 저항·바람은 예제가 매 프레임 지속 힘으로 넣기 |
+| 무게중심 | [열기](https://silbaram.github.io/ferrum2d/?example=center-of-mass) | 장난감 공방에서 오뚝이와 비탈 위 짐수레의 무게중심·질량을 바꿔 다시 일어서기와 넘어지기 비교, 무게중심 표시와 수직선 |
 | 픽셀 해상도·좌표 정렬 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-perfect) | 해 질 녘 산골 철길: 소수점 속도로 달리는 기차·구름·물레방아와 좌표 정렬, 카메라 이동, 160 × 96·320 × 192·4:3 가상 해상도와 레터박스 배경색, 커서의 가상 픽셀과 핀 |
 | 도트 후처리 | [열기](https://silbaram.github.io/ferrum2d/?example=pixel-postprocess) | 320 × 192로 그린 등대 해안의 색 단계·디더·스캔라인. 팔레트 교체로 낮·노을·밤, 팔레트 순환으로 물결과 별 |
 | 스프라이트 재질 | [열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) | 경기장을 도는 같은 그림의 로봇 네 대에 텍스처별 팀 색 팔레트, 누르면 번쩍이는 피격 색, 4방향·대각·8방향 외곽선과 색·드로우 콜, 밤·경보·흐리게 색 섞기와 양, 매 프레임 바뀌는 맥박, 더하기 블렌드를 겹쳐 적용하고 재질 값 보기 |
