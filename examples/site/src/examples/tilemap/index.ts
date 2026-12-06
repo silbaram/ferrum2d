@@ -1,6 +1,11 @@
 import { createFerrumRuntime } from "@ferrum2d/ferrum-web/core";
-import { applyTileRules, bakeAnimatedTileLayer, type AnimatedTileSpec, type TileRuleSpec } from "@ferrum2d/ferrum-web";
-import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import {
+  applyTileRules,
+  bakeAnimatedTileLayer,
+  type AnimatedTileSpec,
+  type SceneAuthoringDocumentSpec,
+  type TileRuleSpec,
+} from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { el, setUiText } from "../../locale";
 import { tilemapControls as text } from "./messages";
