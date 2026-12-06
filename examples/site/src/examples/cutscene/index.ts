@@ -129,7 +129,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         engine.setPhysicsBodyPosition(handle("ship"), ship, at("ship").y);
       }
     }
-    /** The beam sweeps and the gulls circle; reduced motion holds both. */
+    /** The beam sweeps and the gulls circle; reduced motion holds both (and `holdWings` their wing beat). */
     function animate(seconds: number): void {
       if (reduced) return;
       clock += seconds;
@@ -142,6 +142,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         facing[index] = heading;
         engine.updateDataSceneSpriteAnimations([{ entity: handle(gull.id), flipX: heading < 0 }]);
       });
+    }
+    /** Reduced motion also stops the gulls' wing beat, which their sprite animation plays on its own. */
+    function holdWings(): void {
+      engine.updateDataSceneSpriteAnimations(GULLS.map(gull => ({ entity: handle(gull.id), paused: reduced })));
     }
     function cancelAudio(): void {
       download?.abort();
@@ -187,6 +191,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     });
     const motion = controls.toggle({ label: text.reduced, value: reduced, onChange(value) {
       reduced = resolveAccessibilityOptions({ reducedMotion: value }).reducedMotion;
+      holdWings();
       if (phase === "playing") pose();
     } });
     host.showScene(sceneDocument, "ship");
@@ -196,6 +201,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         cancelAudio();
         player.reset();
         phase = "idle"; reduced = false; cues = 0; subtitle = text.start; last = -Infinity;
+        holdWings();
         pose();
         transport.set(""); motion.set(false);
       },
