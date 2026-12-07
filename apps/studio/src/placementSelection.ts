@@ -54,6 +54,8 @@ export function installPlacementSelectionTools(options: {
   isAdding(): boolean;
   isEditing(): boolean;
   finishEdit(): void;
+  /** A position marker under the point is a pick, not empty space for a box selection. */
+  hitsPositionMarker?(point: { x: number; y: number }): boolean;
 }) {
   const { canvas, stage, viewer } = options;
   const outlines = document.createElement("div");
@@ -182,7 +184,7 @@ export function installPlacementSelectionTools(options: {
       )
         return;
       const point = screen(event);
-      if (viewer.pickInstanceAtScreen(point)) return;
+      if (viewer.pickInstanceAtScreen(point) || options.hitsPositionMarker?.(point)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       box = {

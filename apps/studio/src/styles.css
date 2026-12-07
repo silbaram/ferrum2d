@@ -950,9 +950,65 @@ textarea {
   pointer-events: none;
 }
 
-.placement-draft-layer {
+.placement-draft-layer,
+.placement-position-layer {
   position: absolute;
   inset: 0;
+}
+
+/* A component-less instance: a crosshair at its position and its id. */
+.placement-position-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.placement-position-marker::before,
+.placement-position-marker::after {
+  content: "";
+  position: absolute;
+  background: var(--blue);
+  box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.75);
+}
+
+.placement-position-marker::before {
+  left: -9px;
+  top: -1px;
+  width: 18px;
+  height: 2px;
+}
+
+.placement-position-marker::after {
+  left: -1px;
+  top: -9px;
+  width: 2px;
+  height: 18px;
+}
+
+.placement-position-marker > span {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  max-width: 180px;
+  padding: 1px 5px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--bg-1);
+  color: var(--blue);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placement-position-marker[data-selected="true"]::before,
+.placement-position-marker[data-selected="true"]::after {
+  background: var(--accent);
+}
+
+.placement-position-marker[data-selected="true"] > span {
+  color: var(--accent-hover);
 }
 
 .placement-draft-marker {

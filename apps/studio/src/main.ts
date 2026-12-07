@@ -204,6 +204,7 @@ const SCENE_DOCUMENT_SAVE_ENDPOINT = "/__ferrum-placement-save";
 const DESKTOP_INSPECT_ASSET_FOLDER_COMMAND = "inspect_placement_asset_folder";
 const DESKTOP_LOAD_PROJECT_FOLDER_COMMAND = "load_placement_project_folder";
 const DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND = "load_placement_scene_document";
+const PLACEMENT_POSITION_MARKER_PICK_RADIUS = 10;
 const DESKTOP_SAVE_AGENT_HANDOFF_COMMAND = "save_placement_agent_handoff";
 const DESKTOP_SAVE_SCENE_DOCUMENT_COMMAND = "save_placement_scene_document";
 const DESKTOP_PROJECT_QUERY_PARAMS = ["projectPath"] as const;
@@ -1532,6 +1533,8 @@ async function bootstrap(): Promise<void> {
         viewer.historyState().transactionLabel !== undefined ||
         documentSession?.isSaving() === true,
       finishEdit: () => documentSession?.finishEdit(),
+      hitsPositionMarker: (point) =>
+        placementPositionMarkerAtScreen(viewer.state(), point) !== undefined,
     });
     installPlacementPointer(
       shell.canvas,
@@ -3193,6 +3196,7 @@ function createPlacementOverlay(
   showColliderBounds: () => boolean,
 ): PlacementOverlay {
   const element = document.createElement("div");
+  const positionLayer = document.createElement("div");
   const draftLayer = document.createElement("div");
   const selection = document.createElement("div");
   const colliderOverlay = document.createElement("div");
@@ -3200,6 +3204,7 @@ function createPlacementOverlay(
   const resizeHandle = document.createElement("button");
   const colliderOffsetHandle = document.createElement("button");
   element.className = "placement-overlay";
+  positionLayer.className = "placement-position-layer";
   draftLayer.className = "placement-draft-layer";
   selection.className = "placement-selection";
   colliderOverlay.className = "placement-collider-overlay";
@@ -3218,13 +3223,14 @@ function createPlacementOverlay(
   colliderOffsetHandle.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12M5 5l3-3 3 3M5 11l3 3 3-3M5 5 2 8l3 3M11 5l3 3-3 3"/></svg>';
   colliderOverlay.append(colliderLabel, colliderOffsetHandle);
   selection.append(resizeHandle);
-  element.append(draftLayer, colliderOverlay, selection);
+  element.append(positionLayer, draftLayer, colliderOverlay, selection);
   stage.append(element);
 
   return {
     element,
     selectionBounds: () => selection.dataset.visible === "true" ? selection.getBoundingClientRect() : undefined,
     setState(state, interaction) {
+      renderPlacementPositionMarkers(positionLayer, state);
       renderPlacementDraftMarkers(
         draftLayer,
         state,
@@ -3389,6 +3395,52 @@ function placementColliderOverlayBounds(
       };
     }
   }
+}
+
+/** Instances without components have no visual: mark the position where the game places them. */
+function renderPlacementPositionMarkers(
+  layer: HTMLElement,
+  state: ScenePlacementViewerState,
+): void {
+  const markers: HTMLElement[] = [];
+  const selected = new Set(state.selectedInstanceIds);
+  for (const instance of placementPositionMarkerInstances(state)) {
+    const point = worldToSceneScreen(state.viewport, instance.transform);
+    const marker = document.createElement("div");
+    const label = document.createElement("span");
+    marker.className = "placement-position-marker";
+    marker.dataset.placementPositionMarker = instance.instanceId;
+    marker.dataset.selected = String(selected.has(instance.instanceId));
+    marker.style.transform = `translate(${point.x.toFixed(2)}px, ${point.y.toFixed(2)}px)`;
+    label.textContent = instance.instanceId;
+    marker.append(label);
+    markers.push(marker);
+  }
+  layer.replaceChildren(...markers);
+}
+
+function placementPositionMarkerInstances(
+  state: ScenePlacementViewerState,
+): ScenePlacementViewerInstance[] {
+  const hidden = new Set(state.layerEditing?.hiddenLayers ?? []);
+  return state.instances.filter(
+    (instance) => !instance.hasDataSceneComponents && !hidden.has(instance.transform.layer),
+  );
+}
+
+/** Picks the topmost position marker within a few pixels of a canvas point. */
+function placementPositionMarkerAtScreen(
+  state: ScenePlacementViewerState,
+  point: { x: number; y: number },
+): { instanceId: string } | undefined {
+  const markers = placementPositionMarkerInstances(state);
+  for (let index = markers.length - 1; index >= 0; index -= 1) {
+    const marker = markers[index]!;
+    const screen = worldToSceneScreen(state.viewport, marker.transform);
+    if (Math.hypot(screen.x - point.x, screen.y - point.y) <= PLACEMENT_POSITION_MARKER_PICK_RADIUS)
+      return { instanceId: marker.instanceId };
+  }
+  return undefined;
 }
 
 function renderPlacementDraftMarkers(
@@ -6217,7 +6269,9 @@ function installPlacementPointer(
       event.preventDefault();
       return;
     }
-    const picked = viewer.pickInstanceAtScreen(point);
+    // Position markers draw above the scene, so they are picked first.
+    const markerPick = placementPositionMarkerAtScreen(viewer.state(), point);
+    const picked = markerPick ?? viewer.pickInstanceAtScreen(point);
     if (picked && (event.shiftKey || event.ctrlKey || event.metaKey)) {
       setState(togglePlacementSelection(viewer, picked.instanceId));
       event.preventDefault();
@@ -6229,6 +6283,7 @@ function installPlacementPointer(
         ...before.selectedInstanceIds.filter((id) => id !== picked.instanceId),
         picked.instanceId,
       ]);
+    else if (markerPick) viewer.selectInstance(markerPick.instanceId);
     else viewer.selectInstanceAtScreen(point);
     const state = setState(viewer.pointerAtScreen(point));
     if (

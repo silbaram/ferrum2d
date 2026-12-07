@@ -870,7 +870,8 @@ HD-2D drag 취소가 거절되면 모드·탭 전환을 멈추며, Escape나 마
 ## 위치 마커
 
 `props.components`가 없는 instance는 위치 마커로 연다. create-game 템플릿의 built-in runtime entity와 Placement의
-**Prefab**으로 놓은 빈 객체가 여기에 해당한다. 마커는 Objects 목록에서 고르고 Inspector 위치나 방향키로 옮겨 저장할 수 있다. Data Scene runtime은 마커를 spawn하지 못하므로 Studio 미리보기와 **Game Preview**에는
+**Prefab**으로 놓은 빈 객체가 여기에 해당한다. 마커는 캔버스에 십자와 id로 표시되고, 클릭·드래그·박스 선택·Objects 목록으로
+고르고 옮기며 저장할 수 있다. Data Scene runtime은 마커를 spawn하지 못하므로 Studio 미리보기와 **Game Preview**에는
 나오지 않고, 게임이 저장된 위치를 직접 읽는다. 다른 instance의 components는 그대로 검증한다.
 `physics`, `spatial`, `componentTemplates`를 쓰는 문서는 편집할 때마다 모든 instance의 components를 검증하므로
 마커를 지원하지 않는다. 초기 fragment에 직접 놓은 instance만 마커가 된다.
