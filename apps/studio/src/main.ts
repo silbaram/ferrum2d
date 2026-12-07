@@ -5669,14 +5669,7 @@ function installPlacementComponentControls(
   setState: (state: ScenePlacementViewerState) => ScenePlacementViewerState,
   componentSource: PlacementComponentSource,
 ): void {
-  root.addEventListener("click", (event) => {
-    const target = event.target;
-    if (
-      !(target instanceof HTMLButtonElement) ||
-      target.dataset.placementAction !== "apply-components"
-    ) {
-      return;
-    }
+  const applyComponents = () => {
     const selected = viewer.state().selected;
     if (selected === undefined) {
       return;
@@ -5688,6 +5681,26 @@ function installPlacementComponentControls(
       );
     } catch (error) {
       reportPlacementComponentError(root, error);
+    }
+  };
+  root.addEventListener("click", (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLButtonElement &&
+      target.dataset.placementAction === "apply-components"
+    ) {
+      applyComponents();
+    }
+  });
+  // A picked color applies at once, like pressing Apply Components; the picker gives no other cue.
+  root.addEventListener("change", (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement &&
+      target.dataset.placementComponentField === "visualColor" &&
+      !target.disabled
+    ) {
+      applyComponents();
     }
   });
 }

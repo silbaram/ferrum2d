@@ -145,6 +145,7 @@ scale 방향키는 10%(Shift 1%)다. 드래그 snap은 15도/0.1배이며 한 ge
 충돌 위치 핸들을 드래그하면 기존 collider offset을 수정한다. 사각형·원을 고르면 선택 테두리의 네 변과 네 모서리로
 visual/collider 크기를 함께 바꾼다. 변은 그 방향의 한 축만, 모서리는 두 축을 바꾸며 객체의 중심은 그대로 둔다.
 평면 2D에서 저장 전 사각형·원·점은 점선 테두리 안에 실제 모양과 색으로 표시한다.
+Properties → Visual의 색은 고르는 즉시 적용한다. 다른 Visual·Collider 값은 **Apply Components**로 적용한다.
 Asset preview를 viewport로 드래그하면 선택한 sprite/frame과 기본 collider를 기존 Add Sprite 경로로 배치한다.
 
 HD-2D에서는 다층·경사 surface, authored model bounds·billboard를 선택하고 XY·body 높이/층·시각 offset,
