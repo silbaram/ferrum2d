@@ -738,6 +738,7 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Loading Models": "모델 로딩",
   "Retry": "재시도",
   "Try Again": "다시 시도",
+  "This folder has no package.json. Engine updates apply to npm or pnpm game projects": "이 폴더에는 package.json이 없습니다. 엔진 업데이트는 npm 또는 pnpm 게임 프로젝트에 적용됩니다",
   "Open New Scene": "새 장면 열기",
   "Open Default Scene": "기본 장면 열기",
   "Opening was cancelled while loading assets.": "에셋을 불러오는 중에 열기를 취소했습니다.",
