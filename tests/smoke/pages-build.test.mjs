@@ -68,3 +68,25 @@ test('the site is the entry, Studio sits beside it and former example routes lea
     }
   } finally { await rm(root, {recursive: true, force: true}); }
 });
+
+test('the planning menu includes project plans and skips local art briefs and the game-server memo', async () => {
+  const root = await fixture();
+  try {
+    const planning = join(root, 'docs/planning');
+    const output = join(root, 'dist-pages/docs/planning');
+    await mkdir(join(planning, 'codex-art/code-version'), {recursive: true});
+    await writeFile(join(planning, 'feature-candidates.md'), '# Engine candidates\n');
+    await writeFile(join(planning, 'game-server-plan.md'), '# Local server memo\n');
+    await writeFile(join(planning, 'codex-art/code-version/brief.md'), '# Local art brief\n');
+    await writeFile(join(planning, 'codex-art/notes.txt'), 'Local art notes');
+
+    const result = build(root);
+    assert.equal(result.status, 0, result.stderr);
+    const page = await readFile(join(output, 'feature-candidates.html'), 'utf8');
+    assert.match(page, /Engine candidates/);
+    assert.doesNotMatch(page, /Local server memo|Local art brief/);
+    for (const item of ['game-server-plan.html', 'codex-art']) {
+      await assert.rejects(access(join(output, item)), {code: 'ENOENT'});
+    }
+  } finally { await rm(root, {recursive: true, force: true}); }
+});
