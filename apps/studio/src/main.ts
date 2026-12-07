@@ -3580,8 +3580,9 @@ function applyPlacementMarkerAssetPreview(
 ): void {
   if (visual?.kind === "primitive") {
     // Draft shapes are not in the runtime until saved: draw them with their own shape and color.
+    // A primitive without a color renders white, so its draft does too.
     marker.dataset.placementPrimitive = visual.shape;
-    if (visual.color !== undefined) marker.style.setProperty("--placement-primitive-color", visual.color);
+    marker.style.setProperty("--placement-primitive-color", visual.color ?? "#ffffff");
     return;
   }
   if (visual?.kind !== "sprite" || visual.texture.kind !== "asset") {

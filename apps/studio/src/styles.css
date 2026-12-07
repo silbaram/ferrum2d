@@ -1018,7 +1018,10 @@ textarea {
   box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.75);
 }
 
-/* Draft primitives show their shape and color; the dashed outline still marks them unsaved. */
+/*
+ * Draft primitives show their shape and color; the dashed outline still marks them unsaved.
+ * The defaults are the colors a new rect, circle or point is placed with.
+ */
 .placement-draft-marker[data-placement-primitive] {
   --placement-primitive-color: #7ddc9d;
   background: color-mix(in srgb, var(--placement-primitive-color) 85%, transparent);
