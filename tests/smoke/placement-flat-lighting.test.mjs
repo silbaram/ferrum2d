@@ -7,9 +7,14 @@ const require = createRequire(new URL("../../apps/studio/package.json", import.m
 const ts = require("typescript");
 const textureCode = ts.transpileModule(await readFile(new URL("../../apps/studio/src/placementDocumentTextures.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
 const textureModule = "data:text/javascript;base64," + Buffer.from(textureCode).toString("base64");
+const authoringModule = JSON.stringify(new URL("../../packages/ferrum-web/dist/authoring.js", import.meta.url).href);
+const markerCode = ts.transpileModule(await readFile(new URL("../../apps/studio/src/placementMarkerInstances.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
+  .replace('"@ferrum2d/ferrum-web/authoring"', authoringModule);
+const markerModule = "data:text/javascript;base64," + Buffer.from(markerCode).toString("base64");
 let code = ts.transpileModule(await readFile(new URL("../../apps/studio/src/placementFlatLighting.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
 code = code.replace('"./placementDocumentTextures"', JSON.stringify(textureModule));
-code = code.replace('"@ferrum2d/ferrum-web/authoring"', JSON.stringify(new URL("../../packages/ferrum-web/dist/authoring.js", import.meta.url).href));
+code = code.replace('"./placementMarkerInstances"', JSON.stringify(markerModule));
+code = code.replace('"@ferrum2d/ferrum-web/authoring"', authoringModule);
 const { placementFlatTextureRoles, placementFlatTextureOptions } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
 const source = (surface = {}) => ({ format: "ferrum2d.consumer.scene-authoring", version: 1, lighting: { profile: "lit", enabled: false }, sceneComposition: { initialFragment: "main", prefabs: { object: { props: { components: { visual: { kind: "sprite", texture: "color", width: 16, height: 16, lighting: { mode: "opaque", lightMask: 0 }, surface }, collider: "none", layer: "wall" } } } }, fragments: { main: { instances: [{ id: "sprite", prefab: "object" }] } } }, behaviorRecipes: { entities: {} } });
 

@@ -57,6 +57,7 @@ import { createPlacementPanelTabs } from "./placementPanelTabs";
 import { createPlacementBottomDock } from "./placementBottomDock";
 import { createPlacementAssetLoading } from "./placementAssetLoading";
 import { placementDisplayPath } from "./placementHostPath";
+import { placementRuntimeSceneDocument, resolvePlacementSceneDocument } from "./placementMarkerInstances";
 import { createPlacementPixelTool, PIXEL_TAB } from "./placementPixelTool";
 import { createPixelAssets } from "./placementPixelAssets";
 import { createDesktopPixelProjectHost, readPixelProject } from "./placementPixelProject";
@@ -953,7 +954,7 @@ async function bootstrap(): Promise<void> {
     if (document.componentTemplates !== undefined || document.physics || document.lighting?.profile === "lit" || document.spatial || document.gameplay || document.variables?.length) {
       appliedRuntimeVariables = applyDataSceneAuthoringDocument(
         runtimeEngine,
-        document.spatial ? placementSpatialRuntimeDocument(document) : document,
+        document.spatial ? placementSpatialRuntimeDocument(document) : placementRuntimeSceneDocument(document),
         {
           instanceHandleRegistry,
           missingBehavior: "ignore",
@@ -965,13 +966,15 @@ async function bootstrap(): Promise<void> {
       configureGardenActor(runtimeEngine, document);
     } else {
       // A new, empty scene spawns nothing, so activate the Data Scene here as reapply does.
-      const initialFragment = resolved.sceneComposition.initialFragment;
-      if (!resolved.sceneComposition.fragments[initialFragment]?.instances.length) runtime.engine.useDataScene();
+      const runtimeDocument = placementRuntimeSceneDocument(document);
+      const runtimeScene = runtimeDocument === document ? resolved : resolvePlacementWorkspaceDocument(runtimeDocument);
+      const initialFragment = runtimeScene.sceneComposition.initialFragment;
+      if (!runtimeScene.sceneComposition.fragments[initialFragment]?.instances.length) runtime.engine.useDataScene();
       applySceneBehaviorRecipes(
         runtime.engine,
         target,
-        resolved.sceneComposition,
-        resolved.behaviorRecipes,
+        runtimeScene.sceneComposition,
+        runtimeScene.behaviorRecipes,
         {
           instanceHandleRegistry,
           requireExplicitInstanceIds: true,
@@ -2823,7 +2826,7 @@ async function bootstrap(): Promise<void> {
           runtimeEngine,
           next.spatial
             ? placementSpatialRuntimeDocument(next, spatialWorkspace?.mode() === "game")
-            : next,
+            : placementRuntimeSceneDocument(next),
           {
             instanceHandleRegistry: registry,
             missingBehavior: "ignore",
@@ -2835,7 +2838,7 @@ async function bootstrap(): Promise<void> {
         configureGardenActor(runtimeEngine, next);
         return;
       }
-      const nextResolved = resolvePlacementWorkspaceDocument(next);
+      const nextResolved = resolvePlacementWorkspaceDocument(placementRuntimeSceneDocument(next));
       const target = createDataSceneRuntimeTarget(runtimeEngine, {
         activateDataScene: false,
       });
@@ -3088,10 +3091,9 @@ function appendPlacementStartupRecovery(error: unknown): void {
 function resolvePlacementWorkspaceDocument(
   value: unknown,
 ): ResolvedSceneAuthoringDocument {
-  return resolveSceneAuthoringDocument(value, {
+  return resolvePlacementSceneDocument(value, {
     path: "placementViewer.document",
     validateBindings: true,
-    validateComponents: true,
     missingBehavior: "ignore",
   });
 }
@@ -8899,6 +8901,7 @@ function placementBoundsById(
 ): Map<string, PlacementInstanceBounds> {
   const bounds = new Map<string, PlacementInstanceBounds>();
   for (const instance of resolved.bindingPlan?.instances ?? []) {
+    if (instance.props.components === undefined) continue;
     const components = resolveDataSceneInstanceComponents(instance, {
       componentTemplates: resolved.componentTemplates,
       path: `placementViewer.instances.${instance.id}`,

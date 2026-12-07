@@ -1,7 +1,7 @@
 import { placementDocumentTextures } from "./placementDocumentTextures";
+import { resolvePlacementSceneDocument } from "./placementMarkerInstances";
 import {
   resolveDataSceneInstanceComponents,
-  resolveSceneAuthoringDocument,
   type SceneAuthoringDocumentSpec,
 } from "@ferrum2d/ferrum-web/authoring";
 import type { TextureLoadOptions } from "@ferrum2d/ferrum-web/core";
@@ -24,12 +24,13 @@ export function placementFlatTextureRoles(documents: readonly SceneAuthoringDocu
     // albedo alias). Do not reinterpret it until a lighting pass uses normals.
     const normalsActive = !!document.spatial || document.lighting?.profile === "lit"
       || document.lighting !== undefined && document.lighting.enabled !== false;
-    const resolved = resolveSceneAuthoringDocument(document, { validateBindings: true, validateComponents: true, missingBehavior: "ignore" });
+    const resolved = resolvePlacementSceneDocument(document, { validateBindings: true, missingBehavior: "ignore" });
     for (const ref of placementDocumentTextures(document))
       if (!ref.normal || normalsActive) add({ value: ref.texture }, ref.role);
     for (const light of resolved.lighting?.pointLights ?? [])
       if (light.cookie) add({ value: light.cookie.texture ?? light.cookie.textureId! }, "data");
     for (const instance of resolved.bindingPlan?.instances ?? []) {
+      if (instance.props.components === undefined) continue;
       const component = resolveDataSceneInstanceComponents(instance, { componentTemplates: resolved.componentTemplates });
       if (component.mode !== "inline") continue;
       const sprite = component.sprite;

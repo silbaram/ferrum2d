@@ -867,6 +867,14 @@ HD-2D drag 취소가 거절되면 모드·탭 전환을 멈추며, Escape나 마
 열린 저장/초안 snapshot은 64개/합계 16 MiB다. 손상·심볼릭 링크·읽기 실패·한도 초과에서는 정리를 거절한다.
 일반 에셋 파일·씬 JSON·백업의 영구 삭제는 수행하지 않는다. 검증은 `pnpm smoke:placement-asset-cleanup`을 따른다.
 
+## 위치 마커
+
+`props.components`가 없는 instance는 위치 마커로 연다. create-game 템플릿의 built-in runtime entity와 Placement의
+**Prefab**으로 놓은 빈 객체가 여기에 해당한다. 마커는 Objects 목록에서 고르고 Inspector 위치나 방향키로 옮겨 저장할 수 있다. Data Scene runtime은 마커를 spawn하지 못하므로 Studio 미리보기와 **Game Preview**에는
+나오지 않고, 게임이 저장된 위치를 직접 읽는다. 다른 instance의 components는 그대로 검증한다.
+`physics`, `spatial`, `componentTemplates`를 쓰는 문서는 편집할 때마다 모든 instance의 components를 검증하므로
+마커를 지원하지 않는다. 초기 fragment에 직접 놓은 instance만 마커가 된다.
+
 ## 선택 객체 속성
 
 **속성 검색**은 한글·영문 이름으로 필드를 찾는다. **변경된 속성**, **고급 속성**, **필터 해제**는 보기 설정이며 원본·Undo를 바꾸지 않는다.
