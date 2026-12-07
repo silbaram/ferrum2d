@@ -1503,6 +1503,7 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Show collision bounds and offset handle": "충돌 영역과 위치 조절 핸들 표시",
   "Drag to move collision bounds": "드래그하여 충돌 영역 이동",
   "Drag corner to resize visual and collider": "모서리를 드래그하여 시각 요소와 충돌 영역 크기 조절",
+  "Drag edge to resize visual and collider": "선을 드래그하여 시각 요소와 충돌 영역 크기 조절",
   "Viewport tools": "뷰포트 도구",
   "Workspace mode": "작업 모드",
   "Workspace panels": "작업 패널",

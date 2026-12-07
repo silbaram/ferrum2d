@@ -3203,7 +3203,6 @@ function createPlacementOverlay(
   const selection = document.createElement("div");
   const colliderOverlay = document.createElement("div");
   const colliderLabel = document.createElement("div");
-  const resizeHandle = document.createElement("button");
   const colliderOffsetHandle = document.createElement("button");
   element.className = "placement-overlay";
   positionLayer.className = "placement-position-layer";
@@ -3212,11 +3211,22 @@ function createPlacementOverlay(
   colliderOverlay.className = "placement-collider-overlay";
   colliderLabel.className = "placement-collider-caption";
   setUiText(colliderLabel, "Collision Bounds");
-  resizeHandle.type = "button";
-  resizeHandle.className = "placement-resize-handle";
-  resizeHandle.dataset.placementResizeHandle = "se";
-  setUiAttribute(resizeHandle, "aria-label", "Resize selected object");
-  setUiAttribute(resizeHandle, "title", "Drag corner to resize visual and collider");
+  // Each edge line and corner resizes; the bottom-right corner stays first in document order.
+  const resizeHandles = PLACEMENT_RESIZE_DIRECTIONS.map((direction) => {
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "placement-resize-handle";
+    handle.dataset.placementResizeHandle = direction;
+    setUiAttribute(handle, "aria-label", "Resize selected object");
+    setUiAttribute(
+      handle,
+      "title",
+      direction.length === 1
+        ? "Drag edge to resize visual and collider"
+        : "Drag corner to resize visual and collider",
+    );
+    return handle;
+  });
   colliderOffsetHandle.type = "button";
   colliderOffsetHandle.className = "placement-collider-offset-handle";
   colliderOffsetHandle.dataset.placementColliderOffsetHandle = "true";
@@ -3224,7 +3234,7 @@ function createPlacementOverlay(
   setUiAttribute(colliderOffsetHandle, "title", "Drag to move collision bounds");
   colliderOffsetHandle.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12M5 5l3-3 3 3M5 11l3 3 3-3M5 5 2 8l3 3M11 5l3 3-3 3"/></svg>';
   colliderOverlay.append(colliderLabel, colliderOffsetHandle);
-  selection.append(resizeHandle);
+  selection.append(...resizeHandles);
   element.append(positionLayer, draftLayer, colliderOverlay, selection);
   stage.append(element);
 
@@ -6385,9 +6395,17 @@ function installPlacementPointer(
   });
 }
 
+const PLACEMENT_RESIZE_DIRECTIONS = ["se", "e", "s", "w", "n", "ne", "nw", "sw"] as const;
+type PlacementResizeDirection = (typeof PLACEMENT_RESIZE_DIRECTIONS)[number];
+
+function isPlacementResizeDirection(value: string | undefined): value is PlacementResizeDirection {
+  return (PLACEMENT_RESIZE_DIRECTIONS as readonly (string | undefined)[]).includes(value);
+}
+
 interface PlacementResizeDrag {
   pointerId: number;
   handle: HTMLElement;
+  direction: PlacementResizeDirection;
   instance: ScenePlacementViewerInstance;
   components: ReturnType<PlacementComponentSource>;
   latestPoint: ScenePlacementPoint;
@@ -6407,9 +6425,11 @@ function installPlacementResizeHandle(
 
   root.addEventListener("pointerdown", (event) => {
     const target = event.target;
+    const direction =
+      target instanceof HTMLElement ? target.dataset.placementResizeHandle : undefined;
     if (
       !(target instanceof HTMLElement) ||
-      target.dataset.placementResizeHandle !== "se" ||
+      !isPlacementResizeDirection(direction) ||
       event.button !== 0
     ) {
       return;
@@ -6425,6 +6445,7 @@ function installPlacementResizeHandle(
     drag = {
       pointerId: event.pointerId,
       handle: target,
+      direction,
       instance: selected,
       components: componentSource(selected.instanceId),
       latestPoint: pointerScreenPoint(canvas, event),
@@ -6496,6 +6517,7 @@ function queuePlacementResizeUpdate(
     const components = placementComponentsPatchFromResize(
       drag.instance,
       pointerState.pointerWorld,
+      drag.direction,
     );
     setState(
       viewer.updateInstanceComponents(drag.instance.instanceId, preservePlacementComponentMetadata(drag.components, components)),
@@ -6697,9 +6719,14 @@ function placementComponentsPatchFromColliderOffset(
   };
 }
 
+/**
+ * Resizes about the object's center, so the dragged edge or corner follows the pointer. An edge
+ * changes one axis of a rect; any handle sets a circle's radius.
+ */
 function placementComponentsPatchFromResize(
   selected: ScenePlacementViewerInstance,
   pointerWorld: ScenePlacementPoint,
+  direction: PlacementResizeDirection = "se",
 ): Parameters<ScenePlacementViewer["updateInstanceComponents"]>[1] {
   const visual = selected.visual;
   if (
@@ -6717,11 +6744,13 @@ function placementComponentsPatchFromResize(
   const sin = Math.sin(selected.transform.rotationRadians);
   const localX = (dx * cos + dy * sin) / scale;
   const localY = (-dx * sin + dy * cos) / scale;
+  const horizontal = direction.includes("e") || direction.includes("w");
+  const vertical = direction.includes("n") || direction.includes("s");
   if (visual.shape === "circle") {
     const radius = roundPlacementResizeValue(
       Math.max(
         PLACEMENT_RESIZE_MIN_SIZE * 0.5,
-        Math.max(Math.abs(localX), Math.abs(localY)),
+        Math.max(horizontal ? Math.abs(localX) : 0, vertical ? Math.abs(localY) : 0),
       ),
     );
     return {
@@ -6739,12 +6768,12 @@ function placementComponentsPatchFromResize(
       ...placementBodyPatch(selected),
     };
   }
-  const width = roundPlacementResizeValue(
-    Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localX) * 2),
-  );
-  const height = roundPlacementResizeValue(
-    Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localY) * 2),
-  );
+  const width = horizontal
+    ? roundPlacementResizeValue(Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localX) * 2))
+    : visual.width;
+  const height = vertical
+    ? roundPlacementResizeValue(Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localY) * 2))
+    : visual.height;
   return {
     visual: {
       kind: "primitive",

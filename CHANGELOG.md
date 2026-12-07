@@ -14,6 +14,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 - Studio 캔버스에 components가 없는 instance의 위치를 십자와 id로 표시한다. 클릭·드래그로 고르고 옮길 수 있다.
 - `resolveSceneAuthoringDocument`에 `allowInstancesWithoutComponents` 옵션을 더했다. `validateComponents`와 함께 쓰면
   components가 없는 instance는 허용하고 나머지 instance의 components는 그대로 검증한다.
+- Studio에서 사각형·원을 선택하면 선택 테두리의 네 변과 네 모서리를 끌어 크기를 바꾼다. 변은 한 축만 바꾼다.
 
 ### Fixed
 
