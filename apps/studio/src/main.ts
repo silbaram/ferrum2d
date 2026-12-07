@@ -3043,7 +3043,38 @@ async function bootstrap(): Promise<void> {
       title: STUDIO_TITLE,
       diagnosticReport,
     });
+    appendPlacementStartupRecovery(error);
   }
+}
+
+/** A failed or cancelled start keeps a way out: retry the same address or start without it. */
+function appendPlacementStartupRecovery(error: unknown): void {
+  const page = document.querySelector<HTMLElement>(".demo-error-shell");
+  if (!page) return;
+  const recovery = document.createElement("div");
+  recovery.className = "placement-startup-recovery";
+  if (error instanceof DOMException && error.name === "AbortError") {
+    const note = document.createElement("p");
+    setUiText(note, "Opening was cancelled while loading assets.");
+    page.insertBefore(note, page.querySelector(":scope > dl"));
+  }
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.dataset.placementStartupAction = "retry";
+  setUiText(retry, "Try Again");
+  retry.addEventListener("click", () => window.location.reload());
+  const fresh = document.createElement("button");
+  fresh.type = "button";
+  fresh.dataset.placementStartupAction = "default-scene";
+  setUiText(fresh, studioBuild.examples ? "Open Default Scene" : "Open New Scene");
+  fresh.addEventListener("click", () => {
+    const url = new URL(window.location.href);
+    for (const name of [...DESKTOP_PROJECT_QUERY_PARAMS, ...DESKTOP_SCENE_DOCUMENT_QUERY_PARAMS, "scene"])
+      url.searchParams.delete(name);
+    window.location.assign(url.toString());
+  });
+  recovery.append(retry, fresh);
+  page.append(recovery);
 }
 
 function resolvePlacementWorkspaceDocument(
