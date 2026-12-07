@@ -230,6 +230,7 @@ const MASS_AUTHORING_STEP_X = 19;
 const MASS_AUTHORING_STEP_Y = 11;
 const DEFAULT_PRIMITIVE_COLOR = "#7ddc9d";
 const DEFAULT_POINT_COLOR = "#f2c14e";
+const PLACEMENT_PRIMITIVE_ADD_SHAPES = { "add-rect": "rect", "add-circle": "circle", "add-point": "point" } as const;
 const PLACEMENT_COLLISION_LAYERS = [
   "player",
   "enemy",
@@ -3562,6 +3563,12 @@ function applyPlacementMarkerAssetPreview(
   visual: ResolvedDataSceneObjectVisual | undefined,
   assetProvider: ScenePlacementAssetProvider,
 ): void {
+  if (visual?.kind === "primitive") {
+    // Draft shapes are not in the runtime until saved: draw them with their own shape and color.
+    marker.dataset.placementPrimitive = visual.shape;
+    if (visual.color !== undefined) marker.style.setProperty("--placement-primitive-color", visual.color);
+    return;
+  }
   if (visual?.kind !== "sprite" || visual.texture.kind !== "asset") {
     return;
   }
@@ -3584,6 +3591,8 @@ function applyPlacementPendingMarkerPreview(
 ): void {
   marker.dataset.placementPreviewWidth = String(preview.width);
   marker.dataset.placementPreviewHeight = String(preview.height);
+  const shape = PLACEMENT_PRIMITIVE_ADD_SHAPES[preview.action as keyof typeof PLACEMENT_PRIMITIVE_ADD_SHAPES];
+  if (shape !== undefined) marker.dataset.placementPrimitive = shape;
   if (preview.assetId !== undefined) {
     marker.classList.add("placement-sprite-preview-marker");
     marker.dataset.placementAssetId = preview.assetId;

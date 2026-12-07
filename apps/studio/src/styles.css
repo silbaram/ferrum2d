@@ -1018,6 +1018,20 @@ textarea {
   box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.75);
 }
 
+/* Draft primitives show their shape and color; the dashed outline still marks them unsaved. */
+.placement-draft-marker[data-placement-primitive] {
+  --placement-primitive-color: #7ddc9d;
+  background: color-mix(in srgb, var(--placement-primitive-color) 85%, transparent);
+}
+
+.placement-draft-marker[data-placement-primitive="point"] {
+  --placement-primitive-color: #f2c14e;
+}
+
+.placement-draft-marker[data-placement-primitive="circle"] {
+  border-radius: 50%;
+}
+
 .placement-pending-add-marker {
   border-style: solid;
   border-color: var(--blue);
