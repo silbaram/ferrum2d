@@ -214,7 +214,7 @@ export async function smokePixelAuthoring({ page, mode, active, native, snapshot
     } } };
   });
   try {
-    await showPlacementMenu(page, "file");
+    await showPlacementMenu(page, "help");
     await page.locator("[data-placement-action=updates]").click();
     await page.waitForFunction(() => !document.querySelector("[data-update-action=viewer]").disabled);
     await page.locator("[data-update-action=viewer]").click();
