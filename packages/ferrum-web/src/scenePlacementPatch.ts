@@ -461,11 +461,15 @@ export function mergeScenePlacementPatch(
     if (patch.lighting === null) delete nextDocument.lighting;
     else nextDocument.lighting = resolveSceneLighting(patch.lighting, `${path}.lighting`);
   }
-  if (nextDocument.spatial || nextDocument.physics || nextDocument.componentTemplates !== undefined || options.componentTemplates !== undefined || patch.lighting !== undefined)
+  const componentDocument = Boolean(nextDocument.spatial || nextDocument.physics ||
+    nextDocument.componentTemplates !== undefined || options.componentTemplates !== undefined);
+  if (componentDocument || patch.lighting !== undefined)
     resolveSceneAuthoringDocument(nextDocument, {
       componentTemplates: options.componentTemplates,
       validateBindings: true,
       validateComponents: true,
+      // A flat lighting edit rechecks lighting-dependent components; position-only instances have none.
+      allowInstancesWithoutComponents: !componentDocument,
       missingBehavior: "ignore",
       path: `${path}.mergedDocument`,
     });
