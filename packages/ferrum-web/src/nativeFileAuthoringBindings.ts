@@ -237,6 +237,12 @@ function ownBindings(value: Readonly<Record<string, GameplayEntityHandle>>, limi
 function canonical(value: unknown): string { return JSON.stringify(value, (_k, v: unknown) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, Object.getOwnPropertyDescriptor(v, k)!.value])) : v); }
 function equal(a: unknown, b: unknown): boolean { return canonical(a) === canonical(b); }
 function sameGuard(a: ReturnType<typeof inspectDataSceneAuthoringMetadata>, b: ReturnType<typeof inspectDataSceneAuthoringMetadata>): boolean { return a.adapter === b.adapter && a.revision === b.revision && a.progress === b.progress && a.continuity === b.continuity && a.epoch === b.epoch && a.spatialRevision === b.spatialRevision; }
+/** Preserve the installed target's epoch and authoring metadata across the application validation hook. */
+export function validateWithNativeFileAuthoringBindings(engine: FerrumEngine, validate: () => void): void {
+    const before = inspectDataSceneAuthoringMetadata(engine);
+    validate();
+    if (!sameGuard(before, inspectDataSceneAuthoringMetadata(engine))) fail("target authoring changed during validation");
+}
 export function captureNativeFileAuthoringBindings(engine: FerrumEngine, registry: SceneInstanceHandleRegistry | undefined, admittedRoster: unknown, overrides: Partial<NativeFileAuthoringLimits> = {}, facts?:NativeFileNativeFacts): NativeFileAuthoringBindings {
     const limits = limitsFor(overrides), guard = facts===undefined?inspectDataSceneAuthoringMetadata(engine):inspectNativeFileCanonicalAuthoringMetadata(engine,nativeFileEngineOwner(engine).native);
     if (!guard.adapter)

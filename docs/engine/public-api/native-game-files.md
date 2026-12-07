@@ -121,6 +121,36 @@ const files = await createNativeGameFileSession(initialEngine, {
 기존 `FerrumRuntime.engine` 속성만 바꾸면 이미 만들어진 callback과 콘텐츠 객체는 전환되지 않는다.
 연결 예는 Top-down Shooter의 `?nativeFiles=true` 모드에서 제공한다.
 
+## 복원된 Data Scene에서 이어 하기
+
+새 Engine을 쓰는 런타임의 `reconnectDataScene()`은 저장된 씬 변수와 인스턴스 이름·세대 핸들을 연결하고
+그 결과를 `runtime.dataScene`에도 둔다. 저장된 시간과 카메라 중심, 제거한 물체의 상태를 보존한다.
+화면 맞춤은 작성 문서의 `display.fit`과 새 캔버스 크기로 계산한다.
+게임이 맞는지 교체 전에 검사하려면 다음처럼 새 플랫폼의 두 훅을 사용한다. `renderer`, `canvas`, `assetHost`는
+그 플랫폼이 준비한 자원이고, 파일의 프레임 콜백도 같은 렌더러를 사용해야 한다.
+
+```ts
+let nextRuntime: FerrumRuntime;
+// Hooks on the new platform returned by preparePlatform.
+async function configure(engine: FerrumEngine) {
+  nextRuntime = await createFerrumRuntime({ canvas, renderer, assetHost, engineInstance: engine });
+}
+function validate() {
+  const scene = nextRuntime.reconnectDataScene();
+  if (!scene.variables.has("hasKey")) throw new Error("Expected the key room");
+}
+```
+
+`validate`에서 거절하면 기존 게임에서 계속할 수 있다. 교체 성공 뒤 새 런타임에서
+`dataScene.variables.get("hasKey")`와 `dataScene.result.entityHandles`를 읽는다.
+저장 전에 제거한 물체의 핸들도 작성 당시의 세대를 가리키므로 같은 슬롯을 재사용한 물체에 적용되지 않는다.
+새로 생성하거나 실행한 명령이 없어 연결 직후의 `spawnResults`와 `behaviorApplyResult`의 배열은 비어 있다.
+관절 이름과 핸들의 대응은 파일에 들어 있지 않아 연결 직후 `physicsJoints`는 생략된다.
+
+명시적으로 `reapply()`를 호출하면 저장된 작성 문서로 씬을 다시 만든다. 그 뒤에는 새 결과에서 핸들을 읽는다.
+작성 정보가 없는 Engine이나 씬을 바꿔 정보가 오래된 Engine은 연결을 거절한다. 외부 자원을 쓰는 씬은
+재적용에 쓸 새 플랫폼의 `flatLightingPreparer`, `spatialModelPreparer`나 `instanceHandleRegistry`를 연결 옵션으로 전달할 수 있다.
+
 ## 외부 바인딩
 
 `registerQuest(symbol, QuestLog)`와 `registerDialogue(symbol, DialogueSession)`으로 파일에 포함할 공개

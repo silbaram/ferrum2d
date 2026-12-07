@@ -9,7 +9,7 @@ import { captureNativeFileComparisonCut, captureNativeFileCut, NativeFileUnpubli
 import { captureNativeFileRuntimeHost, admitNativeFileRuntimeHost, inspectNativeFileRuntimeHost, consumeNativeFileRuntimeHost, discardNativeFileRuntimeHost, registerNativeFileRuntimeHostBinding, type InspectedNativeFileRuntimeHost, type AdmittedNativeFileRuntimeHost, type NativeFileRuntimeHostRole } from "./nativeFileRuntimeHost.js";
 import { captureNativeFileResourceSession, prepareNativeFileResourceSession } from "./nativeFileResourceSession.js";
 import { captureNativeFileDialogueQuest, nativeFileDialogueQuestFenceUnchanged, prepareNativeFileDialogueQuest, consumePreparedNativeFileDialogueQuest, discardPreparedNativeFileDialogueQuest, registerNativeFileDialogueQuest, type PreparedNativeFileDialogueQuest, type NativeFileDialogueQuestGraph } from "./nativeFileDialogueQuest.js";
-import { admitNativeFileAuthoringBindings, attachAdmittedNativeFileAuthoringBindings, captureNativeFileAuthoringBindingsFromFacts, DEFAULT_NATIVE_FILE_AUTHORING_LIMITS, type AdmittedNativeFileAuthoringBindings } from "./nativeFileAuthoringBindings.js";
+import { validateWithNativeFileAuthoringBindings, admitNativeFileAuthoringBindings, attachAdmittedNativeFileAuthoringBindings, captureNativeFileAuthoringBindingsFromFacts, DEFAULT_NATIVE_FILE_AUTHORING_LIMITS, type AdmittedNativeFileAuthoringBindings } from "./nativeFileAuthoringBindings.js";
 import { admitNativeFileVariableBindings, attachAdmittedNativeFileVariableBindings, captureDataSceneVariableBindings } from "./dataSceneVariables.js";
 import { captureNativeFileAuthoringResolverBindings, nativeFileTextureResolverType, nativeFileEntityExistsType, type NativeFileAuthoringResolverTable } from "./nativeFileAuthoringResolvers.js";
 import { resolveNativeFileHostBinding, registerNativeFileHostBinding } from "./nativeFileHostBindings.js";
@@ -198,8 +198,8 @@ export function createNativeFileRuntimeSession(initialEngine: FerrumEngine, wasm
         p.resources.assertCurrent(); p.platform.assertCurrent?.(); inspectNativeFileRuntimeHost(p.resolver, p.host);
         publication = p.resources.fontPublication(); p.resources.assertCurrent();
         p.resources.adopt();
-        p.platform.validate?.(p.engine, p.budget);
         const registry = attachAdmittedNativeFileAuthoringBindings(p.target.placeholderBridge.engine(), p.engine, p.authoring);
+        if (p.platform.validate) validateWithNativeFileAuthoringBindings(p.engine, () => p.platform.validate!(p.engine, p.budget));
         // Opaque custom resolver code remains an explicitly registered borrowed
         // capability. Re-register that admitted identity for future captures;
         // no callback evaluation or implicit target renderer adaptation occurs.

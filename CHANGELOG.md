@@ -6,6 +6,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ## Unreleased
 
+- Native 게임 파일을 연 뒤 `runtime.reconnectDataScene()`으로 저장된 변수와 물체를 다시 연결해 이어서 플레이할 수 있다.
+
 ## 0.1.0-beta.11 - 2026-12-07
 
 GitHub Release 설치용 열두 번째 beta 후보다. 통합 물리 캐릭터의 지지면 조회와 한도·속도 변경, 런타임 시작 에셋과
