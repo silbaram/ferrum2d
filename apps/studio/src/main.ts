@@ -2678,7 +2678,7 @@ async function bootstrap(): Promise<void> {
     }, () => { layout.reveal("scene"); sceneExplorer?.show(); }, () => updates.show());
     const workspaceCommands = () => {
       layout.refreshAvailability();
-      return placementWorkspaceCommands({ root, documentRoot: () => inspector.element, mode: () => spatialWorkspace?.mode() ?? "2d", pixelOpen: () => pixelTool?.isOpen() ?? false, reveal: dock => layout.reveal(dock), showPixelLauncher: () => bottomDock.assetPanels.show("pixel") });
+      return placementWorkspaceCommands({ root, documentRoot: () => inspector.element, mode: () => spatialWorkspace?.mode() ?? "2d", pixelOpen: () => pixelTool?.isOpen() ?? false, projectPicker: () => placementDesktopOpenDialog() !== undefined, reveal: dock => layout.reveal(dock), showPixelLauncher: () => bottomDock.assetPanels.show("pixel") });
     };
     workspaceCommandById = id => workspaceCommands().find(command => command.id === id);
     const canUseCommands = () => canChangeWorkspace() && !layout.ownsGesture();

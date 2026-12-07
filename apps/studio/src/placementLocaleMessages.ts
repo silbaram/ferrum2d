@@ -920,6 +920,8 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Open JSON": "JSON 열기",
   "Open Path": "경로 열기",
   "Open Project": "프로젝트 열기",
+  "Open Project…": "프로젝트 열기…",
+  "Open Scene File…": "장면 파일 열기…",
   Browse: "찾아보기",
   Choose: "선택",
   "Use Assets": "에셋 사용",

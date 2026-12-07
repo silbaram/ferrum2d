@@ -4,7 +4,7 @@ import { setUiText } from "./placementLocale";
 
 /** `a|b` shows the first enabled command, so scene and pixel history share one entry. */
 type MenuGroups = readonly (readonly string[])[];
-const FILE_GROUPS: MenuGroups = [["save", "export"]];
+const FILE_GROUPS: MenuGroups = [["open-project", "open-scene-file"], ["save", "export"]];
 const MENUS: readonly (readonly [string, string, "file" | "layout" | "plus" | "view", MenuGroups])[] = [
   ["edit", "Edit", "file", [["pixel-undo|undo", "pixel-redo|redo"], ["duplicate-selected", "remove-selected"]]],
   ["window", "Window", "layout", [["objects", "project-scenes", "properties", "lighting"], ["assets", "problems", "runtime"], ["layout-custom", "layout-scene", "layout-assets", "layout-review"], ["focus-view", "reset-layout"]]],
