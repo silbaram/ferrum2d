@@ -19,7 +19,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 ### Fixed
 
 - Windows의 Ferrum2D Studio가 프로젝트 이미지를 불러온다. 프로젝트 에셋 주소를 WebView2가 읽는 `http://ferrum-asset.localhost/` 형식으로 만든다.
-- Windows에서 Studio를 실행할 때 터미널 창이 함께 열리지 않는다.
+- Windows에서 Studio를 실행하거나 프로젝트 엔진 업데이트를 확인·적용할 때 터미널 창이 열리지 않는다.
 - Studio가 create-game 템플릿 4종으로 만든 프로젝트와 Prefab으로 놓은 빈 객체가 있는 장면을 연다. components가 없는
   instance는 위치 마커로 열어 옮기고 저장할 수 있으며, Data Scene이 spawn하지 못하므로 미리보기에서는 실행하지 않는다.
   이런 객체를 저장한 뒤 초안·미저장 표시가 남던 문제도 함께 고쳤다.
