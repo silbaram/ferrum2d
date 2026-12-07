@@ -135,7 +135,7 @@ Unified policy의 `setGameSpec`은 debug만 적용하고 생성 clock override�
 
 가변 frame은 `maxFrameSeconds`와 `maxStepsPerUpdate` 안에서 실제 승인 시간을 균등 구간으로 나눈다. 각 구간은 `0.0001..0.1`초이며 Rust의 scene·이동·지형·캐릭터·물리가 같은 길이를 사용한다. 입력 edge는 첫 구간에서 한 번 소비하고 held input은 유지한다. 수동 가변 step은 `0.0001..0.1`초의 한 구간이고, 수동 고정 step은 nominal 값과 일치해야 한다. 잘못된 시간 요청은 입력·예약 impulse를 부분 소비하지 않으며 0초 frame은 시뮬레이션 없이 렌더 출력과 frame 통계를 갱신한다. 상한·실제 소비/제외 시간·설정 실패 계약은 [Core 시간 실행](public-api/core.md#고정가변-시간-실행)을 따른다.
 
-`moveDataSceneActorTo`의 기존 단일 AABB kinematic 주인공은 같은 planar native world에서 실제 충돌체로 검색한다. Native-only 장애물과 타일을 포함하며, query 실패 시 기존 AABB 검색으로 전환하지 않는다. 목적지 grid·이동 상태·애니메이션 API는 유지한다. 전체 Engine/actor 기본 전환이나 HD-2D height controller 전체 이전은 별도 작업이다.
+`moveDataSceneActorTo`의 기존 단일 AABB kinematic 주인공은 같은 planar native world에서 실제 충돌체로 검색한다. Native-only 장애물과 타일을 포함하며, query 실패 시 기존 AABB 검색으로 전환하지 않는다. 목적지 grid·이동 상태·애니메이션 API는 유지한다. HD-2D 장면의 백엔드 선택은 [공간 캐릭터 이동](data-scene-spatial.md#통합-3d-물리의-캐릭터-이동)을 따른다.
 
 `capturePhysicsBodyStateBuffer`는 component 소유 2D 바디의 읽기 전용 일괄 projection을 제공한다. 행은 기존 31-float/5-u32 형식이며 native solver 저장 형식이 아니다. 직접 생성한 native-only 바디의 XYZ 상태는 `queryUnifiedPhysicsBodyStates`로 조회한다.
 

@@ -2,12 +2,7 @@
 
 [한국어](../../engine/showcase-hub.md) · English
 
-> The example site is being rebuilt ([plan](../../planning/example-site-rebuild-plan.md)). The public links below currently lead to the new site's first page.
-> The same experiments run from the repository: `pnpm dev:starter-runtime`, then open `?feature=<id>`.
-
-Try engine features without installing tools. Follow the actions and expected results shown in each demo.
-Open the [Feature Lab](https://silbaram.github.io/ferrum2d/starter-runtime/) to choose a topic, or use the direct links below.
-Some controls are in Korean. For audio, click the screen or press Play first.
+On the [example site](https://silbaram.github.io/ferrum2d/), choose lighting, physics, or another topic. Change a setting under **Try It**, then use **What to Look For** to compare the results. For sound, click the example or press Play first.
 
 ## Three experiments to try first
 
@@ -36,7 +31,7 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Input](https://silbaram.github.io/ferrum2d/?example=input) | A robot training yard with a live keys → controls → actions → axes panel: keyboard, gamepad, and on-screen controls make the same actions, Space stamps on the press, Shift dashes through a physical-key (code) binding, Enter charges while held and sends a ring on release, a click plants a flag that a movement key cancels, and input turns off. |
 | [Scene transitions](https://silbaram.github.io/ferrum2d/?example=scene-transition) | Move between four village places with black, white, or posterize transitions; each loads on its first visit and is reused after, with a slow-connection option. |
 | [Interaction and triggers](https://silbaram.github.io/ferrum2d/?example=interaction) | In a farm barn: open the gate with a lever, a key for a locked chest (a guard), a sign, a pressure-plate trigger, action rings, and the navigation grid. |
-| [Save and load](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | Save and restore movement and collection progress, then delete the demo slot. |
+| [Save and load](https://silbaram.github.io/ferrum2d/?example=save-load) | Pick up the key, save a file, reset the room, then load the file and unlock the door. |
 | [Dialogue and quests](https://silbaram.github.io/ferrum2d/?example=dialogue) | On a lane: accept or refuse a delivery, a parcel flag condition, two objectives, and portraits that change expression. |
 | [HUD, localization, and accessibility](https://silbaram.github.io/ferrum2d/?example=hud) | A mountain weather station's panel: a game language apart from the site's, text size, contrast, reduced motion, and wind and battery warnings with an acknowledge button. |
 | [Projectiles and wall impacts](https://silbaram.github.io/ferrum2d/?example=projectiles) | Aim with the pointer in a turret range and compare stopping, passing, and bouncing shots, with sparks where each shot meets the wall and a speed slider. |
@@ -45,7 +40,6 @@ Some controls are in Korean. For audio, click the screen or press Play first.
 | [Asset Loading: Cancel and Retry](https://silbaram.github.io/ferrum2d/?example=asset-loading) | Fill a warehouse shelf's eight bays one file at a time; cancel, fail on a missing file, retry or resume, and release the textures. |
 | [Level streaming](https://silbaram.github.io/ferrum2d/?example=level-streaming) | Walk a world of 3 × 3 chunks that load and release as you go; compare the only-what-is-seen, keep-what-was-left, and one-chunk-ahead policies on a slow connection, with a chunk map. |
 | [HD-2D movement](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | A terraced courtyard with pines and lamps: climb a ramp between floors, ride vertical or horizontal platforms, and tap the ground to walk there. |
-| [AI pursuit and combat](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | Observe obstacle avoidance, melee damage, and ranged projectiles. |
 | [Parent/child attachments](https://silbaram.github.io/ferrum2d/?example=attachments) | A tree of links (cart → crate → flag, cart → lantern): move or turn the cart, detach and reattach the crate, and change the flag's parent. |
 | [HD-2D lights and shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | Light a lamp, a tree, a fence, and a villager on a stone court at dusk; compare point and sun lighting, billboard and volume shadows, hard and PCF edges, and scenery shadows. |
 | [Spatial screen effects](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | Light a village corner at dusk (a house with lit windows, stone lanterns) with fog, bloom, ambient occlusion, depth of field, and ACES, one by one or as a mood. |
@@ -81,12 +75,14 @@ Give an agent [AI Game Development](ai-game-development.md) when you want a feat
 | Breakout | [Play](https://silbaram.github.io/ferrum2d/?example=breakout) | Bounce the ball to break bricks that take several hits around unbreakable steel, and catch falling capsules for a wide paddle, three balls, or a slow ball. |
 | Pinball | [Play](https://silbaram.github.io/ferrum2d/?example=pinball) | Catch the ball with joint-motor flippers on a lighthouse-cove table and score off buoy bumpers, slingshots, and lane lamps, with three balls. |
 | Catapult and Tower | [Play](https://silbaram.github.io/ferrum2d/?example=catapult) | Pull back the catapult's stone and let go to topple a sleeping timber tower: pots break on hard hits, tipping, or falls, and lantern cords on joints snap, with four stones. |
-| Physics Lab | [Open](https://silbaram.github.io/ferrum2d/physics-sandbox/) | Choose a scenario and compare collisions, materials, and joints. |
-| Little Garden of Light | [Play](https://silbaram.github.io/ferrum2d/pixel-art/) | Click to move, collect seeds, and compare pixel sources, normal lighting, and palettes. |
 | 2D Lantern Garden | [Open Studio](https://silbaram.github.io/ferrum2d/studio/?scene=garden) | Compare editing, game preview, and play. |
 | HD-2D Village | [Open Studio](https://silbaram.github.io/ferrum2d/studio/?scene=village) | Adjust a spatial scene, its camera, and lighting. |
 
 See the [Simple User Guide](user-guide.md#edit-and-play-in-studio) for Studio controls and saving.
+
+## Run the original labs locally
+
+From the repository root, run `pnpm dev:starter-runtime` and open `?feature=ai-combat` to try AI pursuit and combat. For the seven physics scenarios, run `pnpm dev:physics-sandbox`. For Little Garden of Light, run `pnpm dev:pixel-art`.
 
 ## Continue in your own project
 

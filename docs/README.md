@@ -41,6 +41,7 @@ AI에게 게임 개발을 맡길 때는 아래 개발 안내를 전달하면 됩
 | 2D 애니메이션·재질·조명 | [화면 표현](engine/data-scene-presentation.md) |
 | HD-2D 지형·모델·카메라·그림자 | [공간 씬](engine/data-scene-spatial.md) |
 | 이동·게임 동작·확장 | [Native Runtime](engine/data-scene-native-runtime.md), [Runtime Extensibility](engine/runtime-extensibility.md) |
+| 플레이 중인 게임을 파일로 저장하고 같은 빌드에서 이어 하기 | [Native 게임 파일](engine/public-api/native-game-files.md#복원된-data-scene에서-이어-하기) |
 | 입력·좌표·물리 | [입력](engine/input-actions.md), [좌표계](engine/coordinate-system.md), [Physics Spec](engine/physics-spec.md) |
 | 슈터 설정·성능 진단 | [Game Spec](examples/topdown-shooter/game-spec.md), [Quality API](engine/public-api/quality.md) |
 

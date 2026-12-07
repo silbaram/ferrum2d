@@ -76,7 +76,7 @@ pnpm smoke:topdown-mass-objects
 
 ## Pages 노출
 
-`pnpm build:pages`는 production build를 `dist-pages/topdown-shooter/`에 복사하고 Pages 홈의 primary demo link로 노출한다.
+이 폴더의 앱은 `pnpm dev:topdown`으로 로컬에서 실행한다. 예제 사이트의 게임은 [별도 예제 모듈](../site/src/examples/topdown-shooter/index.ts)에서 구현한다.
 
 ## Runtime Extensibility 노출 범위
 

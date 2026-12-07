@@ -1,6 +1,6 @@
 # 공용 VFX 리소스와 실행 기능 고도화 계획
 
-기준일: 2026-11-12
+기준일: 2026-12-07
 
 상태: Ferrum2D VX 단계는 미착수. 외부 VFX 제작 도구의 실제 구현·연동 상태는 미검증이다.
 이 문서의 외부 제작 도구는 저장소의 Ferrum2D Studio(`apps/studio`)와 다른 도구다.
@@ -21,24 +21,6 @@
 이벤트 경계는 [Runtime Extensibility](../engine/runtime-extensibility.md),
 검증 기준은 [Smoke Check](../development/quality/smoke-check.md)를 따른다.
 
-## 외부 엔진 조사
-
-공식 문서에서 확인한 제공 방식과 Ferrum2D에 적용할 판단을 구분한다.
-아래 자료의 개념을 참고하며 외부 엔진 코드·에셋을 복사하는 계획은 포함하지 않는다.
-
-| 대상 | 공식 문서에서 확인한 방식 | 적용할 판단 |
-| --- | --- | --- |
-| Unreal Engine | Niagara가 System·Emitter·Module·Parameter를 조합하고 CPU/GPU 실행과 에셋 관리를 지원한다. [Niagara 개요](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-niagara-effects-for-unreal-engine), [Emitter 설정](https://dev.epicgames.com/documentation/en-us/unreal-engine/emitter-settings-reference-for-niagara-effects-in-unreal-engine) | 효과 하나에 필요한 표현을 재사용 가능한 리소스로 묶는다. 초기 복합 효과는 기존 이벤트·리소스 참조를 조합한다. |
-| Unity | Particle System은 모듈·속성으로 제작하고, VFX Graph는 GPU 효과를 그래프로 작성한다. 코드에서 재생과 파라미터를 제어한다. [공식 비교](https://docs.unity.com/en-us/engine/6000.3/manual/visual-effects/particle-systems/choosing-your-particle-system) | 효과 정의와 실행 인스턴스를 구분하고, 같은 정의를 여러 위치에서 독립적으로 사용한다. |
-| Godot | GPU 입자는 ParticleProcessMaterial 리소스로, CPU 입자는 노드 속성으로 설정한다. 크기·색 등의 수명별 변화도 지원한다. [2D 입자](https://docs.godotengine.org/en/stable/tutorials/2d/particle_systems_2d.html), [ParticleProcessMaterial](https://docs.godotengine.org/en/stable/classes/class_particleprocessmaterial.html) | JSON으로 작성·검증하기 쉬운 효과 리소스와 명시적인 기본값·에셋 참조를 우선한다. |
-| three.js | Points·재질·셰이더 등으로 표현을 구성한다. GPUComputationRenderer 추가 모듈과 WebGPU compute 파티클 예제도 제공한다. [Points](https://threejs.org/docs/pages/Points.html), [GPU 계산 모듈](https://threejs.org/docs/pages/GPUComputationRenderer.html), [WebGPU 예제](https://threejs.org/examples/webgpu_compute_particles.html) | 계산·렌더링 경계를 유지하고, 작은 기능 예제와 성능·정리 검증을 함께 제공한다. |
-
-공통적으로 실행 기반과 효과 제작 데이터를 구분한다. 완성된 효과 콘텐츠의 포함 범위는 샘플·프로젝트·추가 패키지에 따라 다르다.
-Ferrum2D에서는 자체 제작한 세 효과를 공용 리소스로 정비하는 것부터 시작한다.
-GPU 렌더러 지원과 GPU 입자 시뮬레이션은 별도 기능으로 취급한다.
-Unity VFX Graph도 compute shader 지원 플랫폼을 전제로 한다. Ferrum2D는 기본 WebGL2 경로와 fallback을 유지하며,
-WebGPU 렌더러 지원만으로 기존 Rust 입자 계산이 GPU 시뮬레이션으로 바뀌는 것으로 해석하지 않는다.
-
 ## 현재 Ferrum2D 기준선
 
 | 이미 있는 기능 | 코드 근거 | 이번 계획에서 보강할 경계 |
@@ -56,9 +38,7 @@ WebGPU 렌더러 지원만으로 기존 Rust 입자 계산이 GPU 시뮬레이�
 
 ## 외부 VFX 제작 도구와의 연결
 
-이 후보는 이전에 검토한 `VFX 생성 도구 개발계획.docx`의 출력 요구를 참고한다.
-당시 계획서의 진행 보고와 mock native 호출은 엔진 연동 완료의 근거가 아니다.
-착수 시 도구 소스·실행 산출물·정확한 버전을 확보하고, 현재 엔진 패키지로 VX-00을 재현한다.
+VX-00을 시작하려면 제작 도구의 버전, 실행 가능한 소스와 출력 atlas가 필요하다. 그 atlas를 현재 엔진 패키지에서 재생해 연결을 검증한다.
 
 | 구분 | 책임과 연동 방향 |
 | --- | --- |
@@ -210,22 +190,20 @@ RGBA8 기준으로 각 16MP인 color/light 두 장은 약 128MB이며, 디코딩
 
 ## 검증 계획
 
-아래는 현재 존재하는 명령이다. 미래 테스트를 이미 있는 것으로 표기하지 않는다.
-신규 리소스/인스턴스 회귀는 해당 단계 구현 때 추가하고 기존 CI의 적절한 실행 경로에 연결한다.
+리소스와 인스턴스 계약은 해당 단계를 구현할 때 단위 테스트로 추가한다. 실제 GPU와 게임 화면을 확인하는 검사는 로컬에서 실행한다.
 
 | 변경 범위 | 적용할 검증 |
 | --- | --- |
 | TS·공용 계약 | `pnpm lint`, `pnpm test:web`, `pnpm validate:public-api-surface` |
-| Rust·Wasm 변경 | `cargo fmt`, `cargo clippy`, `cargo test --manifest-path crates/ferrum-core/Cargo.toml`, `pnpm build` |
+| Rust·Wasm 변경 | `crates/ferrum-core/Cargo.toml`을 `--manifest-path`로 지정해 fmt·Clippy·test를 실행한 뒤 `pnpm build` |
 | 기존 방출기 회귀 | `pnpm smoke:particle-vfx` |
-| 학습 예제 | `pnpm smoke:feature-examples`; 빌드 후 주제만 검사할 때 `node tests/smoke/feature-examples-smoke.mjs --particles-only` |
+| 학습 예제 | 예제 사이트 빌드 후 `pnpm smoke:example-site`. 기존 엔진 실험의 입자 회귀는 해당 예제 빌드 후 `node tests/smoke/feature-examples-smoke.mjs --particles-only` |
 | 에셋·export·설치 | `pnpm package:check:ferrum-web`와 별도 게임 프로젝트의 실제 tarball import/에셋 재생 검증 |
 | 공간 지원 변경 | `pnpm smoke:spatial-scene`, `pnpm smoke:spatial-webgpu-offscreen`; 관련 전투 경로 변경 시 `pnpm smoke:hd2d-combat` |
 | 문서·로컬 Pages | `pnpm validate:docs-links`, `pnpm build:pages`, `pnpm validate:pages-artifact` |
 
 기존 `--particles-only` 검사는 native 입자 예제의 회귀 기준이며 VFX 제작 도구 atlas 어댑터의 통과 근거로 사용하지 않는다.
-VFX 제작 도구 소스 ZIP을 확보하면 실제 CLI 테스트·렌더·출력 명령과 결과를 기록하고,
-실제 게임에서 atlas를 소비하는 별도 browser smoke를 구현 단계에서 추가해 CI 실행 경로에 연결한다.
+제작 도구 소스를 확보하면 CLI 테스트·렌더·출력 명령과 결과를 기록한다. 구현 단계에서 실제 게임이 atlas를 읽는 로컬 브라우저 검사를 추가한다.
 
 native Playing/Paused 상태와 실제 명령·픽셀을 검증한다. 설정값이나 입자 개수만으로 완료 판정하지 않는다.
 동시 효과의 격리·자원 0 복귀·부분 초기화 취소·용량 제한·WebGL2/WebGPU와 390/320px 화면을 포함한다.

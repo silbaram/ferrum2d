@@ -164,7 +164,7 @@ body binding 제거 전에 capture해 이전 identity를 보존한다. 두 소�
 바디 pose를 소비/변경하지 않는다. 임시 경로는 Rust 소유이며 실제 post-physics pose와 지지면으로 도착을 판단한다.
 새 외부 프레임 호출·Wasm ABI 변경이나 TypeScript 시뮬레이션 상태는 추가하지 않는다.
 
-통합 물리의 구조와 규칙은 [통합 물리 백엔드](physics-engine.md#통합-물리-백엔드)에 있고, 남은 범주별 수용 검증은 [계획](../../planning/unified-3d-physics-plan.md)이 관리한다.
+통합 물리의 구조와 규칙은 [통합 물리 백엔드](physics-engine.md#통합-물리-백엔드)에 있고, 남은 범주별 수용 검증은 [통합 물리 수용 검증](../../planning/feature-candidates.md#통합-물리-수용-검증)이 관리한다.
 Rust의 `physics3d`는 Rapier3D 기반 공간/평면 world와 충돌체·지형·조회·충돌 이벤트·캐릭터 이동·관절을 구현하며,
 새 native Data Scene body와 기존 2D component의 planar adapter를 Engine의 승인 구간·World entity·렌더 보간에 연결했다.
 Physics Spec `rigid`와 `arcade`는 고정·가변 시간 모두 전체 component 그룹을 만든 뒤 같은 planar native world를 설정한다.
@@ -507,8 +507,8 @@ Callback과 외부 상태는 신뢰된 platform factory가 새 대상에 명시 
 공개 `/core`의 `createNativeGameFileSession`은 내부 coordinator를 지연 로드한다. Public context에는 역할별
 callback 요구와 읽기 전용 host data만 전달하고 native candidate/Engine/bridge를 노출하지 않는다. Native 한도는
 이름 있는 옵션에서 내부 bulk words로 변환한다. Blob은 읽기 전에 크기와 논리 요청량을 검사하고 Wasm 생성의
-복사도 같은 생성 ledger에 누적한다. Resource adopt 뒤 앱의 동기 validate를 호출하고, 작성 metadata 연결·source
-최종 fence 뒤에 세션을 전환한다. 앱은 새 platform scope를 명시 구성하며 이전 Runtime 속성만 교체하지 않는다.
+복사도 같은 생성 ledger에 누적한다. 자원과 작성 metadata를 새 Engine에 연결한 뒤 앱의 동기 `validate`를 호출한다. 여기서
+`runtime.reconnectDataScene()`으로 저장된 변수·인스턴스를 읽을 수 있다. 검증 전후의 작성 정보와 source의 최종 상태가 일치해야 세션을 전환한다. 앱은 새 platform scope를 명시 구성하며 이전 Runtime 속성만 교체하지 않는다.
 
 World payload 검사는45종 component와8종 joint의 수치·고정 backing/len·FSM·clip/timeline 관계를 owner 모듈에서
 검사한다. 구조 검사 비용을 포함해 반환하고, 기본 slot 방문 뒤 실제 존재하는 component에만 backing 검사 비용을
@@ -1102,7 +1102,7 @@ native asset protocol의 읽기 권한과 프로젝트 쓰기 권한은 다르�
 manifest나 모의 host 테스트를 실제 OS 설치·서명·GUI 성공으로 취급하지 않는다.
 
 [GitHub Release 운영](../operations/github-release.md), [로컬 설치](../operations/local-engine-install.md),
-[배포 후속 검증](../../planning/deployment-roadmap.md)을 기준으로 하며 이 문서에 배포 결과를 누적하지 않는다.
+[설치판과 업데이트 검증](../../planning/feature-candidates.md#설치판과-업데이트-검증)을 기준으로 하며 이 문서에 배포 결과를 누적하지 않는다.
 
 ## 검증과 제품 범위
 

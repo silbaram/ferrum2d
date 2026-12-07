@@ -8,13 +8,7 @@ An AI agent can implement game features while you review the result in the brows
 
 ## Try it without installing
 
-> The example site is being rebuilt ([plan](../../planning/example-site-rebuild-plan.md)). The public links below currently lead to the new site's first page.
-> The same experiments run from the repository: `pnpm dev:starter-runtime`, then open `?feature=<id>`.
-
-[Open the Feature Lab](https://silbaram.github.io/ferrum2d/starter-runtime/).
-Choose lighting, physics, cameras, or animation. Follow the on-screen actions and compare the result as you change settings.
-Use the example switcher to try the shooter, platformer, or Breakout.
-[Explore Features and Examples](showcase-hub.md) provides direct links. Some demo controls are in Korean.
+On the [example site](https://silbaram.github.io/ferrum2d/), choose lighting, physics, or another topic. Change a setting under **Try It**, then use **What to Look For** to compare the results. The [feature guide](showcase-hub.md) links directly to individual examples and games.
 
 ## Edit and play in Studio
 
@@ -68,6 +62,10 @@ Validate the change and tell me which settings changed.
 
 Play the result and review movement, difficulty, lighting, and sound before choosing the next change.
 Use the [shared references](../README.md#shared-detailed-references) when you want exact settings or APIs.
+
+## Save a game and continue
+
+Pick up the key, save the file, and reset the room. Open the file with the same engine and SDK build and use the restored key to unlock the door. In a source checkout, run the example site and open `?example=save-load`. [Save and Load example](https://silbaram.github.io/ferrum2d/?example=save-load) · [Native game file API (Korean)](../../engine/public-api/native-game-files.md)
 
 ## Common problems
 
