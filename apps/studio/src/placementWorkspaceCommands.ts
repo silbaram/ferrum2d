@@ -44,7 +44,7 @@ export function placementWorkspaceCommands(options: {
   action("redo", "Redo", "Edit", () => '[data-placement-action="redo"]', () => !options.pixelOpen(), "Ctrl/Cmd Shift Z");
   action("duplicate-selected", "Duplicate", "Edit", () => '[data-placement-action="duplicate-selected"]', editorView, undefined, undefined, inspector);
   action("remove-selected", "Remove", "Edit", () => '[data-placement-action="remove-selected"]', editorView, undefined, undefined, inspector);
-  action("save", "Save", "File", () => '[data-placement-action="save-draft"]', () => !options.pixelOpen(), undefined, undefined, inspector);
+  action("save", "Save", "File", () => '[data-placement-action="save-draft"]', () => !options.pixelOpen(), "Ctrl/Cmd S", undefined, inspector);
   action("export", "Export", "File", () => '[data-placement-export]', () => !options.pixelOpen());
   action("focus-view", "Focus", "Workspace", () => '[data-placement-action="focus-viewport"]');
   action("reset-layout", "Reset Layout", "Workspace", () => '[data-placement-action="reset-layout"]');

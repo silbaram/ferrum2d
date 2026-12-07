@@ -2682,6 +2682,13 @@ async function bootstrap(): Promise<void> {
     };
     workspaceCommandById = id => workspaceCommands().find(command => command.id === id);
     const canUseCommands = () => canChangeWorkspace() && !layout.ownsGesture();
+    // Ctrl/Cmd+S runs File → Save; the pixel editor keeps its own save key.
+    window.addEventListener("keydown", (event) => {
+      if (event.code !== "KeyS" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || pixelTool?.isOpen()) return;
+      event.preventDefault();
+      const save = workspaceCommandById("save");
+      if (!event.repeat && canUseCommands() && save?.enabled()) save.run();
+    }, true);
     const commandPalette = createPlacementCommandPalette({
       root,
       commands: workspaceCommands,
