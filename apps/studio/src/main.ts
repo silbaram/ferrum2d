@@ -3410,25 +3410,59 @@ function placementColliderOverlayBounds(
 }
 
 /** Instances without components have no visual: mark the position where the game places them. */
+interface PlacementPositionMarkerNode {
+  element: HTMLElement;
+  transform: string;
+  selected: string;
+}
+
+const placementPositionMarkerNodes = new WeakMap<HTMLElement, Map<string, PlacementPositionMarkerNode>>();
+
+/**
+ * Runs on every state publish, including each hover and drag frame, so it keeps one node per
+ * marker and only touches what changed.
+ */
 function renderPlacementPositionMarkers(
   layer: HTMLElement,
   state: ScenePlacementViewerState,
 ): void {
-  const markers: HTMLElement[] = [];
+  const previous = placementPositionMarkerNodes.get(layer) ?? new Map<string, PlacementPositionMarkerNode>();
+  const next = new Map<string, PlacementPositionMarkerNode>();
   const selected = new Set(state.selectedInstanceIds);
+  let before: Element | null = layer.firstElementChild;
   for (const instance of placementPositionMarkerInstances(state)) {
+    let node = previous.get(instance.instanceId);
+    if (node === undefined) {
+      const element = document.createElement("div");
+      const label = document.createElement("span");
+      element.className = "placement-position-marker";
+      element.dataset.placementPositionMarker = instance.instanceId;
+      label.textContent = instance.instanceId;
+      element.append(label);
+      node = { element, transform: "", selected: "" };
+    }
     const point = worldToSceneScreen(state.viewport, instance.transform);
-    const marker = document.createElement("div");
-    const label = document.createElement("span");
-    marker.className = "placement-position-marker";
-    marker.dataset.placementPositionMarker = instance.instanceId;
-    marker.dataset.selected = String(selected.has(instance.instanceId));
-    marker.style.transform = `translate(${point.x.toFixed(2)}px, ${point.y.toFixed(2)}px)`;
-    label.textContent = instance.instanceId;
-    marker.append(label);
-    markers.push(marker);
+    const transform = `translate(${point.x.toFixed(2)}px, ${point.y.toFixed(2)}px)`;
+    if (node.transform !== transform) {
+      node.element.style.transform = transform;
+      node.transform = transform;
+    }
+    const isSelected = String(selected.has(instance.instanceId));
+    if (node.selected !== isSelected) {
+      node.element.dataset.selected = isSelected;
+      node.selected = isSelected;
+    }
+    if (node.element === before) {
+      before = before.nextElementSibling;
+    } else {
+      layer.insertBefore(node.element, before);
+    }
+    next.set(instance.instanceId, node);
   }
-  layer.replaceChildren(...markers);
+  for (const [instanceId, node] of previous) {
+    if (!next.has(instanceId)) node.element.remove();
+  }
+  placementPositionMarkerNodes.set(layer, next);
 }
 
 function placementPositionMarkerInstances(
