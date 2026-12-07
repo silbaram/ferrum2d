@@ -3440,14 +3440,19 @@ function placementPositionMarkerInstances(
   );
 }
 
-/** Picks the topmost position marker within a few pixels of a canvas point. */
+/**
+ * Picks the topmost unlocked position marker within a few pixels of a canvas point. Locked markers
+ * stay visible but, like locked objects, cannot be clicked.
+ */
 function placementPositionMarkerAtScreen(
   state: ScenePlacementViewerState,
   point: { x: number; y: number },
 ): { instanceId: string } | undefined {
+  const locked = new Set(state.lockedInstanceIds);
   const markers = placementPositionMarkerInstances(state);
   for (let index = markers.length - 1; index >= 0; index -= 1) {
     const marker = markers[index]!;
+    if (locked.has(marker.instanceId)) continue;
     const screen = worldToSceneScreen(state.viewport, marker.transform);
     if (Math.hypot(screen.x - point.x, screen.y - point.y) <= PLACEMENT_POSITION_MARKER_PICK_RADIUS)
       return { instanceId: marker.instanceId };
