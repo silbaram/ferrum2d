@@ -56,6 +56,7 @@ import { createPlacementLighting } from "./placementLighting";
 import { createPlacementPanelTabs } from "./placementPanelTabs";
 import { createPlacementBottomDock } from "./placementBottomDock";
 import { createPlacementAssetLoading } from "./placementAssetLoading";
+import { placementDisplayPath } from "./placementHostPath";
 import { createPlacementPixelTool, PIXEL_TAB } from "./placementPixelTool";
 import { createPixelAssets } from "./placementPixelAssets";
 import { createDesktopPixelProjectHost, readPixelProject } from "./placementPixelProject";
@@ -4227,7 +4228,7 @@ function createPlacementHandoffControls(options: {
           setStatus("No handoff payload yet", "blocked");
           return;
         }
-        setStatus(uiMessage("Handoff saved {0}", path), "success");
+        setStatus(uiMessage("Handoff saved {0}", placementDisplayPath(path)), "success");
       })
       .catch((error: unknown) => {
         if (documentRevision !== placementDocumentRevision) return;
@@ -7984,10 +7985,10 @@ async function copyPlacementText(text: string): Promise<void> {
 
 function placementErrorMessage(error: unknown): string {
   if (error instanceof Error) {
-    return error.message;
+    return placementDisplayPath(error.message);
   }
   if (typeof error === "string") {
-    return error;
+    return placementDisplayPath(error);
   }
   return "Unknown placement save error";
 }
@@ -7996,10 +7997,10 @@ function placementDocumentSourceLabel(fallback: string): string {
   const desktop = (window as PlacementViewerWindow)
     .ferrumPlacementViewerDesktop;
   if (desktop?.enabled === true) {
-    return (
+    return placementDisplayPath(
       desktop.sceneDocumentPath ??
       desktop.requestedSceneDocumentPath ??
-      fallback
+      fallback,
     );
   }
   return fallback;
@@ -8011,7 +8012,7 @@ function placementProjectInputValue(): string {
   if (desktop?.enabled !== true) {
     return "";
   }
-  return desktop.projectPath ?? desktop.requestedProjectPath ?? "";
+  return placementDisplayPath(desktop.projectPath ?? desktop.requestedProjectPath ?? "");
 }
 
 function placementAssetFolderInputValue(): string {
@@ -8020,12 +8021,12 @@ function placementAssetFolderInputValue(): string {
   if (desktop?.enabled !== true) {
     return "";
   }
-  return (
+  return placementDisplayPath(
     desktop.assetFolderPath ??
     placementDefaultAssetFolderPath(
       desktop.projectPath ?? desktop.requestedProjectPath,
     ) ??
-    ""
+    "",
   );
 }
 
@@ -8035,7 +8036,7 @@ function placementProjectStatusLabel(): string {
   if (desktop?.enabled !== true) {
     return "browser";
   }
-  return desktop.projectPath ?? desktop.requestedProjectPath ?? "-";
+  return placementDisplayPath(desktop.projectPath ?? desktop.requestedProjectPath ?? "-");
 }
 
 function placementAssetFolderStatusLabel(): string {
@@ -8047,14 +8048,15 @@ function placementAssetFolderStatusLabel(): string {
   if (desktop.lastAssetFolderError !== undefined) {
     return `error ${desktop.lastAssetFolderError}`;
   }
-  const path =
+  const hostPath =
     desktop.assetFolderPath ??
     placementDefaultAssetFolderPath(
       desktop.projectPath ?? desktop.requestedProjectPath,
     );
-  if (path === undefined) {
+  if (hostPath === undefined) {
     return "-";
   }
+  const path = placementDisplayPath(hostPath);
   if (desktop.assetFolderExists === false) {
     return `missing ${path}`;
   }
@@ -8088,7 +8090,7 @@ function placementHandoffStatusLabel(): string {
   if (desktop?.enabled !== true) {
     return "copy only";
   }
-  return desktop.lastHandoffPath ?? desktop.handoffPath ?? "-";
+  return placementDisplayPath(desktop.lastHandoffPath ?? desktop.handoffPath ?? "-");
 }
 
 function placementSaveStatusLabel(saveEnabled: boolean): string {
@@ -8100,7 +8102,7 @@ function placementSaveStatusLabel(saveEnabled: boolean): string {
   if (desktop?.enabled === true) {
     return desktop.lastSavePath === undefined
       ? "desktop file"
-      : `saved ${desktop.lastSavePath}`;
+      : `saved ${placementDisplayPath(desktop.lastSavePath)}`;
   }
   return import.meta.env.DEV ? "dev endpoint" : "enabled";
 }
