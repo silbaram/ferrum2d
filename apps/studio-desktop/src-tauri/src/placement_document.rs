@@ -1136,11 +1136,19 @@ fn unique_asset_id(base_id: &str, used_ids: &mut HashSet<String>) -> String {
     format!("{base}_{}", used_ids.len() + 1)
 }
 
+/// WebKit (macOS, Linux) loads a custom scheme as `<scheme>://localhost`. WebView2 (Windows)
+/// only serves it through `http://<scheme>.localhost`, which `placement_asset_id_from_uri` reads.
 fn placement_runtime_asset_url(asset_id: &str) -> String {
-    format!(
-        "{RUNTIME_ASSET_PROTOCOL}://localhost/project/{}",
-        percent_encode_path_segment(asset_id)
-    )
+    runtime_asset_url(cfg!(windows), asset_id)
+}
+
+fn runtime_asset_url(webview2: bool, asset_id: &str) -> String {
+    let id = percent_encode_path_segment(asset_id);
+    if webview2 {
+        format!("http://{RUNTIME_ASSET_PROTOCOL}.localhost/project/{id}")
+    } else {
+        format!("{RUNTIME_ASSET_PROTOCOL}://localhost/project/{id}")
+    }
 }
 
 fn image_mime_type(path: &Path) -> Option<&'static str> {
@@ -1732,8 +1740,8 @@ mod tests {
                 .map(|image| image.runtime_url.as_str())
                 .collect::<Vec<_>>(),
             vec![
-                "ferrum-asset://localhost/project/atlas",
-                "ferrum-asset://localhost/project/ship"
+                placement_runtime_asset_url("atlas"),
+                placement_runtime_asset_url("ship")
             ]
         );
         assert_eq!(registry_asset_ids(&registry), vec!["atlas", "ship"]);
@@ -1831,6 +1839,26 @@ mod tests {
     }
 
     #[test]
+    fn runtime_asset_urls_round_trip_on_each_webview() {
+        for (webview2, expected) in [
+            (false, "ferrum-asset://localhost/project/ship%20one"),
+            (true, "http://ferrum-asset.localhost/project/ship%20one"),
+        ] {
+            let url = runtime_asset_url(webview2, "ship one");
+            assert_eq!(url, expected);
+            let uri = url.parse::<http::Uri>().expect("asset url should parse");
+            assert_eq!(
+                placement_asset_id_from_uri(&uri).as_deref(),
+                Some("ship one")
+            );
+        }
+        assert_eq!(
+            placement_runtime_asset_url("ship"),
+            runtime_asset_url(cfg!(windows), "ship")
+        );
+    }
+
+    #[test]
     fn placement_asset_id_accepts_native_protocol_url_shapes() {
         let direct_uri = "ferrum-asset://localhost/project/ship%20one"
             .parse::<http::Uri>()
@@ -1919,8 +1947,8 @@ mod tests {
                 .map(|image| image.runtime_url.as_str())
                 .collect::<Vec<_>>(),
             vec![
-                "ferrum-asset://localhost/project/ship",
-                "ferrum-asset://localhost/project/ship_2"
+                placement_runtime_asset_url("ship"),
+                placement_runtime_asset_url("ship_2")
             ]
         );
     }
