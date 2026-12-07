@@ -6,6 +6,29 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ## Unreleased
 
+### Added
+
+- Ferrum2D Studio의 파일 메뉴에 **프로젝트 열기…**와 **장면 파일 열기…**가 생겼다. 데스크톱 앱의 폴더·파일 선택 창을 연다.
+  지금까지는 Inspector → Properties → Document 안에만 있었다.
+- Studio에서 Ctrl/Cmd+S로 장면을 저장한다. 메뉴와 명령 팔레트에 단축키를 표시하며, 도트 편집기는 기존 저장 키를 유지한다.
+- Studio 캔버스에 components가 없는 instance의 위치를 십자와 id로 표시한다. 클릭·드래그로 고르고 옮길 수 있다.
+- `resolveSceneAuthoringDocument`에 `allowInstancesWithoutComponents` 옵션을 더했다. `validateComponents`와 함께 쓰면
+  components가 없는 instance는 허용하고 나머지 instance의 components는 그대로 검증한다.
+
+### Fixed
+
+- Windows의 Ferrum2D Studio가 프로젝트 이미지를 불러온다. 프로젝트 에셋 주소를 WebView2가 읽는 `http://ferrum-asset.localhost/` 형식으로 만든다.
+- Windows에서 Studio를 실행할 때 터미널 창이 함께 열리지 않는다.
+- Studio가 create-game 템플릿 4종으로 만든 프로젝트와 Prefab으로 놓은 빈 객체가 있는 장면을 연다. components가 없는
+  instance는 위치 마커로 열어 옮기고 저장할 수 있으며, Data Scene이 spawn하지 못하므로 미리보기에서는 실행하지 않는다.
+  이런 객체를 저장한 뒤 초안·미저장 표시가 남던 문제도 함께 고쳤다.
+- components가 없는 instance가 있는 평면 장면에서 조명을 바꾼 patch를 병합·저장할 수 있다.
+- Studio 시작이 실패하거나 시작 중 에셋 로딩을 취소하면 앱을 다시 실행해야 했다. 오류 화면에서 **다시 시도**와
+  **새 장면 열기**(예제가 있는 빌드는 **기본 장면 열기**)를 제공한다.
+- Windows Studio가 프로젝트 경로를 `\\?\C:\...` 대신 `C:\...` 형식으로 표시한다. 호스트에 보내는 경로는 바꾸지 않는다.
+- `package.json`이 없는 폴더에서 엔진 업데이트를 확인하면 원래의 ENOENT 오류 대신 npm 또는 pnpm 게임 프로젝트에서만
+  업데이트할 수 있다고 안내한다.
+
 ## 0.1.0-beta.11 - 2026-12-07
 
 GitHub Release 설치용 열두 번째 beta 후보다. 통합 물리 캐릭터의 지지면 조회와 한도·속도 변경, 런타임 시작 에셋과
