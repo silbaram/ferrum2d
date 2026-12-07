@@ -1,0 +1,139 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "variables": [
+    {
+      "name": "hasKey",
+      "scope": "scene",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "doorOpen",
+      "scope": "scene",
+      "type": "bool",
+      "default": false
+    }
+  ],
+  "behaviorRecipes": {
+    "entities": {}
+  },
+  "sceneComposition": {
+    "initialFragment": "key-room",
+    "prefabs": {
+      "object": {}
+    },
+    "fragments": {
+      "key-room": {
+        "instances": [
+          {
+            "id": "barn",
+            "prefab": "object",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "barn",
+                  "width": 640,
+                  "height": 384,
+                  "layer": -100
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          },
+          {
+            "id": "gate",
+            "prefab": "object",
+            "x": 408,
+            "y": 192,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "gate",
+                  "width": 16,
+                  "height": 96,
+                  "layer": 0,
+                  "animationSet": {
+                    "initialClip": 0,
+                    "clips": [
+                      {
+                        "id": 0,
+                        "frames": [
+                          {
+                            "u0": 0.0,
+                            "v0": 0,
+                            "u1": 0.5,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      },
+                      {
+                        "id": 1,
+                        "frames": [
+                          {
+                            "u0": 0.5,
+                            "v0": 0,
+                            "u1": 1.0,
+                            "v1": 1
+                          }
+                        ],
+                        "fps": 1,
+                        "loop": true
+                      }
+                    ]
+                  }
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 8,
+                  "halfHeight": 48,
+                  "isTrigger": false
+                },
+                "layer": "wall",
+                "body": {
+                  "type": "static"
+                }
+              }
+            }
+          },
+          {
+            "id": "key",
+            "prefab": "object",
+            "x": 202,
+            "y": 196,
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": "key",
+                  "width": 32,
+                  "height": 32,
+                  "layer": 0
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 10,
+                  "isTrigger": true
+                },
+                "layer": "pickup"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
