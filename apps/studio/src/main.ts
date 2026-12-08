@@ -5388,6 +5388,8 @@ function createPlacementComponentControls(summaries: {
     const shape = button?.dataset.placementVisualShape;
     if (!button || button.disabled || shape === undefined) return;
     const wasImage = fields.visualKind.value === "sprite";
+    // The pressed shape changes nothing; applying anyway would rewrite components (and a marker).
+    if (shape === (wasImage ? "sprite" : fields.primitiveShape.value)) return;
     if (shape === "sprite") {
       // A new image shows its own colors; a former image's shape gets the default fill.
       if (!wasImage) fields.visualColor.value = UNCOLORED_VISUAL_COLOR;
@@ -5405,7 +5407,7 @@ function createPlacementComponentControls(summaries: {
       ? event.target.closest<HTMLButtonElement>("button[data-placement-collider-shape]")
       : null;
     const type = button?.dataset.placementColliderShape;
-    if (!button || button.disabled || type === undefined) return;
+    if (!button || button.disabled || type === undefined || type === fields.colliderType.value) return;
     fields.colliderType.value = type;
     fields.colliderType.dispatchEvent(new Event("change", { bubbles: true }));
   });
