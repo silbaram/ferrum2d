@@ -1048,6 +1048,28 @@ textarea {
   image-rendering: pixelated;
 }
 
+/* A tinted draft sprite: the tint multiplies the image, masked so transparent pixels stay clear. */
+.placement-sprite-preview-marker[data-placement-tinted="true"] {
+  isolation: isolate;
+}
+
+.placement-sprite-preview-marker[data-placement-tinted="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--placement-sprite-tint);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  -webkit-mask-image: var(--placement-sprite-image);
+  mask-image: var(--placement-sprite-image);
+  -webkit-mask-size: var(--placement-sprite-size, cover);
+  mask-size: var(--placement-sprite-size, cover);
+  -webkit-mask-position: var(--placement-sprite-position, center);
+  mask-position: var(--placement-sprite-position, center);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
 .placement-draft-label {
   position: absolute;
   left: 0;

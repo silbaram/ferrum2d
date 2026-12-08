@@ -3633,6 +3633,12 @@ function applyPlacementMarkerAssetPreview(
     thumbnailUrl: asset?.thumbnailUrl,
     uv: visual.frame,
   });
+  // The runtime multiplies a sprite's image by its tint (or color), so its draft does too.
+  const tint = visual.tint ?? visual.color;
+  if (tint !== undefined && asset?.thumbnailUrl !== undefined) {
+    marker.dataset.placementTinted = "true";
+    marker.style.setProperty("--placement-sprite-tint", normalizedPlacementColor(tint));
+  }
 }
 
 function applyPlacementPendingMarkerPreview(
@@ -3652,14 +3658,21 @@ function applyPlacementPendingMarkerPreview(
   }
   if (preview.thumbnailUrl !== undefined) {
     marker.dataset.placementHasThumbnail = "true";
-    marker.style.backgroundImage = `url("${preview.thumbnailUrl}")`;
+    // The tint layer masks with the same image, size and position as the background.
+    const image = `url("${preview.thumbnailUrl}")`;
+    marker.style.backgroundImage = image;
+    marker.style.setProperty("--placement-sprite-image", image);
     if (preview.uv) {
       const { u0, v0, u1, v1 } = preview.uv,
         du = u1 - u0,
         dv = v1 - v0;
       if (du > 0 && dv > 0) {
-        marker.style.backgroundSize = `${100 / du}% ${100 / dv}%`;
-        marker.style.backgroundPosition = `${du === 1 ? 0 : (100 * u0) / (1 - du)}% ${dv === 1 ? 0 : (100 * v0) / (1 - dv)}%`;
+        const size = `${100 / du}% ${100 / dv}%`;
+        const position = `${du === 1 ? 0 : (100 * u0) / (1 - du)}% ${dv === 1 ? 0 : (100 * v0) / (1 - dv)}%`;
+        marker.style.backgroundSize = size;
+        marker.style.backgroundPosition = position;
+        marker.style.setProperty("--placement-sprite-size", size);
+        marker.style.setProperty("--placement-sprite-position", position);
       }
     }
   }
