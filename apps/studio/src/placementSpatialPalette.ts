@@ -15,6 +15,7 @@ import type {
   ScenePlacementViewerState,
 } from "@ferrum2d/ferrum-web/authoring";
 import type { PlacementBrowserAsset } from "./placementAssetBrowser";
+import { placeablePlacementSpriteAssets } from "./placementSampleSprites";
 import { createSpatialModelThumbnailSvg } from "@ferrum2d/ferrum-web/core";
 
 const DRAG_TYPE = "application/x-ferrum-spatial-placement";
@@ -281,8 +282,7 @@ export function createPlacementSpatialPalette(options: {
     const provider = options.assets();
     const entries =
       kind.value === "sprite"
-        ? provider
-            .listSpriteAssets()
+        ? placeablePlacementSpriteAssets(provider)
             .map((asset) => [asset.id, asset.label ?? asset.id])
         : [...options.modelNames]
             .filter(([contentId]) => options.models.has(contentId))

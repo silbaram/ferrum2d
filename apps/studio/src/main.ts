@@ -40,6 +40,7 @@ import { createPlacementViewportToolbar } from "./placementViewportToolbar";
 import { createPlacementDocumentTabs } from "./placementDocumentTabs";
 import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } from "./placementWorkspaceDocumentLimits";
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
+import { PLACEMENT_SAMPLE_TEXTURES, placeablePlacementSpriteAssets } from "./placementSampleSprites";
 import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBlankSceneDocument, resolvePlacementStartupScene, studioBuild } from "./placementStartupScene";
 import { installPlacementWorkspaceLayout } from "./placementWorkspaceLayout";
 import { createPlacementInspectorContext } from "./placementInspectorContext";
@@ -239,16 +240,6 @@ const PLACEMENT_COLLISION_LAYERS = [
   "wall",
   "pickup",
 ] as const satisfies readonly DataSceneCollisionLayerName[];
-const PLACEMENT_TEXTURES = {
-  floor:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPwCgv6DwAD0gHyPaP/ZQAAAABJRU5ErkJggg==",
-  crate:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4MsHjPwAGVAKcjTneKQAAAABJRU5ErkJggg==",
-  turret:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOI2FL3HwAFfAKKSdpdewAAAABJRU5ErkJggg==",
-  agent:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNIWHbnPwAGLgLidJoamwAAAABJRU5ErkJggg==",
-} as const;
 const PLACEMENT_TEXTURE_METADATA = {
   crate: { label: "Crate", width: 40, height: 40 },
   turret: { label: "Turret", width: 34, height: 42 },
@@ -278,7 +269,7 @@ const PLACEMENT_ATLAS = {
 const WHITE_PIXEL_TEXTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP4DwQACfsD/Wj6HMwAAAAASUVORK5CYII=";
 const VIEWER_TEXTURES = {
-  ...PLACEMENT_TEXTURES,
+  ...PLACEMENT_SAMPLE_TEXTURES,
   [DATA_SCENE_PRIMITIVE_TEXTURES.rect]: WHITE_PIXEL_TEXTURE,
   [DATA_SCENE_PRIMITIVE_TEXTURES.circle]:
     "data:image/png;base64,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",
@@ -286,7 +277,7 @@ const VIEWER_TEXTURES = {
 } as const;
 const PLACEMENT_ASSET_PROVIDER =
   createScenePlacementAssetProviderFromProjectAssets({
-    textures: PLACEMENT_TEXTURES,
+    textures: PLACEMENT_SAMPLE_TEXTURES,
     atlas: PLACEMENT_ATLAS,
     textureMetadata: PLACEMENT_TEXTURE_METADATA,
     frameLabel: ({ frameName }) =>
@@ -1805,8 +1796,7 @@ async function bootstrap(): Promise<void> {
       }
     };
     const browserAssets = () => [
-        ...currentAssetProvider()
-          .listSpriteAssets()
+        ...placeablePlacementSpriteAssets(currentAssetProvider())
           .flatMap((asset) => [
             {
               key: "sprite:" + asset.id,
@@ -4869,8 +4859,21 @@ function createPlacementEditControls(
       removeButton.disabled = disabled || hasLockedSelection(state);
       duplicateButton.disabled = disabled || hasLockedSelection(state);
       addId.disabled = false;
-      sprite.disabled = false;
-      spriteFrame.disabled = false;
+      // The installed Studio offers only project images; a project may have none yet.
+      const noSprites = sprite.options.length === 0;
+      sprite.disabled = noSprites;
+      spriteFrame.disabled = noSprites;
+      const spriteAction = palette.querySelector<HTMLButtonElement>(
+        "button[data-placement-action='add-sprite']",
+      );
+      if (spriteAction) {
+        spriteAction.disabled = noSprites;
+        setUiAttribute(
+          spriteAction,
+          "title",
+          noSprites ? "Add images to the project's public/assets folder" : "",
+        );
+      }
       prefab.disabled = false;
       if (document.activeElement !== rename) {
         rename.value = selected?.instanceId ?? "";
@@ -7387,15 +7390,15 @@ function selectedPlacementSpriteFrame(
 function placementSpriteAssetOptions(
   assetProvider: ScenePlacementAssetProvider,
 ): readonly string[] {
-  const ids = assetProvider.listSpriteAssets().map((asset) => asset.id);
-  return ids.length === 0 ? ["crate"] : ids;
+  return placeablePlacementSpriteAssets(assetProvider).map((asset) => asset.id);
 }
 
 function defaultPlacementSpriteAsset(
   assetProvider: ScenePlacementAssetProvider,
 ): string {
   const ids = placementSpriteAssetOptions(assetProvider);
-  return ids.includes("crate") ? "crate" : (ids[0] ?? "crate");
+  // Empty when nothing is placeable; the Sprite action is then disabled.
+  return ids.includes("crate") ? "crate" : (ids[0] ?? "");
 }
 
 function syncPlacementSpriteAssetOptions(
@@ -7423,7 +7426,7 @@ function syncPlacementSpriteAssetOptions(
     ? current
     : ids.includes("crate")
       ? "crate"
-      : (ids[0] ?? "crate");
+      : (ids[0] ?? "");
 }
 
 function placementPrefabOptions(
@@ -8396,7 +8399,7 @@ function createPlacementPreviewAssetProvider(): ScenePlacementAssetProvider {
   }
   return createScenePlacementAssetProviderFromProjectAssets({
     textures: {
-      ...PLACEMENT_TEXTURES,
+      ...PLACEMENT_SAMPLE_TEXTURES,
       ...villageTextures(),
       ...gardenTextures(),
       ...desktopTextures?.textures,
