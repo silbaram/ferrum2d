@@ -1472,7 +1472,7 @@ async function bootstrap(): Promise<void> {
       setState,
       currentComponentSource,
     );
-    installPlacementComponentControls(inspector.element, viewer, setState, currentComponentSource);
+    installPlacementComponentControls(inspector.element, viewer, setState, currentComponentSource, currentAssetProvider);
     const cancelPlacementTool = () => {
       if (spatialWorkspace?.mode() === "spatial")
         spatialWorkspace.assetPalette.cancel();
@@ -2785,7 +2785,7 @@ async function bootstrap(): Promise<void> {
         setState,
         currentComponentSource,
       );
-      installPlacementComponentControls(next.element, viewer, setState, currentComponentSource);
+      installPlacementComponentControls(next.element, viewer, setState, currentComponentSource, currentAssetProvider);
       return next;
     }
     function applyDocumentPreview(entry: WorkspaceDocument) {
@@ -6037,6 +6037,7 @@ function installPlacementComponentControls(
   viewer: ScenePlacementViewer,
   setState: (state: ScenePlacementViewerState) => ScenePlacementViewerState,
   componentSource: PlacementComponentSource,
+  assetProvider: PlacementAssetProviderGetter,
 ): void {
   const applyComponents = () => {
     const selected = viewer.state().selected;
@@ -6044,7 +6045,7 @@ function installPlacementComponentControls(
       return;
     }
     try {
-      const components = placementComponentsPatchFromControls(root, selected);
+      const components = placementComponentsPatchFromControls(root, selected, assetProvider());
       setState(
         viewer.updateInstanceComponents(selected.instanceId, preservePlacementComponentMetadata(componentSource(selected.instanceId), components)),
       );
@@ -6080,8 +6081,9 @@ function installPlacementComponentControls(
 function placementComponentsPatchFromControls(
   root: HTMLElement,
   selected: ScenePlacementViewerInstance,
+  assetProvider: ScenePlacementAssetProvider,
 ): Parameters<ScenePlacementViewer["updateInstanceComponents"]>[1] {
-  const visual = placementVisualPatchFromControls(root, selected);
+  const visual = placementVisualPatchFromControls(root, selected, assetProvider);
   const collider = placementColliderPatchFromControls(root, selected.collider);
   const layer = selectedPlacementComponentLayer(root);
   return {
@@ -6095,6 +6097,7 @@ function placementComponentsPatchFromControls(
 function placementVisualPatchFromControls(
   root: HTMLElement,
   selected: ScenePlacementViewerInstance,
+  assetProvider: ScenePlacementAssetProvider,
 ): PlacementJsonObject {
   const visualKind = selectedPlacementComponentValue(root, "visualKind") as
     | PlacementComponentVisualKind
@@ -6118,9 +6121,15 @@ function placementVisualPatchFromControls(
     selectedPlacementComponentValue(root, "visualColor") ??
     UNCOLORED_VISUAL_COLOR;
   if (visualKind === "sprite") {
+    // A shape turned into an image shows the Placement tab's image and frame.
     const image =
       root.querySelector<HTMLSelectElement>("select[data-placement-add-sprite='true']")?.value ?? "";
-    return spriteVisualPatch(selected.visual, width, height, color, image);
+    const frame = selectedPlacementSpriteFrame(
+      assetProvider,
+      image,
+      root.querySelector<HTMLSelectElement>("select[data-placement-add-sprite-frame='true']")?.value,
+    );
+    return spriteVisualPatch(selected.visual, width, height, color, image, frame?.frame);
   }
   const shape = selectedPlacementComponentValue(root, "primitiveShape") as
     | DataScenePrimitiveVisualShape
@@ -6157,6 +6166,7 @@ function spriteVisualPatch(
   height: number,
   color: string,
   image: string,
+  frame?: ScenePlacementSpriteFrameAsset["frame"],
 ): PlacementJsonObject {
   if (currentVisual?.kind === "sprite") {
     const texture: PlacementJsonObject =
@@ -6194,13 +6204,13 @@ function spriteVisualPatch(
       ...placementVisualColorPatch(currentVisual, color),
     };
   }
-  // A shape turned into an image shows the image chosen in the Placement tab.
   if (image === "") throw new Error(translateUi("Add images to the project's public/assets folder"));
   return {
     kind: "sprite",
     asset: image,
     width,
     height,
+    ...(frame === undefined ? {} : { frame: { ...frame } }),
     originX: 0.5,
     originY: 0.5,
     ...placementVisualColorPatch(undefined, color),
