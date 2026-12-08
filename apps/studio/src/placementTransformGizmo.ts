@@ -121,6 +121,7 @@ export function installPlacementTransformGizmo(options: {
         turned: 0,
       };
       selection.dataset.transforming = kind;
+      document.documentElement.dataset.placementTransforming = kind;
       button.setPointerCapture(event.pointerId);
       event.preventDefault();
       event.stopPropagation();
@@ -215,6 +216,7 @@ export function installPlacementTransformGizmo(options: {
     if (!previous) return;
     drag = undefined;
     delete selection.dataset.transforming;
+    delete document.documentElement.dataset.placementTransforming;
     readout.hidden = true;
     if (previous.target.hasPointerCapture(previous.id))
       previous.target.releasePointerCapture(previous.id);
