@@ -5219,11 +5219,14 @@ function createPlacementShapePicker(
   return {
     element,
     buttons,
-    select(value: string, disabled: boolean, unavailable: (value: string) => boolean = () => false) {
-      for (const button of buttons) {
-        const shape = button.dataset[field === "visual" ? "placementVisualShape" : "placementColliderShape"] ?? "";
+    /** Presses `value`; `unavailable` names why another shape cannot be picked right now. */
+    select(value: string, disabled: boolean, unavailable: (value: string) => string | undefined = () => undefined) {
+      for (const [index, button] of buttons.entries()) {
+        const shape = choices[index].value;
+        const reason = shape === value ? undefined : unavailable(shape);
         button.setAttribute("aria-pressed", String(shape === value));
-        button.disabled = disabled || (shape !== value && unavailable(shape));
+        button.disabled = disabled || reason !== undefined;
+        setUiAttribute(button, "title", reason ?? choices[index].label);
       }
       const choice = choices.find((item) => item.value === value);
       setUiText(current, choice?.label ?? value);
@@ -5415,7 +5418,11 @@ function createPlacementComponentControls(summaries: {
     syncPlacementComponentFieldState(fields);
     const visualShape = fields.visualKind.value === "sprite" ? "sprite" : fields.primitiveShape.value;
     // A shape becomes an image only when the project has one to show.
-    visualPicker.select(visualShape, fields.visualKind.disabled, (shape) => shape === "sprite" && summaries.placeableImage() === "");
+    visualPicker.select(visualShape, fields.visualKind.disabled, (shape) =>
+      shape === "sprite" && summaries.placeableImage() === ""
+        ? "Add images to the project's public/assets folder"
+        : undefined,
+    );
     colliderPicker.select(fields.colliderType.value, fields.colliderType.disabled);
     for (const [diagram, spec] of [
       [visualDiagram, placementVisualDiagramSpec(fields)],
@@ -7931,7 +7938,7 @@ function placementAddLabel(action: PlacementAddAction): string {
     case "add-point":
       return "Point";
     case "add-sprite":
-      return "Sprite";
+      return "Image";
     case "add-prefab":
       return "Prefab";
   }
