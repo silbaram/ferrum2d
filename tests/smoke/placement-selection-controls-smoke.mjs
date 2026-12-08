@@ -64,6 +64,8 @@ export async function smokePlacementSelectionControls(parent, timeoutMs = 30000)
       const rotate = page.locator('[data-placement-transform-gizmo="rotate"]'), scale = page.locator('[data-placement-transform-gizmo="scale"]');
       assert.equal(await rotate.getAttribute("aria-label"), "선택 객체 회전"); assert.match(await scale.getAttribute("title"), /모서리를 드래그/);
       assert(await scale.isVisible(), "A sprite scales from its corners");
+      // The HD-2D Add Object palette belongs to the spatial workspace only.
+      assert(await page.locator(".placement-spatial-palette").count() === 0 || !await page.locator(".placement-spatial-palette").first().isVisible(), "2D must not show the HD-2D Add Object palette");
       await page.screenshot({ path: `${output}/lantern-ko-dpr${dpr}.png`, fullPage: true });
       await showPlacementViewOptions(page);
       await page.locator("[data-placement-collider-bounds]").check(); await page.keyboard.press("Escape");
