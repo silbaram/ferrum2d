@@ -42,6 +42,7 @@ import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } fro
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
 import { PLACEMENT_SAMPLE_TEXTURES, placeablePlacementSpriteAssets } from "./placementSampleSprites";
 import { placementShapeIcon, type PlacementShapeIconName } from "./placementShapeIcons";
+import { createPlacementShapeDiagram, type PlacementShapeDiagramSpec } from "./placementShapeDiagram";
 import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBlankSceneDocument, resolvePlacementStartupScene, studioBuild } from "./placementStartupScene";
 import { installPlacementWorkspaceLayout } from "./placementWorkspaceLayout";
 import { createPlacementInspectorContext } from "./placementInspectorContext";
@@ -3700,6 +3701,7 @@ function createPlacementInspector(
   const componentControls = createPlacementComponentControls({
     visualDetails,
     colliderDetails,
+    placeableImage: editControls.placeableImage,
   });
   const documentControls = createPlacementDocumentControls(
     options.sourceDocument,
@@ -4698,6 +4700,8 @@ function createPlacementEditControls(
 ): {
   element: HTMLFormElement;
   placementElement: HTMLFormElement;
+  /** The image the Placement tab would place, or "" when the project has none. */
+  placeableImage(): string;
   setState(state: ScenePlacementViewerState): void;
 } {
   const form = document.createElement("form");
@@ -4973,6 +4977,7 @@ function createPlacementEditControls(
   return {
     element: form,
     placementElement: placementForm,
+    placeableImage: () => sprite.value,
     setState(state) {
       const currentAssetProvider = assetProvider();
       syncPlacementSpriteAssetOptions(sprite, currentAssetProvider);
@@ -5159,9 +5164,77 @@ function syncPlacementSpriteFrameOptions(
       : (frames[0]?.id ?? "");
 }
 
+const PLACEMENT_VISUAL_SHAPES = [
+  { value: "rect", label: "Rect", icon: "rect" },
+  { value: "circle", label: "Circle", icon: "circle" },
+  { value: "point", label: "Point", icon: "point" },
+  { value: "sprite", label: "Image", icon: "image" },
+] as const satisfies readonly PlacementShapeChoice[];
+
+const PLACEMENT_COLLIDER_SHAPES = [
+  { value: "none", label: "None", icon: "none" },
+  { value: "aabb", label: "Box", icon: "rect" },
+  { value: "circle", label: "Circle", icon: "circle" },
+  { value: "capsule", label: "Capsule", icon: "capsule" },
+  { value: "orientedBox", label: "Rotated Box", icon: "orientedBox" },
+  { value: "convexPolygon", label: "Polygon", icon: "polygon" },
+] as const satisfies readonly PlacementShapeChoice[];
+
+interface PlacementShapeChoice {
+  value: string;
+  label: string;
+  icon: PlacementShapeIconName;
+}
+
+/** A row of icon buttons that picks one shape, with the current shape's name beside the caption. */
+function createPlacementShapePicker(
+  caption: string,
+  field: "visual" | "collider",
+  choices: readonly PlacementShapeChoice[],
+) {
+  const element = document.createElement("div");
+  const head = document.createElement("div");
+  const title = document.createElement("span");
+  const current = document.createElement("output");
+  const group = document.createElement("div");
+  element.className = "placement-shape-picker";
+  head.className = "placement-shape-picker-head";
+  group.className = "placement-shape-picker-options";
+  group.setAttribute("role", "group");
+  setUiText(title, caption);
+  setUiAttribute(group, "aria-label", caption);
+  head.append(title, current);
+  const buttons = choices.map((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset[field === "visual" ? "placementVisualShape" : "placementColliderShape"] = choice.value;
+    button.setAttribute("aria-pressed", "false");
+    setUiAttribute(button, "aria-label", choice.label);
+    setUiAttribute(button, "title", choice.label);
+    button.append(placementShapeIcon(choice.icon));
+    group.append(button);
+    return button;
+  });
+  element.append(head, group);
+  return {
+    element,
+    buttons,
+    select(value: string, disabled: boolean, unavailable: (value: string) => boolean = () => false) {
+      for (const button of buttons) {
+        const shape = button.dataset[field === "visual" ? "placementVisualShape" : "placementColliderShape"] ?? "";
+        button.setAttribute("aria-pressed", String(shape === value));
+        button.disabled = disabled || (shape !== value && unavailable(shape));
+      }
+      const choice = choices.find((item) => item.value === value);
+      setUiText(current, choice?.label ?? value);
+    },
+  };
+}
+
 function createPlacementComponentControls(summaries: {
   visualDetails: HTMLDListElement;
   colliderDetails: HTMLDListElement;
+  placeableImage(): string;
 }): {
   element: HTMLFormElement;
   setState(state: ScenePlacementViewerState): void;
@@ -5297,6 +5370,58 @@ function createPlacementComponentControls(summaries: {
       PLACEMENT_COLLISION_LAYERS,
     ),
   };
+  // Shapes are picked with icons; the hidden selects stay the fields' source of truth.
+  const visualPicker = createPlacementShapePicker("Shape", "visual", PLACEMENT_VISUAL_SHAPES);
+  const colliderPicker = createPlacementShapePicker("Collider", "collider", PLACEMENT_COLLIDER_SHAPES);
+  const visualDiagram = createPlacementShapeDiagram();
+  const colliderDiagram = createPlacementShapeDiagram();
+  for (const select of [fields.visualKind, fields.primitiveShape, fields.colliderType]) {
+    const wrapper = select.closest("label");
+    if (wrapper) wrapper.hidden = true;
+  }
+  visualRow.prepend(visualPicker.element, visualDiagram.element);
+  colliderRow.prepend(colliderPicker.element, colliderDiagram.element);
+  visualPicker.element.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>("button[data-placement-visual-shape]")
+      : null;
+    const shape = button?.dataset.placementVisualShape;
+    if (!button || button.disabled || shape === undefined) return;
+    const wasImage = fields.visualKind.value === "sprite";
+    if (shape === "sprite") {
+      // A new image shows its own colors; a former image's shape gets the default fill.
+      if (!wasImage) fields.visualColor.value = UNCOLORED_VISUAL_COLOR;
+      fields.visualKind.value = "sprite";
+    } else {
+      if (wasImage && fields.visualColor.value === UNCOLORED_VISUAL_COLOR)
+        fields.visualColor.value = DEFAULT_PRIMITIVE_COLOR;
+      fields.visualKind.value = "primitive";
+      fields.primitiveShape.value = shape;
+    }
+    fields.visualKind.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  colliderPicker.element.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>("button[data-placement-collider-shape]")
+      : null;
+    const type = button?.dataset.placementColliderShape;
+    if (!button || button.disabled || type === undefined) return;
+    fields.colliderType.value = type;
+    fields.colliderType.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const syncFields = () => {
+    syncPlacementComponentFieldState(fields);
+    const visualShape = fields.visualKind.value === "sprite" ? "sprite" : fields.primitiveShape.value;
+    // A shape becomes an image only when the project has one to show.
+    visualPicker.select(visualShape, fields.visualKind.disabled, (shape) => shape === "sprite" && summaries.placeableImage() === "");
+    colliderPicker.select(fields.colliderType.value, fields.colliderType.disabled);
+    for (const [diagram, spec] of [
+      [visualDiagram, placementVisualDiagramSpec(fields)],
+      [colliderDiagram, placementColliderDiagramSpec(fields)],
+    ] as const) {
+      if (diagram.update(spec) && spec) setUiAttribute(diagram.element, "aria-label", describePlacementShapeDiagram(spec));
+    }
+  };
   const apply = document.createElement("button");
   let syncedInstanceId: string | undefined;
   const synchronized = new Map<Element, string | boolean>();
@@ -5327,12 +5452,8 @@ function createPlacementComponentControls(summaries: {
     actionRow,
   );
   form.addEventListener("submit", (event) => event.preventDefault());
-  form.addEventListener("input", () =>
-    syncPlacementComponentFieldState(fields),
-  );
-  form.addEventListener("change", () =>
-    syncPlacementComponentFieldState(fields),
-  );
+  form.addEventListener("input", syncFields);
+  form.addEventListener("change", syncFields);
 
   return {
     element: form,
@@ -5349,6 +5470,7 @@ function createPlacementComponentControls(summaries: {
         syncedInstanceId = undefined;
         clearPlacementComponentFields(fields);
         capture();
+        syncFields();
         return;
       }
       if (
@@ -5359,7 +5481,7 @@ function createPlacementComponentControls(summaries: {
         populatePlacementComponentFields(fields, selected);
         capture();
       }
-      syncPlacementComponentFieldState(fields);
+      syncFields();
     },
   };
 }
@@ -5543,53 +5665,108 @@ function clearPlacementComponentFields(
 function syncPlacementComponentFieldState(
   fields: PlacementComponentControlFields,
 ): void {
-  const visualKind = fields.visualKind.value as PlacementComponentVisualKind;
-  const primitiveShape = fields.primitiveShape
-    .value as DataScenePrimitiveVisualShape;
-  const colliderType = fields.colliderType
-    .value as PlacementComponentColliderType;
-  fields.primitiveShape.disabled =
-    fields.visualKind.disabled || visualKind !== "primitive";
-  fields.visualWidth.disabled =
-    fields.visualKind.disabled ||
-    (visualKind === "primitive" && primitiveShape === "circle");
-  fields.visualHeight.disabled =
-    fields.visualKind.disabled ||
-    (visualKind === "primitive" && primitiveShape !== "rect");
-  fields.visualRadius.disabled =
-    fields.visualKind.disabled ||
-    visualKind !== "primitive" ||
-    primitiveShape !== "circle";
-  fields.colliderWidth.disabled =
-    fields.colliderType.disabled ||
-    (colliderType !== "aabb" && colliderType !== "orientedBox");
-  fields.colliderHeight.disabled =
-    fields.colliderType.disabled ||
-    (colliderType !== "aabb" && colliderType !== "orientedBox");
-  fields.colliderRadius.disabled =
-    fields.colliderType.disabled ||
-    (colliderType !== "circle" && colliderType !== "capsule");
-  fields.colliderStartX.disabled =
-    fields.colliderType.disabled || colliderType !== "capsule";
-  fields.colliderStartY.disabled =
-    fields.colliderType.disabled || colliderType !== "capsule";
-  fields.colliderEndX.disabled =
-    fields.colliderType.disabled || colliderType !== "capsule";
-  fields.colliderEndY.disabled =
-    fields.colliderType.disabled || colliderType !== "capsule";
-  fields.colliderRotation.disabled =
-    fields.colliderType.disabled ||
-    (colliderType !== "orientedBox" && colliderType !== "convexPolygon");
-  fields.colliderVertices.disabled =
-    fields.colliderType.disabled || colliderType !== "convexPolygon";
-  fields.colliderOffsetX.disabled =
-    fields.colliderType.disabled || colliderType === "none";
-  fields.colliderOffsetY.disabled =
-    fields.colliderType.disabled || colliderType === "none";
-  fields.colliderEnabled.disabled =
-    fields.colliderType.disabled || colliderType === "none";
-  fields.colliderTrigger.disabled =
-    fields.colliderType.disabled || colliderType === "none";
+  const visualLocked = fields.visualKind.disabled;
+  const colliderLocked = fields.colliderType.disabled;
+  const primitive =
+    (fields.visualKind.value as PlacementComponentVisualKind) === "primitive";
+  const shape = fields.primitiveShape.value as DataScenePrimitiveVisualShape;
+  const type = fields.colliderType.value as PlacementComponentColliderType;
+  const box = type === "aabb" || type === "orientedBox";
+  const collides = type !== "none";
+  // Only the selected shape's fields show; the rest are disabled so they never apply.
+  const visualFields: [HTMLInputElement, boolean][] = [
+    [fields.visualWidth, !primitive || shape !== "circle"],
+    [fields.visualHeight, !primitive || shape === "rect"],
+    [fields.visualRadius, primitive && shape === "circle"],
+  ];
+  const colliderFields: [HTMLInputElement | HTMLTextAreaElement, boolean][] = [
+    [fields.colliderWidth, box],
+    [fields.colliderHeight, box],
+    [fields.colliderRadius, type === "circle" || type === "capsule"],
+    [fields.colliderStartX, type === "capsule"],
+    [fields.colliderStartY, type === "capsule"],
+    [fields.colliderEndX, type === "capsule"],
+    [fields.colliderEndY, type === "capsule"],
+    [fields.colliderRotation, type === "orientedBox" || type === "convexPolygon"],
+    [fields.colliderVertices, type === "convexPolygon"],
+    [fields.colliderOffsetX, collides],
+    [fields.colliderOffsetY, collides],
+    [fields.colliderEnabled, collides],
+    [fields.colliderTrigger, collides],
+  ];
+  fields.primitiveShape.disabled = visualLocked || !primitive;
+  for (const [field, relevant] of visualFields) {
+    field.disabled = visualLocked || !relevant;
+    const wrapper = field.closest("label");
+    if (wrapper) wrapper.hidden = !relevant;
+  }
+  for (const [field, relevant] of colliderFields) {
+    field.disabled = colliderLocked || !relevant;
+    const wrapper = field.closest("label");
+    if (wrapper) wrapper.hidden = !relevant;
+  }
+}
+
+function placementVisualDiagramSpec(
+  fields: PlacementComponentControlFields,
+): PlacementShapeDiagramSpec | undefined {
+  const width = fields.visualWidth.valueAsNumber,
+    height = fields.visualHeight.valueAsNumber;
+  if (fields.visualKind.value === "sprite") return { kind: "box", width, height };
+  if (fields.primitiveShape.value === "circle")
+    return { kind: "circle", radius: fields.visualRadius.valueAsNumber };
+  if (fields.primitiveShape.value === "point") return { kind: "point" };
+  return { kind: "box", width, height };
+}
+
+function placementColliderDiagramSpec(
+  fields: PlacementComponentControlFields,
+): PlacementShapeDiagramSpec | undefined {
+  const rotationRadians = fields.colliderRotation.valueAsNumber;
+  switch (fields.colliderType.value as PlacementComponentColliderType) {
+    case "aabb":
+      return { kind: "box", width: fields.colliderWidth.valueAsNumber, height: fields.colliderHeight.valueAsNumber };
+    case "orientedBox":
+      return { kind: "box", width: fields.colliderWidth.valueAsNumber, height: fields.colliderHeight.valueAsNumber, rotationRadians };
+    case "circle":
+      return { kind: "circle", radius: fields.colliderRadius.valueAsNumber };
+    case "capsule":
+      return {
+        kind: "capsule",
+        radius: fields.colliderRadius.valueAsNumber,
+        start: { x: fields.colliderStartX.valueAsNumber, y: fields.colliderStartY.valueAsNumber },
+        end: { x: fields.colliderEndX.valueAsNumber, y: fields.colliderEndY.valueAsNumber },
+      };
+    case "convexPolygon": {
+      try {
+        const vertices: unknown = JSON.parse(fields.colliderVertices.value);
+        if (
+          Array.isArray(vertices) &&
+          vertices.every((vertex) => typeof vertex?.x === "number" && typeof vertex?.y === "number")
+        )
+          return { kind: "polygon", vertices, rotationRadians };
+      } catch {
+        // Half-typed vertices draw nothing until they parse.
+      }
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function describePlacementShapeDiagram(spec: PlacementShapeDiagramSpec): UiContent {
+  switch (spec.kind) {
+    case "box":
+      return uiMessage("Width {0}, height {1}", spec.width, spec.height);
+    case "circle":
+    case "capsule":
+      return uiMessage("Radius {0}", spec.radius);
+    case "polygon":
+      return uiMessage("{0} vertices", spec.vertices.length);
+    case "point":
+      return uiMessage("Point");
+  }
 }
 
 function installPlacementSelection(
@@ -5882,13 +6059,16 @@ function installPlacementComponentControls(
       applyComponents();
     }
   });
-  // A picked color applies at once, like pressing Apply Components; the picker gives no other cue.
+  // A picked color or shape applies at once, like pressing Apply Components; neither picker gives another cue.
   root.addEventListener("change", (event) => {
     const target = event.target;
+    const field =
+      target instanceof HTMLInputElement || target instanceof HTMLSelectElement
+        ? target.dataset.placementComponentField
+        : undefined;
     if (
-      target instanceof HTMLInputElement &&
-      target.dataset.placementComponentField === "visualColor" &&
-      !target.disabled
+      (field === "visualColor" || field === "visualKind" || field === "colliderType") &&
+      !(target as HTMLInputElement | HTMLSelectElement).disabled
     ) {
       applyComponents();
     }
@@ -5936,7 +6116,9 @@ function placementVisualPatchFromControls(
     selectedPlacementComponentValue(root, "visualColor") ??
     UNCOLORED_VISUAL_COLOR;
   if (visualKind === "sprite") {
-    return spriteVisualPatch(selected.visual, width, height, color);
+    const image =
+      root.querySelector<HTMLSelectElement>("select[data-placement-add-sprite='true']")?.value ?? "";
+    return spriteVisualPatch(selected.visual, width, height, color, image);
   }
   const shape = selectedPlacementComponentValue(root, "primitiveShape") as
     | DataScenePrimitiveVisualShape
@@ -5972,6 +6154,7 @@ function spriteVisualPatch(
   width: number,
   height: number,
   color: string,
+  image: string,
 ): PlacementJsonObject {
   if (currentVisual?.kind === "sprite") {
     const texture: PlacementJsonObject =
@@ -6009,14 +6192,16 @@ function spriteVisualPatch(
       ...placementVisualColorPatch(currentVisual, color),
     };
   }
+  // A shape turned into an image shows the image chosen in the Placement tab.
+  if (image === "") throw new Error(translateUi("Add images to the project's public/assets folder"));
   return {
     kind: "sprite",
-    asset: "crate",
+    asset: image,
     width,
     height,
     originX: 0.5,
     originY: 0.5,
-    color,
+    ...placementVisualColorPatch(undefined, color),
   };
 }
 

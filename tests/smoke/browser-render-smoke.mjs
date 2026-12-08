@@ -1824,7 +1824,7 @@ async function smokePlacementViewer(page, timeoutMs) {
   await page.fill("input[data-placement-component-field='visualWidth']", "64", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='visualHeight']", "24", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='visualColor']", "#ffcc33", { timeout: timeoutMs });
-  await page.selectOption("select[data-placement-component-field='colliderType']", "circle", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='circle']", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderRadius']", "32", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderOffsetX']", "7", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderOffsetY']", "-5", { timeout: timeoutMs });
@@ -1865,7 +1865,7 @@ async function smokePlacementViewer(page, timeoutMs) {
     },
     timeoutMs,
   );
-  await page.selectOption("select[data-placement-component-field='colliderType']", "capsule", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='capsule']", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderStartX']", "-10", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderStartY']", "0", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderEndX']", "10", { timeout: timeoutMs });
@@ -1906,7 +1906,7 @@ async function smokePlacementViewer(page, timeoutMs) {
     },
     timeoutMs,
   );
-  await page.selectOption("select[data-placement-component-field='colliderType']", "orientedBox", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='orientedBox']", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderWidth']", "36", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderHeight']", "18", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderRotation']", "0.25", { timeout: timeoutMs });
@@ -1947,7 +1947,7 @@ async function smokePlacementViewer(page, timeoutMs) {
     { x: 12, y: 14 },
     { x: -16, y: 10 },
   ]);
-  await page.selectOption("select[data-placement-component-field='colliderType']", "convexPolygon", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='convexPolygon']", { timeout: timeoutMs });
   await page.fill("textarea[data-placement-component-field='colliderVertices']", polygonVertices, { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderRotation']", "0.5", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderOffsetX']", "-4", { timeout: timeoutMs });

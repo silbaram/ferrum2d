@@ -1637,6 +1637,106 @@ textarea {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.placement-component-grid > label[hidden] {
+  display: none;
+}
+
+.placement-shape-picker,
+.placement-shape-diagram {
+  grid-column: 1 / -1;
+}
+
+.placement-shape-picker {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.placement-shape-picker-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--fg-3);
+  font-size: 12px;
+}
+
+.placement-shape-picker-head output {
+  color: var(--fg-1);
+}
+
+.placement-shape-picker-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.placement-shape-picker-options button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-1);
+  color: var(--fg-2);
+}
+
+.placement-shape-picker-options button > * {
+  pointer-events: none;
+}
+
+.placement-shape-picker-options button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--fg-1);
+}
+
+.placement-shape-picker-options button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.placement-shape-picker-options button:disabled {
+  color: var(--fg-4);
+}
+
+.placement-shape-picker-options .placement-shape-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.placement-shape-diagram {
+  width: 168px;
+  height: 80px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-0);
+}
+
+.placement-shape-diagram[hidden] {
+  display: none;
+}
+
+.placement-shape-diagram-shape {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.placement-shape-diagram-dimension {
+  fill: none;
+  stroke: var(--fg-3);
+  stroke-width: 1;
+}
+
+.placement-shape-diagram-label {
+  fill: var(--fg-2);
+  font-family: var(--ff-mono);
+  font-size: 9px;
+}
+
 .placement-component-actions {
   display: grid;
 }
