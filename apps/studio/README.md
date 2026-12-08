@@ -133,20 +133,24 @@ python3 scripts/assets/build-lantern-garden.py          # atlas/manifest/예제 
 ## 확인 기술
 
 현재 작업공간은 2D·HD-2D·Game Preview 모드를 공유한다. 2D에서는 대표 객체의 pivot을 기준으로
-그룹 회전·균일 scale을 gizmo/숫자/handle의 방향키로 적용한다. 회전 방향키는 15도(Shift 1도),
-scale 방향키는 10%(Shift 1%)다. 드래그 snap은 15도/0.1배이며 한 gesture가 한 Undo가 된다.
-선택 객체의 실제 visual 테두리 옆에 이름·**회전/크기** 버튼과 현재 각도/백분율을 한곳에 표시한다.
-버튼을 좌우로 드래그하면 회전(1px당 1°) 또는 균일 크기(오른쪽 120px당 2배)가 바뀐다.
-선택 테두리 밖에 도구를 놓고 canvas 안에 유지한다. 이름은 객체와 함께 회전하지 않으며,
-화면 밖 객체·화면 이동·에셋 배치·게임 실행 중에는 도구를 숨긴다. 잠긴 선택은 이름/잠금 안내만 표시한다.
-진행 중인 변형으로 객체가 화면 밖에 나가도 잡은 도구는 유지하며, Escape는 변형 전체를 취소한다.
+그룹 회전·균일 scale을 선택 테두리 위의 핸들, Properties → Transform 숫자, 핸들의 방향키로 적용한다.
+선택 테두리 위쪽 가운데의 둥근 **회전 핸들**을 끌면 대표 객체의 위치를 중심으로 포인터를 따라 돈다.
+이미지·prefab은 네 모서리의 **크기 핸들**을 끌어 중심에서 포인터까지 거리 비율로 균일하게 키운다.
+사각형·원은 크기 핸들 대신 아래의 변·모서리 크기 조절을 쓴다. 핸들은 선택 테두리와 함께 회전한다.
+Shift를 누르면 회전은 15도, 크기는 0.1배 단위로 맞추며 한 gesture가 한 Undo가 된다. 끄는 동안 포인터 옆에
+현재 각도/배율을 표시한다. 방향키는 회전 15도(Shift 1도), 크기 10%(Shift 1%)씩 바꾼다.
+잠긴 선택·화면 밖 객체·화면 이동·에셋 배치·게임 실행 중에는 핸들을 숨긴다.
+진행 중인 변형으로 객체가 화면 밖에 나가도 잡은 핸들은 유지하며, Escape는 변형 전체를 취소한다.
 기본 선택에는 시각 요소의 얇은 테두리만 표시한다. **보기 → 충돌 영역**을 켜면 별도 점선과
 `충돌 영역` 이름표·위치 이동 핸들이 나타난다. 이 표시는 문서·이력과 별개인 현재 보기 설정이다.
 충돌 위치 핸들을 드래그하면 기존 collider offset을 수정한다. 사각형·원을 고르면 선택 테두리의 네 변과 네 모서리로
 visual/collider 크기를 함께 바꾼다. 변은 그 방향의 한 축만, 모서리는 두 축을 바꾸며 객체의 중심은 그대로 둔다.
 평면 2D에서 저장 전 사각형·원·점은 점선 테두리 안에 실제 모양과 색으로 표시한다.
-Properties → Visual의 색은 고르는 즉시 적용한다. 다른 Visual·Collider 값은 **Apply Components**로 적용한다.
-Asset preview를 viewport로 드래그하면 선택한 sprite/frame과 기본 collider를 기존 Add Sprite 경로로 배치한다.
+Properties → Visual은 사각형·원·점·이미지를, Collider는 없음·상자·원·캡슐·회전 상자·다각형을 아이콘으로 고른다.
+모양을 고르면 바로 적용하고, 그 모양의 크기를 표시한 작은 그림과 그 모양이 쓰는 칸만 보여 준다.
+도형을 이미지로 바꾸면 Placement 탭에서 고른 이미지를 쓰며, 프로젝트에 이미지가 없으면 이유를 알리고 바꾸지 않는다.
+Visual의 색도 고르는 즉시 적용한다. 다른 Visual·Collider 값은 **Apply Components**로 적용한다.
+Placement 탭의 이미지 썸네일을 viewport로 드래그하면 그 이미지/frame과 기본 collider를 기존 Add Sprite 경로로 배치한다.
 
 HD-2D에서는 다층·경사 surface, authored model bounds·billboard를 선택하고 XY·body 높이/층·시각 offset,
 model yaw/scale과 sprite 회전/크기를 편집한다. `선택 / Select`에서 오브젝트를 드래그하면 XY가 바뀌며,
@@ -1097,7 +1101,11 @@ mass smoke는 Fit Scene 뒤 1,030개 render command·draw 상한·초안 보존�
 
 Scene은 검색·종류·layer 필터, 기존 fragment별 그룹과 Frame Selected를 제공한다. 필터와 그룹 접기는 문서나 선택·잠금을 바꾸지 않는다.
 하단 `Assets`는 2D/HD-2D 공통 검색, Sprite/Model/Recent/Favorites 필터와 Sprite frame·GLB geometry 썸네일을 제공한다.
-Inspector의 Properties에서 선택 속성을, Placement에서 새 객체의 자산·회전·배율·반복 배치를 설정한다.
+Inspector의 Properties에서 선택 속성을, Placement에서 새 객체의 종류·자산·회전·배율·반복 배치를 설정한다.
+Placement는 사각형·원·점·이미지·프리팹 타일에서 종류를 먼저 고르고 그 종류의 설정만 보여 준다. 이미지는 썸네일 격자로
+고르며 클릭하면 배치를 시작하고 canvas로 끌어 놓을 수도 있다. frame이 있는 이미지만 frame을 고른다.
+설치된 데스크톱 Studio는 프로젝트의 `public/assets` 이미지만 보여 주며, 이미지가 없으면 이미지 타일을 끄고 추가할 곳을 알려 준다.
+예제가 있는 빌드와 프로젝트를 열지 않은 웹 Studio는 내장 견본 이미지(crate·turret·agent·floor)도 보여 준다.
 최근 사용 24개·즐겨찾기 128개만 프로젝트별 localStorage에 보관한다. 최대 300개를 표시하며 검색으로 좁힌다.
 별 버튼은 즐겨찾기다. 배치할 에셋은 카드 테두리와 pressed 상태로 표시하고 canvas 위 고정 도구 행에
 에셋 이름·배치/drag 상태·Cancel/Escape 안내를 표시한다. 취소·배치 확정·모드/문서 전환에 따라 함께 갱신한다.
