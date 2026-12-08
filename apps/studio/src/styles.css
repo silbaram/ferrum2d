@@ -2293,6 +2293,20 @@ textarea {
   background: var(--accent);
   pointer-events: none;
 }
+.placement-selection[data-rotate-handle="below"] .placement-rotate-handle {
+  top: auto;
+  bottom: -36px;
+}
+.placement-selection[data-rotate-handle="below"] .placement-rotate-handle::after {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
+.placement-selection[data-rotate-handle="inside"] .placement-rotate-handle {
+  top: 8px;
+}
+.placement-selection[data-rotate-handle="inside"] .placement-rotate-handle::after {
+  display: none;
+}
 .placement-selection[data-transforming="rotate"] .placement-rotate-handle {
   cursor: grabbing;
 }

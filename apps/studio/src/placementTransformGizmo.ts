@@ -240,6 +240,22 @@ export function installPlacementTransformGizmo(options: {
       !panning &&
       (!!drag || (!!bounds && !offscreen));
     selection.dataset.transformable = String(transformable);
+    if (transformable && !drag) placeRotateHandle(canvasRect);
+  }
+  // The rotate handle sits above the box unless the canvas edge would clip it;
+  // then it moves below, or inside for an object larger than the view.
+  function placeRotateHandle(canvasRect: DOMRect) {
+    let best = "above", bestArea = -1;
+    for (const place of ["above", "below", "inside"]) {
+      selection.dataset.rotateHandle = place;
+      const r = rotate.getBoundingClientRect();
+      const visible =
+        Math.max(0, Math.min(r.right, canvasRect.right) - Math.max(r.left, canvasRect.left)) *
+        Math.max(0, Math.min(r.bottom, canvasRect.bottom) - Math.max(r.top, canvasRect.top));
+      if (visible >= r.width * r.height - 0.5) return;
+      if (visible > bestArea) [best, bestArea] = [place, visible];
+    }
+    selection.dataset.rotateHandle = best;
   }
   return {
     cancel: () => end(true),
