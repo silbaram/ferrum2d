@@ -229,7 +229,8 @@ const MASS_AUTHORING_START_Y = 304;
 const MASS_AUTHORING_STEP_X = 19;
 const MASS_AUTHORING_STEP_Y = 11;
 const DEFAULT_PRIMITIVE_COLOR = "#7ddc9d";
-const DEFAULT_POINT_COLOR = "#f2c14e";
+/** The runtime draws a visual without a color or tint white; the inspector shows it so. */
+const UNCOLORED_VISUAL_COLOR = "#ffffff";
 const PLACEMENT_PRIMITIVE_ADD_SHAPES = { "add-rect": "rect", "add-circle": "circle", "add-point": "point" } as const;
 const PLACEMENT_COLLISION_LAYERS = [
   "player",
@@ -3836,7 +3837,7 @@ function createPlacementInspector(
     .append(editControls.placementElement, paletteMount);
   let propertyState: ScenePlacementViewerState | undefined;
   let propertyTarget: {kind:string;id:string} | undefined;
-  const originals = createPlacementInspectorOriginals(resolved, {normalize:normalizedPlacementColor,primitive:DEFAULT_PRIMITIVE_COLOR,point:DEFAULT_POINT_COLOR}, options.baselineDocument.spatial);
+  const originals = createPlacementInspectorOriginals(resolved, {normalize:normalizedPlacementColor,primitive:UNCOLORED_VISUAL_COLOR,point:UNCOLORED_VISUAL_COLOR}, options.baselineDocument.spatial);
   const propertyFilters = createPlacementInspectorProperties({
     root: inspectorTabs.panels.get("properties")!,
     original: control => propertyState ? originals.read(inspectorPropertyKey(control), propertyState, propertyTarget) : undefined,
@@ -5265,7 +5266,7 @@ function populatePlacementComponentFields(
       Math.max(1, Math.min(visual.width, visual.height) * 0.5),
     );
     fields.visualColor.value = normalizedPlacementColor(
-      visual.tint ?? visual.color ?? DEFAULT_PRIMITIVE_COLOR,
+      visual.tint ?? visual.color ?? UNCOLORED_VISUAL_COLOR,
     );
   } else {
     const primitive = visual?.kind === "primitive" ? visual : undefined;
@@ -5282,8 +5283,7 @@ function populatePlacementComponentFields(
       primitive?.radius ?? Math.max(1, (primitive?.width ?? 36) * 0.5),
     );
     fields.visualColor.value = normalizedPlacementColor(
-      primitive?.color ??
-        (shape === "point" ? DEFAULT_POINT_COLOR : DEFAULT_PRIMITIVE_COLOR),
+      primitive?.color ?? UNCOLORED_VISUAL_COLOR,
     );
   }
 
@@ -5385,7 +5385,7 @@ function clearPlacementComponentFields(
   fields.visualWidth.value = "";
   fields.visualHeight.value = "";
   fields.visualRadius.value = "";
-  fields.visualColor.value = DEFAULT_PRIMITIVE_COLOR;
+  fields.visualColor.value = UNCOLORED_VISUAL_COLOR;
   fields.colliderType.value = "none";
   fields.colliderWidth.value = "";
   fields.colliderHeight.value = "";
@@ -5797,7 +5797,7 @@ function placementVisualPatchFromControls(
   );
   const color =
     selectedPlacementComponentValue(root, "visualColor") ??
-    DEFAULT_PRIMITIVE_COLOR;
+    UNCOLORED_VISUAL_COLOR;
   if (visualKind === "sprite") {
     return spriteVisualPatch(selected.visual, width, height, color);
   }
@@ -5890,7 +5890,7 @@ function placementVisualColorPatch(
 ): PlacementJsonObject {
   const tint = visual?.kind === "sprite" ? visual.tint : undefined;
   const original = tint ?? visual?.color;
-  if (color === normalizedPlacementColor(original ?? DEFAULT_PRIMITIVE_COLOR)) {
+  if (color === normalizedPlacementColor(original ?? UNCOLORED_VISUAL_COLOR)) {
     if (!preserveTint) return original === undefined ? {} : { color: original };
     return {
       ...(tint === undefined ? {} : { tint }),
@@ -6824,7 +6824,7 @@ function placementComponentsPatchFromResize(
         kind: "primitive",
         shape: "circle",
         radius,
-        color: visual.color ?? DEFAULT_PRIMITIVE_COLOR,
+        ...(visual.color === undefined ? {} : { color: visual.color }),
       },
       collider: placementColliderPatchForResize(selected.collider, {
         shape: "circle",
@@ -6846,7 +6846,7 @@ function placementComponentsPatchFromResize(
       shape: "rect",
       width,
       height,
-      color: visual.color ?? DEFAULT_PRIMITIVE_COLOR,
+      ...(visual.color === undefined ? {} : { color: visual.color }),
     },
     collider: placementColliderPatchForResize(selected.collider, {
       shape: "rect",
