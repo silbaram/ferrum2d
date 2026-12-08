@@ -134,7 +134,7 @@ export function installPlacementDocumentSession(options: {
       if (
         event.target !== canvas &&
         !event.target.closest(
-          "[data-placement-resize-handle], [data-placement-collider-offset-handle], [data-placement-transform-gizmo]",
+          "[data-placement-resize-handle], [data-placement-collider-offset-handle], [data-placement-transform-gizmo], [data-placement-scale-handle]",
         )
       )
         return;

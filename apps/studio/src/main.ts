@@ -517,6 +517,8 @@ interface PlacementHandoffControls {
 
 interface PlacementOverlay {
   element: HTMLElement;
+  /** The selection box; transform handles ride on it. */
+  selection: HTMLElement;
   selectionBounds(): DOMRect | undefined;
   setState(
     state: ScenePlacementViewerState,
@@ -1566,6 +1568,7 @@ async function bootstrap(): Promise<void> {
     transformGizmo = installPlacementTransformGizmo({
       canvas: shell.canvas,
       stage: shell.stage,
+      selection: overlay.selection,
       viewer,
       onChange: setState,
       isAdding: () =>
@@ -3231,6 +3234,7 @@ function createPlacementOverlay(
 
   return {
     element,
+    selection,
     selectionBounds: () => selection.dataset.visible === "true" ? selection.getBoundingClientRect() : undefined,
     setState(state, interaction) {
       renderPlacementPositionMarkers(positionLayer, state);
