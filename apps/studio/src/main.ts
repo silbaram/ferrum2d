@@ -56,6 +56,8 @@ import { createPlacementLighting } from "./placementLighting";
 import { createPlacementPanelTabs } from "./placementPanelTabs";
 import { createPlacementBottomDock } from "./placementBottomDock";
 import { createPlacementAssetLoading } from "./placementAssetLoading";
+import { placementDisplayPath } from "./placementHostPath";
+import { placementRuntimeSceneDocument, resolvePlacementSceneDocument } from "./placementMarkerInstances";
 import { createPlacementPixelTool, PIXEL_TAB } from "./placementPixelTool";
 import { createPixelAssets } from "./placementPixelAssets";
 import { createDesktopPixelProjectHost, readPixelProject } from "./placementPixelProject";
@@ -202,6 +204,7 @@ const SCENE_DOCUMENT_SAVE_ENDPOINT = "/__ferrum-placement-save";
 const DESKTOP_INSPECT_ASSET_FOLDER_COMMAND = "inspect_placement_asset_folder";
 const DESKTOP_LOAD_PROJECT_FOLDER_COMMAND = "load_placement_project_folder";
 const DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND = "load_placement_scene_document";
+const PLACEMENT_POSITION_MARKER_PICK_RADIUS = 10;
 const DESKTOP_SAVE_AGENT_HANDOFF_COMMAND = "save_placement_agent_handoff";
 const DESKTOP_SAVE_SCENE_DOCUMENT_COMMAND = "save_placement_scene_document";
 const DESKTOP_PROJECT_QUERY_PARAMS = ["projectPath"] as const;
@@ -227,6 +230,7 @@ const MASS_AUTHORING_STEP_X = 19;
 const MASS_AUTHORING_STEP_Y = 11;
 const DEFAULT_PRIMITIVE_COLOR = "#7ddc9d";
 const DEFAULT_POINT_COLOR = "#f2c14e";
+const PLACEMENT_PRIMITIVE_ADD_SHAPES = { "add-rect": "rect", "add-circle": "circle", "add-point": "point" } as const;
 const PLACEMENT_COLLISION_LAYERS = [
   "player",
   "enemy",
@@ -269,14 +273,15 @@ const PLACEMENT_ATLAS = {
     },
   },
 } as const;
+// The runtime multiplies these by the primitive's color, so they are white; the circle is a disc.
+const WHITE_PIXEL_TEXTURE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP4DwQACfsD/Wj6HMwAAAAASUVORK5CYII=";
 const VIEWER_TEXTURES = {
   ...PLACEMENT_TEXTURES,
-  [DATA_SCENE_PRIMITIVE_TEXTURES.rect]:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNIWHbnPwAGLgLidJoamwAAAABJRU5ErkJggg==",
+  [DATA_SCENE_PRIMITIVE_TEXTURES.rect]: WHITE_PIXEL_TEXTURE,
   [DATA_SCENE_PRIMITIVE_TEXTURES.circle]:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOI2FL3HwAFfAKKSdpdewAAAABJRU5ErkJggg==",
-  [DATA_SCENE_PRIMITIVE_TEXTURES.point]:
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4MsHjPwAGVAKcjTneKQAAAABJRU5ErkJggg==",
+    "data:image/png;base64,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",
+  [DATA_SCENE_PRIMITIVE_TEXTURES.point]: WHITE_PIXEL_TEXTURE,
 } as const;
 const PLACEMENT_ASSET_PROVIDER =
   createScenePlacementAssetProviderFromProjectAssets({
@@ -952,7 +957,7 @@ async function bootstrap(): Promise<void> {
     if (document.componentTemplates !== undefined || document.physics || document.lighting?.profile === "lit" || document.spatial || document.gameplay || document.variables?.length) {
       appliedRuntimeVariables = applyDataSceneAuthoringDocument(
         runtimeEngine,
-        document.spatial ? placementSpatialRuntimeDocument(document) : document,
+        document.spatial ? placementSpatialRuntimeDocument(document) : placementRuntimeSceneDocument(document),
         {
           instanceHandleRegistry,
           missingBehavior: "ignore",
@@ -964,13 +969,15 @@ async function bootstrap(): Promise<void> {
       configureGardenActor(runtimeEngine, document);
     } else {
       // A new, empty scene spawns nothing, so activate the Data Scene here as reapply does.
-      const initialFragment = resolved.sceneComposition.initialFragment;
-      if (!resolved.sceneComposition.fragments[initialFragment]?.instances.length) runtime.engine.useDataScene();
+      const runtimeDocument = placementRuntimeSceneDocument(document);
+      const runtimeScene = runtimeDocument === document ? resolved : resolvePlacementWorkspaceDocument(runtimeDocument);
+      const initialFragment = runtimeScene.sceneComposition.initialFragment;
+      if (!runtimeScene.sceneComposition.fragments[initialFragment]?.instances.length) runtime.engine.useDataScene();
       applySceneBehaviorRecipes(
         runtime.engine,
         target,
-        resolved.sceneComposition,
-        resolved.behaviorRecipes,
+        runtimeScene.sceneComposition,
+        runtimeScene.behaviorRecipes,
         {
           instanceHandleRegistry,
           requireExplicitInstanceIds: true,
@@ -1528,6 +1535,8 @@ async function bootstrap(): Promise<void> {
         viewer.historyState().transactionLabel !== undefined ||
         documentSession?.isSaving() === true,
       finishEdit: () => documentSession?.finishEdit(),
+      hitsPositionMarker: (point) =>
+        placementPositionMarkerAtScreen(viewer.state(), point) !== undefined,
     });
     installPlacementPointer(
       shell.canvas,
@@ -2678,10 +2687,17 @@ async function bootstrap(): Promise<void> {
     }, () => { layout.reveal("scene"); sceneExplorer?.show(); }, () => updates.show());
     const workspaceCommands = () => {
       layout.refreshAvailability();
-      return placementWorkspaceCommands({ root, documentRoot: () => inspector.element, mode: () => spatialWorkspace?.mode() ?? "2d", pixelOpen: () => pixelTool?.isOpen() ?? false, reveal: dock => layout.reveal(dock), showPixelLauncher: () => bottomDock.assetPanels.show("pixel") });
+      return placementWorkspaceCommands({ root, documentRoot: () => inspector.element, mode: () => spatialWorkspace?.mode() ?? "2d", pixelOpen: () => pixelTool?.isOpen() ?? false, projectPicker: () => placementDesktopOpenDialog() !== undefined, reveal: dock => layout.reveal(dock), showPixelLauncher: () => bottomDock.assetPanels.show("pixel") });
     };
     workspaceCommandById = id => workspaceCommands().find(command => command.id === id);
     const canUseCommands = () => canChangeWorkspace() && !layout.ownsGesture();
+    // Ctrl/Cmd+S runs File → Save; the pixel editor keeps its own save key.
+    window.addEventListener("keydown", (event) => {
+      if (event.code !== "KeyS" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || pixelTool?.isOpen()) return;
+      event.preventDefault();
+      const save = workspaceCommandById("save");
+      if (!event.repeat && canUseCommands() && save?.enabled()) save.run();
+    }, true);
     const commandPalette = createPlacementCommandPalette({
       root,
       commands: workspaceCommands,
@@ -2815,7 +2831,7 @@ async function bootstrap(): Promise<void> {
           runtimeEngine,
           next.spatial
             ? placementSpatialRuntimeDocument(next, spatialWorkspace?.mode() === "game")
-            : next,
+            : placementRuntimeSceneDocument(next),
           {
             instanceHandleRegistry: registry,
             missingBehavior: "ignore",
@@ -2827,7 +2843,7 @@ async function bootstrap(): Promise<void> {
         configureGardenActor(runtimeEngine, next);
         return;
       }
-      const nextResolved = resolvePlacementWorkspaceDocument(next);
+      const nextResolved = resolvePlacementWorkspaceDocument(placementRuntimeSceneDocument(next));
       const target = createDataSceneRuntimeTarget(runtimeEngine, {
         activateDataScene: false,
       });
@@ -3043,16 +3059,46 @@ async function bootstrap(): Promise<void> {
       title: STUDIO_TITLE,
       diagnosticReport,
     });
+    appendPlacementStartupRecovery(error);
   }
+}
+
+/** A failed or cancelled start keeps a way out: retry the same address or start without it. */
+function appendPlacementStartupRecovery(error: unknown): void {
+  const page = document.querySelector<HTMLElement>(".demo-error-shell");
+  if (!page) return;
+  const recovery = document.createElement("div");
+  recovery.className = "placement-startup-recovery";
+  if (error instanceof DOMException && error.name === "AbortError") {
+    const note = document.createElement("p");
+    setUiText(note, "Opening was cancelled while loading assets.");
+    page.insertBefore(note, page.querySelector(":scope > dl"));
+  }
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.dataset.placementStartupAction = "retry";
+  setUiText(retry, "Try Again");
+  retry.addEventListener("click", () => window.location.reload());
+  const fresh = document.createElement("button");
+  fresh.type = "button";
+  fresh.dataset.placementStartupAction = "default-scene";
+  setUiText(fresh, studioBuild.examples ? "Open Default Scene" : "Open New Scene");
+  fresh.addEventListener("click", () => {
+    const url = new URL(window.location.href);
+    for (const name of [...DESKTOP_PROJECT_QUERY_PARAMS, ...DESKTOP_SCENE_DOCUMENT_QUERY_PARAMS, "scene"])
+      url.searchParams.delete(name);
+    window.location.assign(url.toString());
+  });
+  recovery.append(retry, fresh);
+  page.append(recovery);
 }
 
 function resolvePlacementWorkspaceDocument(
   value: unknown,
 ): ResolvedSceneAuthoringDocument {
-  return resolveSceneAuthoringDocument(value, {
+  return resolvePlacementSceneDocument(value, {
     path: "placementViewer.document",
     validateBindings: true,
-    validateComponents: true,
     missingBehavior: "ignore",
   });
 }
@@ -3152,23 +3198,35 @@ function createPlacementOverlay(
   showColliderBounds: () => boolean,
 ): PlacementOverlay {
   const element = document.createElement("div");
+  const positionLayer = document.createElement("div");
   const draftLayer = document.createElement("div");
   const selection = document.createElement("div");
   const colliderOverlay = document.createElement("div");
   const colliderLabel = document.createElement("div");
-  const resizeHandle = document.createElement("button");
   const colliderOffsetHandle = document.createElement("button");
   element.className = "placement-overlay";
+  positionLayer.className = "placement-position-layer";
   draftLayer.className = "placement-draft-layer";
   selection.className = "placement-selection";
   colliderOverlay.className = "placement-collider-overlay";
   colliderLabel.className = "placement-collider-caption";
   setUiText(colliderLabel, "Collision Bounds");
-  resizeHandle.type = "button";
-  resizeHandle.className = "placement-resize-handle";
-  resizeHandle.dataset.placementResizeHandle = "se";
-  setUiAttribute(resizeHandle, "aria-label", "Resize selected object");
-  setUiAttribute(resizeHandle, "title", "Drag corner to resize visual and collider");
+  // Each edge line and corner resizes; the bottom-right corner stays first in document order.
+  const resizeHandles = PLACEMENT_RESIZE_DIRECTIONS.map((direction) => {
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "placement-resize-handle";
+    handle.dataset.placementResizeHandle = direction;
+    setUiAttribute(handle, "aria-label", "Resize selected object");
+    setUiAttribute(
+      handle,
+      "title",
+      direction.length === 1
+        ? "Drag edge to resize visual and collider"
+        : "Drag corner to resize visual and collider",
+    );
+    return handle;
+  });
   colliderOffsetHandle.type = "button";
   colliderOffsetHandle.className = "placement-collider-offset-handle";
   colliderOffsetHandle.dataset.placementColliderOffsetHandle = "true";
@@ -3176,14 +3234,15 @@ function createPlacementOverlay(
   setUiAttribute(colliderOffsetHandle, "title", "Drag to move collision bounds");
   colliderOffsetHandle.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12M5 5l3-3 3 3M5 11l3 3 3-3M5 5 2 8l3 3M11 5l3 3-3 3"/></svg>';
   colliderOverlay.append(colliderLabel, colliderOffsetHandle);
-  selection.append(resizeHandle);
-  element.append(draftLayer, colliderOverlay, selection);
+  selection.append(...resizeHandles);
+  element.append(positionLayer, draftLayer, colliderOverlay, selection);
   stage.append(element);
 
   return {
     element,
     selectionBounds: () => selection.dataset.visible === "true" ? selection.getBoundingClientRect() : undefined,
     setState(state, interaction) {
+      renderPlacementPositionMarkers(positionLayer, state);
       renderPlacementDraftMarkers(
         draftLayer,
         state,
@@ -3350,6 +3409,91 @@ function placementColliderOverlayBounds(
   }
 }
 
+/** Instances without components have no visual: mark the position where the game places them. */
+interface PlacementPositionMarkerNode {
+  element: HTMLElement;
+  transform: string;
+  selected: string;
+}
+
+const placementPositionMarkerNodes = new WeakMap<HTMLElement, Map<string, PlacementPositionMarkerNode>>();
+
+/**
+ * Runs on every state publish, including each hover and drag frame, so it keeps one node per
+ * marker and only touches what changed.
+ */
+function renderPlacementPositionMarkers(
+  layer: HTMLElement,
+  state: ScenePlacementViewerState,
+): void {
+  const previous = placementPositionMarkerNodes.get(layer) ?? new Map<string, PlacementPositionMarkerNode>();
+  const next = new Map<string, PlacementPositionMarkerNode>();
+  const selected = new Set(state.selectedInstanceIds);
+  let before: Element | null = layer.firstElementChild;
+  for (const instance of placementPositionMarkerInstances(state)) {
+    let node = previous.get(instance.instanceId);
+    if (node === undefined) {
+      const element = document.createElement("div");
+      const label = document.createElement("span");
+      element.className = "placement-position-marker";
+      element.dataset.placementPositionMarker = instance.instanceId;
+      label.textContent = instance.instanceId;
+      element.append(label);
+      node = { element, transform: "", selected: "" };
+    }
+    const point = worldToSceneScreen(state.viewport, instance.transform);
+    const transform = `translate(${point.x.toFixed(2)}px, ${point.y.toFixed(2)}px)`;
+    if (node.transform !== transform) {
+      node.element.style.transform = transform;
+      node.transform = transform;
+    }
+    const isSelected = String(selected.has(instance.instanceId));
+    if (node.selected !== isSelected) {
+      node.element.dataset.selected = isSelected;
+      node.selected = isSelected;
+    }
+    if (node.element === before) {
+      before = before.nextElementSibling;
+    } else {
+      layer.insertBefore(node.element, before);
+    }
+    next.set(instance.instanceId, node);
+  }
+  for (const [instanceId, node] of previous) {
+    if (!next.has(instanceId)) node.element.remove();
+  }
+  placementPositionMarkerNodes.set(layer, next);
+}
+
+function placementPositionMarkerInstances(
+  state: ScenePlacementViewerState,
+): ScenePlacementViewerInstance[] {
+  const hidden = new Set(state.layerEditing?.hiddenLayers ?? []);
+  return state.instances.filter(
+    (instance) => !instance.hasDataSceneComponents && !hidden.has(instance.transform.layer),
+  );
+}
+
+/**
+ * Picks the topmost unlocked position marker within a few pixels of a canvas point. Locked markers
+ * stay visible but, like locked objects, cannot be clicked.
+ */
+function placementPositionMarkerAtScreen(
+  state: ScenePlacementViewerState,
+  point: { x: number; y: number },
+): { instanceId: string } | undefined {
+  const locked = new Set(state.lockedInstanceIds);
+  const markers = placementPositionMarkerInstances(state);
+  for (let index = markers.length - 1; index >= 0; index -= 1) {
+    const marker = markers[index]!;
+    if (locked.has(marker.instanceId)) continue;
+    const screen = worldToSceneScreen(state.viewport, marker.transform);
+    if (Math.hypot(screen.x - point.x, screen.y - point.y) <= PLACEMENT_POSITION_MARKER_PICK_RADIUS)
+      return { instanceId: marker.instanceId };
+  }
+  return undefined;
+}
+
 function renderPlacementDraftMarkers(
   layer: HTMLElement,
   state: ScenePlacementViewerState,
@@ -3468,6 +3612,13 @@ function applyPlacementMarkerAssetPreview(
   visual: ResolvedDataSceneObjectVisual | undefined,
   assetProvider: ScenePlacementAssetProvider,
 ): void {
+  if (visual?.kind === "primitive") {
+    // Draft shapes are not in the runtime until saved: draw them with their own shape and color.
+    // A primitive without a color renders white, so its draft does too.
+    marker.dataset.placementPrimitive = visual.shape;
+    marker.style.setProperty("--placement-primitive-color", visual.color ?? "#ffffff");
+    return;
+  }
   if (visual?.kind !== "sprite" || visual.texture.kind !== "asset") {
     return;
   }
@@ -3490,6 +3641,8 @@ function applyPlacementPendingMarkerPreview(
 ): void {
   marker.dataset.placementPreviewWidth = String(preview.width);
   marker.dataset.placementPreviewHeight = String(preview.height);
+  const shape = PLACEMENT_PRIMITIVE_ADD_SHAPES[preview.action as keyof typeof PLACEMENT_PRIMITIVE_ADD_SHAPES];
+  if (shape !== undefined) marker.dataset.placementPrimitive = shape;
   if (preview.assetId !== undefined) {
     marker.classList.add("placement-sprite-preview-marker");
     marker.dataset.placementAssetId = preview.assetId;
@@ -4189,7 +4342,7 @@ function createPlacementHandoffControls(options: {
           setStatus("No handoff payload yet", "blocked");
           return;
         }
-        setStatus(uiMessage("Handoff saved {0}", path), "success");
+        setStatus(uiMessage("Handoff saved {0}", placementDisplayPath(path)), "success");
       })
       .catch((error: unknown) => {
         if (documentRevision !== placementDocumentRevision) return;
@@ -5556,14 +5709,7 @@ function installPlacementComponentControls(
   setState: (state: ScenePlacementViewerState) => ScenePlacementViewerState,
   componentSource: PlacementComponentSource,
 ): void {
-  root.addEventListener("click", (event) => {
-    const target = event.target;
-    if (
-      !(target instanceof HTMLButtonElement) ||
-      target.dataset.placementAction !== "apply-components"
-    ) {
-      return;
-    }
+  const applyComponents = () => {
     const selected = viewer.state().selected;
     if (selected === undefined) {
       return;
@@ -5575,6 +5721,26 @@ function installPlacementComponentControls(
       );
     } catch (error) {
       reportPlacementComponentError(root, error);
+    }
+  };
+  root.addEventListener("click", (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLButtonElement &&
+      target.dataset.placementAction === "apply-components"
+    ) {
+      applyComponents();
+    }
+  });
+  // A picked color applies at once, like pressing Apply Components; the picker gives no other cue.
+  root.addEventListener("change", (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement &&
+      target.dataset.placementComponentField === "visualColor" &&
+      !target.disabled
+    ) {
+      applyComponents();
     }
   });
 }
@@ -6176,7 +6342,9 @@ function installPlacementPointer(
       event.preventDefault();
       return;
     }
-    const picked = viewer.pickInstanceAtScreen(point);
+    // Position markers draw above the scene, so they are picked first.
+    const markerPick = placementPositionMarkerAtScreen(viewer.state(), point);
+    const picked = markerPick ?? viewer.pickInstanceAtScreen(point);
     if (picked && (event.shiftKey || event.ctrlKey || event.metaKey)) {
       setState(togglePlacementSelection(viewer, picked.instanceId));
       event.preventDefault();
@@ -6188,6 +6356,7 @@ function installPlacementPointer(
         ...before.selectedInstanceIds.filter((id) => id !== picked.instanceId),
         picked.instanceId,
       ]);
+    else if (markerPick) viewer.selectInstance(markerPick.instanceId);
     else viewer.selectInstanceAtScreen(point);
     const state = setState(viewer.pointerAtScreen(point));
     if (
@@ -6279,9 +6448,17 @@ function installPlacementPointer(
   });
 }
 
+const PLACEMENT_RESIZE_DIRECTIONS = ["se", "e", "s", "w", "n", "ne", "nw", "sw"] as const;
+type PlacementResizeDirection = (typeof PLACEMENT_RESIZE_DIRECTIONS)[number];
+
+function isPlacementResizeDirection(value: string | undefined): value is PlacementResizeDirection {
+  return (PLACEMENT_RESIZE_DIRECTIONS as readonly (string | undefined)[]).includes(value);
+}
+
 interface PlacementResizeDrag {
   pointerId: number;
   handle: HTMLElement;
+  direction: PlacementResizeDirection;
   instance: ScenePlacementViewerInstance;
   components: ReturnType<PlacementComponentSource>;
   latestPoint: ScenePlacementPoint;
@@ -6301,9 +6478,11 @@ function installPlacementResizeHandle(
 
   root.addEventListener("pointerdown", (event) => {
     const target = event.target;
+    const direction =
+      target instanceof HTMLElement ? target.dataset.placementResizeHandle : undefined;
     if (
       !(target instanceof HTMLElement) ||
-      target.dataset.placementResizeHandle !== "se" ||
+      !isPlacementResizeDirection(direction) ||
       event.button !== 0
     ) {
       return;
@@ -6319,6 +6498,7 @@ function installPlacementResizeHandle(
     drag = {
       pointerId: event.pointerId,
       handle: target,
+      direction,
       instance: selected,
       components: componentSource(selected.instanceId),
       latestPoint: pointerScreenPoint(canvas, event),
@@ -6390,6 +6570,7 @@ function queuePlacementResizeUpdate(
     const components = placementComponentsPatchFromResize(
       drag.instance,
       pointerState.pointerWorld,
+      drag.direction,
     );
     setState(
       viewer.updateInstanceComponents(drag.instance.instanceId, preservePlacementComponentMetadata(drag.components, components)),
@@ -6591,9 +6772,14 @@ function placementComponentsPatchFromColliderOffset(
   };
 }
 
+/**
+ * Resizes about the object's center, so the dragged edge or corner follows the pointer. An edge
+ * changes one axis of a rect; any handle sets a circle's radius.
+ */
 function placementComponentsPatchFromResize(
   selected: ScenePlacementViewerInstance,
   pointerWorld: ScenePlacementPoint,
+  direction: PlacementResizeDirection = "se",
 ): Parameters<ScenePlacementViewer["updateInstanceComponents"]>[1] {
   const visual = selected.visual;
   if (
@@ -6611,11 +6797,13 @@ function placementComponentsPatchFromResize(
   const sin = Math.sin(selected.transform.rotationRadians);
   const localX = (dx * cos + dy * sin) / scale;
   const localY = (-dx * sin + dy * cos) / scale;
+  const horizontal = direction.includes("e") || direction.includes("w");
+  const vertical = direction.includes("n") || direction.includes("s");
   if (visual.shape === "circle") {
     const radius = roundPlacementResizeValue(
       Math.max(
         PLACEMENT_RESIZE_MIN_SIZE * 0.5,
-        Math.max(Math.abs(localX), Math.abs(localY)),
+        Math.max(horizontal ? Math.abs(localX) : 0, vertical ? Math.abs(localY) : 0),
       ),
     );
     return {
@@ -6633,12 +6821,12 @@ function placementComponentsPatchFromResize(
       ...placementBodyPatch(selected),
     };
   }
-  const width = roundPlacementResizeValue(
-    Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localX) * 2),
-  );
-  const height = roundPlacementResizeValue(
-    Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localY) * 2),
-  );
+  const width = horizontal
+    ? roundPlacementResizeValue(Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localX) * 2))
+    : visual.width;
+  const height = vertical
+    ? roundPlacementResizeValue(Math.max(PLACEMENT_RESIZE_MIN_SIZE, Math.abs(localY) * 2))
+    : visual.height;
   return {
     visual: {
       kind: "primitive",
@@ -7946,10 +8134,10 @@ async function copyPlacementText(text: string): Promise<void> {
 
 function placementErrorMessage(error: unknown): string {
   if (error instanceof Error) {
-    return error.message;
+    return placementDisplayPath(error.message);
   }
   if (typeof error === "string") {
-    return error;
+    return placementDisplayPath(error);
   }
   return "Unknown placement save error";
 }
@@ -7958,10 +8146,10 @@ function placementDocumentSourceLabel(fallback: string): string {
   const desktop = (window as PlacementViewerWindow)
     .ferrumPlacementViewerDesktop;
   if (desktop?.enabled === true) {
-    return (
+    return placementDisplayPath(
       desktop.sceneDocumentPath ??
       desktop.requestedSceneDocumentPath ??
-      fallback
+      fallback,
     );
   }
   return fallback;
@@ -7973,7 +8161,7 @@ function placementProjectInputValue(): string {
   if (desktop?.enabled !== true) {
     return "";
   }
-  return desktop.projectPath ?? desktop.requestedProjectPath ?? "";
+  return placementDisplayPath(desktop.projectPath ?? desktop.requestedProjectPath ?? "");
 }
 
 function placementAssetFolderInputValue(): string {
@@ -7982,12 +8170,12 @@ function placementAssetFolderInputValue(): string {
   if (desktop?.enabled !== true) {
     return "";
   }
-  return (
+  return placementDisplayPath(
     desktop.assetFolderPath ??
     placementDefaultAssetFolderPath(
       desktop.projectPath ?? desktop.requestedProjectPath,
     ) ??
-    ""
+    "",
   );
 }
 
@@ -7997,7 +8185,7 @@ function placementProjectStatusLabel(): string {
   if (desktop?.enabled !== true) {
     return "browser";
   }
-  return desktop.projectPath ?? desktop.requestedProjectPath ?? "-";
+  return placementDisplayPath(desktop.projectPath ?? desktop.requestedProjectPath ?? "-");
 }
 
 function placementAssetFolderStatusLabel(): string {
@@ -8009,14 +8197,15 @@ function placementAssetFolderStatusLabel(): string {
   if (desktop.lastAssetFolderError !== undefined) {
     return `error ${desktop.lastAssetFolderError}`;
   }
-  const path =
+  const hostPath =
     desktop.assetFolderPath ??
     placementDefaultAssetFolderPath(
       desktop.projectPath ?? desktop.requestedProjectPath,
     );
-  if (path === undefined) {
+  if (hostPath === undefined) {
     return "-";
   }
+  const path = placementDisplayPath(hostPath);
   if (desktop.assetFolderExists === false) {
     return `missing ${path}`;
   }
@@ -8050,7 +8239,7 @@ function placementHandoffStatusLabel(): string {
   if (desktop?.enabled !== true) {
     return "copy only";
   }
-  return desktop.lastHandoffPath ?? desktop.handoffPath ?? "-";
+  return placementDisplayPath(desktop.lastHandoffPath ?? desktop.handoffPath ?? "-");
 }
 
 function placementSaveStatusLabel(saveEnabled: boolean): string {
@@ -8062,7 +8251,7 @@ function placementSaveStatusLabel(saveEnabled: boolean): string {
   if (desktop?.enabled === true) {
     return desktop.lastSavePath === undefined
       ? "desktop file"
-      : `saved ${desktop.lastSavePath}`;
+      : `saved ${placementDisplayPath(desktop.lastSavePath)}`;
   }
   return import.meta.env.DEV ? "dev endpoint" : "enabled";
 }
@@ -8859,6 +9048,7 @@ function placementBoundsById(
 ): Map<string, PlacementInstanceBounds> {
   const bounds = new Map<string, PlacementInstanceBounds>();
   for (const instance of resolved.bindingPlan?.instances ?? []) {
+    if (instance.props.components === undefined) continue;
     const components = resolveDataSceneInstanceComponents(instance, {
       componentTemplates: resolved.componentTemplates,
       path: `placementViewer.instances.${instance.id}`,

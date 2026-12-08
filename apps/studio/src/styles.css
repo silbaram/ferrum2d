@@ -950,9 +950,65 @@ textarea {
   pointer-events: none;
 }
 
-.placement-draft-layer {
+.placement-draft-layer,
+.placement-position-layer {
   position: absolute;
   inset: 0;
+}
+
+/* A component-less instance: a crosshair at its position and its id. */
+.placement-position-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.placement-position-marker::before,
+.placement-position-marker::after {
+  content: "";
+  position: absolute;
+  background: var(--blue);
+  box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.75);
+}
+
+.placement-position-marker::before {
+  left: -9px;
+  top: -1px;
+  width: 18px;
+  height: 2px;
+}
+
+.placement-position-marker::after {
+  left: -1px;
+  top: -9px;
+  width: 2px;
+  height: 18px;
+}
+
+.placement-position-marker > span {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  max-width: 180px;
+  padding: 1px 5px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--bg-1);
+  color: var(--blue);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placement-position-marker[data-selected="true"]::before,
+.placement-position-marker[data-selected="true"]::after {
+  background: var(--accent);
+}
+
+.placement-position-marker[data-selected="true"] > span {
+  color: var(--accent-hover);
 }
 
 .placement-draft-marker {
@@ -960,6 +1016,23 @@ textarea {
   border: 2px dashed var(--accent);
   background: var(--accent-soft);
   box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.75);
+}
+
+/*
+ * Draft primitives show their shape and color; the dashed outline still marks them unsaved.
+ * The defaults are the colors a new rect, circle or point is placed with.
+ */
+.placement-draft-marker[data-placement-primitive] {
+  --placement-primitive-color: #7ddc9d;
+  background: color-mix(in srgb, var(--placement-primitive-color) 85%, transparent);
+}
+
+.placement-draft-marker[data-placement-primitive="point"] {
+  --placement-primitive-color: #f2c14e;
+}
+
+.placement-draft-marker[data-placement-primitive="circle"] {
+  border-radius: 50%;
 }
 
 .placement-pending-add-marker {
@@ -1008,11 +1081,11 @@ textarea {
 
 .placement-resize-handle {
   position: absolute;
-  right: -7px;
-  bottom: -7px;
   display: none;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  /* The shared button rule sets min-width: 64px, which stretched this handle into a bar. */
+  min-width: 0;
+  height: 12px;
   padding: 0;
   border: 2px solid var(--bg-0);
   border-radius: var(--radius-2);
@@ -1022,6 +1095,28 @@ textarea {
   pointer-events: auto;
 }
 
+.placement-resize-handle[data-placement-resize-handle="se"] {
+  right: -6px;
+  bottom: -6px;
+}
+
+.placement-resize-handle[data-placement-resize-handle="nw"] {
+  left: -6px;
+  top: -6px;
+}
+
+.placement-resize-handle[data-placement-resize-handle="ne"] {
+  right: -6px;
+  top: -6px;
+  cursor: nesw-resize;
+}
+
+.placement-resize-handle[data-placement-resize-handle="sw"] {
+  left: -6px;
+  bottom: -6px;
+  cursor: nesw-resize;
+}
+
 .placement-selection[data-resizable="true"] .placement-resize-handle {
   display: block;
 }
@@ -1029,6 +1124,60 @@ textarea {
 .placement-overlay[data-resizing="true"] .placement-resize-handle {
   background: var(--accent-hover);
   box-shadow: 0 0 0 1px rgba(245, 167, 66, 0.9);
+}
+
+/* Edges are hit areas along the selection lines; they light up on hover. */
+.placement-selection .placement-resize-handle:is(
+  [data-placement-resize-handle="n"],
+  [data-placement-resize-handle="s"],
+  [data-placement-resize-handle="e"],
+  [data-placement-resize-handle="w"]
+) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.placement-selection .placement-resize-handle:is([data-placement-resize-handle="n"], [data-placement-resize-handle="s"]) {
+  left: 6px;
+  right: 6px;
+  width: auto;
+  height: 10px;
+  cursor: ns-resize;
+}
+
+.placement-selection .placement-resize-handle[data-placement-resize-handle="n"] {
+  top: -5px;
+}
+
+.placement-selection .placement-resize-handle[data-placement-resize-handle="s"] {
+  bottom: -5px;
+}
+
+.placement-selection .placement-resize-handle:is([data-placement-resize-handle="e"], [data-placement-resize-handle="w"]) {
+  top: 6px;
+  bottom: 6px;
+  width: 10px;
+  height: auto;
+  cursor: ew-resize;
+}
+
+.placement-selection .placement-resize-handle[data-placement-resize-handle="e"] {
+  right: -5px;
+}
+
+.placement-selection .placement-resize-handle[data-placement-resize-handle="w"] {
+  left: -5px;
+}
+
+.placement-selection .placement-resize-handle:is(
+  [data-placement-resize-handle="n"],
+  [data-placement-resize-handle="s"],
+  [data-placement-resize-handle="e"],
+  [data-placement-resize-handle="w"]
+):hover {
+  background: rgba(245, 167, 66, 0.45);
 }
 
 .placement-collider-overlay {

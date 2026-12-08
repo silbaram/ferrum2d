@@ -1688,6 +1688,52 @@ async function smokePlacementViewer(page, timeoutMs) {
     timeoutMs,
   );
   await page.evaluate(() => globalThis.ferrumPlacementViewerUpdateTransform("rect_1", { rotationRadians: 0 }));
+  // The selection's edge lines resize one axis; drag the right edge out and back so later checks keep 80x48.
+  for (const width of [100, 80]) {
+    const edgeDrag = await page.evaluate((width) => {
+      const state = globalThis.ferrumPlacementViewerState;
+      const selected = state?.selected;
+      const handle = document.querySelector(".placement-resize-handle[data-placement-resize-handle='e']");
+      const canvas = document.querySelector("canvas");
+      if (!state || !selected || !(handle instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement)) {
+        throw new Error("placement viewer edge resize smoke requires selected instance, edge handle, and canvas.");
+      }
+      const handleRect = handle.getBoundingClientRect();
+      if (handleRect.width <= 0 || handleRect.height <= 0) {
+        throw new Error("placement viewer edge resize handle is not visible.");
+      }
+      const canvasRect = canvas.getBoundingClientRect();
+      const from = { x: handleRect.left + handleRect.width * 0.5, y: handleRect.top + handleRect.height * 0.5 };
+      return {
+        from,
+        to: {
+          x: canvasRect.left + ((selected.transform.x + width * 0.5 - state.viewport.worldMinX) * state.viewport.zoom),
+          y: from.y,
+        },
+      };
+    }, width);
+    await page.mouse.move(edgeDrag.from.x, edgeDrag.from.y);
+    await page.mouse.down();
+    await page.mouse.move(edgeDrag.to.x, edgeDrag.to.y, { steps: 6 });
+    await page.mouse.up();
+    await waitForPageFunction(
+      page,
+      `placement viewer edge handle did not resize rect_1 to ${width}x48`,
+      (width) => {
+        const state = globalThis.ferrumPlacementViewerState;
+        const selected = state?.selected;
+        return state?.selectedInstanceId === "rect_1"
+          && selected?.visual?.kind === "primitive"
+          && selected.visual.bounds.width === width
+          && selected.visual.bounds.height === 48
+          && selected.collider?.type === "aabb"
+          && selected.collider.halfWidth === width * 0.5
+          && selected.collider.halfHeight === 24;
+      },
+      timeoutMs,
+      width,
+    );
+  }
   const colliderOffsetDrag = await page.evaluate(() => {
     const state = globalThis.ferrumPlacementViewerState;
     const selected = state?.selected;

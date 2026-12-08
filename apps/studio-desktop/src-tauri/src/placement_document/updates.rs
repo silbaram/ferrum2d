@@ -166,6 +166,13 @@ fn project_helper(root: &Path, update: Option<(&str, &str)>) -> UpdateResult<Val
         .arg(helper.0.join("update-game.mjs"))
         .arg("--project")
         .arg(root);
+    // Release Studio is a GUI app with no console for node to share, so Windows would open one.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
     if let Some((version, expected)) = update {
         target_version(version)?;
         semver::Version::parse(expected).map_err(|e| e.to_string())?;

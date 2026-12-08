@@ -85,6 +85,13 @@ export interface ResolvedSceneAuthoringDocument {
 export interface ResolveSceneAuthoringDocumentOptions extends SceneBehaviorBindingOptions {
   validateBindings?: boolean;
   validateComponents?: boolean;
+  /**
+   * With `validateComponents`, accept instances without `props.components` and validate the
+   * components of every other instance. Such an instance only marks a position that a game reads;
+   * a Data Scene runtime cannot spawn it. Navigation obstacles and spatial references still
+   * require components.
+   */
+  allowInstancesWithoutComponents?: boolean;
   allowComponentTemplates?: boolean;
   /** Resolve catalog references for the same semantic validation as inline components. */
   componentTemplates?: DataSceneRuntimeComponentTemplates;
@@ -97,6 +104,7 @@ export function resolveSceneAuthoringDocument(
   const {
     validateBindings = false,
     validateComponents = false,
+    allowInstancesWithoutComponents = false,
     componentTemplates: externalComponentTemplates,
     allowComponentTemplates: suppliedAllowComponentTemplates,
     path = "sceneAuthoring",
@@ -191,6 +199,7 @@ export function resolveSceneAuthoringDocument(
   const physicsBodyIds = new Set<string>();
   if (validateComponents || componentTemplates !== undefined || physics) {
     instances.forEach((instance, index) => {
+      if (allowInstancesWithoutComponents && instance.props.components === undefined) return;
       const components=componentsFor(instance, `${path}.sceneComposition.instances.${index}`);
       if (components.mode === "inline") {
         const body = components.body;
@@ -285,6 +294,7 @@ export function resolveSceneAuthoringDocument(
   const semanticBindingPlan = bindingPlan && componentTemplates !== undefined ? {
     ...bindingPlan,
     instances: bindingPlan.instances.map(instance => {
+      if (allowInstancesWithoutComponents && instance.props.components === undefined) return instance;
       const raw = resolveDataSceneInstanceComponents(instance, { allowTemplate: allowComponentTemplates, path });
       if (raw.mode === "inline") return instance;
       componentsFor(instance, `${path}.instances.${instance.id}`);
