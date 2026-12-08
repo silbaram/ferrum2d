@@ -124,7 +124,9 @@ export async function smokePlacementSelectionControls(parent, timeoutMs = 30000)
         await page.locator("[data-placement-document-file]").setInputFiles({ name: "raw-name.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(source)) });
         await wait(() => window.ferrumPlacementViewerState.selectedInstanceId === "Rotate");
         await page.locator("canvas.demo-canvas").focus(); await page.keyboard.press("Home"); await paint();
-        assert.match(await page.locator("[data-placement-selection-header]").textContent(), /^Rotate\b/, "Object IDs must never be translated as UI messages");
+        // The open document's inspector names the selection by its raw id, even when the panel is folded.
+        const headers = await page.locator("[data-placement-selection-header]").allTextContents();
+        assert(headers.some(text => /^Rotate · /.test(text)) && !headers.some(text => text.startsWith("회전")), `Object IDs must never be translated as UI messages: ${headers}`);
       }
       assert.deepEqual(errors, []);
       results.push({ dpr, initial, collision, edge, captured, stats, checks: ["small sprite bounds and legible actions", "explicit collider display without document edits", "trusted rotate-handle drag and one Undo", "keyboard rotation and scale with Undo", "pan and Space", "locks", "edge handles and offscreen hiding", "captured drag and Escape restore", "both locales and raw object IDs", "compact bounds", "Play/Stop", "blank deselection"], errors });
