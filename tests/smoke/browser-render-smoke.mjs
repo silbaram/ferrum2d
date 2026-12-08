@@ -1497,6 +1497,8 @@ async function smokePlacementViewer(page, timeoutMs) {
     };
   });
   await showPlacementInspector(page, "placement");
+  // Image options show once the Image kind is chosen.
+  await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite='true']", "turret", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite-frame='true']", "barrel", { timeout: timeoutMs });
   await page.click("button[data-placement-action='add-sprite']", { timeout: timeoutMs });
@@ -2844,6 +2846,7 @@ async function smokePlacementViewerDesktopAssets(page, timeoutMs) {
   );
 
   await showPlacementInspector(page, "placement");
+  await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite='true']", PLACEMENT_VIEWER_DESKTOP_RELOAD_ASSET_ID, {
     timeout: timeoutMs,
   });

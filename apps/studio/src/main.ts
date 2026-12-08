@@ -41,6 +41,7 @@ import { createPlacementDocumentTabs } from "./placementDocumentTabs";
 import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } from "./placementWorkspaceDocumentLimits";
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
 import { PLACEMENT_SAMPLE_TEXTURES, placeablePlacementSpriteAssets } from "./placementSampleSprites";
+import { placementShapeIcon, type PlacementShapeIconName } from "./placementShapeIcons";
 import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBlankSceneDocument, resolvePlacementStartupScene, studioBuild } from "./placementStartupScene";
 import { installPlacementWorkspaceLayout } from "./placementWorkspaceLayout";
 import { createPlacementInspectorContext } from "./placementInspectorContext";
@@ -3693,6 +3694,7 @@ function createPlacementInspector(
   const editControls = createPlacementEditControls(
     resolved,
     options.assetProvider,
+    options.signal,
   );
   const behaviorControls = createPlacementBehaviorBindingControls(resolved);
   const componentControls = createPlacementComponentControls({
@@ -4673,9 +4675,26 @@ function createPlacementTransformControls(
   };
 }
 
+type PlacementAddKind = "rect" | "circle" | "point" | "sprite" | "prefab";
+
+/** The Placement tab's kinds, in tile order. Sprites read as images to people placing art. */
+const PLACEMENT_ADD_KINDS = [
+  { kind: "rect", action: "add-rect", label: "Rect", icon: "rect" },
+  { kind: "circle", action: "add-circle", label: "Circle", icon: "circle" },
+  { kind: "point", action: "add-point", label: "Point", icon: "point" },
+  { kind: "sprite", action: "add-sprite", label: "Image", icon: "image" },
+  { kind: "prefab", action: "add-prefab", label: "Prefab", icon: "prefab" },
+] as const satisfies readonly {
+  kind: PlacementAddKind;
+  action: PlacementAddAction;
+  label: string;
+  icon: PlacementShapeIconName;
+}[];
+
 function createPlacementEditControls(
   resolved: ResolvedSceneAuthoringDocument,
   assetProvider: PlacementAssetProviderGetter,
+  signal?: AbortSignal,
 ): {
   element: HTMLFormElement;
   placementElement: HTMLFormElement;
@@ -4687,8 +4706,14 @@ function createPlacementEditControls(
   placementForm.addEventListener("submit", (event) => event.preventDefault());
   const row = document.createElement("div");
   const definitionRow = document.createElement("div");
-  const addOptions = document.createElement("div");
+  // Pick a kind from the tiles first; only that kind's options show below them.
   const palette = document.createElement("div");
+  const imageSection = document.createElement("div");
+  const prefabSection = document.createElement("div");
+  const addOptions = document.createElement("div");
+  const spriteGrid = document.createElement("div");
+  const spriteEmpty = document.createElement("p");
+  const addHint = document.createElement("p");
   const rename = appendTextControl(row, "id", "rename");
   const definitionId = appendTextControl(
     definitionRow,
@@ -4697,19 +4722,19 @@ function createPlacementEditControls(
   );
   const addId = appendTextControl(addOptions, "new id", "addId");
   const sprite = appendSelectControl(
-    addOptions,
-    "sprite",
+    imageSection,
+    "image",
     "addSprite",
     placementSpriteAssetOptions(assetProvider()),
   );
   const spriteFrame = appendSelectControl(
-    addOptions,
+    imageSection,
     "frame",
     "addSpriteFrame",
     [],
   );
   const prefab = appendSelectControl(
-    addOptions,
+    prefabSection,
     "prefab",
     "addPrefab",
     placementPrefabOptions(resolved),
@@ -4728,6 +4753,17 @@ function createPlacementEditControls(
     "placement-control-grid placement-control-grid-definition";
   addOptions.className = "placement-control-grid placement-add-options";
   palette.className = "placement-add-palette";
+  imageSection.className = "placement-add-section";
+  imageSection.dataset.placementAddSection = "sprite";
+  prefabSection.className = "placement-add-section";
+  prefabSection.dataset.placementAddSection = "prefab";
+  spriteGrid.className = "placement-sprite-grid";
+  spriteGrid.dataset.placementSpriteGrid = "true";
+  setUiAttribute(spriteGrid, "aria-label", "Images");
+  spriteEmpty.className = "placement-add-empty";
+  setUiText(spriteEmpty, "Add images to the project's public/assets folder");
+  addHint.className = "placement-add-hint";
+  setUiText(addHint, "Pick a kind, then click the canvas. Esc cancels.");
   renameButton.type = "button";
   setUiText(renameButton, "Rename");
   renameButton.dataset.placementAction = "rename-selected";
@@ -4778,27 +4814,99 @@ function createPlacementEditControls(
     prefab.querySelector<HTMLOptionElement>("option[value='crate']") === null
       ? prefab.value
       : "crate";
-  for (const [label, action] of [
-    ["Rect", "add-rect"],
-    ["Circle", "add-circle"],
-    ["Point", "add-point"],
-    ["Sprite", "add-sprite"],
-    ["Prefab", "add-prefab"],
-  ] as const) {
+  const tiles = PLACEMENT_ADD_KINDS.map(({ kind, action, label, icon }) => {
     const button = document.createElement("button");
+    const text = document.createElement("span");
     button.type = "button";
-    setUiText(button, label);
+    button.className = "placement-add-tile";
     button.dataset.placementAction = action;
+    button.dataset.placementAddKind = kind;
+    button.setAttribute("aria-pressed", "false");
+    setUiText(text, label);
+    button.append(placementShapeIcon(icon), text);
     palette.append(button);
-  }
-  row.append(renameButton, removeButton, duplicateButton);
-  definitionRow.append(definitionButton);
-  addOptions.append(spritePreview);
-  form.append(row, definitionRow);
-  placementForm.append(addOptions, palette);
-  spritePreview.draggable = true;
-  setUiAttribute(spritePreview, "title", "Drag sprite into the viewport");
-  spritePreview.addEventListener("dragstart", (event) => {
+    return button;
+  });
+  const spriteTile = tiles.find((tile) => tile.dataset.placementAddKind === "sprite")!;
+  // Projects without images start on rectangles rather than an empty image list.
+  let addKind: PlacementAddKind = sprite.options.length > 0 ? "sprite" : "rect";
+  const showAddKind = (kind: PlacementAddKind) => {
+    addKind = kind;
+    placementForm.dataset.addKind = kind;
+    imageSection.hidden = kind !== "sprite";
+    prefabSection.hidden = kind !== "prefab";
+    for (const tile of tiles)
+      tile.dataset.active = String(tile.dataset.placementAddKind === kind);
+  };
+  // A tile is pressed while its placement waits for a canvas click. Arming from
+  // elsewhere (the asset browser, a shortcut) shows that kind's options too.
+  const syncPendingAdd = () => {
+    const pending = (window as PlacementViewerWindow).ferrumPlacementViewerInteraction?.pendingAdd;
+    for (const tile of tiles) {
+      const armed = tile.dataset.placementAction === pending;
+      tile.setAttribute("aria-pressed", String(armed));
+      if (armed && addKind !== tile.dataset.placementAddKind)
+        showAddKind(tile.dataset.placementAddKind as PlacementAddKind);
+    }
+  };
+  window.addEventListener("ferrum-placement-toolchange", syncPendingAdd, { signal });
+  palette.addEventListener("click", (event) => {
+    const tile = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>("button[data-placement-add-kind]")
+      : null;
+    if (tile) showAddKind(tile.dataset.placementAddKind as PlacementAddKind);
+  });
+  let spriteGridSignature = "";
+  const syncSpriteGrid = (provider: ScenePlacementAssetProvider) => {
+    const assets = placeablePlacementSpriteAssets(provider);
+    const signature = JSON.stringify(
+      assets.map((asset) => [asset.id, asset.label, asset.thumbnailUrl?.length, asset.thumbnailUrl?.slice(-32)]),
+    );
+    if (signature !== spriteGridSignature) {
+      spriteGridSignature = signature;
+      spriteGrid.replaceChildren(
+        ...assets.map((asset) => {
+          const option = document.createElement("button");
+          const image = document.createElement("span");
+          const name = document.createElement("span");
+          option.type = "button";
+          option.className = "placement-sprite-option";
+          option.dataset.placementSpriteOption = asset.id;
+          option.draggable = true;
+          option.title = asset.label ?? asset.id;
+          image.className = "placement-sprite-option-image";
+          if (asset.thumbnailUrl !== undefined)
+            image.style.backgroundImage = `url("${asset.thumbnailUrl}")`;
+          name.textContent = asset.label ?? asset.id;
+          option.append(image, name);
+          return option;
+        }),
+      );
+    }
+    for (const option of spriteGrid.querySelectorAll<HTMLElement>("[data-placement-sprite-option]"))
+      option.setAttribute("aria-pressed", String(option.dataset.placementSpriteOption === sprite.value));
+    spriteGrid.hidden = assets.length === 0;
+    spriteEmpty.hidden = assets.length > 0;
+    // A whole image needs no frame choice.
+    const frameControl = spriteFrame.closest<HTMLElement>(".placement-control");
+    if (frameControl) frameControl.hidden = spriteFrame.options.length <= 1;
+  };
+  const selectSprite = (id: string) => {
+    if (sprite.value === id) return;
+    sprite.value = id;
+    // Frame, preview and any armed placement follow the select, as when it is used directly.
+    sprite.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  spriteGrid.addEventListener("click", (event) => {
+    const option = event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-placement-sprite-option]")
+      : null;
+    if (!option?.dataset.placementSpriteOption) return;
+    selectSprite(option.dataset.placementSpriteOption);
+    // Choosing an image arms its placement, like the Image tile.
+    spriteTile.click();
+  });
+  const startSpriteDrag = (event: DragEvent) => {
     if (
       !event.dataTransfer ||
       !assetProvider().resolveSpriteAsset(sprite.value)
@@ -4816,7 +4924,32 @@ function createPlacementEditControls(
       PLACEMENT_ASSET_DRAG_TYPE,
       placementAssetDrag.token,
     );
+  };
+  spriteGrid.addEventListener("dragstart", (event) => {
+    const option = event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-placement-sprite-option]")
+      : null;
+    if (option?.dataset.placementSpriteOption) selectSprite(option.dataset.placementSpriteOption);
+    startSpriteDrag(event);
   });
+  row.append(renameButton, removeButton, duplicateButton);
+  definitionRow.append(definitionButton);
+  imageSection.append(
+    sprite.closest(".placement-control") ?? sprite,
+    spriteGrid,
+    spriteFrame.closest(".placement-control") ?? spriteFrame,
+    spritePreview,
+  );
+  form.append(row, definitionRow);
+  // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
+  placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
+  showAddKind(addKind);
+  // The thumbnail grid stands in for the image select, which stays for the frame logic.
+  sprite.tabIndex = -1;
+  sprite.closest(".placement-control")?.setAttribute("aria-hidden", "true");
+  spritePreview.draggable = true;
+  setUiAttribute(spritePreview, "title", "Drag image into the viewport");
+  spritePreview.addEventListener("dragstart", startSpriteDrag);
   form.addEventListener("submit", (event) => event.preventDefault());
   sprite.addEventListener("change", () => {
     syncPlacementSpriteFrameOptions(spriteFrame, assetProvider(), sprite.value);
@@ -4826,6 +4959,7 @@ function createPlacementEditControls(
       sprite.value,
       spriteFrame.value,
     );
+    syncSpriteGrid(assetProvider());
   });
   spriteFrame.addEventListener("change", () => {
     updatePlacementSpriteAssetPreview(
@@ -4853,6 +4987,7 @@ function createPlacementEditControls(
         sprite.value,
         spriteFrame.value,
       );
+      syncSpriteGrid(currentAssetProvider);
       const selected = state.selected;
       const disabled = selected === undefined;
       syncPlacementPrefabOptions(prefab, state);
@@ -4867,17 +5002,12 @@ function createPlacementEditControls(
       const noSprites = sprite.options.length === 0;
       sprite.disabled = noSprites;
       spriteFrame.disabled = noSprites;
-      const spriteAction = palette.querySelector<HTMLButtonElement>(
-        "button[data-placement-action='add-sprite']",
+      spriteTile.disabled = noSprites;
+      setUiAttribute(
+        spriteTile,
+        "title",
+        noSprites ? "Add images to the project's public/assets folder" : "",
       );
-      if (spriteAction) {
-        spriteAction.disabled = noSprites;
-        setUiAttribute(
-          spriteAction,
-          "title",
-          noSprites ? "Add images to the project's public/assets folder" : "",
-        );
-      }
       prefab.disabled = false;
       if (document.activeElement !== rename) {
         rename.value = selected?.instanceId ?? "";

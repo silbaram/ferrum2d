@@ -1491,7 +1491,146 @@ textarea {
 .placement-add-palette {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.placement-add-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  height: auto;
+  min-height: 52px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-1);
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+/* The action handler reads the button itself, so its icon and label pass clicks through. */
+.placement-add-tile > * {
+  pointer-events: none;
+}
+
+.placement-add-tile span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placement-shape-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.placement-add-tile:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--fg-1);
+}
+
+.placement-add-tile[data-active="true"] {
+  border-color: var(--accent);
+  color: var(--fg-0);
+}
+
+.placement-add-tile[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.placement-add-tile:disabled {
+  color: var(--fg-4);
+}
+
+.placement-add-section {
+  display: grid;
   gap: 8px;
+  min-width: 0;
+}
+
+.placement-add-section[hidden] {
+  display: none;
+}
+
+/* The grid replaces the image select; it stays for keyboard users and the frame logic. */
+.placement-add-section[data-placement-add-section="sprite"] > .placement-control:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.placement-sprite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 4px;
+  max-height: 216px;
+  overflow-y: auto;
+}
+
+.placement-sprite-grid[hidden],
+.placement-add-section > .placement-control[hidden],
+.placement-add-empty[hidden] {
+  display: none;
+}
+
+.placement-sprite-option {
+  display: grid;
+  grid-template-rows: 48px auto;
+  gap: 2px;
+  height: auto;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-1);
+  color: var(--fg-2);
+  font-size: 11px;
+  cursor: grab;
+}
+
+.placement-sprite-option-image {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  image-rendering: pixelated;
+}
+
+.placement-sprite-option span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placement-sprite-option:hover {
+  border-color: var(--border-strong);
+  color: var(--fg-1);
+}
+
+.placement-sprite-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--fg-0);
+}
+
+.placement-add-empty,
+.placement-add-hint {
+  margin: 0;
+  color: var(--fg-3);
+  font-size: 11px;
+}
+
+.placement-add-empty {
+  padding: 12px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-1);
+  text-align: center;
 }
 
 .placement-component-grid {
@@ -1710,7 +1849,7 @@ textarea {
   }
 
   .placement-add-palette {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
