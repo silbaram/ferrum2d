@@ -2173,7 +2173,8 @@ textarea {
 .placement-spatial-transform-tools[hidden],
 .placement-spatial-height[hidden],
 .placement-spatial-camera[hidden],
-.placement-spatial-panel[hidden] {
+.placement-spatial-panel[hidden],
+.placement-spatial-palette[hidden] {
   display: none;
 }
 .placement-game-camera {
