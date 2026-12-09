@@ -1314,7 +1314,8 @@ async function smokePlacementViewer(page, timeoutMs) {
     if (state.instances.length !== 6) {
       throw new Error(`placement viewer instance count mismatch: ${state.instances.length}`);
     }
-    if (frame?.entityCount !== 6 || frame.renderCommandCount < 6 || frame.drawCalls < 1) {
+    // The moved crate_left is drawn by its draft marker; the runtime draws the other five.
+    if (frame?.entityCount !== 6 || frame.renderCommandCount < 5 || frame.drawCalls < 1) {
       throw new Error(`placement viewer runtime frame mismatch: ${JSON.stringify(frame)}`);
     }
     if (pixels.differentFromFirstPixelCount <= 0 || pixels.nonTransparentPixelCount <= 0) {

@@ -288,6 +288,27 @@ export async function smokePlacementSelection(page, timeoutMs) {
   const drawn = await page.evaluate(
     () => globalThis.ferrumPlacementViewerRuntimeFrame.renderCommandCount,
   );
+  // Moved crates are drawn by their draft markers; the saved copies leave the canvas.
+  await page.keyboard.press("Shift+ArrowRight");
+  await wait(
+    (count) =>
+      globalThis.ferrumPlacementViewerExportPatch()?.operations.length === 3 &&
+      document.querySelectorAll(
+        ".placement-draft-marker[data-placement-has-thumbnail=true]",
+      ).length === 3 &&
+      globalThis.ferrumPlacementViewerRuntimeFrame.renderCommandCount <=
+        count - 3,
+    drawn,
+  );
+  await page.click("[data-placement-action=undo]");
+  await clean();
+  await wait(
+    (count) =>
+      globalThis.ferrumPlacementViewerRuntimeFrame.renderCommandCount === count &&
+      globalThis.ferrumPlacementViewerState.selectedInstanceIds.length === 3,
+    drawn,
+  );
+  await page.locator("canvas.demo-canvas").focus();
   await page.keyboard.press("Delete");
   await wait(
     () =>
@@ -458,9 +479,12 @@ export async function smokePlacementSelectionMass(page, timeoutMs) {
   await page.waitForFunction(
     () => {
       const frame = globalThis.ferrumPlacementViewerRuntimeFrame;
+      // An object moved before saving is drawn by its draft marker, not the runtime.
+      const drafts =
+        globalThis.ferrumPlacementViewerExportPatch()?.operations.length ?? 0;
       return (
         frame.entityCount >= 1030 &&
-        frame.renderCommandCount >= 1030 &&
+        frame.renderCommandCount >= 1030 - drafts &&
         frame.drawCalls >= 1 &&
         frame.drawCalls <= 16
       );

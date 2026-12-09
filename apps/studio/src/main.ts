@@ -87,7 +87,7 @@ import {
   installPlacementTransformGizmo,
   transformPlacementSelection,
 } from "./placementTransformGizmo";
-import { installPlacementSpatialWorkspace } from "./placementSpatialWorkspace";
+import { installPlacementSpatialWorkspace, placementRuntimeAppliesDraft } from "./placementSpatialWorkspace";
 import { installPlacementDiagnostics } from "./placementDiagnostics";
 import { createPlacementPreviewSession } from "./placementPreviewSession";
 import { createPlacementNormalTool } from "./placementNormalTool";
@@ -1176,11 +1176,22 @@ async function bootstrap(): Promise<void> {
         }
         const hidden = new Set(state.layerEditing?.hiddenLayers ?? []);
         const hiddenEntities = state.instances.filter(instance => hidden.has(placementRenderLayer(instance))).flatMap(instance => instance.entity ? [instance.entity] : []);
-        // The runtime draws the saved scene, so a deleted object leaves it now rather than on save.
-        for (const operation of state.draftPatch?.operations ?? []) {
-          if (operation.kind !== "removeInstance") continue;
-          const entity = activeDocument.registry.get(operation.instanceId);
-          if (entity) hiddenEntities.push(entity);
+        // Unless edits rebuild it from the draft, the runtime draws the saved scene: a deleted
+        // object leaves it now rather than on save, and a moved or edited one is drawn by its
+        // draft marker alone, unless the marker can only outline it.
+        if (!placementRuntimeAppliesDraft(savedDocument, state)) {
+          for (const operation of state.draftPatch?.operations ?? []) {
+            if (operation.kind !== "removeInstance") continue;
+            const entity = activeDocument.registry.get(operation.instanceId);
+            if (entity) hiddenEntities.push(entity);
+          }
+          const drafts = placementDraftVisibleInstanceIds(state);
+          if (drafts.size > 0) {
+            const provider = currentAssetProvider();
+            for (const instance of state.instances)
+              if (instance.entity && drafts.has(instance.instanceId) && placementDraftMarkerDrawsVisual(instance.visual, provider))
+                hiddenEntities.push(instance.entity);
+          }
         }
         const signature = JSON.stringify([activeDocument.key, runtimeApplyRevision, hiddenEntities]);
         if (signature !== layerVisibilitySignature) {
@@ -3642,6 +3653,24 @@ function createPlacementPendingAddMarker(
   marker.style.height = `${(preview.height * state.viewport.zoom).toFixed(2)}px`;
   marker.append(label);
   return marker;
+}
+
+/** The image of a sprite visual's asset, when the asset has one to show. */
+function placementVisualThumbnailUrl(
+  visual: ResolvedDataSceneObjectVisual | undefined,
+  assetProvider: ScenePlacementAssetProvider,
+): string | undefined {
+  if (visual?.kind !== "sprite" || visual.texture.kind !== "asset") return undefined;
+  const assetId = visual.texture.name ?? String(visual.texture.value);
+  return assetProvider.resolveSpriteAsset(assetId)?.thumbnailUrl;
+}
+
+/** Whether a draft marker draws the object itself, not only its outline; see applyPlacementMarkerAssetPreview. */
+function placementDraftMarkerDrawsVisual(
+  visual: ResolvedDataSceneObjectVisual | undefined,
+  assetProvider: ScenePlacementAssetProvider,
+): boolean {
+  return visual?.kind === "primitive" || placementVisualThumbnailUrl(visual, assetProvider) !== undefined;
 }
 
 function applyPlacementMarkerAssetPreview(
