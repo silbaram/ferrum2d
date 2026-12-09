@@ -1818,16 +1818,27 @@ async function bootstrap(): Promise<void> {
             },
             ...currentAssetProvider()
               .listSpriteFrames(asset.id)
-              .map((frame) => ({
-                key: "sprite:" + asset.id + "/" + frame.id,
-                kind: "sprite" as const,
-                id: asset.id,
-                frameId: frame.id,
-                label:
-                  (asset.label ?? asset.id) + " / " + (frame.label ?? frame.id),
-                thumbnail: frame.thumbnailUrl ?? asset.thumbnailUrl,
-                uv: frame.thumbnailUrl ? undefined : frame.frame,
-              })),
+              .map((frame) => {
+                // Atlas frames carry the whole atlas as their thumbnail; only a frame's own
+                // image needs no crop.
+                const own =
+                  frame.thumbnailUrl !== undefined &&
+                  frame.thumbnailUrl !== asset.thumbnailUrl;
+                return {
+                  key: "sprite:" + asset.id + "/" + frame.id,
+                  kind: "sprite" as const,
+                  id: asset.id,
+                  frameId: frame.id,
+                  label:
+                    (asset.label ?? asset.id) + " / " + (frame.label ?? frame.id),
+                  caption: frame.label ?? frame.id,
+                  thumbnail: own ? frame.thumbnailUrl : asset.thumbnailUrl,
+                  ...(own || frame.frame === undefined ? {} : { uv: frame.frame }),
+                  ...(frame.width && frame.height
+                    ? { aspect: frame.width / frame.height }
+                    : {}),
+                };
+              }),
           ]),
         ...browserModels(),
       ];

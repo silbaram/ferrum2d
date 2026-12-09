@@ -2860,7 +2860,7 @@ html[data-placement-transforming="rotate"] * {
 .placement-asset-browser[data-asset-view="list"] .placement-asset-grid { grid-template-columns: minmax(0,1fr); }
 .placement-asset-browser[data-asset-view="list"] .placement-asset-cell { display: flex; gap: 4px; }
 .placement-asset-browser[data-asset-view="list"] .placement-asset-cell > button:first-child { flex-direction: row; text-align: left; gap: 8px; }
-.placement-asset-browser[data-asset-view="list"] .placement-browser-thumbnail { flex: 0 0 32px; width: 32px; height: 32px; }
+.placement-asset-browser[data-asset-view="list"] .placement-browser-thumbnail { --placement-thumb-height: 32px; flex: 0 0 32px; width: 32px; height: 32px; }
 @container asset-browser (max-width: 540px) {
   .placement-asset-body { grid-template-columns: minmax(0,1fr); }
   .demo-shell[data-compact="true"] .placement-asset-body[data-panel="list"] .placement-asset-detail,
@@ -2932,6 +2932,15 @@ html[data-placement-transforming="rotate"] * {
   text-overflow: ellipsis;
   font-size: 10px;
 }
+/* Tile names such as frame ids wrap to a second line before they are cut off. */
+.placement-asset-browser:not([data-asset-view="list"]) .placement-asset-cell > button:first-child > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
 .placement-browser-thumbnail {
   width: 100%;
   height: 52px;
@@ -2942,6 +2951,13 @@ html[data-placement-transforming="rotate"] * {
   background-repeat: no-repeat;
   image-rendering: pixelated;
   color: var(--fg-3);
+}
+/* One frame of an atlas, at the frame's own shape, centred in its thumbnail box. */
+.placement-frame-crop {
+  width: min(100%, calc(var(--placement-thumb-height, 52px) * var(--placement-frame-aspect, 1)));
+  aspect-ratio: var(--placement-frame-aspect, 1);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
 }
 .placement-asset-favorite {
   font-size: 10px;

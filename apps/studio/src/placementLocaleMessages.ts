@@ -1058,6 +1058,7 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Radius {0}": "반지름 {0}",
   "{0} vertices": "꼭짓점 {0}개",
   Images: "이미지 목록",
+  "Atlas Frame": "프레임",
   image: "이미지",
   "Pick a kind, then click the canvas. Esc cancels.": "종류를 고른 뒤 캔버스를 클릭해 배치 · Esc 취소",
   "Add Rect": "사각형 추가",
