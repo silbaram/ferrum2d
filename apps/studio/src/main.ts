@@ -1175,6 +1175,12 @@ async function bootstrap(): Promise<void> {
         }
         const hidden = new Set(state.layerEditing?.hiddenLayers ?? []);
         const hiddenEntities = state.instances.filter(instance => hidden.has(placementRenderLayer(instance))).flatMap(instance => instance.entity ? [instance.entity] : []);
+        // The runtime draws the saved scene, so a deleted object leaves it now rather than on save.
+        for (const operation of state.draftPatch?.operations ?? []) {
+          if (operation.kind !== "removeInstance") continue;
+          const entity = activeDocument.registry.get(operation.instanceId);
+          if (entity) hiddenEntities.push(entity);
+        }
         const signature = JSON.stringify([activeDocument.key, runtimeApplyRevision, hiddenEntities]);
         if (signature !== layerVisibilitySignature) {
           if (!runtimeEngine.setDataSceneSpatialPreviewFilter({ hiddenEntities, hiddenSurfaces: [] }))

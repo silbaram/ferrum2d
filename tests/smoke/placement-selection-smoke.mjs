@@ -285,17 +285,31 @@ export async function smokePlacementSelection(page, timeoutMs) {
     path: "artifacts/placement-selection/group-selected.png",
     fullPage: true,
   });
+  const drawn = await page.evaluate(
+    () => globalThis.ferrumPlacementViewerRuntimeFrame.renderCommandCount,
+  );
   await page.keyboard.press("Delete");
   await wait(
     () =>
       globalThis.ferrumPlacementViewerState.instances.length === 0 &&
       globalThis.ferrumPlacementViewerHistory.undoCount === 1,
   );
+  // The runtime draws the saved scene: deleted crates leave the canvas before any save.
+  await wait(
+    (count) =>
+      globalThis.ferrumPlacementViewerRuntimeFrame.renderCommandCount <= count - 3,
+    drawn,
+  );
   await page.click("[data-placement-action=undo]");
   await wait(
     () =>
       globalThis.ferrumPlacementViewerState.instances.length === 3 &&
       globalThis.ferrumPlacementViewerState.selectedInstanceIds.length === 3,
+  );
+  await wait(
+    (count) =>
+      globalThis.ferrumPlacementViewerRuntimeFrame.renderCommandCount === count,
+    drawn,
   );
   await clean();
   await page.locator("[data-placement-close-document]").nth(1).click();
