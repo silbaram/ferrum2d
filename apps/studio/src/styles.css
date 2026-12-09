@@ -1456,37 +1456,76 @@ textarea {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.placement-asset-preview {
+/* The image the Placement tab will place: drag it to the canvas, or change it in the Assets panel. */
+.placement-image-card {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  min-height: 32px;
-  padding: 4px 8px;
+  padding: 6px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-2);
   background: var(--bg-2);
+}
+
+.placement-image-card[hidden] {
+  display: none;
+}
+
+.placement-asset-preview {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   color: var(--fg-1);
   font-size: 12px;
+  cursor: grab;
 }
 
 .placement-asset-preview-image {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--border-strong);
+  --placement-thumb-height: 40px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-1);
   background-position: center;
   background-repeat: no-repeat;
-  background-size: cover;
+  background-size: contain;
   image-rendering: pixelated;
 }
 
-.placement-asset-preview-label {
+.placement-asset-preview-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.placement-asset-preview-label,
+.placement-asset-preview-meta {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.placement-asset-preview-meta {
+  color: var(--fg-3);
+  font-size: 11px;
+}
+
+.placement-asset-preview-meta:empty {
+  display: none;
+}
+
+.placement-pick-image {
+  min-width: 0;
+  white-space: nowrap;
+}
+
 
 .placement-add-palette {
   display: grid;
@@ -1558,8 +1597,9 @@ textarea {
   display: none;
 }
 
-/* The grid replaces the image select; it stays for keyboard users and the frame logic. */
-.placement-add-section[data-placement-add-section="sprite"] > .placement-control:first-child {
+/* The card and the Assets panel replace the image and frame selects; they stay for the
+   placement logic and tests. */
+.placement-add-section[data-placement-add-section="sprite"] > .placement-control {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1567,56 +1607,9 @@ textarea {
   clip-path: inset(50%);
 }
 
-.placement-sprite-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 4px;
-  max-height: 216px;
-  overflow-y: auto;
-}
-
-.placement-sprite-grid[hidden],
 .placement-add-section > .placement-control[hidden],
 .placement-add-empty[hidden] {
   display: none;
-}
-
-.placement-sprite-option {
-  display: grid;
-  grid-template-rows: 48px auto;
-  gap: 2px;
-  height: auto;
-  min-width: 0;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-1);
-  background: var(--bg-1);
-  color: var(--fg-2);
-  font-size: 11px;
-  cursor: grab;
-}
-
-.placement-sprite-option-image {
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  image-rendering: pixelated;
-}
-
-.placement-sprite-option span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.placement-sprite-option:hover {
-  border-color: var(--border-strong);
-  color: var(--fg-1);
-}
-
-.placement-sprite-option[aria-pressed="true"] {
-  border-color: var(--accent);
-  color: var(--fg-0);
 }
 
 .placement-add-empty,

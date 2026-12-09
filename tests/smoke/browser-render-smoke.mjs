@@ -901,6 +901,49 @@ async function waitForPageFunction(page, description, predicate, timeoutMs, arg 
   }
 }
 
+/**
+ * The Placement tab lists no images of its own: its card opens the Assets panel on the
+ * current image, frames show their own crop there, and clicking another image while
+ * one is armed switches to it and returns to the canvas.
+ */
+async function smokePlacementImagePicker(page, timeoutMs) {
+  if (await page.locator("[data-placement-sprite-grid]").count() !== 0)
+    throw new Error("The Placement tab must not repeat the Assets panel's image list.");
+  const current = await page.evaluate(() => {
+    const image = document.querySelector("select[data-placement-add-sprite='true']").value;
+    const frame = document.querySelector("select[data-placement-add-sprite-frame='true']").value;
+    return "sprite:" + image + (frame ? "/" + frame : "");
+  });
+  await page.click("[data-placement-pick-image]", { timeout: timeoutMs });
+  await waitForPageFunction(
+    page,
+    "Choose from Assets did not open the Assets panel on the current image",
+    (key) =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === "add-sprite"
+      && document.querySelector('.placement-runtime-dock [data-placement-panel-tab="assets"]')?.getAttribute("aria-selected") === "true"
+      && document.querySelector("[data-placement-asset-filter]")?.value === "sprite"
+      && document.activeElement?.dataset?.placementBrowserAsset === key,
+    timeoutMs,
+    current,
+  );
+  const tile = page.locator('[data-placement-browser-asset="sprite:turret/base"]');
+  const crop = await tile.locator(".placement-frame-crop").evaluate((node) => node.style.backgroundSize);
+  if (!crop.includes("%")) throw new Error(`A frame tile must crop its atlas: ${crop}`);
+  await tile.click({ timeout: timeoutMs });
+  await waitForPageFunction(
+    page,
+    "Clicking an image while one is armed did not switch to it",
+    () =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === "add-sprite"
+      && document.querySelector("select[data-placement-add-sprite='true']").value === "turret"
+      && document.querySelector("select[data-placement-add-sprite-frame='true']").value === "base"
+      && document.querySelector(".demo-shell").dataset.runtimeDrawer !== "open"
+      && document.querySelector("[data-placement-sprite-preview]").dataset.frameId === "base",
+    timeoutMs,
+  );
+  await page.keyboard.press("Escape");
+}
+
 async function readTopdownAuthoredBehaviorExpectedReplayHash() {
   const variant = JSON.parse(await readFile(resolve(TOPDOWN_AUTHORED_BEHAVIOR_VARIANT_PATH), "utf8"));
   const replayHash = variant?.expected?.replayHash;
@@ -1499,6 +1542,7 @@ async function smokePlacementViewer(page, timeoutMs) {
   await showPlacementInspector(page, "placement");
   // Image options show once the Image kind is chosen.
   await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
+  await smokePlacementImagePicker(page, timeoutMs);
   await page.selectOption("select[data-placement-add-sprite='true']", "turret", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite-frame='true']", "barrel", { timeout: timeoutMs });
   await page.click("button[data-placement-action='add-sprite']", { timeout: timeoutMs });

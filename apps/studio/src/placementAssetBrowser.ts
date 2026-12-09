@@ -23,6 +23,8 @@ export interface PlacementBrowserAsset {
 export function createPlacementAssetBrowser(options: {
     entries(): readonly PlacementBrowserAsset[];
     choose(asset: PlacementBrowserAsset): void;
+    /** A single click after the asset is inspected, for hosts that switch an armed placement. */
+    activate?(asset: PlacementBrowserAsset): void;
     drag(event: DragEvent, asset: PlacementBrowserAsset): void;
     dragging(): boolean;
     canUse(asset: PlacementBrowserAsset): boolean;
@@ -213,7 +215,7 @@ export function createPlacementAssetBrowser(options: {
             thumbnail(thumb, asset);
             label.textContent = asset.caption ?? asset.label;
             button.append(thumb, label);
-            button.addEventListener("click", () => inspect(asset));
+            button.addEventListener("click", () => { inspect(asset); if (options.canUse(asset)) options.activate?.(asset); });
             button.addEventListener("dblclick", () => { inspect(asset); perform(options.choose); });
             button.addEventListener("dragstart", event => { inspect(asset, false); options.drag(event, asset); syncSelection(); });
             const favorite = document.createElement("button");
@@ -275,6 +277,21 @@ export function createPlacementAssetBrowser(options: {
             const asset = options.entries().find(a => a.key === key);
             if (asset)
                 inspect(asset);
+        },
+        /** Lists the asset's kind, scrolls to its tile and focuses it, as a picker opening on the current choice. */
+        reveal(key: string) {
+            const asset = options.entries().find(a => a.key === key);
+            if (!asset)
+                return;
+            filter.value = asset.kind;
+            if (!(asset.label + " " + asset.id + " " + (asset.frameId ?? "")).toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()))
+                search.value = "";
+            inspected = asset.key;
+            body.dataset.panel = "list";
+            render();
+            const card = [...rendered].find(([, a]) => a.key === key)?.[0];
+            card?.scrollIntoView({ block: "nearest" });
+            card?.focus({ preventScroll: true });
         }, sync() {
             const nextProject = options.projectKey();
             if (project !== nextProject) {

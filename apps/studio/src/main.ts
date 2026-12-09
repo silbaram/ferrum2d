@@ -41,6 +41,7 @@ import { createPlacementDocumentTabs } from "./placementDocumentTabs";
 import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } from "./placementWorkspaceDocumentLimits";
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
 import { PLACEMENT_SAMPLE_TEXTURES, placeablePlacementSpriteAssets } from "./placementSampleSprites";
+import { showPlacementThumbnail } from "./placementFrameThumbnail";
 import { placementShapeIcon, type PlacementShapeIconName } from "./placementShapeIcons";
 import { createPlacementShapeDiagram, type PlacementShapeDiagramSpec } from "./placementShapeDiagram";
 import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBlankSceneDocument, resolvePlacementStartupScene, studioBuild } from "./placementStartupScene";
@@ -1857,6 +1858,20 @@ async function bootstrap(): Promise<void> {
             tool.contentId === asset.contentId)
         );
       },
+      // While an image waits for its canvas click, clicking another image switches to it
+      // and returns to the canvas, as a picker would.
+      activate: (asset) => {
+        const tool = currentPlacementTool();
+        if (
+          (spatialWorkspace?.mode() ?? "2d") !== "2d" ||
+          asset.kind !== "sprite" ||
+          tool?.kind !== "sprite" ||
+          tool.dragging
+        )
+          return;
+        dismissBottomDrawer?.();
+        chooseBrowserSprite(asset);
+      },
       choose: (asset) => {
         if (asset.kind === "model" && !asset.contentId) {
           void loadBrowserModel(asset);
@@ -2453,6 +2468,14 @@ async function bootstrap(): Promise<void> {
     refreshWorkspaceAvailability = () => { layout.refreshAvailability(); assetUsage?.sync(); assetCleanup?.sync(); };
     dismissBottomDrawer = layout.dismissDrawer;
     bottomDock.assetPanels.bindReveal(() => layout.reveal("runtime"));
+    // The Placement tab browses images in the Assets panel rather than a list of its own.
+    root.addEventListener("ferrum-placement-browse-assets", (event) => {
+      const key = (event as CustomEvent<{ key?: string }>).detail?.key;
+      bottomDock.assetPanels.show("browse");
+      bottomDock.tabs.select("assets");
+      layout.reveal("runtime");
+      if (key) assetBrowser?.reveal(key);
+    });
     // This context belongs to the explicitly opened project, independent of the active tab.
     let sceneProject = structuredClone(activeDocument.desktop);
     const sceneProjectPath = sceneProject?.projectPath;
@@ -4732,7 +4755,8 @@ function createPlacementEditControls(
   const imageSection = document.createElement("div");
   const prefabSection = document.createElement("div");
   const addOptions = document.createElement("div");
-  const spriteGrid = document.createElement("div");
+  const imageCard = document.createElement("div");
+  const pickImage = document.createElement("button");
   const spriteEmpty = document.createElement("p");
   const addHint = document.createElement("p");
   const rename = appendTextControl(row, "id", "rename");
@@ -4778,9 +4802,12 @@ function createPlacementEditControls(
   imageSection.dataset.placementAddSection = "sprite";
   prefabSection.className = "placement-add-section";
   prefabSection.dataset.placementAddSection = "prefab";
-  spriteGrid.className = "placement-sprite-grid";
-  spriteGrid.dataset.placementSpriteGrid = "true";
-  setUiAttribute(spriteGrid, "aria-label", "Images");
+  imageCard.className = "placement-image-card";
+  pickImage.type = "button";
+  pickImage.className = "placement-pick-image";
+  pickImage.dataset.placementPickImage = "true";
+  setUiText(pickImage, "Choose from Assets");
+  setUiAttribute(pickImage, "title", "Open the Assets panel to choose the image to place");
   spriteEmpty.className = "placement-add-empty";
   setUiText(spriteEmpty, "Add images to the project's public/assets folder");
   addHint.className = "placement-add-hint";
@@ -4858,6 +4885,12 @@ function createPlacementEditControls(
     prefabSection.hidden = kind !== "prefab";
     for (const tile of tiles)
       tile.dataset.active = String(tile.dataset.placementAddKind === kind);
+    setUiText(
+      addHint,
+      kind === "sprite"
+        ? "Click the canvas to place, or drag an image from the Assets panel. Esc cancels."
+        : "Pick a kind, then click the canvas. Esc cancels.",
+    );
   };
   // A tile is pressed while its placement waits for a canvas click. Arming from
   // elsewhere (the asset browser, a shortcut) shows that kind's options too.
@@ -4877,55 +4910,23 @@ function createPlacementEditControls(
       : null;
     if (tile) showAddKind(tile.dataset.placementAddKind as PlacementAddKind);
   });
-  let spriteGridSignature = "";
-  const syncSpriteGrid = (provider: ScenePlacementAssetProvider) => {
-    const assets = placeablePlacementSpriteAssets(provider);
-    const signature = JSON.stringify(
-      assets.map((asset) => [asset.id, asset.label, asset.thumbnailUrl?.length, asset.thumbnailUrl?.slice(-32)]),
-    );
-    if (signature !== spriteGridSignature) {
-      spriteGridSignature = signature;
-      spriteGrid.replaceChildren(
-        ...assets.map((asset) => {
-          const option = document.createElement("button");
-          const image = document.createElement("span");
-          const name = document.createElement("span");
-          option.type = "button";
-          option.className = "placement-sprite-option";
-          option.dataset.placementSpriteOption = asset.id;
-          option.draggable = true;
-          option.title = asset.label ?? asset.id;
-          image.className = "placement-sprite-option-image";
-          if (asset.thumbnailUrl !== undefined)
-            image.style.backgroundImage = `url("${asset.thumbnailUrl}")`;
-          name.textContent = asset.label ?? asset.id;
-          option.append(image, name);
-          return option;
-        }),
-      );
-    }
-    for (const option of spriteGrid.querySelectorAll<HTMLElement>("[data-placement-sprite-option]"))
-      option.setAttribute("aria-pressed", String(option.dataset.placementSpriteOption === sprite.value));
-    spriteGrid.hidden = assets.length === 0;
-    spriteEmpty.hidden = assets.length > 0;
-    // A whole image needs no frame choice.
-    const frameControl = spriteFrame.closest<HTMLElement>(".placement-control");
-    if (frameControl) frameControl.hidden = spriteFrame.options.length <= 1;
+  // Images are browsed in the Assets panel; this tab shows the one it will place.
+  const syncImageSection = (provider: ScenePlacementAssetProvider) => {
+    const none = placeablePlacementSpriteAssets(provider).length === 0;
+    imageCard.hidden = none;
+    spriteEmpty.hidden = !none;
+    pickImage.disabled = none;
   };
-  const selectSprite = (id: string) => {
-    if (sprite.value === id) return;
-    sprite.value = id;
-    // Frame, preview and any armed placement follow the select, as when it is used directly.
-    sprite.dispatchEvent(new Event("change", { bubbles: true }));
-  };
-  spriteGrid.addEventListener("click", (event) => {
-    const option = event.target instanceof Element
-      ? event.target.closest<HTMLElement>("[data-placement-sprite-option]")
-      : null;
-    if (!option?.dataset.placementSpriteOption) return;
-    selectSprite(option.dataset.placementSpriteOption);
-    // Choosing an image arms its placement, like the Image tile.
+  pickImage.addEventListener("click", () => {
+    // Choosing from the panel arms the placement, so the chosen image goes straight to the canvas.
     spriteTile.click();
+    const frame = spriteFrame.value;
+    placementForm.dispatchEvent(
+      new CustomEvent("ferrum-placement-browse-assets", {
+        bubbles: true,
+        detail: { key: "sprite:" + sprite.value + (frame ? "/" + frame : "") },
+      }),
+    );
   });
   const startSpriteDrag = (event: DragEvent) => {
     if (
@@ -4946,28 +4947,24 @@ function createPlacementEditControls(
       placementAssetDrag.token,
     );
   };
-  spriteGrid.addEventListener("dragstart", (event) => {
-    const option = event.target instanceof Element
-      ? event.target.closest<HTMLElement>("[data-placement-sprite-option]")
-      : null;
-    if (option?.dataset.placementSpriteOption) selectSprite(option.dataset.placementSpriteOption);
-    startSpriteDrag(event);
-  });
   row.append(renameButton, removeButton, duplicateButton);
   definitionRow.append(definitionButton);
+  imageCard.append(spritePreview, pickImage);
   imageSection.append(
     sprite.closest(".placement-control") ?? sprite,
-    spriteGrid,
+    imageCard,
     spriteFrame.closest(".placement-control") ?? spriteFrame,
-    spritePreview,
   );
   form.append(row, definitionRow);
   // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
   placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
   showAddKind(addKind);
-  // The thumbnail grid stands in for the image select, which stays for the frame logic.
-  sprite.tabIndex = -1;
-  sprite.closest(".placement-control")?.setAttribute("aria-hidden", "true");
+  // The card and the Assets panel stand in for the image and frame selects, which stay
+  // for the placement logic: frames are browsed with their thumbnails there.
+  for (const select of [sprite, spriteFrame]) {
+    select.tabIndex = -1;
+    select.closest(".placement-control")?.setAttribute("aria-hidden", "true");
+  }
   spritePreview.draggable = true;
   setUiAttribute(spritePreview, "title", "Drag image into the viewport");
   spritePreview.addEventListener("dragstart", startSpriteDrag);
@@ -4980,7 +4977,7 @@ function createPlacementEditControls(
       sprite.value,
       spriteFrame.value,
     );
-    syncSpriteGrid(assetProvider());
+    syncImageSection(assetProvider());
   });
   spriteFrame.addEventListener("change", () => {
     updatePlacementSpriteAssetPreview(
@@ -5009,7 +5006,7 @@ function createPlacementEditControls(
         sprite.value,
         spriteFrame.value,
       );
-      syncSpriteGrid(currentAssetProvider);
+      syncImageSection(currentAssetProvider);
       const selected = state.selected;
       const disabled = selected === undefined;
       syncPlacementPrefabOptions(prefab, state);
@@ -5025,6 +5022,7 @@ function createPlacementEditControls(
       sprite.disabled = noSprites;
       spriteFrame.disabled = noSprites;
       spriteTile.disabled = noSprites;
+      pickImage.disabled = noSprites;
       setUiAttribute(
         spriteTile,
         "title",
@@ -5100,12 +5098,17 @@ function createPlacementBehaviorBindingControls(
 function createPlacementSpriteAssetPreview(): HTMLElement {
   const preview = document.createElement("div");
   const image = document.createElement("div");
+  const text = document.createElement("div");
   const label = document.createElement("span");
+  const meta = document.createElement("span");
   preview.className = "placement-asset-preview";
   preview.dataset.placementSpritePreview = "true";
   image.className = "placement-asset-preview-image";
+  text.className = "placement-asset-preview-text";
   label.className = "placement-asset-preview-label";
-  preview.append(image, label);
+  meta.className = "placement-asset-preview-meta";
+  text.append(label, meta);
+  preview.append(image, text);
   return preview;
 }
 
@@ -5126,24 +5129,39 @@ function updatePlacementSpriteAssetPreview(
   const label = preview.querySelector<HTMLElement>(
     ".placement-asset-preview-label",
   );
+  const meta = preview.querySelector<HTMLElement>(
+    ".placement-asset-preview-meta",
+  );
   preview.dataset.assetId = asset?.id ?? "";
   preview.dataset.frameId = frame?.id ?? "";
+  const width = frame?.width ?? asset?.width;
+  const height = frame?.height ?? asset?.height;
   if (image !== null) {
-    const thumbnailUrl = frame?.thumbnailUrl ?? asset?.thumbnailUrl;
-    image.style.backgroundImage =
-      thumbnailUrl === undefined ? "" : `url("${thumbnailUrl}")`;
+    // Atlas frames share the atlas image; a frame with an image of its own needs no crop.
+    const own =
+      frame?.thumbnailUrl !== undefined &&
+      frame.thumbnailUrl !== asset?.thumbnailUrl;
+    showPlacementThumbnail(
+      image,
+      own ? frame.thumbnailUrl : asset?.thumbnailUrl,
+      own || frame === undefined
+        ? undefined
+        : {
+            uv: frame.frame,
+            ...(width && height ? { aspect: width / height } : {}),
+          },
+    );
   }
+  const assetLabel = asset?.label ?? asset?.id ?? "";
   if (label !== null) {
-    const width = frame?.width ?? asset?.width;
-    const height = frame?.height ?? asset?.height;
-    const size =
-      width === undefined || height === undefined ? "" : ` ${width}x${height}`;
-    const frameLabel =
-      frame === undefined ? "" : ` / ${frame.label ?? frame.id}`;
-    label.textContent =
-      asset === undefined
-        ? "Missing asset"
-        : `${asset.label ?? asset.id}${frameLabel}${size}`;
+    // A frame reads by its own name; its atlas moves to the second line.
+    if (asset === undefined) setUiText(label, "Missing asset");
+    else label.textContent = frame === undefined ? assetLabel : (frame.label ?? frame.id);
+    label.title = asset === undefined ? "" : frame === undefined ? assetLabel : `${assetLabel} / ${frame.label ?? frame.id}`;
+  }
+  if (meta !== null) {
+    const size = width === undefined || height === undefined ? "" : `${width}×${height}`;
+    meta.textContent = [frame === undefined ? "" : assetLabel, size].filter(Boolean).join(" · ");
   }
 }
 
