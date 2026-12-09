@@ -1064,6 +1064,8 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Atlas Frame": "프레임",
   image: "이미지",
   "Pick a kind, then click the canvas. Esc cancels.": "종류를 고른 뒤 캔버스를 클릭해 배치 · Esc 취소",
+  "Pick a prefab, then click the canvas. Esc cancels.": "프리팹을 고른 뒤 캔버스를 클릭해 배치 · Esc 취소",
+  Prefabs: "프리팹 목록",
   "Add Rect": "사각형 추가",
   "Add Circle": "원 추가",
   "Add Point": "점 추가",

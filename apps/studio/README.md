@@ -1111,6 +1111,8 @@ Assets 한 곳에만 있다. Placement의 이미지 카드는 배치할 이미�
 시작한 뒤 Assets를 Sprite 필터로 열어 현재 이미지에 focus한다. 이미지 배치를 기다리는 동안 Assets에서 다른 이미지나 frame을
 클릭하면 그것으로 바꾸고 drawer를 닫는다. 그 밖의 클릭은 상세만 보여 준다. Atlas frame은 Assets에서 frame만 잘라 원래 비율로
 보여 주고, 타일 이름은 frame 이름이다.
+프리팹은 파일이 아니라 장면의 오브젝트 정의라 Assets에 나오지 않는다. Placement의 프리팹 타일이 각 프리팹의 이미지 frame이나
+도형 모양·색을 보여 주며, 타일을 고르면 그 프리팹 배치를 시작한다.
 설치된 데스크톱 Studio는 프로젝트의 `public/assets` 이미지만 보여 주며, 이미지가 없으면 이미지 타일을 끄고 추가할 곳을 알려 준다.
 예제가 있는 빌드와 프로젝트를 열지 않은 웹 Studio는 내장 견본 이미지(crate·turret·agent·floor)도 보여 준다.
 최근 사용 24개·즐겨찾기 128개만 프로젝트별 localStorage에 보관한다. 최대 300개를 표시하며 검색으로 좁힌다.

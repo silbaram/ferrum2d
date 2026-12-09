@@ -944,6 +944,51 @@ async function smokePlacementImagePicker(page, timeoutMs) {
   await page.keyboard.press("Escape");
 }
 
+/**
+ * Prefabs are the scene's own definitions, not files, so the Placement tab lists them:
+ * each tile shows what the prefab draws, and choosing one arms its placement.
+ */
+async function smokePlacementPrefabPicker(page, timeoutMs) {
+  await page.click("button[data-placement-add-kind='prefab']", { timeout: timeoutMs });
+  const tiles = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("[data-placement-prefab-grid] [data-placement-prefab-option]"), (tile) => {
+      const image = tile.querySelector(".placement-prefab-option-image");
+      return {
+        id: tile.dataset.placementPrefabOption,
+        pressed: tile.getAttribute("aria-pressed"),
+        visible: tile.getBoundingClientRect().width > 0,
+        drawn: Boolean(image.style.backgroundImage || image.querySelector(".placement-frame-crop")),
+      };
+    }),
+  );
+  if (
+    tiles.map((tile) => tile.id).join(",") !== "floor-tile,crate,turret,agent-marker"
+    || tiles.some((tile) => !tile.visible || !tile.drawn)
+    || tiles.find((tile) => tile.pressed === "true")?.id !== "crate"
+  )
+    throw new Error(`Prefab tiles must show each prefab's image and the current choice: ${JSON.stringify(tiles)}`);
+  await page.click("[data-placement-prefab-option='turret']", { timeout: timeoutMs });
+  await waitForPageFunction(
+    page,
+    "Choosing a prefab tile did not arm its placement",
+    () =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === "add-prefab"
+      && document.querySelector("select[data-placement-add-prefab='true']").value === "turret"
+      && document.querySelector("[data-placement-prefab-option='turret']").getAttribute("aria-pressed") === "true",
+    timeoutMs,
+  );
+  await page.click("[data-placement-prefab-option='crate']", { timeout: timeoutMs });
+  await page.keyboard.press("Escape");
+  await waitForPageFunction(
+    page,
+    "Escape did not cancel the prefab placement",
+    () =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === undefined
+      && document.querySelector("select[data-placement-add-prefab='true']").value === "crate",
+    timeoutMs,
+  );
+}
+
 async function readTopdownAuthoredBehaviorExpectedReplayHash() {
   const variant = JSON.parse(await readFile(resolve(TOPDOWN_AUTHORED_BEHAVIOR_VARIANT_PATH), "utf8"));
   const replayHash = variant?.expected?.replayHash;
@@ -1544,6 +1589,8 @@ async function smokePlacementViewer(page, timeoutMs) {
   // Image options show once the Image kind is chosen.
   await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
   await smokePlacementImagePicker(page, timeoutMs);
+  await smokePlacementPrefabPicker(page, timeoutMs);
+  await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite='true']", "turret", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite-frame='true']", "barrel", { timeout: timeoutMs });
   await page.click("button[data-placement-action='add-sprite']", { timeout: timeoutMs });

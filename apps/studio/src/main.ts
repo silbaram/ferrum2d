@@ -3673,6 +3673,34 @@ function placementDraftMarkerDrawsVisual(
   return visual?.kind === "primitive" || placementVisualThumbnailUrl(visual, assetProvider) !== undefined;
 }
 
+/** What a visual draws, as a thumbnail: a sprite's frame, a primitive's shape and color, or the prefab icon. */
+function showPlacementVisualThumbnail(
+  node: HTMLElement,
+  visual: ResolvedDataSceneObjectVisual | undefined,
+  assetProvider: ScenePlacementAssetProvider,
+): void {
+  if (
+    visual?.kind === "sprite" &&
+    showPlacementThumbnail(node, placementVisualThumbnailUrl(visual, assetProvider), {
+      uv: visual.frame,
+      ...(visual.bounds.width > 0 && visual.bounds.height > 0
+        ? { aspect: visual.bounds.width / visual.bounds.height }
+        : {}),
+    })
+  )
+    return;
+  node.replaceChildren();
+  if (visual?.kind === "primitive") {
+    const shape = document.createElement("span");
+    shape.className = "placement-visual-shape";
+    shape.dataset.placementPrimitive = visual.shape;
+    shape.style.setProperty("--placement-primitive-color", visual.color ?? "#ffffff");
+    node.append(shape);
+    return;
+  }
+  node.append(placementShapeIcon("prefab"));
+}
+
 function applyPlacementMarkerAssetPreview(
   marker: HTMLElement,
   visual: ResolvedDataSceneObjectVisual | undefined,
@@ -4786,6 +4814,7 @@ function createPlacementEditControls(
   const addOptions = document.createElement("div");
   const imageCard = document.createElement("div");
   const pickImage = document.createElement("button");
+  const prefabGrid = document.createElement("div");
   const spriteEmpty = document.createElement("p");
   const addHint = document.createElement("p");
   const rename = appendTextControl(row, "id", "rename");
@@ -4831,6 +4860,9 @@ function createPlacementEditControls(
   imageSection.dataset.placementAddSection = "sprite";
   prefabSection.className = "placement-add-section";
   prefabSection.dataset.placementAddSection = "prefab";
+  prefabGrid.className = "placement-prefab-grid";
+  prefabGrid.dataset.placementPrefabGrid = "true";
+  setUiAttribute(prefabGrid, "aria-label", "Prefabs");
   imageCard.className = "placement-image-card";
   pickImage.type = "button";
   pickImage.className = "placement-pick-image";
@@ -4905,6 +4937,7 @@ function createPlacementEditControls(
     return button;
   });
   const spriteTile = tiles.find((tile) => tile.dataset.placementAddKind === "sprite")!;
+  const prefabTile = tiles.find((tile) => tile.dataset.placementAddKind === "prefab")!;
   // Projects without images start on rectangles rather than an empty image list.
   let addKind: PlacementAddKind = sprite.options.length > 0 ? "sprite" : "rect";
   const showAddKind = (kind: PlacementAddKind) => {
@@ -4918,7 +4951,9 @@ function createPlacementEditControls(
       addHint,
       kind === "sprite"
         ? "Click the canvas to place, or drag an image from the Assets panel. Esc cancels."
-        : "Pick a kind, then click the canvas. Esc cancels.",
+        : kind === "prefab"
+          ? "Pick a prefab, then click the canvas. Esc cancels."
+          : "Pick a kind, then click the canvas. Esc cancels.",
     );
   };
   // A tile is pressed while its placement waits for a canvas click. Arming from
@@ -4957,6 +4992,56 @@ function createPlacementEditControls(
       }),
     );
   });
+  // Prefabs are the scene's own object definitions, not files, so they are listed here
+  // rather than in the Assets panel: each tile shows what the prefab draws.
+  let prefabGridSignature = "";
+  const markPrefab = () => {
+    for (const option of prefabGrid.querySelectorAll<HTMLElement>("[data-placement-prefab-option]"))
+      option.setAttribute("aria-pressed", String(option.dataset.placementPrefabOption === prefab.value));
+  };
+  const syncPrefabGrid = (state: ScenePlacementViewerState, provider: ScenePlacementAssetProvider) => {
+    const definitions = new Map(state.objectDefinitions.map((definition) => [definition.id, definition]));
+    const entries = Array.from(prefab.options, ({ value: id }) => {
+      const visual = definitions.get(id)?.visual;
+      return { id, visual, url: placementVisualThumbnailUrl(visual, provider) };
+    });
+    const signature = JSON.stringify(entries.map(({ id, visual, url }) => [id, visual, url?.length, url?.slice(-32)]));
+    if (signature !== prefabGridSignature) {
+      prefabGridSignature = signature;
+      prefabGrid.replaceChildren(
+        ...entries.map(({ id, visual }) => {
+          const option = document.createElement("button");
+          const image = document.createElement("span");
+          const name = document.createElement("span");
+          option.type = "button";
+          option.className = "placement-prefab-option";
+          option.dataset.placementPrefabOption = id;
+          option.title = id;
+          image.className = "placement-prefab-option-image";
+          showPlacementVisualThumbnail(image, visual, provider);
+          name.textContent = id;
+          option.append(image, name);
+          return option;
+        }),
+      );
+    }
+    markPrefab();
+  };
+  prefabGrid.addEventListener("click", (event) => {
+    const option = event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-placement-prefab-option]")
+      : null;
+    const id = option?.dataset.placementPrefabOption;
+    if (!id) return;
+    if (prefab.value !== id) {
+      prefab.value = id;
+      // Any armed placement follows the select, as when it is used directly.
+      prefab.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    markPrefab();
+    // Choosing a prefab arms its placement, like the Prefab tile.
+    prefabTile.click();
+  });
   const startSpriteDrag = (event: DragEvent) => {
     if (
       !event.dataTransfer ||
@@ -4984,13 +5069,15 @@ function createPlacementEditControls(
     imageCard,
     spriteFrame.closest(".placement-control") ?? spriteFrame,
   );
+  prefabSection.append(prefabGrid);
   form.append(row, definitionRow);
   // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
   placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
   showAddKind(addKind);
   // The card and the Assets panel stand in for the image and frame selects, which stay
-  // for the placement logic: frames are browsed with their thumbnails there.
-  for (const select of [sprite, spriteFrame]) {
+  // for the placement logic: frames are browsed with their thumbnails there. The prefab
+  // tiles stand in for the prefab select the same way.
+  for (const select of [sprite, spriteFrame, prefab]) {
     select.tabIndex = -1;
     select.closest(".placement-control")?.setAttribute("aria-hidden", "true");
   }
@@ -5039,6 +5126,7 @@ function createPlacementEditControls(
       const selected = state.selected;
       const disabled = selected === undefined;
       syncPlacementPrefabOptions(prefab, state);
+      syncPrefabGrid(state, currentAssetProvider);
       rename.disabled = disabled;
       definitionId.disabled = disabled;
       renameButton.disabled = disabled;

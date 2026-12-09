@@ -1597,9 +1597,9 @@ textarea {
   display: none;
 }
 
-/* The card and the Assets panel replace the image and frame selects; they stay for the
+/* The image card and the prefab tiles replace their selects; the selects stay for the
    placement logic and tests. */
-.placement-add-section[data-placement-add-section="sprite"] > .placement-control {
+.placement-add-section > .placement-control {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1610,6 +1610,81 @@ textarea {
 .placement-add-section > .placement-control[hidden],
 .placement-add-empty[hidden] {
   display: none;
+}
+
+.placement-prefab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+  max-height: 228px;
+  overflow-y: auto;
+}
+
+.placement-prefab-option {
+  display: grid;
+  grid-template-rows: 48px auto;
+  gap: 2px;
+  height: auto;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-1);
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.placement-prefab-option-image {
+  --placement-thumb-height: 48px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  image-rendering: pixelated;
+  color: var(--fg-3);
+}
+
+/* Names wrap to a second line before they are cut off, as in the Assets panel. */
+.placement-prefab-option > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.placement-prefab-option:hover {
+  border-color: var(--border-strong);
+  color: var(--fg-1);
+}
+
+.placement-prefab-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--fg-0);
+}
+
+/* A primitive prefab's shape in its own color, at the sizes new shapes are placed with. */
+.placement-visual-shape {
+  width: 36px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--placement-primitive-color, #ffffff);
+  box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.5);
+}
+
+.placement-visual-shape[data-placement-primitive="circle"] {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.placement-visual-shape[data-placement-primitive="point"] {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
 .placement-add-empty,
