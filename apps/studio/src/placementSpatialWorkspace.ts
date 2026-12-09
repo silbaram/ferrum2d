@@ -94,6 +94,18 @@ function elevationAtScreenY(
 }
 
 /** Authoring geometry and edit cameras only. Native runtime owns preview simulation. */
+/**
+ * Whether 2D edits rebuild the native scene from the draft (physics, lit lighting or spatial
+ * data), so it draws moves, edits and deletions itself. Otherwise it keeps the saved scene
+ * until the draft is saved.
+ */
+export function placementRuntimeAppliesDraft(
+  saved: SceneAuthoringDocumentSpec,
+  state: ScenePlacementViewerState,
+): boolean {
+  return Boolean(saved.physics || state.lighting?.profile === "lit" || state.spatial);
+}
+
 export function installPlacementSpatialWorkspace(options: {
   runtime: FerrumRuntime;
   models: Map<string, SpatialModelAsset>;
@@ -1428,11 +1440,12 @@ export function installPlacementSpatialWorkspace(options: {
       applying = true;
       try {
         const physics = options.document().physics;
-        if (physics || state.lighting?.profile === "lit" || state.spatial || active.mode === "game" || appliedMode === "game") {
+        const appliesDraft = placementRuntimeAppliesDraft(options.document(), state);
+        if (appliesDraft || active.mode === "game" || appliedMode === "game") {
           visibilitySignature = "";
           ghostSignature = "";
           options.apply(
-            active.mode === "2d" && !physics && !state.spatial && state.lighting?.profile !== "lit"
+            active.mode === "2d" && !appliesDraft
               ? options.document()
               : authoredDocument(),
           );

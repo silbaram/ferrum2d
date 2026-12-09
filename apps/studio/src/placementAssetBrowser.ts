@@ -1,9 +1,12 @@
+import { showPlacementThumbnail } from "./placementFrameThumbnail";
 import { setUiAttribute, setUiText, uiMessage, type UiContent } from "./placementLocale";
 export interface PlacementBrowserAsset {
     key: string;
     kind: "sprite" | "model";
     id: string;
     label: string;
+    /** Shorter text for the tile, such as a frame name; the full label stays in the tooltip. */
+    caption?: string;
     frameId?: string;
     contentId?: string;
     thumbnail?: string;
@@ -13,11 +16,15 @@ export interface PlacementBrowserAsset {
         u1: number;
         v1: number;
     };
+    /** Width over height of a frame, so its tile keeps the frame's shape. */
+    aspect?: number;
 }
 /** UI selection is independent from scene selection and the armed placement tool. */
 export function createPlacementAssetBrowser(options: {
     entries(): readonly PlacementBrowserAsset[];
     choose(asset: PlacementBrowserAsset): void;
+    /** A single click after the asset is inspected, for hosts that switch an armed placement. */
+    activate?(asset: PlacementBrowserAsset): void;
     drag(event: DragEvent, asset: PlacementBrowserAsset): void;
     dragging(): boolean;
     canUse(asset: PlacementBrowserAsset): boolean;
@@ -101,19 +108,7 @@ export function createPlacementAssetBrowser(options: {
     function remember(key: string) { recent = [key, ...recent.filter(v => v !== key)].slice(0, 24); save(); }
     const current = () => options.entries().find(a => a.key === inspected);
     function thumbnail(node: HTMLElement, asset: PlacementBrowserAsset) {
-        node.textContent = "";
-        node.style.backgroundImage = "";
-        node.style.backgroundSize = "";
-        node.style.backgroundPosition = "";
-        if (asset.thumbnail) {
-            node.style.backgroundImage = `url(${JSON.stringify(asset.thumbnail)})`;
-            if (asset.uv) {
-                const { u0, v0, u1, v1 } = asset.uv, du = u1 - u0, dv = v1 - v0;
-                node.style.backgroundSize = `${100 / du}% ${100 / dv}%`;
-                node.style.backgroundPosition = `${du === 1 ? 0 : 100 * u0 / (1 - du)}% ${dv === 1 ? 0 : 100 * v0 / (1 - dv)}%`;
-            }
-        }
-        else
+        if (!showPlacementThumbnail(node, asset.thumbnail || undefined, { uv: asset.uv, aspect: asset.aspect }))
             setUiText(node, asset.kind === "model" ? "GLB" : "IMG");
     }
     function syncSelection() {
@@ -139,7 +134,7 @@ export function createPlacementAssetBrowser(options: {
         if (!asset)
             return;
         thumbnail(image, asset);
-        for (const [label, value] of [["Asset ID", asset.id], ["Kind", asset.kind === "model" ? "Model" : "Sprite"], ["Frame", asset.frameId], ["Content ID", asset.contentId]] as const) {
+        for (const [label, value] of [["Asset ID", asset.id], ["Kind", asset.kind === "model" ? "Model" : "Sprite"], ["Atlas Frame", asset.frameId], ["Content ID", asset.contentId]] as const) {
             if (value === undefined)
                 continue;
             const dt = document.createElement("dt"), dd = document.createElement("dd");
@@ -218,9 +213,9 @@ export function createPlacementAssetBrowser(options: {
             const thumb = document.createElement("span"), label = document.createElement("span");
             thumb.className = "placement-browser-thumbnail";
             thumbnail(thumb, asset);
-            label.textContent = asset.label;
+            label.textContent = asset.caption ?? asset.label;
             button.append(thumb, label);
-            button.addEventListener("click", () => inspect(asset));
+            button.addEventListener("click", () => { inspect(asset); if (options.canUse(asset)) options.activate?.(asset); });
             button.addEventListener("dblclick", () => { inspect(asset); perform(options.choose); });
             button.addEventListener("dragstart", event => { inspect(asset, false); options.drag(event, asset); syncSelection(); });
             const favorite = document.createElement("button");
@@ -282,6 +277,21 @@ export function createPlacementAssetBrowser(options: {
             const asset = options.entries().find(a => a.key === key);
             if (asset)
                 inspect(asset);
+        },
+        /** Lists the asset's kind, scrolls to its tile and focuses it, as a picker opening on the current choice. */
+        reveal(key: string) {
+            const asset = options.entries().find(a => a.key === key);
+            if (!asset)
+                return;
+            filter.value = asset.kind;
+            if (!(asset.label + " " + asset.id + " " + (asset.frameId ?? "")).toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()))
+                search.value = "";
+            inspected = asset.key;
+            body.dataset.panel = "list";
+            render();
+            const card = [...rendered].find(([, a]) => a.key === key)?.[0];
+            card?.scrollIntoView({ block: "nearest" });
+            card?.focus({ preventScroll: true });
         }, sync() {
             const nextProject = options.projectKey();
             if (project !== nextProject) {
@@ -307,7 +317,7 @@ export function createPlacementAssetBrowser(options: {
                 catch { /* malformed preference fallback */ }
                 signature = undefined;
             }
-            const next = options.entries().map(a => [a.key, a.id, a.kind, a.label, a.frameId, a.uv?.u0, a.uv?.v0, a.uv?.u1, a.uv?.v1, a.contentId, a.thumbnail, options.canUse(a)]);
+            const next = options.entries().map(a => [a.key, a.id, a.kind, a.label, a.caption, a.frameId, a.uv?.u0, a.uv?.v0, a.uv?.u1, a.uv?.v1, a.aspect, a.contentId, a.thumbnail, options.canUse(a)]);
             const previous = signature;
             if (renderPending || !previous || next.length!==previous.length || next.some((row,index)=>row.some((value,field)=>value!==previous[index][field]))) {
                 signature = next;

@@ -81,12 +81,19 @@ export async function smokePlacementTransforms(page, timeoutMs) {
       y: r.top + (491 - s.viewport.worldMinY) * s.viewport.zoom,
     };
   });
+  // The rotate handle turns the group about the primary object's position.
   const rotate = page.locator("[data-placement-transform-gizmo=rotate]");
   const r = await rotate.boundingBox();
-  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  const start = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  const radius = Math.hypot(start.x - pivot.x, start.y - pivot.y),
+    from = Math.atan2(start.y - pivot.y, start.x - pivot.x);
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.keyboard.down("Shift");
-  await page.mouse.move(r.x + r.width / 2 + 90, r.y + r.height / 2, { steps: 8 });
+  for (let step = 1; step <= 8; step++) {
+    const angle = from + (Math.PI / 2) * (step / 8);
+    await page.mouse.move(pivot.x + radius * Math.cos(angle), pivot.y + radius * Math.sin(angle));
+  }
   await page.mouse.up();
   await page.keyboard.up("Shift");
   await wait(
@@ -99,6 +106,7 @@ export async function smokePlacementTransforms(page, timeoutMs) {
   await undo();
   const numericScale = await numeric("scale", 2);
   await undo();
+  // A corner scales the group by its distance from the primary object's position.
   const scale = page.locator("[data-placement-transform-gizmo=scale]");
   const s = await scale.boundingBox(),
     x = s.x + s.width / 2,
@@ -107,8 +115,8 @@ export async function smokePlacementTransforms(page, timeoutMs) {
   await page.mouse.down();
   await page.keyboard.down("Shift");
   await page.mouse.move(
-    x + 120,
-    y,
+    pivot.x + (x - pivot.x) * 2,
+    pivot.y + (y - pivot.y) * 2,
     { steps: 8 },
   );
   await page.mouse.up();

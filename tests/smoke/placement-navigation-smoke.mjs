@@ -472,9 +472,12 @@ export async function smokePlacementNavigationMass(page, timeoutMs) {
   await page.waitForFunction(
     () => {
       const frame = globalThis.ferrumPlacementViewerRuntimeFrame;
+      // An object moved before saving is drawn by its draft marker, not the runtime.
+      const drafts =
+        globalThis.ferrumPlacementViewerExportPatch()?.operations.length ?? 0;
       return (
         frame?.entityCount >= 1030 &&
-        frame.renderCommandCount >= 1030 &&
+        frame.renderCommandCount >= 1030 - drafts &&
         frame.drawCalls >= 1 &&
         frame.drawCalls <= 16
       );
