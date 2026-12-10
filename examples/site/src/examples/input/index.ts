@@ -111,7 +111,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         if (!ready) return;
         const dt = previous < 0 ? 0 : Math.min(0.1, Math.max(0, frame.timeSeconds - previous));
         previous = frame.timeSeconds;
-        readInput(dt);
+        const position = readInput(dt);
         const now = performance.now();
         if (now - last < 200) return;
         last = now;
@@ -126,6 +126,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
             { label: text.stamps, value: stamped },
             { label: text.dashes, value: dashes },
             { label: text.rings, value: rings },
+            { label: text.robot, value: position ? `${Math.round(position.x)}, ${Math.round(position.y)}` : "—" },
           ],
         });
       },
@@ -189,7 +190,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const toFloor = (point: { x: number; y: number }) => ({ x: clamp(point.x, FLOOR.minX, FLOOR.maxX), y: clamp(point.y, FLOOR.minY, FLOOR.maxY) });
 
     /** One read a frame: held actions and axes drive the robot; the edges stamp, dash, ring, flag and log. */
-    function readInput(dt: number): void {
+    function readInput(dt: number) {
       const snapshot = input.actionSnapshot();
       const pressed = new Set(snapshot.justPressedActions), released = new Set(snapshot.releasedActions);
       state = {
@@ -253,6 +254,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         else { vx = dx / distance * values.speed; vy = dy / distance * values.speed; facing = { x: dx / distance, y: dy / distance }; }
       }
       engine.setPhysicsBodyVelocity(robot, vx, vy);
+      return at;
     }
     function placeGauge(at: { x: number; y: number }): void {
       gauge.hidden = charge < 0;
