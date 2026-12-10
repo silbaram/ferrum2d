@@ -901,6 +901,94 @@ async function waitForPageFunction(page, description, predicate, timeoutMs, arg 
   }
 }
 
+/**
+ * The Placement tab lists no images of its own: its card opens the Assets panel on the
+ * current image, frames show their own crop there, and clicking another image while
+ * one is armed switches to it and returns to the canvas.
+ */
+async function smokePlacementImagePicker(page, timeoutMs) {
+  if (await page.locator("[data-placement-sprite-grid]").count() !== 0)
+    throw new Error("The Placement tab must not repeat the Assets panel's image list.");
+  const current = await page.evaluate(() => {
+    const image = document.querySelector("select[data-placement-add-sprite='true']").value;
+    const frame = document.querySelector("select[data-placement-add-sprite-frame='true']").value;
+    return "sprite:" + image + (frame ? "/" + frame : "");
+  });
+  await page.click("[data-placement-pick-image]", { timeout: timeoutMs });
+  await waitForPageFunction(
+    page,
+    "Choose from Assets did not open the Assets panel on the current image",
+    (key) =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === "add-sprite"
+      && document.querySelector('.placement-runtime-dock [data-placement-panel-tab="assets"]')?.getAttribute("aria-selected") === "true"
+      && document.querySelector("[data-placement-asset-filter]")?.value === "sprite"
+      && document.activeElement?.dataset?.placementBrowserAsset === key,
+    timeoutMs,
+    current,
+  );
+  const tile = page.locator('[data-placement-browser-asset="sprite:turret/base"]');
+  const crop = await tile.locator(".placement-frame-crop").evaluate((node) => node.style.backgroundSize);
+  if (!crop.includes("%")) throw new Error(`A frame tile must crop its atlas: ${crop}`);
+  await tile.click({ timeout: timeoutMs });
+  await waitForPageFunction(
+    page,
+    "Clicking an image while one is armed did not switch to it",
+    () =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === "add-sprite"
+      && document.querySelector("select[data-placement-add-sprite='true']").value === "turret"
+      && document.querySelector("select[data-placement-add-sprite-frame='true']").value === "base"
+      && document.querySelector(".demo-shell").dataset.runtimeDrawer !== "open"
+      && document.querySelector("[data-placement-sprite-preview]").dataset.frameId === "base",
+    timeoutMs,
+  );
+  await page.keyboard.press("Escape");
+}
+
+/**
+ * Prefabs are the scene's own definitions, not files, so the Placement tab lists them:
+ * each tile shows what the prefab draws, and choosing one arms its placement.
+ */
+async function smokePlacementPrefabPicker(page, timeoutMs) {
+  await page.click("button[data-placement-add-kind='prefab']", { timeout: timeoutMs });
+  const tiles = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("[data-placement-prefab-grid] [data-placement-prefab-option]"), (tile) => {
+      const image = tile.querySelector(".placement-prefab-option-image");
+      return {
+        id: tile.dataset.placementPrefabOption,
+        pressed: tile.getAttribute("aria-pressed"),
+        visible: tile.getBoundingClientRect().width > 0,
+        drawn: Boolean(image.style.backgroundImage || image.querySelector(".placement-frame-crop")),
+      };
+    }),
+  );
+  if (
+    tiles.map((tile) => tile.id).join(",") !== "floor-tile,crate,turret,agent-marker"
+    || tiles.some((tile) => !tile.visible || !tile.drawn)
+    || tiles.find((tile) => tile.pressed === "true")?.id !== "crate"
+  )
+    throw new Error(`Prefab tiles must show each prefab's image and the current choice: ${JSON.stringify(tiles)}`);
+  await page.click("[data-placement-prefab-option='turret']", { timeout: timeoutMs });
+  await waitForPageFunction(
+    page,
+    "Choosing a prefab tile did not arm its placement",
+    () =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === "add-prefab"
+      && document.querySelector("select[data-placement-add-prefab='true']").value === "turret"
+      && document.querySelector("[data-placement-prefab-option='turret']").getAttribute("aria-pressed") === "true",
+    timeoutMs,
+  );
+  await page.click("[data-placement-prefab-option='crate']", { timeout: timeoutMs });
+  await page.keyboard.press("Escape");
+  await waitForPageFunction(
+    page,
+    "Escape did not cancel the prefab placement",
+    () =>
+      globalThis.ferrumPlacementViewerInteraction?.pendingAdd === undefined
+      && document.querySelector("select[data-placement-add-prefab='true']").value === "crate",
+    timeoutMs,
+  );
+}
+
 async function readTopdownAuthoredBehaviorExpectedReplayHash() {
   const variant = JSON.parse(await readFile(resolve(TOPDOWN_AUTHORED_BEHAVIOR_VARIANT_PATH), "utf8"));
   const replayHash = variant?.expected?.replayHash;
@@ -1271,7 +1359,8 @@ async function smokePlacementViewer(page, timeoutMs) {
     if (state.instances.length !== 6) {
       throw new Error(`placement viewer instance count mismatch: ${state.instances.length}`);
     }
-    if (frame?.entityCount !== 6 || frame.renderCommandCount < 6 || frame.drawCalls < 1) {
+    // The moved crate_left is drawn by its draft marker; the runtime draws the other five.
+    if (frame?.entityCount !== 6 || frame.renderCommandCount < 5 || frame.drawCalls < 1) {
       throw new Error(`placement viewer runtime frame mismatch: ${JSON.stringify(frame)}`);
     }
     if (pixels.differentFromFirstPixelCount <= 0 || pixels.nonTransparentPixelCount <= 0) {
@@ -1497,6 +1586,11 @@ async function smokePlacementViewer(page, timeoutMs) {
     };
   });
   await showPlacementInspector(page, "placement");
+  // Image options show once the Image kind is chosen.
+  await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
+  await smokePlacementImagePicker(page, timeoutMs);
+  await smokePlacementPrefabPicker(page, timeoutMs);
+  await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite='true']", "turret", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite-frame='true']", "barrel", { timeout: timeoutMs });
   await page.click("button[data-placement-action='add-sprite']", { timeout: timeoutMs });
@@ -1688,6 +1782,52 @@ async function smokePlacementViewer(page, timeoutMs) {
     timeoutMs,
   );
   await page.evaluate(() => globalThis.ferrumPlacementViewerUpdateTransform("rect_1", { rotationRadians: 0 }));
+  // The selection's edge lines resize one axis; drag the right edge out and back so later checks keep 80x48.
+  for (const width of [100, 80]) {
+    const edgeDrag = await page.evaluate((width) => {
+      const state = globalThis.ferrumPlacementViewerState;
+      const selected = state?.selected;
+      const handle = document.querySelector(".placement-resize-handle[data-placement-resize-handle='e']");
+      const canvas = document.querySelector("canvas");
+      if (!state || !selected || !(handle instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement)) {
+        throw new Error("placement viewer edge resize smoke requires selected instance, edge handle, and canvas.");
+      }
+      const handleRect = handle.getBoundingClientRect();
+      if (handleRect.width <= 0 || handleRect.height <= 0) {
+        throw new Error("placement viewer edge resize handle is not visible.");
+      }
+      const canvasRect = canvas.getBoundingClientRect();
+      const from = { x: handleRect.left + handleRect.width * 0.5, y: handleRect.top + handleRect.height * 0.5 };
+      return {
+        from,
+        to: {
+          x: canvasRect.left + ((selected.transform.x + width * 0.5 - state.viewport.worldMinX) * state.viewport.zoom),
+          y: from.y,
+        },
+      };
+    }, width);
+    await page.mouse.move(edgeDrag.from.x, edgeDrag.from.y);
+    await page.mouse.down();
+    await page.mouse.move(edgeDrag.to.x, edgeDrag.to.y, { steps: 6 });
+    await page.mouse.up();
+    await waitForPageFunction(
+      page,
+      `placement viewer edge handle did not resize rect_1 to ${width}x48`,
+      (width) => {
+        const state = globalThis.ferrumPlacementViewerState;
+        const selected = state?.selected;
+        return state?.selectedInstanceId === "rect_1"
+          && selected?.visual?.kind === "primitive"
+          && selected.visual.bounds.width === width
+          && selected.visual.bounds.height === 48
+          && selected.collider?.type === "aabb"
+          && selected.collider.halfWidth === width * 0.5
+          && selected.collider.halfHeight === 24;
+      },
+      timeoutMs,
+      width,
+    );
+  }
   const colliderOffsetDrag = await page.evaluate(() => {
     const state = globalThis.ferrumPlacementViewerState;
     const selected = state?.selected;
@@ -1776,7 +1916,7 @@ async function smokePlacementViewer(page, timeoutMs) {
   await page.fill("input[data-placement-component-field='visualWidth']", "64", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='visualHeight']", "24", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='visualColor']", "#ffcc33", { timeout: timeoutMs });
-  await page.selectOption("select[data-placement-component-field='colliderType']", "circle", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='circle']", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderRadius']", "32", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderOffsetX']", "7", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderOffsetY']", "-5", { timeout: timeoutMs });
@@ -1817,7 +1957,7 @@ async function smokePlacementViewer(page, timeoutMs) {
     },
     timeoutMs,
   );
-  await page.selectOption("select[data-placement-component-field='colliderType']", "capsule", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='capsule']", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderStartX']", "-10", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderStartY']", "0", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderEndX']", "10", { timeout: timeoutMs });
@@ -1858,7 +1998,7 @@ async function smokePlacementViewer(page, timeoutMs) {
     },
     timeoutMs,
   );
-  await page.selectOption("select[data-placement-component-field='colliderType']", "orientedBox", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='orientedBox']", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderWidth']", "36", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderHeight']", "18", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderRotation']", "0.25", { timeout: timeoutMs });
@@ -1899,7 +2039,7 @@ async function smokePlacementViewer(page, timeoutMs) {
     { x: 12, y: 14 },
     { x: -16, y: 10 },
   ]);
-  await page.selectOption("select[data-placement-component-field='colliderType']", "convexPolygon", { timeout: timeoutMs });
+  await page.click("button[data-placement-collider-shape='convexPolygon']", { timeout: timeoutMs });
   await page.fill("textarea[data-placement-component-field='colliderVertices']", polygonVertices, { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderRotation']", "0.5", { timeout: timeoutMs });
   await page.fill("input[data-placement-component-field='colliderOffsetX']", "-4", { timeout: timeoutMs });
@@ -2798,6 +2938,7 @@ async function smokePlacementViewerDesktopAssets(page, timeoutMs) {
   );
 
   await showPlacementInspector(page, "placement");
+  await page.click("button[data-placement-add-kind='sprite']", { timeout: timeoutMs });
   await page.selectOption("select[data-placement-add-sprite='true']", PLACEMENT_VIEWER_DESKTOP_RELOAD_ASSET_ID, {
     timeout: timeoutMs,
   });

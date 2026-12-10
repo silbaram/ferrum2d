@@ -133,17 +133,28 @@ python3 scripts/assets/build-lantern-garden.py          # atlas/manifest/예제 
 ## 확인 기술
 
 현재 작업공간은 2D·HD-2D·Game Preview 모드를 공유한다. 2D에서는 대표 객체의 pivot을 기준으로
-그룹 회전·균일 scale을 gizmo/숫자/handle의 방향키로 적용한다. 회전 방향키는 15도(Shift 1도),
-scale 방향키는 10%(Shift 1%)다. 드래그 snap은 15도/0.1배이며 한 gesture가 한 Undo가 된다.
-선택 객체의 실제 visual 테두리 옆에 이름·**회전/크기** 버튼과 현재 각도/백분율을 한곳에 표시한다.
-버튼을 좌우로 드래그하면 회전(1px당 1°) 또는 균일 크기(오른쪽 120px당 2배)가 바뀐다.
-선택 테두리 밖에 도구를 놓고 canvas 안에 유지한다. 이름은 객체와 함께 회전하지 않으며,
-화면 밖 객체·화면 이동·에셋 배치·게임 실행 중에는 도구를 숨긴다. 잠긴 선택은 이름/잠금 안내만 표시한다.
-진행 중인 변형으로 객체가 화면 밖에 나가도 잡은 도구는 유지하며, Escape는 변형 전체를 취소한다.
+그룹 회전·균일 scale을 선택 테두리 위의 핸들, Properties → Transform 숫자, 핸들의 방향키로 적용한다.
+선택 테두리 위쪽 가운데의 둥근 **회전 핸들**을 끌면 대표 객체의 위치를 중심으로 포인터를 따라 돈다.
+canvas 위쪽 가장자리에 가려지면 핸들을 테두리 아래로, 화면보다 큰 객체면 테두리 안쪽으로 옮긴다.
+이미지·prefab은 네 모서리의 **크기 핸들**을 끌어 중심에서 포인터까지 거리 비율로 균일하게 키운다.
+사각형·원은 크기 핸들 대신 아래의 변·모서리 크기 조절을 쓴다. 핸들은 선택 테두리와 함께 회전한다.
+Shift를 누르면 회전은 15도, 크기는 0.1배 단위로 맞추며 한 gesture가 한 Undo가 된다. 끄는 동안 포인터 옆에
+현재 각도/배율을 표시한다. 방향키는 회전 15도(Shift 1도), 크기 10%(Shift 1%)씩 바꾼다.
+잠긴 선택·화면 밖 객체·화면 이동·에셋 배치·게임 실행 중에는 핸들을 숨긴다.
+진행 중인 변형으로 객체가 화면 밖에 나가도 잡은 핸들은 유지하며, Escape는 변형 전체를 취소한다.
 기본 선택에는 시각 요소의 얇은 테두리만 표시한다. **보기 → 충돌 영역**을 켜면 별도 점선과
 `충돌 영역` 이름표·위치 이동 핸들이 나타난다. 이 표시는 문서·이력과 별개인 현재 보기 설정이다.
-충돌 위치 핸들을 드래그하면 기존 collider offset을 수정하고, primitive의 모서리 핸들은 visual/collider 크기를 함께 수정한다.
-Asset preview를 viewport로 드래그하면 선택한 sprite/frame과 기본 collider를 기존 Add Sprite 경로로 배치한다.
+충돌 위치 핸들을 드래그하면 기존 collider offset을 수정한다. 사각형·원을 고르면 선택 테두리의 네 변과 네 모서리로
+visual/collider 크기를 함께 바꾼다. 변은 그 방향의 한 축만, 모서리는 두 축을 바꾸며 객체의 중심은 그대로 둔다.
+평면 2D에서 저장 전 사각형·원·점은 점선 테두리 안에 실제 모양과 색으로 표시한다.
+저장된 객체를 옮기거나 고치면 저장 전 모습을 점선 테두리 안에 그리고 원래 자리의 그림은 바로 감춘다. 지운 객체도 바로 감춘다.
+이미지를 찾지 못해 테두리만 그릴 수 있는 객체는 원래 그림을 남긴다. 물리·lit 조명·공간 데이터가 있는 장면은 편집할 때마다
+초안으로 장면을 다시 만들어 그리므로 감출 그림이 없다.
+Properties → Visual은 사각형·원·점·이미지를, Collider는 없음·상자·원·캡슐·회전 상자·다각형을 아이콘으로 고른다.
+모양을 고르면 바로 적용하고, 그 모양의 크기를 표시한 작은 그림과 그 모양이 쓰는 칸만 보여 준다.
+도형을 이미지로 바꾸면 Placement 탭에서 고른 이미지를 쓰며, 프로젝트에 이미지가 없으면 이유를 알리고 바꾸지 않는다.
+Visual의 색도 고르는 즉시 적용한다. 다른 Visual·Collider 값은 **Apply Components**로 적용한다.
+Placement 탭의 이미지 카드나 하단 Assets의 이미지를 viewport로 드래그하면 그 이미지/frame과 기본 collider를 기존 Add Sprite 경로로 배치한다.
 
 HD-2D에서는 다층·경사 surface, authored model bounds·billboard를 선택하고 XY·body 높이/층·시각 offset,
 model yaw/scale과 sprite 회전/크기를 편집한다. `선택 / Select`에서 오브젝트를 드래그하면 XY가 바뀌며,
@@ -867,6 +878,15 @@ HD-2D drag 취소가 거절되면 모드·탭 전환을 멈추며, Escape나 마
 열린 저장/초안 snapshot은 64개/합계 16 MiB다. 손상·심볼릭 링크·읽기 실패·한도 초과에서는 정리를 거절한다.
 일반 에셋 파일·씬 JSON·백업의 영구 삭제는 수행하지 않는다. 검증은 `pnpm smoke:placement-asset-cleanup`을 따른다.
 
+## 위치 마커
+
+`props.components`가 없는 instance는 위치 마커로 연다. create-game 템플릿의 built-in runtime entity와 Placement의
+**Prefab**으로 놓은 빈 객체가 여기에 해당한다. 마커는 캔버스에 십자와 id로 표시되고, 클릭·드래그·박스 선택·Objects 목록으로
+고르고 옮기며 저장할 수 있다. Data Scene runtime은 마커를 spawn하지 못하므로 Studio 미리보기와 **Game Preview**에는
+나오지 않고, 게임이 저장된 위치를 직접 읽는다. 다른 instance의 components는 그대로 검증한다.
+`physics`, `spatial`, `componentTemplates`를 쓰는 문서는 편집할 때마다 모든 instance의 components를 검증하므로
+마커를 지원하지 않는다. 초기 fragment에 직접 놓은 instance만 마커가 된다.
+
 ## 선택 객체 속성
 
 **속성 검색**은 한글·영문 이름으로 필드를 찾는다. **변경된 속성**, **고급 속성**, **필터 해제**는 보기 설정이며 원본·Undo를 바꾸지 않는다.
@@ -1085,7 +1105,16 @@ mass smoke는 Fit Scene 뒤 1,030개 render command·draw 상한·초안 보존�
 
 Scene은 검색·종류·layer 필터, 기존 fragment별 그룹과 Frame Selected를 제공한다. 필터와 그룹 접기는 문서나 선택·잠금을 바꾸지 않는다.
 하단 `Assets`는 2D/HD-2D 공통 검색, Sprite/Model/Recent/Favorites 필터와 Sprite frame·GLB geometry 썸네일을 제공한다.
-Inspector의 Properties에서 선택 속성을, Placement에서 새 객체의 자산·회전·배율·반복 배치를 설정한다.
+Inspector의 Properties에서 선택 속성을, Placement에서 새 객체의 종류·자산·회전·배율·반복 배치를 설정한다.
+Placement는 사각형·원·점·이미지·프리팹 타일에서 종류를 먼저 고르고 그 종류의 설정만 보여 준다. 이미지 목록은 하단
+Assets 한 곳에만 있다. Placement의 이미지 카드는 배치할 이미지·frame과 크기만 보여 주고, **에셋에서 고르기**는 이미지 배치를
+시작한 뒤 Assets를 Sprite 필터로 열어 현재 이미지에 focus한다. 이미지 배치를 기다리는 동안 Assets에서 다른 이미지나 frame을
+클릭하면 그것으로 바꾸고 drawer를 닫는다. 그 밖의 클릭은 상세만 보여 준다. Atlas frame은 Assets에서 frame만 잘라 원래 비율로
+보여 주고, 타일 이름은 frame 이름이다.
+프리팹은 파일이 아니라 장면의 오브젝트 정의라 Assets에 나오지 않는다. Placement의 프리팹 타일이 각 프리팹의 이미지 frame이나
+도형 모양·색을 보여 주며, 타일을 고르면 그 프리팹 배치를 시작한다.
+설치된 데스크톱 Studio는 프로젝트의 `public/assets` 이미지만 보여 주며, 이미지가 없으면 이미지 타일을 끄고 추가할 곳을 알려 준다.
+예제가 있는 빌드와 프로젝트를 열지 않은 웹 Studio는 내장 견본 이미지(crate·turret·agent·floor)도 보여 준다.
 최근 사용 24개·즐겨찾기 128개만 프로젝트별 localStorage에 보관한다. 최대 300개를 표시하며 검색으로 좁힌다.
 별 버튼은 즐겨찾기다. 배치할 에셋은 카드 테두리와 pressed 상태로 표시하고 canvas 위 고정 도구 행에
 에셋 이름·배치/drag 상태·Cancel/Escape 안내를 표시한다. 취소·배치 확정·모드/문서 전환에 따라 함께 갱신한다.

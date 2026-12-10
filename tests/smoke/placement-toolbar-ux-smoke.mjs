@@ -168,8 +168,9 @@ export async function smokePlacementToolbarUx(page, timeoutMs, mode) {
         const r=element.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
         return hit===element||element.contains(hit);
       }),`${width}px navigation tools must receive pointer input`);
-      const transform=page.locator(mode==='spatial'?'.placement-spatial-transform-tools':'.placement-transform-gizmo');
-      if(await transform.isVisible()){
+      // 2D transform handles ride on the selected object; HD-2D keeps a toolbar beside the rail.
+      const transform=page.locator('.placement-spatial-transform-tools');
+      if(mode==='spatial'&&await transform.isVisible()){
         const tools=await transform.boundingBox(),rail=await page.locator('[data-placement-navigation-rail]').boundingBox();
         assert(tools.x>=rail.x+rail.width+7&&tools.x+tools.width<=box.x+box.width+1,`${width}px selection tools must leave room for the navigation rail`);
       }

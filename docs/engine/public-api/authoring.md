@@ -456,6 +456,14 @@ instance/ObjectDefinition의 `props.behaviorRecipes` 참조만 바꾸고 `behavi
 `props.components` 전체를 교체하므로 legacy `components.sprite`와 신규 `components.visual`이
 부분 merge로 섞이는 상태를 만들지 않는다. `allowedFragments`를 넘기면 host가 허용한 fragment 외의
 수정도 거절한다.
+조명 patch를 병합하면 lighting에 따라 달라지는 component 규칙을 다시 검증한다. `spatial`, `physics`,
+`componentTemplates`가 없는 flat 문서에서는 `props.components`가 없는 위치 전용 instance를 건너뛰고
+나머지 instance의 components만 검증한다.
+
+`resolveSceneAuthoringDocument(document, options?)`에 `validateComponents: true`와 함께
+`allowInstancesWithoutComponents: true`를 넘기면 `props.components`가 없는 instance를 허용하고
+나머지 instance의 components는 그대로 검증한다. 이런 instance는 게임이 직접 읽는 위치 표시이며
+Data Scene runtime은 spawn하지 못한다. navigation obstacle과 spatial 참조 대상은 여전히 components가 필요하다.
 
 `previewScenePlacementBindingMigration(document, patch)`는 `renameInstance`와 `removeInstance`가
 `behaviorRecipes` 내부 string value 또는 object key와 정확히 일치하는 경우를 agent-owned migration

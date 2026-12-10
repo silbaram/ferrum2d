@@ -79,6 +79,8 @@ test("checks scan later pages, remain read-only, and reject source/workspace/cus
   for (const change of [{ workspaces: ["*"] }, { dependencies: { [packageName]: "workspace:*" } }, { packageManager: "yarn@1" }, { dependencies: { [packageName]: "https://example.test/custom.tgz" } }]) {
     await writeFile(path.join(f.root, "package.json"), JSON.stringify({ ...f.metadata, ...change })); await assert.rejects(inspectProject(f.root));
   }
+  await rm(path.join(f.root, "package.json"));
+  await assert.rejects(inspectProject(f.root), /no package\.json\. Engine updates apply to npm or pnpm game projects/);
 });
 test("manifest update keeps unrelated scripts and all Ferrum companions aligned; custom hooks require manual action", () => {
   assert.equal(typeof old.studioKit, "string");

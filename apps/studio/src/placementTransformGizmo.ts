@@ -1,10 +1,9 @@
-import { setUiAttribute, setUiText, uiMessage } from "./placementLocale";
+import { setUiAttribute } from "./placementLocale";
 import type {
   ScenePlacementViewer,
   ScenePlacementViewerState,
 } from "@ferrum2d/ferrum-web/authoring";
 import { hasLockedSelection } from "./placementSelection";
-import { viewportNavigationInset } from "./placementViewportChrome";
 
 /** The primary authored pivot is shared by numeric, keyboard and pointer edits. */
 export function transformPlacementSelection(
@@ -40,9 +39,22 @@ export function transformPlacementSelection(
   );
 }
 
+const ROTATE_ICON =
+  '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>';
+const SCALE_CORNERS = ["nw", "ne", "se", "sw"] as const;
+const SNAP_ANGLE = Math.PI / 12;
+
+/**
+ * Rotation and scale handles that ride on the selection box, as in common editors: a
+ * rotate handle above the top edge turns the selection about the primary object, and the
+ * corners scale it when they are not already resizing a shape. Both keep the arrow-key
+ * steps of the focused handle.
+ */
 export function installPlacementTransformGizmo(options: {
   canvas: HTMLCanvasElement;
   stage: HTMLElement;
+  /** The selection box; the handles turn with it. */
+  selection: HTMLElement;
   viewer: ScenePlacementViewer;
   onChange(state: ScenePlacementViewerState): unknown;
   isAdding(): boolean;
@@ -50,72 +62,66 @@ export function installPlacementTransformGizmo(options: {
   finishEdit(): void;
   selectionBounds(): DOMRect | undefined;
 }) {
-  const { viewer, canvas } = options;
-  const root = document.createElement("div");
-  root.className = "placement-transform-gizmo";
-  root.hidden = true;
-  root.setAttribute("role", "toolbar");
-  setUiAttribute(root, "aria-label", "Transform selection");
-  const caption = document.createElement("div"), actions = document.createElement("div"), hint = document.createElement("div");
-  caption.className = "placement-transform-caption";
-  actions.className = "placement-transform-actions";
-  hint.className = "placement-transform-hint";
-  root.append(caption, actions, hint);
-  const rotate = handle(
-    "rotate",
-    "Rotate selection",
-    '<path d="M4 7a5 5 0 1 1-1 5M4 3v4H0"/>',
-  );
-  const scale = handle(
-    "scale",
-    "Scale selection",
-    '<path d="M2 10v4h4M10 2h4v4M2 14l12-12"/>',
-  );
-  options.stage.append(root);
-  let current = viewer.state();
-  let hovered: string | undefined;
+  const { viewer, canvas, selection } = options;
+  const rotate = handle("rotate", "placement-rotate-handle", "Rotate selection", "Drag to rotate · Shift: 15° snap");
+  rotate.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ROTATE_ICON}</svg>`;
+  const corners = SCALE_CORNERS.map((corner) => {
+    const button = handle("scale", "placement-scale-handle", "Scale selection", "Drag corner to scale · Shift: 10% snap");
+    button.dataset.placementScaleHandle = corner;
+    return button;
+  });
+  // One corner carries the keyboard steps, as the single scale control did.
+  const scale = corners[2]!;
+  scale.dataset.placementTransformGizmo = "scale";
+  for (const corner of corners) if (corner !== scale) corner.tabIndex = -1;
+  const readout = document.createElement("output");
+  readout.className = "placement-transform-readout";
+  readout.hidden = true;
+  selection.append(rotate, ...corners);
+  options.stage.append(readout);
   let drag:
     | {
         id: number;
         target: HTMLButtonElement;
-        kind: string;
+        kind: "rotate" | "scale";
         origin: ScenePlacementViewerState;
-        startX: number;
+        pivot: { x: number; y: number };
+        start: { x: number; y: number };
+        previousAngle: number;
+        turned: number;
       }
     | undefined;
-  function handle(kind: string, label: string, path: string) {
+  function handle(kind: "rotate" | "scale", className: string, label: string, title: string) {
     const button = document.createElement("button");
     button.type = "button";
-    button.dataset.placementTransformGizmo = kind;
+    button.className = className;
+    if (kind === "rotate") button.dataset.placementTransformGizmo = kind;
     setUiAttribute(button, "aria-label", label);
-    button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">${path}</svg>`;
-    const text = document.createElement("span"), value = document.createElement("span");
-    setUiText(text, kind === "rotate" ? "Rotate" : "Scale");
-    value.className = "placement-transform-value";
-    button.append(text, value);
-    setUiAttribute(button, "title", kind === "rotate" ? "Drag sideways · Arrow keys rotate" : "Drag sideways · Arrow keys scale");
-    actions.append(button);
-    button.addEventListener("pointerenter", () => { hovered = kind; sync(current); });
-    button.addEventListener("pointerleave", () => { hovered = undefined; sync(current); });
-    button.addEventListener("focus", () => sync(current));
-    button.addEventListener("blur", () => queueMicrotask(() => sync(current)));
+    setUiAttribute(button, "title", title);
     button.addEventListener("pointerdown", (event) => {
       const state = viewer.state();
       if (
         event.button !== 0 ||
         !state.selected ||
         hasLockedSelection(state) ||
-        options.isAdding() || root.hidden
+        options.isAdding() ||
+        selection.dataset.transformable !== "true"
       )
         return;
+      const pivot = pivotClient(state);
+      const start = { x: event.clientX, y: event.clientY };
       drag = {
         id: event.pointerId,
         target: button,
         kind,
         origin: state,
-        startX: event.clientX,
+        pivot,
+        start,
+        previousAngle: Math.atan2(start.y - pivot.y, start.x - pivot.x),
+        turned: 0,
       };
-      root.dataset.dragging = kind;
+      selection.dataset.transforming = kind;
+      document.documentElement.dataset.placementTransforming = kind;
       button.setPointerCapture(event.pointerId);
       event.preventDefault();
       event.stopPropagation();
@@ -137,7 +143,7 @@ export function installPlacementTransformGizmo(options: {
         !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(
           event.code,
         ) ||
-        drag || root.hidden || hasLockedSelection(viewer.state())
+        drag || selection.dataset.transformable !== "true" || hasLockedSelection(viewer.state())
       )
         return;
       event.preventDefault();
@@ -160,28 +166,58 @@ export function installPlacementTransformGizmo(options: {
     });
     return button;
   }
+  /** The primary object's authored position on screen: the pivot of every transform. */
+  function pivotClient(state: ScenePlacementViewerState) {
+    const rect = canvas.getBoundingClientRect(),
+      { viewport } = state,
+      transform = state.selected!.transform;
+    return {
+      x: rect.left + (transform.x - viewport.worldMinX) * viewport.zoom,
+      y: rect.top + (transform.y - viewport.worldMinY) * viewport.zoom,
+    };
+  }
   function apply(event: PointerEvent) {
     if (!drag) return;
-    const dx = event.clientX - drag.startX;
-    let angle = dx * Math.PI / 180;
-    let ratio = Math.max(0.01, Math.min(100, 2 ** (dx / 120)));
-    if (event.shiftKey || options.snapEnabled()) {
-      angle = (Math.round(angle / (Math.PI / 12)) * Math.PI) / 12;
-      ratio = Math.max(0.1, Math.round(ratio * 10) / 10);
+    const snap = event.shiftKey || options.snapEnabled();
+    const { pivot, start } = drag;
+    let change: { rotation: number } | { scale: number };
+    if (drag.kind === "rotate") {
+      // Unwrap the pointer angle so a drag past half a turn keeps turning the same way.
+      const angle = Math.atan2(event.clientY - pivot.y, event.clientX - pivot.x);
+      let step = angle - drag.previousAngle;
+      if (step > Math.PI) step -= 2 * Math.PI;
+      else if (step < -Math.PI) step += 2 * Math.PI;
+      drag.previousAngle = angle;
+      drag.turned += step;
+      const rotation = snap ? Math.round(drag.turned / SNAP_ANGLE) * SNAP_ANGLE : drag.turned;
+      change = { rotation };
+      const degrees = (drag.origin.selected!.transform.rotationRadians + rotation) * 180 / Math.PI;
+      showReadout(event, `${Number(degrees.toFixed(1))}°`);
+    } else {
+      const from = Math.hypot(start.x - pivot.x, start.y - pivot.y);
+      const to = Math.hypot(event.clientX - pivot.x, event.clientY - pivot.y);
+      let ratio = from < 1 ? 1 : Math.max(0.01, Math.min(100, to / from));
+      if (snap) ratio = Math.max(0.1, Math.round(ratio * 10) / 10);
+      change = { scale: ratio };
+      const percent = drag.origin.selected!.transform.scale * ratio * 100;
+      showReadout(event, `${Number(percent.toFixed(1))}%`);
     }
-    options.onChange(
-      transformPlacementSelection(
-        viewer,
-        drag.origin,
-        drag.kind === "rotate" ? { rotation: angle } : { scale: ratio },
-      ),
-    );
+    options.onChange(transformPlacementSelection(viewer, drag.origin, change));
+  }
+  function showReadout(event: PointerEvent, text: string) {
+    const stage = options.stage.getBoundingClientRect();
+    readout.textContent = text;
+    readout.hidden = false;
+    readout.style.left = `${event.clientX - stage.left + 16}px`;
+    readout.style.top = `${event.clientY - stage.top + 16}px`;
   }
   function end(cancel: boolean) {
     const previous = drag;
     if (!previous) return;
     drag = undefined;
-    delete root.dataset.dragging;
+    delete selection.dataset.transforming;
+    delete document.documentElement.dataset.placementTransforming;
+    readout.hidden = true;
     if (previous.target.hasPointerCapture(previous.id))
       previous.target.releasePointerCapture(previous.id);
     if (cancel) {
@@ -193,41 +229,35 @@ export function installPlacementTransformGizmo(options: {
   window.addEventListener("blur", () => end(true));
   options.stage.addEventListener("placement-navigation-change", () => sync(viewer.state()));
   function sync(state: ScenePlacementViewerState) {
-    current = state;
-    const primary = state.selected;
     const panning = ["pan", "panning"].includes(options.stage.dataset.navigationTool ?? "");
     const canvasRect = canvas.getBoundingClientRect(), bounds = options.selectionBounds();
+    // An object panned out of view leaves no handles at the canvas edge.
     const offscreen = !!bounds && (
       bounds.right <= canvasRect.left || bounds.left >= canvasRect.right ||
       bounds.bottom <= canvasRect.top || bounds.top >= canvasRect.bottom);
-    root.hidden = !primary || options.isAdding() || panning || !bounds || (!drag && offscreen);
-    if (root.hidden || !primary || !bounds) return;
-    const locked = hasLockedSelection(state);
-    const name = state.selectedInstanceIds.length > 1 ? uiMessage("{0} · {1} selected", primary.instanceId, state.selectedInstanceIds.length) : uiMessage("{0}", primary.instanceId);
-    setUiText(caption, name);
-    setUiAttribute(caption, "title", name);
-    actions.hidden = locked;
-    const angle = Number((primary.transform.rotationRadians * 180 / Math.PI).toFixed(1));
-    rotate.querySelector(".placement-transform-value")!.textContent = `${angle}°`;
-    scale.querySelector(".placement-transform-value")!.textContent = `${Number((primary.transform.scale * 100).toFixed(1))}%`;
-    const focused = document.activeElement === rotate ? "rotate" : document.activeElement === scale ? "scale" : undefined;
-    const active = drag?.kind ?? hovered ?? focused;
-    const keyboard = !drag && !hovered && !!focused;
-    const instructions = locked ? "Selection locked" : active === "rotate"
-      ? keyboard ? "Arrow keys: 15° · Shift: 1°" : "Drag sideways · Shift: 15° snap"
-      : active === "scale" ? keyboard ? "Arrow keys: 10% · Shift: 1%" : "Drag sideways · Shift: 10% snap" : "Drag the object to move";
-    setUiText(hint, instructions);
-    setUiAttribute(hint, "title", instructions);
-    if (drag) return; // Keep the grabbed control still until release.
-    const leftInset = viewportNavigationInset(options.stage, canvasRect);
-    root.style.maxWidth = `${Math.max(0, canvasRect.width - leftInset - 8)}px`;
-    const width = root.offsetWidth, height = root.offsetHeight;
-    const x = (bounds.left + bounds.right) / 2 - canvasRect.left - width / 2;
-    const above = bounds.top - canvasRect.top - height - 8;
-    const below = bounds.bottom - canvasRect.top + 8;
-    const y = above >= 8 ? above : below + height <= canvasRect.height - 8 ? below : above;
-    root.style.left = `${Math.max(leftInset, Math.min(canvasRect.width - width - 8, x))}px`;
-    root.style.top = `${Math.max(8, Math.min(canvasRect.height - height - 8, y))}px`;
+    const transformable =
+      !!state.selected &&
+      !hasLockedSelection(state) &&
+      !options.isAdding() &&
+      !panning &&
+      (!!drag || (!!bounds && !offscreen));
+    selection.dataset.transformable = String(transformable);
+    if (transformable && !drag) placeRotateHandle(canvasRect);
+  }
+  // The rotate handle sits above the box unless the canvas edge would clip it;
+  // then it moves below, or inside for an object larger than the view.
+  function placeRotateHandle(canvasRect: DOMRect) {
+    let best = "above", bestArea = -1;
+    for (const place of ["above", "below", "inside"]) {
+      selection.dataset.rotateHandle = place;
+      const r = rotate.getBoundingClientRect();
+      const visible =
+        Math.max(0, Math.min(r.right, canvasRect.right) - Math.max(r.left, canvasRect.left)) *
+        Math.max(0, Math.min(r.bottom, canvasRect.bottom) - Math.max(r.top, canvasRect.top));
+      if (visible >= r.width * r.height - 0.5) return;
+      if (visible > bestArea) [best, bestArea] = [place, visible];
+    }
+    selection.dataset.rotateHandle = best;
   }
   return {
     cancel: () => end(true),

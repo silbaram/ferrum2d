@@ -1,7 +1,8 @@
-import { instantiateSceneFragment, resolveDataSceneInstanceComponents, resolveSceneAuthoringDocument, type ResolvedSceneAuthoringDocument, type SceneAuthoringDocumentSpec, type ScenePlacementViewerState, type ScenePlacementViewer } from "@ferrum2d/ferrum-web/authoring";
+import { instantiateSceneFragment, resolveDataSceneInstanceComponents, type ResolvedSceneAuthoringDocument, type SceneAuthoringDocumentSpec, type ScenePlacementViewerState, type ScenePlacementViewer } from "@ferrum2d/ferrum-web/authoring";
 type ResolvedSceneCompositionInstance = NonNullable<ResolvedSceneAuthoringDocument['bindingPlan']>['instances'][number];
 type SceneCompositionJsonValue = Parameters<ScenePlacementViewer['updateInstanceComponents']>[1];
 import type { InspectorPropertyOriginal } from "./placementInspectorProperties";
+import { resolvePlacementSceneDocument } from "./placementMarkerInstances";
 import { formatStudioKitNumber } from "@ferrum2d/studio-kit";
 type Target = {
     kind: string;
@@ -218,7 +219,7 @@ export function createPlacementInspectorOriginals(source: ResolvedSceneAuthoring
         const id = state.selectedInstanceId!;
         if (state.selectedInstanceIds.length !== 1)
             throw Error('Choose one object to restore a component field');
-        const resolved = resolveSceneAuthoringDocument(document, { validateBindings: true, validateComponents: true, missingBehavior: 'ignore' });
+        const resolved = resolvePlacementSceneDocument(document, { validateBindings: true, missingBehavior: 'ignore' });
         const current = (resolved.bindingPlan?.fragment === state.fragment ? resolved.bindingPlan.instances : instantiateSceneFragment(resolved.sceneComposition, { fragment: state.fragment })).find(i => i.id === id);
         const before = original(state)?.props.components, raw = current?.props.components;
         if (!record(raw) || !record(before))

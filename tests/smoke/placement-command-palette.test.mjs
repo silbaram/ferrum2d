@@ -75,6 +75,16 @@ test('document panel commands select the active owner, not the first cached docu
   const command=commands.find(c=>c.id==='properties');command.run();current=old;command.run();
   assert.deepEqual(calls,['next','old']);assert.equal(command.id,'properties');
 });
+test('project file commands exist only with a native picker and open the document owner',()=>{
+  const calls=[],node=id=>({isConnected:true,hidden:false,matches:()=>false,click:()=>calls.push(id)});
+  const owner={querySelector:selector=>selector.includes('browse-project-folder')?node('project'):selector.includes('browse-scene-document')?node('scene'):undefined};
+  const options=picker=>({root:{querySelector:()=>undefined},documentRoot:()=>owner,mode:()=> '2d',pixelOpen:()=>false,reveal(){},projectPicker:()=>picker});
+  assert.equal(placementWorkspaceCommands(options(false)).some(c=>c.id==='open-project'),false);
+  const commands=placementWorkspaceCommands(options(true));
+  for(const id of ['open-project','open-scene-file']){const command=commands.find(c=>c.id===id);assert.equal(command.category,'File');assert(command.enabled());command.run();}
+  assert.deepEqual(calls,['project','scene']);
+  assert.equal(commands.find(c=>c.id==='save').shortcut,'Ctrl/Cmd S');
+});
 test('layout commands use the existing profile buttons and their disabled guard',()=>{
   const f=fixture(),selector='[data-placement-layout-preset="assets"]',button=f.control(selector);
   const command=f.commands().find(c=>c.id==='layout-assets');assert(command.enabled());command.run();

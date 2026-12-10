@@ -77,6 +77,26 @@ test("invalid light edits and rejected native validation restore draft and histo
 });
 
 
+test("flat lighting edits keep position-only instances and still validate declared components", () => {
+  const source = document();
+  const main = source.sceneComposition.fragments!.main!;
+  const withMarker: SceneAuthoringDocumentSpec = { ...source, sceneComposition: { ...source.sceneComposition,
+    prefabs: { ...source.sceneComposition.prefabs, object: { props: {} } },
+    fragments: { main: { instances: [...main.instances!, { id: "spawn", prefab: "object", x: 40, y: 50 }] } } } };
+  throws(() => resolveSceneAuthoringDocument(withMarker, { validateComponents: true }), /instances\.1\.props\.components/);
+  equal(resolveSceneAuthoringDocument(withMarker, { validateBindings: true, validateComponents: true, allowInstancesWithoutComponents: true })
+    .bindingPlan!.instances.length, 2);
+  const viewer = createScenePlacementViewer({ document: withMarker, viewport: { cssWidth: 640, cssHeight: 480 } });
+  viewer.updateLighting({ ...resolveSceneLighting(lighting), enabled: false });
+  const merged = mergeScenePlacementPatch(withMarker, viewer.exportPatch()!).document;
+  equal(merged.lighting!.enabled, false);
+  deepEqual(merged.sceneComposition, withMarker.sceneComposition);
+  const broken: SceneAuthoringDocumentSpec = { ...withMarker, sceneComposition: { ...withMarker.sceneComposition,
+    prefabs: { ...withMarker.sceneComposition.prefabs, broken: { props: { components: { layer: "wall" } } } },
+    fragments: { main: { instances: [...withMarker.sceneComposition.fragments!.main!.instances!, { id: "broken", prefab: "broken" }] } } } };
+  throws(() => mergeScenePlacementPatch(broken, viewer.exportPatch()!), /broken|collider/);
+});
+
 test("normal-light height and sun elevation preserve explicit zero and reject invalid values", () => {
   const scene=resolveSceneLighting({pointLights:[{x:0,y:0,radius:20,height:0}],directionalLight:{directionX:1,directionY:0,elevationRadians:0}});
   equal(scene.pointLights[0].height,0);equal(scene.directionalLight!.elevationRadians,0);

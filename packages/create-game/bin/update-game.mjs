@@ -69,7 +69,8 @@ function packageVersion(spec) {
 }
 
 export async function inspectProject(project) {
-  const root = await realpath(project), manifest = await fileJson(path.join(root, "package.json"));
+  const root = await realpath(project), manifest = await fileJson(path.join(root, "package.json"), false);
+  if (manifest === undefined) throw Error("This folder has no package.json. Engine updates apply to npm or pnpm game projects");
   if (manifest.name === "ferrum2d" || NAMES.includes(manifest.name) || manifest.workspaces || (await fileJson(path.join(root, "packages/ferrum-web/package.json"), false))?.name === NAMES[0])
     throw Error("Engine workspaces are updated through source control");
   const spec = manifest.dependencies?.[NAMES[0]] ?? manifest.devDependencies?.[NAMES[0]];

@@ -252,6 +252,13 @@ button:disabled {
   word-break: break-word;
 }
 
+.placement-startup-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
 @media (min-width: 861px) and (max-width: 1199px) {
   .demo-toolbar {
     height: auto;

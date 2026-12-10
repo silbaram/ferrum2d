@@ -46,12 +46,24 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
       const projectPath = "/tmp/ferrum-upgrades",
         sceneDocumentPath = projectPath + "/public/scene-authoring.json",
         handoffPath = projectPath + "/.ferrum-placement-handoff.json";
+      // The installed Studio offers only project images, never its built-in samples.
+      const crate = {
+        id: "crate-art",
+        fileName: "crate-art.png",
+        path: projectPath + "/public/assets/crate-art.png",
+        runtimeUrl:
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4MsHjPwAGVAKcjTneKQAAAABJRU5ErkJggg==",
+        width: 40,
+        height: 40,
+        contentRevision: "crate-revision-1",
+      };
       const folder = () => ({
         assetFolderPath: projectPath + "/public/assets",
         exists: true,
-        imageCount: globalThis.__upgradeTextureDataURL ? 1 : 0,
+        imageCount: globalThis.__upgradeTextureDataURL ? 2 : 1,
         images: globalThis.__upgradeTextureDataURL
           ? [
+              crate,
               {
                 id: "texture-check",
                 fileName: "texture-check.png",
@@ -60,7 +72,7 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
                 contentRevision: "texture-revision-1",
               },
             ]
-          : [],
+          : [crate],
         models: [
           {
             id: "rock",
@@ -242,23 +254,23 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
     );
     const baseline = await snapshot();
     await showPlacementBottom(page, "assets");
-    await page.locator("[data-placement-asset-search]").fill("crate");
+    await page.locator("[data-placement-asset-search]").fill("crate-art");
     assert(
       await page
-        .locator('[data-placement-browser-asset="sprite:crate"]')
+        .locator('[data-placement-browser-asset="sprite:crate-art"]')
         .count(),
     );
     await page
-      .getByRole("button", { name: "Favorite Crate", exact: true })
+      .getByRole("button", { name: "Favorite crate-art.png", exact: true })
       .click();
     await page.selectOption("[data-placement-asset-filter]", "favorite");
     assert(
       await page
-        .locator('[data-placement-browser-asset="sprite:crate"]')
+        .locator('[data-placement-browser-asset="sprite:crate-art"]')
         .count(),
     );
     await page.selectOption("[data-placement-asset-filter]", "all");
-    await choosePlacementAsset(page.locator('[data-placement-browser-asset="sprite:crate"]'));
+    await choosePlacementAsset(page.locator('[data-placement-browser-asset="sprite:crate-art"]'));
     await showPlacementInspector(page, "placement");
     await page.locator("[data-placement-spatial-repeat]").check();
     await page.locator("[data-placement-spatial-add-rotation]").fill("30");
@@ -279,13 +291,13 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
     assert.equal(sprite.body.heightSpan.floorId, 1);
     assert.equal(
       await page
-        .locator('[data-placement-browser-asset="sprite:crate"]')
+        .locator('[data-placement-browser-asset="sprite:crate-art"]')
         .getAttribute("data-selected"),
       "true",
     );
     assert.match(
       await page.locator("[data-placement-tool-status]").textContent(),
-      /Place: crate/,
+      /Place: crate-art/,
     );
     const once = (await snapshot()).history.undoCount;
     await place({ x: -75, y: -45, elevation: 0 });
@@ -328,7 +340,7 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
     await page.selectOption("[data-placement-asset-filter]", "recent");
     assert(
       await page
-        .locator('[data-placement-browser-asset="sprite:crate"]')
+        .locator('[data-placement-browser-asset="sprite:crate-art"]')
         .count(),
     );
     await page.locator("[data-placement-asset-search]").fill("rock");
@@ -687,13 +699,13 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
     // Shared 2D browser and pre-placement transform remain usable in the same session.
     await page.locator('[data-placement-mode="2d"]').click();
     await showPlacementBottom(page, "assets");
-    await page.locator("[data-placement-asset-search]").fill("crate");
+    await page.locator("[data-placement-asset-search]").fill("crate-art");
     await page.selectOption("[data-placement-asset-filter]", "sprite");
     await showPlacementInspector(page, "placement");
     await page.locator("[data-placement-add-rotation]").fill("45");
     await page.locator("[data-placement-add-scale]").fill("2");
     await page.locator("[data-placement-repeat]").check();
-    await choosePlacementAsset(page.locator('[data-placement-browser-asset="sprite:crate"]'));
+    await choosePlacementAsset(page.locator('[data-placement-browser-asset="sprite:crate-art"]'));
     const canvas = await page.locator("canvas.demo-canvas").boundingBox();
     const previousCount = await count();
     await page.mouse.click(
@@ -738,7 +750,7 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
     );
     assert.deepEqual(await snapshot(), beforeTexture);
     await page.locator("[data-placement-watch-assets]").uncheck();
-    await choosePlacementAsset(page.locator('[data-placement-browser-asset="sprite:crate"]'));
+    await choosePlacementAsset(page.locator('[data-placement-browser-asset="sprite:crate-art"]'));
     await showPlacementAssetPanel(page, "changes");
     await page.locator("[data-placement-apply-assets]").click();
     await wait(
@@ -759,7 +771,7 @@ export async function smokeAuthoringUpgrades(parent, source, timeoutMs) {
     );
     assert.equal(
       await page
-        .locator('[data-placement-browser-asset="sprite:crate"]')
+        .locator('[data-placement-browser-asset="sprite:crate-art"]')
         .getAttribute("data-selected"),
       "false",
     );

@@ -1,5 +1,6 @@
 import { registerUiRoot, setUiAttribute, setUiText, uiMessage, type UiContent } from "./placementLocale";
 import { compareUpdateVersions, fetchUpdateReleases, safeReleasePage } from "./placementReleaseVersions";
+import { placementDisplayPath } from "./placementHostPath";
 declare const __FERRUM_VIEWER_SOURCE_VERSION__: string;
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 interface AppInfo { viewerVersion: string; bundledEngineVersion: string; repository: string; os: string; arch: string; configured: boolean; canInstall: boolean; reason?: string }
@@ -74,7 +75,7 @@ export function createPlacementUpdates(options: {
     const timeout = setTimeout(() => abort.abort(), 35_000);
     const invoke = options.invoke(); sourceProject = options.projectPath();
     setUiText(editor.target, "Target: this editor installation");
-    setUiText(project.target, sourceProject ? uiMessage("Project: {0}", sourceProject) : "No project open");
+    setUiText(project.target, sourceProject ? uiMessage("Project: {0}", placementDisplayPath(sourceProject)) : "No project open");
     project.versions.textContent = "";
     installed = undefined; prepared = undefined; busy = true; controls();
     status(editor, "Checking versions…"); status(project, sourceProject ? "Checking versions…" : "Open a project to check its engine version");

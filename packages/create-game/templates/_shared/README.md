@@ -42,6 +42,9 @@ component는 generic Data Scene runtime 계약을 사용해야 한다. health/li
 collision-despawn처럼 scene-owned entity 수명을 깨뜨릴 수 있는 recipe command는 preflight diagnostic으로
 거부된다.
 
+설치형 Ferrum2D Studio에서 이 프로젝트를 열면 built-in entity instance는 components가 없는 위치 마커로 표시된다.
+위치를 옮겨 저장할 수 있지만 Studio 미리보기에서는 실행되지 않는다.
+
 generated Placement Viewer의 `Apply Memory`는 draft를 현재 viewer session에만 적용한다. 프로젝트의
 `public/scene-authoring.json`을 쓰지 않으므로 파일 반영에는 `Copy Patch`/`Copy Handoff` 결과를 사용한다.
 
