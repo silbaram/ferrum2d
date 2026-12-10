@@ -50,7 +50,6 @@ PNG extrusion의 현재 계약과 검증 명령은
 
 | 후보 | 지금 동작 | 검토할 것 |
 | --- | --- | --- |
-| 입력의 편집 대상 판정 | `InputManager`는 `input`·`textarea`·`select`·`button`과 편집 가능한 요소만 제외한다. 키로 조작하는 `role="separator"`·슬라이더에 초점이 있어도 게임 키로 받는다. | 제외 규칙 확장 또는 옵션 |
 | 실행 중 입력 설정 바꾸기 | `InputManager`는 `keyBindings`·`actionProfile`·`virtualControls`·`gamepadMapping`·`gamepadDeadzone`을 만들 때 한 번 복사하고, 런타임도 시작할 때 입력을 잡는다. 키 다시 지정, 게임패드 데드존 조절, 화면 조이스틱 데드존·거리 바꾸기는 런타임을 새로 만들어야 한다(입력 예제). 엔진의 숫자 액션 바인딩(`setInputActionBinding`)은 문자열 액션과 이어지지 않는다. | `InputManager`에 바인딩·프로필·데드존 갱신 API를 둘지 |
 | 게임패드의 물리 키 액션 | 컨트롤은 w·a·s·d·space·enter·mouseLeft 일곱 개뿐이고 게임패드는 이 컨트롤만 누른다. `code` 바인딩은 키보드 전용이라, 입력 예제의 대시(Shift)는 게임패드로 쓸 수 없다. 축도 -1·0·1뿐이라 스틱의 기울기 크기가 사라진다. | 게임패드 버튼을 액션에 직접 묶는 바인딩, 아날로그 축 값 |
 | 프레임보다 짧은 키 입력 | `InputManager.snapshot()`과 `inputTransform`이 받는 입력은 프레임이 읽는 순간 눌려 있는 키만 담는다. 두 프레임 사이에 눌렀다 뗀 키는 엔진의 `"pressed"` 바인딩에 닿지 않는다(`actionSnapshot()`의 `justPressedActions`는 이 눌림을 기억한다). 사격 예제는 keydown을 직접 받아 보완한다. | 기본 스냅샷 경로에서도 프레임 사이 눌림을 한 프레임 동안 유지할지 |

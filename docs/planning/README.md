@@ -8,7 +8,7 @@
 
 | 계획 | 상태 | 다음 작업 |
 | --- | --- | --- |
-| [엔진 후속 기능](feature-candidates.md) | 설계 후보 | 입력 예제의 초점·키 재지정·게임패드 문제는 [입력과 UI](feature-candidates.md#입력과-ui), 다른 예제의 제약은 [분야별 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)에서 재현 조건과 남은 결정을 확인한다. |
+| [엔진 후속 기능](feature-candidates.md) | 설계 후보 | 실행 중 키 재지정과 게임패드 액션 연결은 [입력과 UI](feature-candidates.md#입력과-ui), 다른 예제의 제약은 [분야별 SDK 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)에서 재현 조건과 남은 결정을 확인한다. |
 | [예제 사이트](example-site-rebuild-plan.md) | 1~3차 예제 52개 구현. 보류 2개·조사 1개 | 외부 에셋 가져오기는 공개 SDK를 기다린다. 평면 적 AI는 적의 경로 탐색 범위를, 3D 물리 예제는 회전을 보여 줄 방식을 정한다. |
 | [게임 개발 편의성](game-development-convenience-review.md) | 설계 후보 | 외부 맵·재가져오기·개발 중 reload·실행 진단 중 실제 제작 사례가 있는 항목부터 범위를 정한다. |
 | [공용 VFX 리소스](vfx-resource-system-plan.md) | 엔진 연동 미착수 | VX-00에서 외부 제작 도구의 출력 한 개를 실제 게임에 연결해 재생·해제한 뒤 공용 리소스 형식을 정한다. |

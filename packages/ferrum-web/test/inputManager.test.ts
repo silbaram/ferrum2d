@@ -615,11 +615,37 @@ test("editable input inside an open shadow root keeps its keyboard events", () =
   withWindowAndNavigator(win, undefined, () => {
     const input = new InputManager(new FakeCanvas() as unknown as HTMLCanvasElement, { gamepad: false });
     const host = { closest: () => null };
-    const field = { closest: () => ({}) };
+    const field = { matches: (selectors: string) => selectors.split(",").includes("input") };
     const event = preventableEvent({ code: "KeyW", target: host, composedPath: () => [field, host] });
     win.dispatch("keydown", event);
     equal(event.prevented, false);
     equal(input.snapshot().w, false);
+    input.destroy();
+  });
+});
+
+test("keyboard splitters and sliders keep their keys until a fresh press on the canvas", () => {
+  const win = new FakeEventTarget();
+  withWindowAndNavigator(win, undefined, () => {
+    const input = new InputManager(new FakeCanvas() as unknown as HTMLCanvasElement, { gamepad: false });
+    for (const role of ["separator", "slider"]) {
+      const widget = { matches: (selectors: string) => selectors.includes(`[role~="${role}"]`) };
+      const child = { matches: () => false };
+      const event = () => preventableEvent({ code: "KeyW", target: widget, composedPath: () => [child, widget, win] });
+      const down = event();
+      win.dispatch("keydown", down);
+      equal(down.prevented, false);
+      equal(input.snapshot().w, false);
+      win.dispatch("keydown", { ...keyEvent("KeyW"), repeat: true });
+      equal(input.snapshot().w, false);
+      win.dispatch("keyup", keyEvent("KeyW"));
+      win.dispatch("keydown", keyEvent("KeyW"));
+      equal(input.snapshot().w, true);
+      const up = event();
+      win.dispatch("keyup", up);
+      equal(up.prevented, false);
+      equal(input.snapshot().w, false);
+    }
     input.destroy();
   });
 });

@@ -106,7 +106,7 @@ export class InputManager {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (!this.managedCodes.has(event.code) || this.destroyed) return;
-    if (!this.active || isEditableEvent(event)) {
+    if (!this.active || isKeyboardControlEvent(event)) {
       this.keys.delete(event.code);
       this.sample();
       return;
@@ -120,7 +120,7 @@ export class InputManager {
   private readonly onKeyUp = (event: KeyboardEvent): void => {
     if (!this.managedCodes.has(event.code) || this.destroyed) return;
     this.keys.delete(event.code);
-    if (this.active && !isEditableEvent(event)) event.preventDefault();
+    if (this.active && !isKeyboardControlEvent(event)) event.preventDefault();
     this.sample();
   };
   private readonly onMouseMove = (event: MouseEvent): void => {
@@ -489,10 +489,18 @@ function findTouch(touches: TouchList, identifier: number): Touch | undefined {
   return undefined;
 }
 
-function isEditableEvent(event: KeyboardEvent): boolean {
-  // Open shadow roots retarget event.target to their host. The composed path
-  // retains the actual focused element without cross-window instanceof checks.
-  const target = (event.composedPath?.()[0] ?? event.target) as HTMLElement | null;
-  return typeof target?.closest === "function"
-    && (target.isContentEditable === true || target.closest("input,textarea,select,button") !== null);
+const KEYBOARD_CONTROLS = 'input,textarea,select,button,[role~="separator"],[role~="slider"]';
+
+function isKeyboardControlEvent(event: KeyboardEvent): boolean {
+  const path = event.composedPath?.();
+  const target = (path?.[0] ?? event.target) as HTMLElement | null;
+  if (target?.isContentEditable) return true;
+  // A custom control can put its role on the host and its focus target inside a shadow root.
+  if (path?.length) {
+    return path.some(node => {
+      const element = node as Element;
+      return typeof element.matches === "function" && element.matches(KEYBOARD_CONTROLS);
+    });
+  }
+  return typeof target?.closest === "function" && target.closest(KEYBOARD_CONTROLS) !== null;
 }
