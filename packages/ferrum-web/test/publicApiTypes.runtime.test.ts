@@ -838,6 +838,7 @@ test("public API runtime profiler, snapshots, renderer options, and frame types"
     rendererBackend: "custom",
     input: {} as FerrumRuntime["input"],
     assetHost: {} as AssetHost,
+    reconnectDataScene: () => { throw new Error("No authored scene"); },
     start: () => undefined,
     pause: () => undefined,
     resume: () => undefined,

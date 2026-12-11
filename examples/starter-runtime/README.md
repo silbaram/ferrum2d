@@ -5,9 +5,9 @@
 각 화면은 처음에 세 가지만 보인다. 실행 화면 위의 실험 이름과 한 문장(카탈로그 `summary`), 오른쪽 '해 보기'(주요 동작 버튼과 설정),
 '볼 것'(카탈로그 `observe`를 문장마다 한 줄). 객체 역할은 실행 화면 안 실제 위치 옆에 표시한다.
 쓰는 상황·장면·순서·화면 읽는 법과 비교 카드는 '더 보기 › 설명', 실험 값과 렌더링 수치는 '더 보기 › 엔진 수치'에 있다.
-공개 예제는 같은 탐색·상세 틀·UI 테마를 사용한다. 목록과 실행 방법은 [전체 예제 안내](../README.md)를 따른다.
+로컬 실험 앱의 목록과 실행 방법은 [전체 예제 안내](../README.md)를 따른다.
 
-[전체 기능과 실행 위치](../README.md)의 `?feature=<id>`로 바로 열 수 있다.
+실행 중인 로컬 주소에 `?feature=<id>`를 붙이면 해당 실험으로 바로 이동한다.
 씬 파일은 [public/features](public/features/), 공통 화면은 [src/featureLab.ts](src/featureLab.ts), 타일·효과·입력 조작은 [src/featureExtras.ts](src/featureExtras.ts),
 게임 구성 예제는 [src/featureGameplay.ts](src/featureGameplay.ts)와 [src/featureContent.ts](src/featureContent.ts),
 픽셀 표시·스프라이트 표현·자원 관찰은 `featureDisplay.ts`, 영역 검색·형상 이동은 `featureQueries.ts`다.
@@ -267,7 +267,7 @@ HD-2D 경사로 층 전환·발판 탑승·AI 우회/근접/원거리 피해·�
 
 ## Pages 노출
 
-`pnpm build:pages`는 production build를 `dist-pages/starter-runtime/`에 복사하고 Pages 홈의 Demos 목록에 노출한다.
+이 실험은 저장소 루트에서 `pnpm dev:starter-runtime`으로 실행한다. Pages에서 기능을 체험할 때는 [예제 사이트](https://silbaram.github.io/ferrum2d/)에서 주제를 고른다.
 
 ## 참고 문서
 

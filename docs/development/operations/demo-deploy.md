@@ -30,7 +30,7 @@ PR CI의 `Studio product and web demo build contents` 단계가 제품 빌드에
 - `docs/development/quality/screenshots/*` 같은 문서 asset 복사
 - 뷰어의 한국어 subset WOFF2·OFL 라이선스·출처 정보를 `dist-pages/fonts/`에 복사하고, 중첩 문서에서 상대 경로로 참조. 한글 글꼴이 없는 환경에서도 외부 CDN 없이 표시한다.
 
-문서 사이트의 기준 소스는 계속 `docs/**/*.md`다. `dist-pages/docs/`는 배포 artifact일 뿐 git에 포함하지 않는다.
+문서 사이트의 기준 소스는 `docs/**/*.md`다. 로컬 작업용 그림 요청서(`docs/planning/codex-art/`)와 서버 메모(`docs/planning/game-server-plan.md`)는 빌드에서 제외한다. `dist-pages/docs/`는 배포 산출물이다.
 
 기본 주소는 예제 사이트다. Pixelforge 편집기형 틀(상단 막대·예제 목록·가운데 화면·상태 막대)이며, 넓은 화면은 창 높이에 고정하고
 패널마다 따로 스크롤하고, 900px 이하는 한 줄로 쌓고 예제 목록은 서랍으로 연다. 예제는 사이트 안의 모듈로 하나씩 추가해 `?example=<id>`로 연다.

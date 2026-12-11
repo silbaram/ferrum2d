@@ -19,6 +19,7 @@ import { lightingCopy } from "./examples/lighting/messages";
 import { postprocessCopy } from "./examples/postprocess/messages";
 import { audioCopy } from "./examples/audio/messages";
 import { gameUiCopy } from "./examples/game-ui/messages";
+import { saveLoadCopy } from "./examples/save-load/messages";
 import { sceneTransitionCopy } from "./examples/scene-transition/messages";
 import { interactionCopy } from "./examples/interaction/messages";
 import { navigationCopy } from "./examples/navigation/messages";
@@ -52,8 +53,7 @@ import { pinballCopy } from "./examples/pinball/messages";
 import { catapultCopy } from "./examples/catapult/messages";
 import type { LocalizedText } from "./locale";
 
-/** Groups of the example list, in order: the essential features, then games and tools
- * (docs/planning/example-site-rebuild-plan.md, "예제 목록"). */
+/** Groups in display order, from individual engine features to games and tools. */
 export const groups = [
   { id: "drawing", title: { ko: "그리기", en: "Rendering" }, icon: "image" },
   { id: "motion", title: { ko: "움직임과 화면", en: "Movement & View" }, icon: "move" },
@@ -728,6 +728,23 @@ export const examples: readonly SiteExample[] = [
     ],
     load: () => import("./examples/scene-transition/index").then(module => module.default),
     code: () => import("./examples/scene-transition/index.ts?raw").then(module => module.default),
+  },
+  {
+    id: "save-load",
+    group: "systems",
+    ...saveLoadCopy,
+    thumbnail: "thumbs/example-save-load.jpg",
+    world: { width: 640, height: 384 },
+    events: true,
+    sources: [
+      "examples/site/src/examples/save-load/index.ts",
+      "examples/site/src/examples/save-load/scene.json",
+      "examples/site/src/examples/save-load/messages.ts",
+      "examples/site/src/examples/save-load/platform.ts",
+      "scripts/assets/build-example-save-load.mjs",
+    ],
+    load: () => import("./examples/save-load/index").then(module => module.default),
+    code: () => import("./examples/save-load/index.ts?raw").then(module => module.default),
   },
   {
     id: "hud",

@@ -17,7 +17,7 @@ pnpm dev:pixel-art
 - 왼쪽 목록(좁은 화면은 선택 상자)의 체험할 기능은 길찾기·걷기 애니메이션, 노멀 조명, 팔레트·화면 효과다. 씨앗 버튼과 조명·팔레트·화면 효과 선택은 해 보기에,
   렌더러 선택은 그 안에 접혀 있다. 도트 제작 과정과 원본 내려받기는 '더 보기 › 게임 설명', `public/scene.json`은 '더 보기 › 씬 JSON'에 있다.
 
-`pnpm build:pages` 후 Pages 홈 또는 `/pixel-art/`에서 같은 production 예제를 열 수 있다.
+이 실험은 저장소 루트에서 `pnpm dev:pixel-art`으로 실행한다. Pages에서 기능을 체험할 때는 [예제 사이트](https://silbaram.github.io/ferrum2d/)에서 주제를 고른다.
 개발 소스 예제이며 공개 npm beta에 포함됐다는 뜻은 아니다.
 
 ## 원본과 재생성

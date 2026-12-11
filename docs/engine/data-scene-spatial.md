@@ -90,7 +90,6 @@ mesh/body만으로 구성한 지지면에서의 경로 탐색과 이동 발판�
 순환 frame 검색과 검증된 connector를 사용하는 공유 route cache를 연결했다. 선택 native crowdAvoidance는
 실제 capsule·관측 속도 기반 회피와 지형/예산 검사를 사용한다. Native all-pattern은 별도 capability로
 SeekTarget의 경로/회전 보간과 Accelerate의 틱당 가속·지형 검사도 같은 source/예산에 연결한다.
-무옵션 기본 backend 전환·native JSON 진행 저장과 임의 body/mesh 지지면 길찾기는 계속 진행 중이다.
 중단한 검색을 재개할 때는 native 도형 identity·pose·enabled·sensor·group·one-way·height span 및
 캐릭터 설정/위치를 비교한다. 변경이 있으면 이전 edge를 사용하기 전에 취소하며, mesh 정점을 복사하지 않는다.
 이 내부 조회 상태 보관은 게임의 snapshot/replay 지원을 의미하지 않는다.
@@ -102,9 +101,8 @@ work는 collider 수와 지형 후보 검사에 기반한 보수적 작업 단�
 연속 게임 이동은 WASD·목적지 이동 또는 native character input을 사용한다. `maxStepHeight`와
 `maxDropHeight`의 문서 기본값·우선순위는 [캐릭터 작성](data-scene-authoring.md#캡슐-캐릭터와-관절-작성)을 따른다.
 
-이 연결은 기존 AABB 캐릭터 데이터의 자동 변환, 기본 backend 전환, native 진행 저장 완료를 뜻하지 않는다.
-통합 물리 문서의 JSON 진행 저장·복원은 거부한다. 동일 Engine 메모리 checkpoint는 지원하며
-외부 파일 import·버전 이전과 구분한다.
+같은 Engine에서 이동을 되감으려면 메모리 체크포인트를 사용한다. 파일로 저장해 이어 할 때는 같은 빌드의
+[Native 게임 파일](public-api/native-game-files.md)을 사용한다. 통합 물리 문서는 JSON 진행 저장·복원을 거절한다.
 
 ## 정적 GLB 배경 모델
 
@@ -265,9 +263,8 @@ spatial.attachments = {
 옵션은 cold configuration flag로 전달하고 기존 80-byte model output ABI에는 추가 bit를 내보내지 않는다.
 이 flag를 모르는 이전 Wasm은 해당 설정을 거절한다. 사용 시 TS와 Wasm을 함께 갱신한다.
 
-실제 정원 캐릭터·나무의 표시 평면/부피 그림자를 비교하는 예제는
-[기능 실험실의 HD-2D 그림자 비교](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=hd2d-shadow-proxy)다.
-로컬 실행과 에셋 재생성 방법은 저장소의 `examples/starter-runtime/README.md`를 따른다.
+[공간 조명과 그림자 예제](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows)에서 그림자를 만드는 형상을 바꿔 비교할 수 있다.
+예전 정원 캐릭터·나무 장면은 `pnpm dev:starter-runtime`을 실행한 뒤 `?feature=hd2d-shadow-proxy`로 연다.
 간소화 모델 표시와 카메라·높이·회전·애니메이션을 전환한다. 고정 volume은 프레임별 실루엣의 근사이며
 원본 표시 그림과 다른 shadow caster를 사용하는 선택이다.
 

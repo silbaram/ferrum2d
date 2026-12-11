@@ -39,6 +39,7 @@ These references are for lookup when you need exact behavior, options, or limits
 | Animation, 2D materials, and lighting | [Presentation (Korean)](../engine/data-scene-presentation.md) |
 | HD-2D terrain, models, cameras, and shadows | [Spatial Scenes (Korean)](../engine/data-scene-spatial.md) |
 | Movement, gameplay, and extensions | [Native Runtime (Korean)](../engine/data-scene-native-runtime.md), [Runtime Extensibility (Korean)](../engine/runtime-extensibility.md) |
+| Save a running game to a file and resume it with the same build | [Native Game Files (Korean)](../engine/public-api/native-game-files.md#복원된-data-scene에서-이어-하기) |
 | Input, coordinates, and physics | [Input (Korean)](../engine/input-actions.md), [Coordinates (Korean)](../engine/coordinate-system.md), [Physics (Korean)](../engine/physics-spec.md) |
 | Shooter settings and diagnostics | [Game Spec (Korean)](../examples/topdown-shooter/game-spec.md), [Quality API (Korean)](../engine/public-api/quality.md) |
 

@@ -101,6 +101,7 @@ import type {
   ResolvedSceneAuthoringDocument,
   SceneAuthoringDocumentSpec,
 } from "./sceneAuthoringDocument.js";
+import { readDataSceneReconnectState } from "./dataSceneReconnect.js";
 import type { DataSceneVariableStore } from "./dataSceneVariables.js";
 import type { DataSceneGameState, GameStateCode } from "./gameState.js";
 
@@ -361,6 +362,9 @@ export interface FerrumRuntime {
   dialogue?: FerrumRuntimeDialogue;
   cutscene?: FerrumRuntimeCutscene;
   dataScene?: FerrumRuntimeDataScene;
+  /** Attach the current Engine's authored handles and variables without activating the scene. */
+  reconnectDataScene(options?: Pick<ApplyDataSceneAuthoringDocumentOptions,
+    "instanceHandleRegistry" | "flatLightingPreparer" | "spatialModelPreparer">): FerrumRuntimeDataScene;
   levelStreaming?: FerrumRuntimeLevelStreaming;
   uiOverlay?: UiOverlay;
   debugOverlay?: DebugOverlay;
@@ -700,6 +704,27 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       ...(dialogue === undefined ? {} : { dialogue }),
       ...(cutscene === undefined ? {} : { cutscene }),
       ...(dataScene === undefined ? {} : { dataScene }),
+      reconnectDataScene(services = {}) {
+        if (destroyed) throw new Error("Cannot reconnect a destroyed runtime.");
+        const { document, textureId, componentTemplates, result } = readDataSceneReconnectState(runtimeEngine);
+        const next = createRuntimeDataScene(runtimeEngine, { document, textureId, componentTemplates, ...services },
+          viewBinding.view, colorManagement, configureDisplay, result);
+        const display = sceneDisplay(document, "dataScene.display");
+        // Only configure presentation here. A normal apply would recenter the saved camera.
+        if (display.fit && !runtimeRenderer.setViewportZoom) throw new Error("Renderer does not support viewport zoom");
+        if (display.pixelPerfect || runtimeRenderer.pixelPerfectPresentation?.()) {
+          if (!runtimeRenderer.setPixelPerfect) throw new Error("Renderer does not support pixelPerfect presentation");
+          runtimeRenderer.setPixelPerfect(display.pixelPerfect ?? false);
+        }
+        if (display.fit) {
+          const zoom = fitDataSceneZoom(canvas, display.fit);
+          if (zoom !== undefined) viewBinding.setRendererZoom(zoom);
+        }
+        runtimeRenderer.setGroundYScale?.(runtimeEngine.cameraGroundYScale());
+        activeFit = display.fit;
+        runtime.dataScene = next;
+        return next;
+      },
       ...(levelStreaming === undefined ? {} : { levelStreaming }),
       uiOverlay,
       debugOverlay,
@@ -759,7 +784,7 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       if (zoom !== undefined) viewBinding.view.setZoom(zoom);
     }
     detachRendererResize = observeRendererResize(canvas, resize);
-    if (dataScene && runtimeRenderer instanceof WebGPURenderer) {
+    if (runtimeRenderer instanceof WebGPURenderer) {
       const detachResize = detachRendererResize;
       const detachRecovery = observeWebGpuDeviceRecovery(runtimeRenderer, () => {
         // Device loss already discarded the presented image, so a size held for the paused loop applies now.
@@ -1191,6 +1216,7 @@ function createRuntimeDataScene(
   view: DataSceneView,
   colorManagement: ColorManagementMode | undefined,
   configureDisplay: (document: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument, path: string) => RuntimeDisplayChange | undefined,
+  reconnected?: ApplyDataSceneAuthoringDocumentResult,
 ): FerrumRuntimeDataScene {
   const {
     document,
@@ -1220,7 +1246,7 @@ function createRuntimeDataScene(
       failRuntimeDisplayChange(display, error);
     }
   };
-  let result = applyDocument(currentDocument, { ...applyOptions, path: basePath });
+  let result = reconnected ?? applyDocument(currentDocument, { ...applyOptions, path: basePath });
   const applyNextDocument = (
     nextDocument: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument,
     nextOptions: ApplyDataSceneAuthoringDocumentOptions,

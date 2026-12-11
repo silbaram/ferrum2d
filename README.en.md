@@ -19,29 +19,23 @@ This is a real browser capture of Studio with example village content.
 
 ## Try individual engine features
 
-> The example site is being rebuilt ([plan](docs/planning/example-site-rebuild-plan.md)). The public links below currently lead to the new site's first page.
-> The same experiments run from the repository: `pnpm dev:starter-runtime`, then open `?feature=<id>`.
-
-The [**Engine Feature Lab**](https://silbaram.github.io/ferrum2d/starter-runtime/) provides **31 independent experiments**.
-Each experiment connects controls and visible results with implementation APIs.
-
-![Feature Lab comparing ordinary scaling with 9-slice border preservation](docs/development/quality/screenshots/engine-feature-lab.png)
+Pick a topic on the [example site](https://silbaram.github.io/ferrum2d/). Open an example, change a setting under **Try It**, and compare the readings in the **Engine** tab.
 
 | Topic | Experiments | Try it |
 | --- | --- | --- |
 | Lighting and shadows | Point and directional lights, billboard and volume shadows | [Lights and Shadows](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) |
 | Spatial screen effects | Distance fog, bloom, AO, DOF, and tone mapping | [Screen Effects](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) |
-| Physics and collision | Materials, colliders, joints, CCD, overlap/shape queries | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
-| Cameras and screen effects | Tracking, zoom, shake, bounds, post-processing, pixel snapping | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
+| Physics and collision | Materials, colliders, joints, CCD, overlap/shape queries | [Open](https://silbaram.github.io/ferrum2d/?example=physics-queries) |
+| Cameras and screen effects | Tracking, zoom, shake, bounds, post-processing, pixel snapping | [Open](https://silbaram.github.io/ferrum2d/?example=postprocess) |
 | Sprites and animation | Clips, events, layers, palettes, outlines | [Open](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |
 | Maps and movement | Tiles, routes, slopes, floors, platforms, attachments | [Open](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) |
-| Particles and VFX | Sparks, dust, trails and particle lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
-| Gameplay and scenes | Transitions, combat, saves, dialogue, cutscenes | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
+| Particles and VFX | Sparks, dust, trails and particle lifetime | [Open](https://silbaram.github.io/ferrum2d/?example=particles) |
+| Gameplay and scenes | Transitions, combat, saves, dialogue, cutscenes | [Open](https://silbaram.github.io/ferrum2d/?example=scene-transition) |
 | UI and input | HUD, accessibility, 9-slice, input devices | [HUD and languages](https://silbaram.github.io/ferrum2d/?example=hud) · [9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) · [Input](https://silbaram.github.io/ferrum2d/?example=input) |
-| Audio | Spatial position and distance attenuation | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) |
-| Assets and runtime | Loading, cache, streaming, GPU resource lifetime | [Open](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) |
+| Audio | Spatial position and distance attenuation | [Open](https://silbaram.github.io/ferrum2d/?example=audio) |
+| Assets and runtime | Loading, cache, streaming, GPU resource lifetime | [Open](https://silbaram.github.io/ferrum2d/?example=asset-loading) |
 
-[Full English feature guide](docs/en/engine/showcase-hub.md) · [Seven advanced physics scenarios](https://silbaram.github.io/ferrum2d/physics-sandbox/)
+[Full English feature guide](docs/en/engine/showcase-hub.md) · [Local examples and source](examples/README.md)
 
 ## Engine capabilities
 
@@ -108,9 +102,7 @@ See [pixel editing and saving conditions (Korean)](apps/studio/README.md#내장-
 
 ## Example gallery
 
-The [example site](https://silbaram.github.io/ferrum2d/) is being rebuilt as an editor-style page centered on the running stage. It currently holds the new shell
-with links to Studio and the docs; examples are added back one at a time. The screens below are the previous examples, which still run from the repository
-and also serve as engine test fixtures. See [example roles and local execution](examples/README.md).
+On the example site you can change a setting and see its effect in the running scene. The screenshots below show earlier examples that run from the repository and serve as engine test fixtures. [Example roles and local execution](examples/README.md)
 
 | 2D Lantern Garden | HD-2D Village |
 | --- | --- |
@@ -141,6 +133,7 @@ After [building the source](#build-the-engine-source), run a command from the re
 
 | Example | Command | Source |
 | --- | --- | --- |
+| Example site | `pnpm --dir examples/site dev` | [examples/site](examples/site/) |
 | Feature Lab, 31 independent experiments | `pnpm dev:starter-runtime` | [starter-runtime](examples/starter-runtime/) |
 | 2D garden / HD-2D village | `pnpm dev:studio`, then `?scene=garden` / `?scene=village` | [Ferrum2D Studio](apps/studio/) |
 | Top-down Shooter | `pnpm dev:topdown` | [topdown-shooter](examples/topdown-shooter/) |

@@ -89,6 +89,7 @@ export const inputControls = {
   flowActions: { ko: "액션", en: "Actions" },
   flowAxes: { ko: "축", en: "Axes" },
   axes: { ko: "축", en: "Axes" },
+  robot: { ko: "로봇", en: "Robot" },
   held: { ko: "누른 액션", en: "Held" },
   pointer: { ko: "포인터", en: "Pointer" },
   stamps: { ko: "도장", en: "Stamps" },

@@ -79,9 +79,10 @@ UI/gameplay 간 action 우선순위 router는 제공하지 않는다. 입력 비
 - 초기화 때 눌려 있던 키와 비활성 중 누른 키는 release 뒤 새 press로 재개한다.
   keyup은 비활성 상태에도 처리하고 repeat만으로 입력을 되살리지 않는다. 창 밖에서
   keyup이 유실돼도 다음 `repeat: false` keydown은 새 press로 인식한다.
-- input/textarea/select/button/contenteditable의 키는 gameplay가 소비하지 않는다.
-  open Shadow DOM 내부 입력칸도 같은 규칙을 따른다. 키를 놓지 않은 채 canvas로
-  포커스를 옮겨도 repeat가 새 입력이 되지 않는다.
+- 입력칸·선택 상자·버튼·편집 가능한 요소와 ARIA 구분선(`role="separator"`)·슬라이더(`role="slider"`)에
+  초점이 있으면 해당 요소가 키 입력을 받는다. 게임에 묶인 방향키로도 패널 폭이나 슬라이더 값을 조절할 수 있다.
+  열린 Shadow DOM 안의 입력칸과 호스트에 역할을 지정한 컨트롤에도 적용된다. 키를 누른 채 캔버스로
+  돌아오면 자동 반복으로 게임 액션을 시작하지 않는다. 키를 뗐다가 다시 누르면 게임 입력을 받는다.
 - 게임패드는 초기화·재활성화·관찰된 연결 해제/교체 후 **매핑된 모든 축·버튼이
   중립인 poll**을 한 번 거쳐야 다시 동작한다. deadzone 안의 축은 중립이다.
   초기 생성 시 포커스가 있는 canvas의 창에서는 연결된 게임패드를 즉시 읽는다.

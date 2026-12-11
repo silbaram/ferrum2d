@@ -1,7 +1,6 @@
 # 게임 개발 편의성 후보
 
-기준일: 2026-11-12
-상태: 설계 후보·미착수. Agent Workflow 추가 공개는 제품 결정 대기다. 개별 항목의 필요성과 완료 조건을 정한 뒤 개발 계획으로 구체화한다.
+에셋을 가져오고 게임을 반복 실행할 때의 미착수 후보다. 각 표의 조건에 맞는 제작 사례를 확보하면 범위를 정한다. Agent Workflow를 별도 예제로 공개할지는 제품 결정 대기다.
 
 현재 제작 흐름은 [개발자 퀵스타트](../engine/developer-quickstart.md),
 [Scene Authoring](../engine/data-scene-authoring.md), [Authoring API](../engine/public-api/authoring.md),
@@ -47,8 +46,6 @@ Ferrum2D Studio의 읽기 전용 [에셋 사용처 조회](../engine/data-scene-
 | 외부 slice center의 명시적 적용 | 현재 slice metadata/pivot과 일반 2D 9-slice API를 재사용하되, center를 크기 설정으로 적용하는 UI의 필요성을 먼저 판단. 기존 origin/size·Undo·미지원 공간 조합 진단 유지 |
 | 외부 도구용 JSON 내보내기 | 현재 원본 JSON·PNG·GIF/APNG로 부족한 연동 사례가 있을 때만 범위 결정. 프레임 시간·태그·원점·출력 상한과 실패 시 원본 보존 검증 |
 
-내장 도트 제작이 우선이며 외부 도구 호환 확대를 필수 후속 개발로 간주하지 않는다.
-
 ## 읽기 전용 실행 진단
 
 선택 entity의 variable/FSM state/timer/cooldown과 bounded 최근 gameplay event를 출발점으로 한다.
@@ -69,14 +66,6 @@ Behavior Recipe 본문·FSM/action graph를 UI에서 편집하는 기능으로 �
 `create-game` → consumer agent 설정 → `ferrum:check` → replay/report 흐름을
 별도 조작형 예제나 report 페이지로 설명할 가치가 있는지 판단한다.
 
-- 기존 문서로 부족한 사용자 질문과 실제 조작할 입력·출력부터 정한다. SDK 기능 미구현으로 취급하지 않는다.
+- 기존 안내만으로 해결하기 어려운 사용자 질문과 예제에서 조작할 입력·출력을 먼저 정한다.
 - 필요하면 실제 공개·설치 가능한 package와 개발 소스의 차이를 표시하고, 재현 가능한 report·검증 명령을 연결한다.
 - 기존 안내 보강으로 해결할 수 있는지 먼저 확인한다. 새 route는 브라우저 검증·Pages 용량·CI 비용을 정한 뒤 결정한다.
-- full visual editor나 Behavior Recipe 본문·FSM/action graph 편집으로 확대하지 않는다. 실제 Pages 배포는 별도 승인 범위다.
-
-## 별도 결정
-
-현재 공개 예제는 [Showcase Hub](../engine/showcase-hub.md), 추가 GPU 학습 노출 판단은
-[기능 후보](feature-candidates.md), 실제 packaged GUI·서명 증거는
-[배포 후보](deployment-roadmap.md)를 따른다. full visual editor, scripting/plugin runtime,
-multiplayer, 범용 3D, complex physics는 별도 설계 범위다.

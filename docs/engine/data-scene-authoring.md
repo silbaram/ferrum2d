@@ -1393,9 +1393,17 @@ engine.configureDataSceneMovementAnimation(false);
   함께 복원한다. 복원 직후 설정을 다시 호출하면 재생 시점이 바뀔 수 있으므로 저장된 연결을 유지한다.
   playback이 없는 이전 v2/v3/v4 저장은 위 설정을 다시 호출한다. runtime에서만 설치한 clip은 저장 범위에 포함하지 않는다.
 
+### 게임 진행을 어디에 저장할지 선택하기
+
+| 목적 | 사용할 기능 |
+| --- | --- |
+| 게임을 닫고 같은 빌드에서 이어 하기 | Native 게임 파일을 열고 새 런타임에서 `reconnectDataScene()`으로 변수와 인스턴스 핸들을 연결한다. [Native 게임 파일](public-api/native-game-files.md#복원된-data-scene에서-이어-하기) |
+| 실행 중인 같은 Engine에서 되감기 | 메모리에 보관한 토큰으로 `restoreRuntimeCheckpoint`를 호출한다. [같은 Engine의 메모리 롤백](public-api/core.md#같은-engine의-메모리-롤백) |
+| 레거시 Data Scene의 진행을 JSON으로 보관하기 | 아래의 `includeDataSceneProgress`를 사용한다. 통합 물리 씬은 이 요청을 거절한다. |
+
 ### 진행 저장·복원 (beta.7부터)
 
-기본 Data Scene snapshot은 문서 재적용 + variables/custom 복원이다. 탐험 진행 상태도 저장하려면
+아래는 레거시 Data Scene의 JSON 저장 방식이다. 기본 snapshot은 작성 문서를 재적용하고 변수와 사용자 데이터를 복원한다. 탐험 진행 상태도 저장하려면
 `includeDataSceneProgress: true`를 명시한다. 수집 등으로 제거된 authored entity, `once` interaction의
 consumed 상태, `bodyEnabled`/단일 `colliderEnabled`, 현재 navigation 전체(크기·원점·기본 지형 비용·
 장애물 binding 또는 clear)를 함께 저장한다. 문을 제거하지 않고 충돌만 비활성화한 상태도 새 엔진에 복원된다.
@@ -1589,7 +1597,6 @@ native action v1 기능을 검사한다. 문서 적용과 저장·복원 전에 
   실제 3D WALL 도형과 지형으로 시야를 검사하며 sensor·disabled 벽은 차단하지 않는다.
   체력·faction·사망·입력/타이머·쿨다운 규칙은 기존 액션과 공유한다.
   native melee는 전체 후보의 시야 검사까지 성공한 뒤 쿨다운과 피해를 적용한다.
-  기본 backend 전환, 전투 AI 길찾기·crowd 이전과 전체 물리 snapshot은 별도 진행 중이다.
 - `physics` 문서의 dash는 enabled `kinematic-position`/`kinematic-velocity` shape body를 사용한다.
   dynamic/fixed body와 attachment는 작성 검증에서 거절한다. AABB·회전0·heightSpan은 요구하지 않는다.
   WASD를 우선하고 pointer/targetPlayer도 실제 물리 중심을 기준으로 한다. `renderOffset`은 제외한다.
@@ -1896,8 +1903,7 @@ primaryActor와 별도 spatial.actor는 세 패턴 모두 source 수/입력 소�
 - 세 패턴의 source64개·outer update work1M 한도와 단일 pending 검색을 공유한다. Shortcut/이동 검사 비용은
   frameWorkUnits에 포함하며 A* 검색 수를 늘리지 않는다. crowd를 끈 Seek도 실제 지형 검사를 통과해야 한다.
 
-무옵션 기본 physics backend 전환과 native JSON 진행 저장·파일 import는 아직 완료되지 않았다.
-위 이동 의도/경로 상태는 동일 Engine 메모리 checkpoint에 포함하며 기존 AABB authoring의 JSON 진행 저장과 구분한다.
+이동 의도와 경로 상태는 같은 Engine의 메모리 체크포인트에 포함된다. 파일로 이어 하기와 레거시 JSON에 적용되는 조건은 [게임 진행 저장 방식](#게임-진행을-어디에-저장할지-선택하기)을 따른다.
 
 ### 다층 전투 AI 길찾기 (개발 소스)
 
@@ -2247,9 +2253,8 @@ local collider·renderOffset을 보존한다. 원본 값 복원도 새 body의 `
 배치 이동·크기·회전과 Undo도 문서를 다시 적용해 native body에 반영한다.
 `physics` 문서는 2D·HD-2D 편집 모드에서 정지하고 Play에서만 진행한다. Stop은 작성 위치로 복원한다.
 기존 2D 충돌 프록시 편집기는 새 shape body에 사용할 수 없다. JSON 문서 저장과 런타임 진행 저장은 구분한다.
-Native를 사용하는 이 문서의 JSON 진행 저장·복원은 오류로 거부한다. 같은 Engine의
-`captureRuntimeCheckpoint`/`restoreRuntimeCheckpoint`는 지원하지만 파일 import·버전 이전은 제공하지 않는다.
-기존 Physics Spec 전체 이전, 기본 백엔드 전환, 기존 AABB 캐릭터 데이터의 자동 변환은 후속 작업이다.
+실행 중 되감기는 같은 Engine에서 `captureRuntimeCheckpoint`와 `restoreRuntimeCheckpoint`를 사용한다.
+파일에 저장해 이어 하기는 [Native 게임 파일](public-api/native-game-files.md)을 사용한다. 통합 물리 씬의 JSON 진행 저장 요청은 거절된다.
 
 ### 캡슐 캐릭터와 관절 작성
 

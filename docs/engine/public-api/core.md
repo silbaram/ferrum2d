@@ -233,7 +233,7 @@ Top-down Shooter의 기존 `postProcessing`도 같은 resolver를 사용하므�
 `createEngine(...)`으로 `FerrumEngine`을 직접 만들 수 있다.
 `createFerrumRuntime({ dataScene })`은 `ferrum2d.consumer.scene-authoring`
 문서를 startup 단계에서 `applyDataSceneAuthoringDocument(...)`로 적용하고,
-`runtime.dataScene` handle을 통해 적용 결과와 `transition(...)`/`reapply(...)` 경로를 제공한다.
+`runtime.dataScene` handle을 통해 적용 결과와 `transition(...)`/`reapply(...)` 경로를 제공한다. 게임 파일을 연 뒤에는 새 Engine의 런타임에서 `reconnectDataScene()`으로 변수와 인스턴스 핸들을 연결한다. [Native 게임 파일](native-game-files.md#복원된-data-scene에서-이어-하기)
 handle의 `variables`는 현재 문서에 선언된 Data Scene 변수만 읽고 쓸 수 있다. `reapply(...)`는
 동일 이름·동일 타입의 global 값을 유지하고 scene 값을 다음 문서의 default로 초기화한다. 검증 실패 시
 현재 document/result/variable store와 인자 없는 다음 reapply의 기준 문서는 마지막 성공 상태를 유지한다.
@@ -2657,6 +2657,6 @@ Wasm view를 다시 조회해야 한다. revision은 기존 handle에 자동 결
 
 이 API는 `captureGameStateSnapshot`의 JSON 저장을 대체하지 않는다. token을 `JSON.stringify`하면 실패한다.
 외부 JS 서비스·dialogue/quest 객체·asset/GPU 자원·authoring registry는 복원하지 않는다.
-이 외부 상태를 변경한 뒤 되돌리려면 호스트가 함께 관리해야 한다. 임의 파일 import와 native JSON 저장은
-현재 지원하지 않는다. 전체 상태 인코딩/검증·복원은 cold 작업이며, 전체 process 메모리 상한이나
+이 외부 상태를 변경한 뒤 되돌리려면 호스트가 함께 관리해야 한다. 체크포인트 API는 파일 바이트를 받지 않는다.
+같은 빌드의 파일을 읽을 때는 [Native 게임 파일 세션](native-game-files.md)을 사용한다. 전체 상태 인코딩/검증·복원은 cold 작업이며, 전체 process 메모리 상한이나
 밀집 장면의 시간 budget을 보장하지 않는다. 사용이 끝난 token은 `dispose()`한다.

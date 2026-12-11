@@ -122,6 +122,8 @@ function buildDocsSite() {
 function collectFiles(directory) {
   const files = [];
   for (const entry of readdirSync(directory)) {
+    // These local planning notes can exist in a developer checkout alongside the published plans.
+    if (directory === path.join(docsSourceDir, "planning") && (entry === "codex-art" || entry === "game-server-plan.md")) continue;
     const entryPath = path.join(directory, entry);
     const entryStat = statSync(entryPath);
     if (entryStat.isDirectory()) {
@@ -171,7 +173,6 @@ function compareDocs(a, b) {
     "planning/README.md",
     "planning/feature-candidates.md",
     "planning/game-development-convenience-review.md",
-    "planning/deployment-roadmap.md",
   ];
   const aIndex = priority.indexOf(a.replace(/^en\//u, ""));
   const bIndex = priority.indexOf(b.replace(/^en\//u, ""));

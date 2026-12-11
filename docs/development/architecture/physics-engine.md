@@ -317,7 +317,7 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 - 임의 bytes importer는 없다. 외부 파일은 Native 게임 파일 세션만 연다.
 - 버전 간 저장 이전, 옛 고정 시간 arcade JSON의 자동 변환, 기존 AABB·heightSpan actor 데이터의 자동 변환은 하지 않는다.
 - 실제 allocator·RSS 메모리 상한은 없다. 인코딩 상한과 decode 예산만 둔다.
-- 밀집 장면 성능과 실게임·실기기 수용은 [통합 물리 계획](../../planning/unified-3d-physics-plan.md)에서 관리한다.
+- 밀집 장면 성능과 실게임·실기기 수용은 [통합 물리 수용 검증](../../planning/feature-candidates.md#통합-물리-수용-검증)에서 관리한다.
 
 ## 현재 지원 범위
 

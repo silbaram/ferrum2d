@@ -18,31 +18,23 @@ AI agent가 데이터와 코드를 수정하고, **Ferrum2D Studio**에서 씬·
 
 ## 기능을 먼저 체험하기
 
-> 예제 사이트를 새로 만드는 중입니다([계획](docs/planning/example-site-rebuild-plan.md)). 아래 공개 링크는 지금 새 사이트 첫 화면으로 이동합니다.
-> 같은 실험은 저장소에서 `pnpm dev:starter-runtime`을 실행한 뒤 `?feature=<id>`로 열 수 있습니다.
-
-[**엔진 기능 실험실**](https://silbaram.github.io/ferrum2d/starter-runtime/)에서 **31개 기능을 각각 독립된 씬**으로 체험할 수 있습니다.
-10개 기능 주제로 탐색하고 2D·HD-2D를 따로 필터링합니다. 물리 심화 7종도 같은 주제에서 바로 엽니다.
-게임에서 쓰는 상황·조작 순서·객체 이름표·화면 범례를 따라 결과를 비교합니다.
-원본 애니메이션, 카메라 영역, 로딩 상태와 화면 안 대화·HUD를 확인하고 상세 패널에서 설정·구현 API를 읽을 수 있습니다.
-
-![기능 실험실: 단순 확대와 9-slice의 테두리 보존 비교](docs/development/quality/screenshots/engine-feature-lab.png)
+[예제 사이트](https://silbaram.github.io/ferrum2d/)에서 주제를 고르세요. **해 보기**에서 설정을 바꾸면 실행 화면과 **엔진** 탭의 수치로 결과를 확인할 수 있습니다.
 
 | 기능 주제 | 실험 내용 | 바로 체험 |
 | --- | --- | --- |
 | 조명·그림자 | 점광원과 태양, 표시 평면과 부피 그림자 비교 | [조명과 그림자](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) |
 | HD-2D 화면 효과 | 거리 안개, Bloom, AO, DOF와 톤매핑 | [화면 효과](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) |
-| 물리·충돌 | 재질·충돌체·관절·CCD·공간 질의·지형 파괴 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=physics-queries) |
-| 카메라·화면 효과 | 추적·확대·흔들림·월드 경계, 후처리·픽셀 정렬 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=postprocess) |
+| 물리·충돌 | 재질·충돌체·관절·CCD·공간 질의·지형 파괴 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=physics-queries) |
+| 카메라·화면 효과 | 추적·확대·흔들림·월드 경계, 후처리·픽셀 정렬 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=postprocess) |
 | 스프라이트·애니메이션 | 시트·프레임 이벤트·레이어·팔레트·외곽선 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=sprite-materials) |
 | 맵·공간·이동 | 타일맵·길 찾기·경사·층·발판·부모 연결 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) |
-| 파티클·VFX | 불꽃·먼지·잔상과 방출·수명 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=particles) |
-| 게임 로직·씬 | 씬 전환·사격·AI·저장·대화·컷신 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=scenes) |
+| 파티클·VFX | 불꽃·먼지·잔상과 방출·수명 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=particles) |
+| 게임 로직·씬 | 씬 전환·사격·AI·저장·대화·컷신 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=scene-transition) |
 | UI·입력 | HUD·다국어·접근성·9-slice·입력 전환 | [HUD·다국어](https://silbaram.github.io/ferrum2d/?example=hud) · [9-slice](https://silbaram.github.io/ferrum2d/?example=game-ui) · [입력](https://silbaram.github.io/ferrum2d/?example=input) |
-| 오디오 | 음원 위치·거리 감쇠·볼륨 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=audio) |
-| 에셋·실행 환경 | 로딩·캐시·스트리밍·렌더링 자원 | [실험 열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=rendering) |
+| 오디오 | 음원 위치·거리 감쇠·볼륨 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=audio) |
+| 에셋·실행 환경 | 로딩·캐시·스트리밍·렌더링 자원 | [실험 열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) |
 
-[전체 기능·조작 안내](docs/engine/showcase-hub.md) · [로컬 실행과 예제 소스](examples/README.md) · [물리 심화 실험 7종](https://silbaram.github.io/ferrum2d/physics-sandbox/)
+[전체 기능·조작 안내](docs/engine/showcase-hub.md) · [로컬 실행과 예제 소스](examples/README.md)
 
 ## 어떤 기능이 있나요?
 
@@ -122,9 +114,7 @@ WebGL2가 기본 렌더러이며 WebGPU는 지원 환경과 기능 조건에 따
 
 ## 예제 갤러리
 
-[예제 사이트](https://silbaram.github.io/ferrum2d/)를 실행 화면 중심의 편집기형 화면으로 새로 만들고 있습니다. 지금 사이트에는 새 틀과 Studio·문서 링크만 있고,
-예제는 하나씩 다시 추가합니다([계획](docs/planning/example-site-rebuild-plan.md)). 아래는 이전 예제 화면이며, 저장소에서 직접 실행할 수 있습니다.
-이전 예제 폴더는 엔진 검사 데이터로도 쓰입니다. [예제 역할과 로컬 실행](examples/README.md).
+예제 사이트에서는 기능을 조작하며 실행 결과를 볼 수 있습니다. 아래는 저장소에서 실행하는 이전 예제 화면입니다. 이 예제들은 엔진 검사에도 쓰입니다. [예제 역할과 로컬 실행](examples/README.md)
 
 | 2D 등불 정원 | HD-2D 중세 마을 |
 | --- | --- |
@@ -162,6 +152,7 @@ WebGL2가 기본 렌더러이며 WebGPU는 지원 환경과 기능 조건에 따
 | 2D 등불 정원 | `pnpm dev:studio` → `?scene=garden` | [앱](apps/studio/) · [씬 JSON](apps/studio/examples/placement.garden.scene-authoring.json) |
 | HD-2D 마을 | 같은 Studio → `?scene=village` | [씬 JSON](apps/studio/examples/placement.village.scene-authoring.json) · [에셋](apps/studio/examples/assets/rpg-village/) |
 | Top-down Shooter | `pnpm dev:topdown` | [examples/topdown-shooter](examples/topdown-shooter/) |
+| 예제 사이트 | `pnpm --dir examples/site dev` | [examples/site](examples/site/) |
 | 기능별 실험실 · 독립 실험 31종 | `pnpm dev:starter-runtime` | [예제 안내](examples/README.md) · [소스](examples/starter-runtime/) |
 | 작은 빛의 정원 · 도트 쇼케이스 | `pnpm dev:pixel-art` | [examples/pixel-art](examples/pixel-art/) |
 | Breakout | `pnpm dev:breakout` | [examples/breakout](examples/breakout/) |

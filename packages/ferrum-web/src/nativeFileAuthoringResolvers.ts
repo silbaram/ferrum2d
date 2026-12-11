@@ -95,6 +95,16 @@ export function nativeFileApplySource(engine: FerrumEngine): NativeFileApplySour
   const state = applySources.get(engine);
   return state?.continuity === inspectDataSceneAuthoringMetadata(engine).continuity ? state?.source : undefined;
 }
+/** Current authored baseline and its admitted resolver, for a cold runtime reconnection. */
+export function currentNativeFileApplyState(engine: FerrumEngine) {
+  const state = applySources.get(engine);
+  const guard = inspectDataSceneAuthoringMetadata(engine);
+  if (!state || state.continuity !== guard.continuity || state.source.epoch !== guard.epoch
+    || engine.dataSceneState() === undefined) {
+    throw new Error("Reconnecting a Data Scene requires its current complete authoring metadata.");
+  }
+  return { source: state.source, textureId: state.texture };
+}
 export function attachNativeFileApplySource(engine: FerrumEngine, source: NativeFileApplySource | undefined, texture: Texture | undefined): void {
   if (!source) { applySources.delete(engine); return; }
   applySources.set(engine, { source, texture, continuity: inspectDataSceneAuthoringMetadata(engine).continuity });

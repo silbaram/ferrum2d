@@ -8,6 +8,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Added
 
+- Native 게임 파일을 연 뒤 `runtime.reconnectDataScene()`으로 저장된 변수와 물체를 다시 연결해 이어서 플레이할 수 있다.
 - Ferrum2D Studio의 파일 메뉴에 **프로젝트 열기…**와 **장면 파일 열기…**가 생겼다. 데스크톱 앱의 폴더·파일 선택 창을 연다.
   지금까지는 Inspector → Properties → Document 안에만 있었다.
 - Studio에서 Ctrl/Cmd+S로 장면을 저장한다. 메뉴와 명령 팔레트에 단축키를 표시하며, 도트 편집기는 기존 저장 키를 유지한다.
@@ -29,6 +30,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Fixed
 
+- 키보드로 ARIA 구분선이나 슬라이더를 조절할 때 같은 키가 게임 캐릭터도 움직이던 문제를 고쳤다.
 - Windows의 Ferrum2D Studio가 프로젝트 이미지를 불러온다. 프로젝트 에셋 주소를 WebView2가 읽는 `http://ferrum-asset.localhost/` 형식으로 만든다.
 - Windows에서 Studio를 실행하거나 프로젝트 엔진 업데이트를 확인·적용할 때 터미널 창이 열리지 않는다.
 - Studio가 create-game 템플릿 4종으로 만든 프로젝트와 Prefab으로 놓은 빈 객체가 있는 장면을 연다. components가 없는

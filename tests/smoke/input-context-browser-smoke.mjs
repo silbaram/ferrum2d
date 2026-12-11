@@ -14,10 +14,11 @@ await runReleaseCommand("pnpm", ["pack", "--pack-destination", output], { cwd: r
 const tarball = (await readdir(output)).find((name) => name.endsWith(".tgz"));
 assert(tarball);
 await runReleaseCommand("tar", ["-xzf", resolve(output, tarball), "-C", output]);
+// A named element exposes window.matches at the end of a keyboard event's composed path.
 const html = `<!doctype html><html><head><meta charset="utf-8">
 <style>body{margin:0}canvas{width:300px;height:200px}#field{position:absolute;top:220px}</style>
 <script type="importmap">{"imports":{"@ferrum2d/ferrum-web/core":"/package/dist/core.js"}}</script></head>
-<body><canvas id="game" tabindex="0"></canvas><dialog id="menu"><input id="modal" aria-label="Menu field"></dialog><input id="field" aria-label="Text field">
+<body><canvas id="game" tabindex="0"></canvas><div id="matches"></div><dialog id="menu"><input id="modal" aria-label="Menu field"></dialog><input id="field" aria-label="Text field">
 <script type="module">
 import { InputManager, VirtualControls, resolveInputActionProfile } from '@ferrum2d/ferrum-web/core';
 const virtual = new VirtualControls(document.body);
@@ -105,6 +106,27 @@ try {
     await page.keyboard.press('KeyE');
     assert.equal(await page.locator('#shadow-host input').inputValue(), 'e');
     assert.deepEqual((await sample()).justPressedActions, []);
+    // The role belongs to the shadow host while its focusable thumb receives the key.
+    await page.evaluate(() => {
+      const slider = document.createElement('div');
+      slider.setAttribute('role', 'slider');
+      slider.setAttribute('aria-label', 'Volume');
+      slider.setAttribute('aria-valuenow', '1');
+      const thumb = document.createElement('span');
+      thumb.tabIndex = 0;
+      slider.attachShadow({mode:'open'}).append(thumb);
+      slider.addEventListener('keydown', event => {
+        if (event.key === 'ArrowUp') slider.setAttribute('aria-valuenow', '2');
+      });
+      document.body.append(slider);
+      thumb.focus();
+    });
+    await page.keyboard.down('ArrowUp');
+    assert.equal(await page.getByRole('slider', {name:'Volume'}).getAttribute('aria-valuenow'), '2');
+    state = await sample();
+    assert.equal(state.input.w, false);
+    assert.deepEqual(state.justPressedActions, []);
+    await page.keyboard.up('ArrowUp');
     await page.locator("canvas").focus();
     await sample();
 
@@ -239,7 +261,7 @@ try {
     });
     assert.deepEqual(exceptionCleanup, {propagated:true,disposed:true,neutral:true,removed:true});
     assert.deepEqual(errors, []);
-    report.cases.push({ viewport, deviceScaleFactor, keyboard: "passed", nativeModal: "passed", shadowInput: "passed", mouseChord: "passed", virtualMouseChord, virtualPointer: "passed", exceptionCleanup, gamepadSource: "simulated", gamepad, lifecycle, browserErrors: errors });
+    report.cases.push({ viewport, deviceScaleFactor, keyboard: "passed", nativeModal: "passed", shadowInput: "passed", shadowSlider: "passed", mouseChord: "passed", virtualMouseChord, virtualPointer: "passed", exceptionCleanup, gamepadSource: "simulated", gamepad, lifecycle, browserErrors: errors });
     await page.close();
   }
   report.status = "passed";

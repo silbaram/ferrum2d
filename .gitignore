@@ -19,9 +19,7 @@ LOCAL_NPM_GAME_DEV.md
 docs/physics-v*
 docs/planning/*
 !docs/planning/README.md
-!docs/planning/deployment-roadmap.md
 !docs/planning/game-development-convenience-review.md
 !docs/planning/feature-candidates.md
 !docs/planning/vfx-resource-system-plan.md
-!docs/planning/unified-3d-physics-plan.md
 !docs/planning/example-site-rebuild-plan.md

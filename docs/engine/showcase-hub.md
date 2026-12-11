@@ -2,12 +2,7 @@
 
 한국어 · [English](../en/engine/showcase-hub.md)
 
-> 예제 사이트를 새로 만드는 중입니다([계획](../planning/example-site-rebuild-plan.md)). 아래 공개 링크는 지금 새 사이트 첫 화면으로 이동합니다.
-> 같은 실험은 저장소에서 `pnpm dev:starter-runtime`을 실행한 뒤 `?feature=<id>`로 열 수 있습니다.
-
-설치 없이 엔진 기능을 체험하는 안내입니다. 링크를 열고 화면의 **직접 해보기**와 **관찰할 결과**를 따라 해보세요.
-[기능 실험실](https://silbaram.github.io/ferrum2d/starter-runtime/)에서 주제를 선택하거나 아래에서 바로 열 수 있습니다.
-소리가 필요한 실험은 화면을 클릭하거나 재생 버튼을 먼저 누르세요.
+[예제 사이트](https://silbaram.github.io/ferrum2d/)에서 조명이나 물리처럼 관심 있는 주제를 고르세요. **해 보기**에서 설정을 바꾸고 **볼 것**에서 화면의 어느 부분이 달라지는지 확인하세요. 소리는 화면을 누르거나 재생 버튼을 누른 뒤 들을 수 있습니다.
 
 ## 먼저 해볼 세 가지
 
@@ -33,10 +28,10 @@
 | 그리기 레이어 | [열기](https://silbaram.github.io/ferrum2d/?example=layers) | 공원을 걷는 캐릭터가 나무 앞뒤를 지날 때 바뀌는 그리기 순서를 꼬리표로 확인하기. 캐릭터 레이어와 발 위치 정렬 바꾸기, 한 장씩 그리기 재생, 레이어 끄기, 게시판을 눌러 엽서의 정렬 순서 바꾸기 |
 | 파티클·VFX | [열기](https://silbaram.github.io/ferrum2d/?example=particles) | 밤 축제 광장의 모닥불·연기·분수·눈과 꽃잎, 밤하늘을 눌러 쏘는 불꽃놀이, 바람과 입자 상한 |
 | 공간 오디오 | [열기](https://silbaram.github.io/ferrum2d/?example=audio) | 숲속 공터에서 로봇을 걸려 듣는 시냇물·모닥불·새소리의 방향과 크기, 거리 감쇠·기준 거리·패닝, 들리는 범위 |
-| 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 로봇 훈련장: 키→컨트롤→액션→축 흐름 판, 키보드·게임패드·화면 조작을 같은 액션으로, 누른 순간 도장, 물리 키(code) 대시, 누르고 있다 떼면 신호 링, 클릭 깃발과 키로 취소, 입력 끄기 |
+| 입력 | [열기](https://silbaram.github.io/ferrum2d/?example=input) | 훈련장에서 키보드·게임패드·화면 조작이 어떤 액션과 축으로 바뀌는지 확인하기. Space로 도장 찍기, Shift로 대시, Enter를 떼면 신호 링 보내기, 클릭 깃발과 이동 취소, 입력 끄기. 목록 구분선과 캔버스에서 방향키를 눌러 패널 너비와 로봇 좌표 비교 |
 | 씬 전환과 페이드 | [열기](https://silbaram.github.io/ferrum2d/?example=scene-transition) | 마을의 네 장소 이동, 검게·하얗게·색 줄이기 전환, 첫 방문의 그림 로딩과 재사용, 느린 연결 |
 | 상호작용과 트리거 | [열기](https://silbaram.github.io/ferrum2d/?example=interaction) | 농장 헛간에서 레버로 문 열기, 열쇠와 잠긴 상자(조건), 팻말, 압력판 트리거, 조작 범위와 길 격자 |
-| 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=save-load) | 위치·수집 진행 저장/복원·전용 슬롯 삭제 |
+| 저장과 불러오기 | [열기](https://silbaram.github.io/ferrum2d/?example=save-load) | 열쇠를 주워 파일 저장, 방 초기화, 파일을 다시 열어 문 열기 |
 | 대화와 퀘스트 | [열기](https://silbaram.github.io/ferrum2d/?example=dialogue) | 골목에서 배달 부탁 수락/거절, 소포 플래그 조건, 목표 두 개, 표정이 바뀌는 초상화 |
 | HUD·다국어·접근성 | [열기](https://silbaram.github.io/ferrum2d/?example=hud) | 산 위 관측소 상태판: 게임 안의 한국어·영어, 글자 크기, 대비, 동작 감소, 바람·배터리 경고와 확인 버튼 |
 | 사격과 벽 충돌 | [열기](https://silbaram.github.io/ferrum2d/?example=projectiles) | 포탑 시험장에서 포인터로 조준, 일반·관통·반사 탄, 탄이 맞은 자리의 불꽃, 탄 속도 |
@@ -45,7 +40,6 @@
 | 에셋 로딩: 취소와 재시도 | [열기](https://silbaram.github.io/ferrum2d/?example=asset-loading) | 창고 선반 여덟 칸을 파일마다 따로 채우기, 취소·파일 누락·재시도·이어 받기·텍스처 해제 |
 | 레벨 스트리밍 | [열기](https://silbaram.github.io/ferrum2d/?example=level-streaming) | 3 × 3 조각 세계를 걸으며 조각 불러오기·해제, 보이는 곳만·지나온 곳 남기기·한 조각 미리 정책, 느린 연결과 늦게 보인 조각, 조각 지도 |
 | HD-2D 공간 이동 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-movement) | 소나무·가로등이 선 계단식 마당: 경사로·층 전환·승강/수평 발판 탑승, 땅을 눌러 길 찾아 걷기 |
-| AI 추적과 전투 | [열기](https://silbaram.github.io/ferrum2d/starter-runtime/?feature=ai-combat) | 장애물 우회·근접 피해·원거리 발사체 |
 | 부모·자식 연결 | [열기](https://silbaram.github.io/ferrum2d/?example=attachments) | 수레 → 짐 상자 → 깃발, 수레 → 등불의 연결 나무: 수레 위치/회전, 짐 떼기/다시 싣기, 깃발 부모 바꾸기 |
 | HD-2D 조명과 그림자 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-shadows) | 해 질 녘 돌마당의 가로등·나무·울타리·마을 사람에 점광원·태양을 비추고 평면·부피 그림자, hard·PCF 경계, 사물 그림자를 비교한다. |
 | HD-2D 화면 효과 | [열기](https://silbaram.github.io/ferrum2d/?example=hd2d-effects) | 해 질 녘 마을 모퉁이(불 켜진 집·석등)에 안개·Bloom·AO·DOF·ACES를 따로 켜거나 분위기 묶음으로 적용한다. |
@@ -81,12 +75,14 @@ API와 설정값이 필요하면
 | 벽돌 깨기 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=breakout) | 패들로 공을 받아 여러 번 맞아야 하는 벽돌과 쇠 벽돌 사이에서 벽돌을 깨고, 떨어지는 캡슐로 넓은 패들·공 셋·느린 공 얻기 |
 | 핀볼 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=pinball) | 등대 만 테이블에서 관절 모터 플리퍼로 공을 받아 부표 범퍼·새총·레인 불로 점수 내기, 공 셋 |
 | 투석기와 탑 | [게임 열기](https://silbaram.github.io/ferrum2d/?example=catapult) | 투석기의 돌을 끌었다 놓아 잠든 나무 탑을 무너뜨리고, 센 충격·쓰러짐·추락으로 항아리를 깨고 관절에 매단 등의 줄 끊기, 돌 넷 |
-| 물리 실험실 | [실험 열기](https://silbaram.github.io/ferrum2d/physics-sandbox/) | 시나리오를 선택해 충돌·재질·관절 비교 |
-| 작은 빛의 정원 | [게임 열기](https://silbaram.github.io/ferrum2d/pixel-art/) | 클릭 이동·씨앗 수집, 도트 원본·노멀 조명·팔레트 비교 |
 | 2D 등불 정원 | [Studio 열기](https://silbaram.github.io/ferrum2d/studio/?scene=garden) | 씬 배치, 게임 미리보기, 실행 비교 |
 | HD-2D 마을 | [Studio 열기](https://silbaram.github.io/ferrum2d/studio/?scene=village) | 입체 장면·카메라·빛을 조정하며 확인 |
 
 Studio 조작과 저장 방식은 [간단 사용법](user-guide.md#studio에서-씬을-바꿔보기)에 있습니다.
+
+## 예전 실험을 로컬에서 실행하기
+
+저장소 루트에서 `pnpm dev:starter-runtime`을 실행하고 터미널 주소에 `?feature=ai-combat`을 붙이면 AI 추적과 전투를 시험할 수 있습니다. 물리 실험실 7개 장면은 `pnpm dev:physics-sandbox`, 작은 빛의 정원은 `pnpm dev:pixel-art`로 실행합니다.
 
 ## 내 프로젝트로 이어가기
 

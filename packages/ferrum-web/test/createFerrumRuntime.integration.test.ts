@@ -9,6 +9,7 @@ import {
   createFerrumRuntime,
 } from "../src/createFerrumRuntime.js";
 import type {
+  FerrumRuntime,
   FerrumRuntimeFrame,
   FerrumRuntimeRenderer,
 } from "../src/createFerrumRuntime.js";
@@ -1224,4 +1225,77 @@ test("startup catches up canvas size and leaves injected assets alive after a la
   } finally {
     globalThis.window = previousWindow;
   }
+});
+
+test("native file reconnect keeps the picked-up key, camera and live door until an explicit reapply", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { initializeFerrumWasm, createEngine, createNativeGameFileSession } = await import("../src/core.js");
+  const wasm = await readFile(new URL("../pkg/ferrum_core_bg.wasm", import.meta.url));
+  await initializeFerrumWasm(wasm);
+  const initial = await createEngine();
+  const renderer = Object.assign(fakeRuntimeRenderer(), { setViewportZoom() {} });
+  const options = { ...startupOptions(renderer), canvas: { clientWidth: 640, clientHeight: 360 } as HTMLCanvasElement,
+    assetHost: fakeAssetHost([]) };
+  const source = await createFerrumRuntime({ ...options, engineInstance: initial, dataScene: {
+    display: { fit: { width: 640, height: 360 } },
+    format: "ferrum2d.consumer.scene-authoring", version: 1,
+    variables: [{ name: "hasKey", type: "bool", scope: "scene", default: false }],
+    sceneComposition: { initialFragment: "hall", prefabs: { prop: { props: { components: {
+      visual: { kind: "sprite", texture: 1, width: 8, height: 8 }, collider: "none", layer: "wall",
+    } } } }, fragments: { hall: { instances: ["key", "door"].map(id => ({ id, prefab: "prop" })) } } },
+    behaviorRecipes: { entities: {} },
+  } });
+  let candidate: FerrumRuntime | undefined;
+  let validation: "accept" | "reject" | "reset" = "accept";
+  const files = await createNativeGameFileSession(initial, { wasm, preparePlatform() {
+    let runtime: FerrumRuntime;
+    return {
+      async configure(engine) { runtime = await createFerrumRuntime({ ...options, engineInstance: engine }); },
+      validate() {
+        runtime.reconnectDataScene();
+        if (validation === "reject") throw Error("Wrong game");
+        if (validation === "reset") runtime.dataScene!.reapply();
+        candidate = runtime;
+      },
+      dispose() { runtime?.destroy(); },
+    };
+  } });
+  try {
+    const scene = source.dataScene!;
+    const handles = structuredClone(scene.result.entityHandles);
+    scene.variables.set("hasKey", true);
+    ok(initial.despawnPhysicsEntity(handles.key));
+    scene.view.setCamera({ x: 21, y: 42 });
+    const saved = await files.capture();
+    scene.variables.set("hasKey", false);
+    validation = "reject";
+    await rejects(files.commit(await files.prepare(saved)), /Native game file commit rejected/);
+    equal(files.current(), initial);
+    equal(scene.variables.get("hasKey"), false);
+    validation = "reset";
+    await rejects(files.commit(await files.prepare(saved)), /Native game file commit rejected/);
+    equal(files.epoch(), 0);
+    equal(scene.variables.get("hasKey"), false);
+    validation = "accept";
+    await files.commit(await files.prepare(saved));
+    const restored = candidate!.dataScene!;
+    deepEqual(restored.result.spawnResults, []);
+    deepEqual(restored.result.behaviorApplyResult, { commands: [], results: [] });
+    const beforeReconnect = await files.capture();
+    candidate!.reconnectDataScene();
+    deepEqual(await files.capture(), beforeReconnect);
+    deepEqual(restored.result.entityHandles, handles);
+    equal(restored.variables.get("hasKey"), true);
+    equal(files.current().cameraX(), 21);
+    equal(files.current().cameraY(), 42);
+    equal(files.current().despawnPhysicsEntity(handles.key), false);
+    ok(files.current().despawnPhysicsEntity(restored.result.entityHandles.door));
+    restored.variables.set("hasKey", false);
+    const next = restored.reapply();
+    equal(next.spawnResults.length, 2);
+    ok(files.current().despawnPhysicsEntity(next.entityHandles.key));
+    ok((await files.capture()).length > 0);
+    files.current().useDataScene();
+    throws(() => candidate!.reconnectDataScene(), /current complete authoring metadata/);
+  } finally { await files.dispose(); source.destroy(); initial.destroy(); }
 });
