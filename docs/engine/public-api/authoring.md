@@ -309,6 +309,26 @@ operation 안으로 접힌다. object definition draft도 UI-owned `props.compon
 behavior binding draft는 `props.behaviorRecipes` 참조만 attach/detach하고 `behaviorRecipes.entities`
 본문은 수정하지 않는다. target은 instance 또는 ObjectDefinition이며, `null`은 effective binding
 해제를 뜻한다. `clearDraftPatch()`는 draft를 모두 버린다.
+
+ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
+
+| 메서드 | 동작 |
+| --- | --- |
+| `updateObjectDefinition(id, components)` | definition의 `props.components` 전체를 교체한다. 다른 props와 variant는 유지한다. |
+| `renameObjectDefinition(id, nextId)` | definition id를 바꾼다. 이 definition을 쓰는 모든 fragment instance와 draft instance가 새 id를 따른다. |
+| `removeObjectDefinition(id)` | definition을 지운다. 문서의 어느 fragment에서든 쓰는 instance가 남아 있으면 그 id를 알리고 거부한다. |
+| `resetInstanceComponents(instanceId)` | instance가 직접 가진 `props.components`를 버리고 definition의 값을 다시 따른다. |
+
+- `props.components`는 부분 병합하지 않는다. instance가 `props.components`를 직접 가지면 definition의 값을 쓰지 않으므로,
+  definition을 고쳐도 그 instance는 바뀌지 않는다. `state().instances[].ownsComponents`가 이 상태를 알려 준다.
+- `state().objectDefinitions[].instanceCount`는 문서 전체에서 그 definition을 쓰는 fragment instance 수다. draft의 추가·삭제를 반영한다.
+- `updateObjectDefinition`은 `props.components`가 있는 definition만 받는다. shared component template을 가리키는 definition은 읽기 전용이다.
+- 원본 문서에 있던 definition id는 저장 전까지 예약된다. 이름을 바꾸거나 지운 뒤에도 같은 draft에서 그 id를 다시 쓸 수 없다.
+- `ownsComponents`는 id가 없는 instance와 여러 단계 include 안의 instance에도 맞게 나온다.
+- 되돌린 instance에 definition과 같은 값을 `updateInstanceComponents`로 다시 써도 그 instance는 계속 definition을 따른다.
+- 같은 draft에서 추가한 definition을 고치거나 이름을 바꾸거나 지우면 해당 `addObjectDefinition`/`addInstance` operation 안으로 접힌다.
+- instance를 복제하면 원본이 definition을 따르는 경우 복제본도 따른다. 직접 가진 components만 복사한다.
+- viewer는 생성할 때 받은 문서를 다시 resolve해 draft를 반영한다. variant까지 정확히 따르려면 resolve 전의 authored 문서를 넘긴다.
 `createScenePlacementPatchStore(...)`는 이 patch를 JSON export용으로 보관하는 export-only store다.
 
 `ScenePlacementViewer`는 문서 인스턴스마다 독립적인 Undo/Redo 이력을 유지한다.
@@ -446,7 +466,7 @@ loop나 Wasm ABI에는 새 per-entity mutation 경로를 추가하지 않는다.
 
 `mergeScenePlacementPatch(document, patch, options?)`는 `ScenePlacementPatch`의
 `updateTransform`, `updateResolvedTransform`, `updateComponents`, `updateBehaviorBinding`, `renameInstance`, `addObjectDefinition`,
-`addInstance`, `removeInstance` operation을
+`updateObjectDefinition`, `renameObjectDefinition`, `removeObjectDefinition`, `addInstance`, `removeInstance` operation을
 scene-authoring document clone에 적용한다. 원본 문서는 수정하지 않고, `behaviorRecipes`, prefab
 catalog의 agent-owned props 같은 영역은 그대로 보존한다. `updateBehaviorBinding`은
 instance/ObjectDefinition의 `props.behaviorRecipes` 참조만 바꾸고 `behaviorRecipes.entities` 본문은
@@ -456,6 +476,22 @@ instance/ObjectDefinition의 `props.behaviorRecipes` 참조만 바꾸고 `behavi
 `props.components` 전체를 교체하므로 legacy `components.sprite`와 신규 `components.visual`이
 부분 merge로 섞이는 상태를 만들지 않는다. `allowedFragments`를 넘기면 host가 허용한 fragment 외의
 수정도 거절한다.
+
+ObjectDefinition 편집은 patch v5(`SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION`)를 쓴다.
+
+| operation | 병합 규칙 |
+| --- | --- |
+| `updateObjectDefinition { id, components }` | `prefabs[id].props.components`를 교체한다. components가 없거나 template을 가리키는 definition은 거부한다. |
+| `renameObjectDefinition { id, nextId }` | catalog 순서를 유지한 채 key를 바꾸고 모든 fragment instance의 `prefab`을 고친다. 이미 있는 id는 거부한다. |
+| `removeObjectDefinition { id }` | 쓰는 fragment instance가 하나라도 있으면 거부한다. 같은 patch의 앞선 `removeInstance`는 반영한다. |
+| `updateComponents { instanceId, components: null }` | instance의 `props.components`를 지운다. 직접 가진 값이 없거나 definition에 따를 components가 없으면 거부한다. |
+
+- 위 네 가지는 v5에서만 받는다. v1~v4 patch에 들어 있으면 병합을 거부한다.
+- v5는 `spatial` 또는 `lighting` envelope 중 하나를 함께 실을 수 있고, 둘을 함께 싣지는 못한다.
+- viewer는 위 편집이 있을 때만 v5로 export한다. 그 밖의 patch는 지금처럼 v2·v3·v4다.
+- 이전 reader는 v5를 거절한다. 모르는 operation kind는 이제 건너뛰지 않고 진단과 함께 거부한다.
+- definition 편집은 문서 전체에 영향을 주므로 `allowedFragments`를 넘긴 병합에서는 거부한다.
+- `changedInstanceIds`에는 고치거나 이름을 바꾼 definition을 쓰는 instance 중 `id`가 있는 것이 들어간다.
 조명 patch를 병합하면 lighting에 따라 달라지는 component 규칙을 다시 검증한다. `spatial`, `physics`,
 `componentTemplates`가 없는 flat 문서에서는 `props.components`가 없는 위치 전용 instance를 건너뛰고
 나머지 instance의 components만 검증한다.

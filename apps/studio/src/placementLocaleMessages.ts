@@ -1067,6 +1067,34 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Pick a prefab, then click the canvas. Esc cancels.": "프리팹을 고른 뒤 캔버스를 클릭해 배치 · Esc 취소",
   Prefabs: "프리팹 목록",
   "To add a prefab, select an object and use Create Prefab in Properties.": "새 프리팹은 오브젝트를 고른 뒤 속성 탭의 '프리팹으로 만들기'로 만듭니다",
+  "Edit Prefab": "프리팹 편집",
+  "Change, rename or delete the chosen prefab": "고른 프리팹을 고치거나 이름을 바꾸거나 지웁니다",
+  "Prefabs cannot be edited in an HD-2D scene yet": "HD-2D 씬에서는 아직 프리팹을 편집할 수 없습니다",
+  "Apply to Prefab": "프리팹에 적용",
+  "Rename Prefab": "프리팹 이름 바꾸기",
+  "Delete Prefab": "프리팹 삭제",
+  "Finish Editing": "편집 끝내기",
+  "Revert to Prefab": "프리팹 설정으로 되돌리기",
+  "Editing prefab {0}": "프리팹 {0} 편집 중",
+  "Own settings · prefab {0}": "따로 고침 · 프리팹 {0}",
+  "Follows prefab {0}": "프리팹 {0}을(를) 따름",
+  "Prefab {0}": "프리팹 {0}",
+  "Objects using this prefab: {0}": "이 프리팹을 쓰는 오브젝트: {0}개",
+  "Visual and Collider changes below reach every object that follows this prefab. Objects with their own settings keep them.":
+    "아래에서 모양과 충돌을 바꾸면 이 프리팹을 따르는 모든 오브젝트가 바뀝니다. 따로 고친 오브젝트는 그대로입니다.",
+  "This prefab uses a shared component template, so only its name can change here.":
+    "이 프리팹은 공유 컴포넌트 템플릿을 쓰므로 여기서는 이름만 바꿀 수 있습니다.",
+  "Game code decides how this prefab looks, so only its name can change here.":
+    "이 프리팹의 모양은 게임 코드가 정하므로 여기서는 이름만 바꿀 수 있습니다.",
+  "This object no longer changes with its prefab. Revert to Prefab discards its own Visual and Collider.":
+    "이 오브젝트는 프리팹이 바뀌어도 따라 바뀌지 않습니다. '프리팹 설정으로 되돌리기'를 누르면 따로 고친 모양과 충돌을 버립니다.",
+  "This object changes with its prefab. Editing its Visual or Collider here gives it its own settings.":
+    "이 오브젝트는 프리팹이 바뀌면 함께 바뀝니다. 여기서 모양이나 충돌을 고치면 이 오브젝트만 따로 바뀝니다.",
+  "Game code decides how this prefab looks.": "이 프리팹의 모양은 게임 코드가 정합니다.",
+  "In use by {0} objects outside this scene. Delete those objects first.":
+    "이 씬 밖의 오브젝트 {0}개가 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",
+  "In use by {0} and {1} more. Delete those objects first.": "{0} 외 {1}개가 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",
+  "In use by {0}. Delete those objects first.": "{0}이(가) 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",
   "Add Rect": "사각형 추가",
   "Add Circle": "원 추가",
   "Add Point": "점 추가",

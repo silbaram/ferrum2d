@@ -1809,6 +1809,62 @@ textarea {
   display: grid;
 }
 
+.placement-prefab-panel {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-2);
+  font-size: 11px;
+}
+
+.placement-prefab-panel[hidden],
+.placement-prefab-panel [hidden] {
+  display: none;
+}
+
+.placement-prefab-panel[data-prefab-state="editing"],
+.placement-prefab-panel[data-prefab-state="own"] {
+  border-color: var(--accent);
+}
+
+.placement-prefab-panel strong {
+  color: var(--fg-1);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.placement-prefab-panel p {
+  margin: 0;
+  color: var(--fg-3);
+}
+
+.placement-prefab-panel output {
+  color: var(--error);
+  overflow-wrap: anywhere;
+}
+
+.placement-prefab-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.placement-prefab-panel-actions button {
+  flex: 1 1 auto;
+}
+
+/* A prefab has no place, id or behavior of its own: only what it draws and collides with. */
+[data-prefab-edit="true"] > .placement-inspector-context,
+[data-prefab-edit="true"] > [data-section="transform"],
+[data-prefab-edit="true"] > [data-section="object"],
+[data-prefab-edit="true"] > [data-section="behavior-binding"],
+[data-prefab-edit="true"] > [data-section="identity"] {
+  display: none;
+}
+
 .placement-handoff-controls {
   display: grid;
   gap: 8px;

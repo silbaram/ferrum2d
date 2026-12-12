@@ -79,6 +79,10 @@ export const SCENE_PLACEMENT_PATCH_FORMAT =
   "ferrum2d.scene-placement.patch" as const;
 export const SCENE_PLACEMENT_PATCH_LEGACY_VERSION = 1 as const;
 export const SCENE_PLACEMENT_PATCH_VERSION = 2 as const;
+/** Patches that edit, rename or remove an ObjectDefinition, or return an instance to its definition. */
+export const SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION = 5 as const;
+/** Marks instances that carry their own components while the constructor resolves a probe copy. */
+const OWNED_COMPONENTS_PROBE_PROP = "ferrum2d.scenePlacementViewer.ownsComponents";
 
 export type ScenePlacementViewerDocument =
   | SceneAuthoringDocumentSpec
@@ -122,6 +126,8 @@ export interface ScenePlacementViewerInstance {
   variant?: string;
   role: SceneInstanceAuthoringKind;
   hasDataSceneComponents: boolean;
+  /** True when the instance carries its own props.components instead of following its ObjectDefinition. */
+  ownsComponents: boolean;
   visual?: ResolvedDataSceneObjectVisual;
   collider?: ResolvedDataSceneColliderComponent;
   componentLayer?: ResolvedDataSceneCollisionLayer;
@@ -135,6 +141,8 @@ export interface ScenePlacementObjectDefinitionSummary {
   componentTemplate?: string;
   id: string;
   variants: readonly string[];
+  /** Fragment instances in the whole document that name this definition, counting the draft. */
+  instanceCount: number;
   hasDataSceneComponents: boolean;
   visual?: ResolvedDataSceneObjectVisual;
   collider?: ResolvedDataSceneColliderComponent;
@@ -172,6 +180,9 @@ export type ScenePlacementPatchOperation =
   | ScenePlacementUpdateBehaviorBindingOperation
   | ScenePlacementRenameInstanceOperation
   | ScenePlacementAddObjectDefinitionOperation
+  | ScenePlacementUpdateObjectDefinitionOperation
+  | ScenePlacementRenameObjectDefinitionOperation
+  | ScenePlacementRemoveObjectDefinitionOperation
   | ScenePlacementAddInstanceOperation
   | ScenePlacementRemoveInstanceOperation;
 
@@ -209,6 +220,7 @@ export interface ScenePlacementUpdateResolvedTransformOperation {
 export interface ScenePlacementUpdateComponentsOperation {
   kind: "updateComponents";
   instanceId: string;
+  /** Version 5: null removes the instance's own components so it follows its ObjectDefinition again. */
   components: SceneCompositionJsonValue;
 }
 
@@ -237,6 +249,26 @@ export interface ScenePlacementAddObjectDefinitionOperation {
   definition: SceneCompositionPrefabSpec;
 }
 
+/** Version 5. Replaces props.components; other props and variants are kept. */
+export interface ScenePlacementUpdateObjectDefinitionOperation {
+  kind: "updateObjectDefinition";
+  id: string;
+  components: SceneCompositionJsonValue;
+}
+
+/** Version 5. Every fragment instance that names the definition follows the new id. */
+export interface ScenePlacementRenameObjectDefinitionOperation {
+  kind: "renameObjectDefinition";
+  id: string;
+  nextId: string;
+}
+
+/** Version 5. Rejected while any fragment instance still names the definition. */
+export interface ScenePlacementRemoveObjectDefinitionOperation {
+  kind: "removeObjectDefinition";
+  id: string;
+}
+
 export interface ScenePlacementAddInstanceOperation {
   kind: "addInstance";
   fragment: string;
@@ -254,10 +286,11 @@ export interface ScenePlacementPatch {
     | typeof SCENE_PLACEMENT_PATCH_LEGACY_VERSION
     | typeof SCENE_PLACEMENT_PATCH_VERSION
     | 3
-    | 4;
-  /** Version 3 only. Older readers reject this version before saving. */
+    | 4
+    | typeof SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION;
+  /** Version 3 or 5. Older readers reject this version before saving. */
   spatial?: SceneSpatialPatch;
-  /** Version 4 only. null removes authored flat lighting; spatial cannot coexist. */
+  /** Version 4 or 5. null removes authored flat lighting; spatial cannot coexist. */
   lighting?: LightingScene2D | null;
   operations: readonly ScenePlacementPatchOperation[];
 }
@@ -338,6 +371,16 @@ export interface ScenePlacementViewer {
     id: string,
     definition: SceneCompositionPrefabSpec,
   ): ScenePlacementViewerState;
+  /** Replaces the definition's props.components; instances without their own components follow. */
+  updateObjectDefinition(
+    id: string,
+    components: SceneCompositionJsonValue,
+  ): ScenePlacementViewerState;
+  renameObjectDefinition(id: string, nextId: string): ScenePlacementViewerState;
+  /** Rejected while any fragment instance in the document still names the definition. */
+  removeObjectDefinition(id: string): ScenePlacementViewerState;
+  /** Drops the instance's own props.components so it follows its ObjectDefinition again. */
+  resetInstanceComponents(instanceId: string): ScenePlacementViewerState;
   addInstance(
     fragment: string,
     instance: SceneCompositionFragmentInstanceSpec,
@@ -393,7 +436,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       const serialized = JSON.stringify(value);
       return serialized !== undefined && (serialized.includes(needle) || numeric?.test(serialized) === true);
     };
-    return contains(this.sourceDocument ?? this.composition) || this.history.someSnapshot(contains);
+    // The source, not the composition: definition drafts re-resolve the composition.
+    return contains(this.sourceDocument ?? this.sourceCompositionSpec) || this.history.someSnapshot(contains);
   }
 
   beginEdit(label: string): void {
@@ -443,6 +487,10 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       copySources: [...this.spatialCopySources],
       removed: [...this.draftRemovedInstanceIds],
       definitions: [...this.draftObjectDefinitions],
+      definitionComponents: [...this.draftDefinitionComponents],
+      definitionRenames: [...this.draftDefinitionRenames],
+      removedDefinitions: [...this.draftRemovedDefinitionIds],
+      clearedComponents: [...this.draftClearedComponents],
       added: this.draftAddedInstances,
       selected: [...this.selectedInstanceIds],
       hovered: this.hoveredInstanceId,
@@ -465,6 +513,13 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     replaceDraftMap(this.draftRenames, copy.renames);
     replaceDraftMap(this.spatialCopySources, copy.copySources);
     replaceDraftMap(this.draftObjectDefinitions, copy.definitions);
+    replaceDraftMap(this.draftDefinitionComponents, copy.definitionComponents);
+    replaceDraftMap(this.draftDefinitionRenames, copy.definitionRenames);
+    this.draftRemovedDefinitionIds.clear();
+    for (const id of copy.removedDefinitions) this.draftRemovedDefinitionIds.add(id);
+    this.draftClearedComponents.clear();
+    for (const id of copy.clearedComponents) this.draftClearedComponents.add(id);
+    this.syncComposition();
     this.draftRemovedInstanceIds.clear();
     for (const id of copy.removed) this.draftRemovedInstanceIds.add(id);
     this.draftAddedInstances.splice(
@@ -597,8 +652,17 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   private readonly componentTemplates?: import("./dataSceneRuntimeTarget.js").DataSceneRuntimeComponentTemplates;
   private readonly path: string;
   private readonly fragment: string;
-  private readonly composition: ResolvedSceneCompositionSpec;
-  private readonly sourceInstances: readonly ResolvedSceneCompositionInstance[];
+  /** The authored composition as given; ObjectDefinition drafts are applied to a copy of it. */
+  private readonly sourceCompositionSpec: SceneCompositionSpec;
+  private readonly instantiateOptions: InstantiateSceneFragmentOptions;
+  /** Resolved from sourceCompositionSpec with the ObjectDefinition drafts applied, keyed by current ids. */
+  private composition: ResolvedSceneCompositionSpec;
+  private sourceInstances: readonly ResolvedSceneCompositionInstance[];
+  private appliedDefinitionDrafts = "";
+  /** Resolved ids of source instances whose authored spec carries its own props.components. */
+  private readonly sourceOwnedComponents = new Set<string>();
+  /** Authored users of each source ObjectDefinition id, across every fragment. */
+  private readonly sourceDefinitionUsers = new Map<string, { fragment: string; instanceId?: string }[]>();
   private readonly instancesById = new Map<
     string,
     ResolvedSceneCompositionInstance
@@ -627,6 +691,15 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     string,
     SceneCompositionPrefabSpec
   >();
+  // ObjectDefinition drafts are keyed by the id in the source document, so a rename never moves them.
+  private readonly draftDefinitionComponents = new Map<
+    string,
+    SceneCompositionJsonValue
+  >();
+  private readonly draftDefinitionRenames = new Map<string, string>();
+  private readonly draftRemovedDefinitionIds = new Set<string>();
+  /** Source instances that gave up their own components to follow their definition. */
+  private readonly draftClearedComponents = new Set<string>();
   private readonly draftAddedInstances: ScenePlacementDraftAddedInstance[] = [];
   private readonly instanceHandleRegistry?: SceneInstanceHandleRegistry;
   private readonly validateLiveHandles: boolean;
@@ -666,20 +739,40 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       this.lighting = structuredClone(this.sourceLighting);
     }
     const composition = viewerComposition({ ...options, componentTemplates: this.componentTemplates }, path);
+    this.sourceCompositionSpec = structuredClone(
+      options.document?.sceneComposition ?? options.sceneComposition,
+    ) as SceneCompositionSpec;
+    this.instantiateOptions = {
+      x: options.x, y: options.y, rotationRadians: options.rotationRadians, scale: options.scale, layer: options.layer,
+      idPrefix: options.idPrefix, props: options.props, maxDepth: options.maxDepth,
+    };
     this.composition = composition;
     this.fragment = options.fragment ?? composition.initialFragment;
-    const placements = instantiateSceneFragmentPlacements(composition, {
-      ...options,
-      fragment: this.fragment,
-      path: `${path}.sceneComposition`,
-    });
-    this.sourceInstances = placements.map((placement) => placement.instance);
-    for (const placement of placements) {
-      this.placementsById.set(placement.instance.id, placement.placement);
+    this.sourceInstances = [];
+    this.loadPlacements();
+    // An unnamed instance, or one behind nested includes, has no authored id to look its spec up by.
+    // Resolve a marked copy instead: the mark rides each instance's own props to its resolved form.
+    const probe = structuredClone(this.sourceCompositionSpec) as {
+      fragments?: Record<string, { instances?: SceneCompositionFragmentInstanceSpec[] }>;
+    };
+    let owners = 0;
+    for (const [fragmentId, fragment] of Object.entries(probe.fragments ?? {})) {
+      for (const instance of fragment.instances ?? []) {
+        const users = this.sourceDefinitionUsers.get(instance.prefab) ?? [];
+        users.push({ fragment: fragmentId, ...(instance.id === undefined ? {} : { instanceId: instance.id }) });
+        this.sourceDefinitionUsers.set(instance.prefab, users);
+        if (instance.props?.[DATA_SCENE_COMPONENTS_PROP] === undefined) continue;
+        instance.props = { ...instance.props, [OWNED_COMPONENTS_PROBE_PROP]: true };
+        owners += 1;
+      }
     }
-    for (const instance of this.sourceInstances) {
-      this.instancesById.set(instance.id, instance);
-    }
+    if (owners > 0)
+      for (const { instance } of instantiateSceneFragmentPlacements(this.resolveCompositionSpec(probe as SceneCompositionSpec), {
+        ...this.instantiateOptions,
+        fragment: this.fragment,
+        path: `${this.path}.sceneComposition`,
+      }))
+        if (instance.props[OWNED_COMPONENTS_PROBE_PROP] === true) this.sourceOwnedComponents.add(instance.id);
     this.pickBounds = this.createPickBounds(path);
     this.instanceHandleRegistry = options.instanceHandleRegistry;
     this.validateLiveHandles = options.validateLiveHandles ?? false;
@@ -705,6 +798,110 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         options.pointerScreen,
       );
     }
+  }
+
+  private loadPlacements() {
+    const placements = instantiateSceneFragmentPlacements(this.composition, {
+      ...this.instantiateOptions,
+      fragment: this.fragment,
+      path: `${this.path}.sceneComposition`,
+    });
+    this.sourceInstances = placements.map((placement) => placement.instance);
+    this.placementsById.clear();
+    this.instancesById.clear();
+    for (const placement of placements) {
+      this.placementsById.set(placement.instance.id, placement.placement);
+      this.instancesById.set(placement.instance.id, placement.instance);
+    }
+    return placements;
+  }
+
+  /** Re-resolves the source instances after an ObjectDefinition draft changed what they inherit. */
+  private syncComposition(): void {
+    const drafts = JSON.stringify([
+      [...this.draftDefinitionComponents],
+      [...this.draftDefinitionRenames],
+      [...this.draftClearedComponents],
+    ]);
+    if (drafts === this.appliedDefinitionDrafts) return;
+    const spec = structuredClone(this.sourceCompositionSpec) as {
+      prefabs: Record<string, SceneCompositionPrefabSpec>;
+      fragments?: Record<string, { instances?: SceneCompositionFragmentInstanceSpec[] }>;
+    };
+    for (const [id, components] of this.draftDefinitionComponents)
+      spec.prefabs[id] = {
+        ...spec.prefabs[id],
+        props: { ...spec.prefabs[id]?.props, [DATA_SCENE_COMPONENTS_PROP]: components },
+      };
+    if (this.draftClearedComponents.size > 0)
+      for (const instance of spec.fragments?.[this.fragment]?.instances ?? [])
+        if (instance.id !== undefined && this.draftClearedComponents.has(instance.id) && instance.props) {
+          const props = { ...instance.props };
+          delete props[DATA_SCENE_COMPONENTS_PROP];
+          instance.props = props;
+        }
+    if (this.draftDefinitionRenames.size > 0) {
+      spec.prefabs = Object.fromEntries(Object.entries(spec.prefabs)
+        .map(([id, definition]) => [this.draftDefinitionRenames.get(id) ?? id, definition]));
+      for (const fragment of Object.values(spec.fragments ?? {}))
+        for (const instance of fragment.instances ?? [])
+          instance.prefab = this.draftDefinitionRenames.get(instance.prefab) ?? instance.prefab;
+    }
+    this.composition = this.resolveCompositionSpec(spec as SceneCompositionSpec);
+    this.loadPlacements();
+    this.appliedDefinitionDrafts = drafts;
+  }
+
+  /** Resolves an edited copy of the source composition the way the constructor resolved the source. */
+  private resolveCompositionSpec(spec: SceneCompositionSpec): ResolvedSceneCompositionSpec {
+    return this.sourceDocument
+      ? resolveSceneAuthoringDocument(
+          { ...this.sourceDocument, sceneComposition: spec },
+          { path: `${this.path}.document`, componentTemplates: this.componentTemplates },
+        ).sceneComposition
+      : resolveSceneCompositionSpec(spec, { path: `${this.path}.sceneComposition` });
+  }
+
+  /** The id a source ObjectDefinition had before any draft rename. */
+  private sourceDefinitionId(id: string): string {
+    for (const [sourceId, next] of this.draftDefinitionRenames)
+      if (next === id) return sourceId;
+    return id;
+  }
+
+  private isSourceDefinition(id: string): boolean {
+    return Object.prototype.hasOwnProperty.call(this.composition.prefabs, id) &&
+      !this.draftRemovedDefinitionIds.has(this.sourceDefinitionId(id));
+  }
+
+  /**
+   * Source ids stay reserved until save, even after a draft rename or removal. Reads through the
+   * prototype like the patch merge does, so a name such as "constructor" is refused here too.
+   */
+  private definitionIdTaken(id: string): boolean {
+    return (this.sourceCompositionSpec.prefabs as Record<string, unknown>)[id] !== undefined ||
+      (this.composition.prefabs as Record<string, unknown>)[id] !== undefined ||
+      this.draftObjectDefinitions.has(id);
+  }
+
+  /** Current ids of the fragment instances that name a definition; unnamed ones are counted by position. */
+  private definitionUsers(id: string): string[] {
+    const users: string[] = [];
+    if (!this.draftObjectDefinitions.has(id))
+      for (const user of this.sourceDefinitionUsers.get(this.sourceDefinitionId(id)) ?? []) {
+        if (user.instanceId === undefined) { users.push(`${user.fragment}#`); continue; }
+        if (user.fragment !== this.fragment) { users.push(user.instanceId); continue; }
+        if (!this.draftRemovedInstanceIds.has(user.instanceId)) users.push(this.currentInstanceId(user.instanceId));
+      }
+    for (const draft of this.draftAddedInstances)
+      if (draft.instance.prefab === id) users.push(String(draft.instance.id));
+    return users;
+  }
+
+  private refOwnsComponents(ref: ScenePlacementInstanceRef): boolean {
+    if (ref.kind === "added") return ref.draft.instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined;
+    return this.draftComponents.has(ref.instance.id) ||
+      (this.sourceOwnedComponents.has(ref.instance.id) && !this.draftClearedComponents.has(ref.instance.id));
   }
 
   state(): ScenePlacementViewerState {
@@ -956,13 +1153,21 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     ref: ScenePlacementInstanceRef,
     components: SceneCompositionJsonValue,
   ): void {
+    const path = "scenePlacementViewer.updateInstanceComponents.components";
+    if (ref.kind === "source" && this.draftClearedComponents.has(ref.instance.id)) {
+      // Writing the values it already follows changes nothing; it keeps following its definition.
+      const following = this.resolvedInstanceForRef(ref).props[DATA_SCENE_COMPONENTS_PROP];
+      if (sameSceneCompositionJsonValue(following, validatedComponentsPatch(components, path))) return;
+      // Its own authored components are back in the source; the draft below replaces them.
+      this.draftClearedComponents.delete(ref.instance.id);
+      this.syncComposition();
+      ref = { kind: "source", instance: this.instancesById.get(ref.instance.id) as ResolvedSceneCompositionInstance };
+    }
     const instance = this.resolvedInstanceForRef(ref);
+    // Before validating: a template-owned instance answers every edit, valid or not, with read-only.
     if (templateOwnership(instance.props).componentTemplate !== undefined)
       throw new Error("Shared component template is read-only; edit the authored componentTemplates catalog with an agent.");
-    const patch = validatedComponentsPatch(
-      components,
-      "scenePlacementViewer.updateInstanceComponents.components",
-    );
+    const patch = validatedComponentsPatch(components, path);
     if (ref.kind === "added") {
       ref.draft.instance = {
         ...ref.draft.instance,
@@ -1056,17 +1261,18 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       );
       return this.state();
     }
-    const prefab = this.composition.prefabs[id];
-    if (prefab === undefined) {
+    if (!this.isSourceDefinition(id)) {
       throw gameplayAuthoringDiagnosticError(
         "scenePlacementViewer.updateBehaviorBinding.target.id",
         `references unknown object definition '${id}'`,
       );
     }
+    const prefab = this.composition.prefabs[id];
+    const sourceId = this.sourceDefinitionId(id);
     if (sameBehaviorBindingPatch(prefab.props[behaviorProp], patch)) {
-      this.draftObjectDefinitionBehaviorBindings.delete(id);
+      this.draftObjectDefinitionBehaviorBindings.delete(sourceId);
     } else {
-      this.draftObjectDefinitionBehaviorBindings.set(id, patch);
+      this.draftObjectDefinitionBehaviorBindings.set(sourceId, patch);
     }
     this.pickBounds = this.createPickBounds(this.path);
     return this.state();
@@ -1267,13 +1473,10 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       id,
       "scenePlacementViewer.addObjectDefinition.id",
     );
-    if (
-      this.prefabForId(checkedId) !== undefined ||
-      this.draftObjectDefinitions.has(checkedId)
-    ) {
+    if (this.definitionIdTaken(checkedId)) {
       throw gameplayAuthoringDiagnosticError(
         "scenePlacementViewer.addObjectDefinition.id",
-        `object definition '${checkedId}' already exists`,
+        `object definition '${checkedId}' already exists or is reserved until save`,
       );
     }
     this.draftObjectDefinitions.set(
@@ -1284,6 +1487,145 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       ),
     );
     return this.state();
+  }
+
+  updateObjectDefinition(
+    id: string,
+    components: SceneCompositionJsonValue,
+  ): ScenePlacementViewerState {
+    return this.edit("Edit Definition", () => {
+      const path = "scenePlacementViewer.updateObjectDefinition";
+      const checkedId = requiredPlacementInstanceId(id, `${path}.id`);
+      const patch = validatedComponentsPatch(components, `${path}.components`);
+      const missing = () => gameplayAuthoringDiagnosticError(
+        `${path}.id`,
+        `object definition '${checkedId}' has no props.components to update`,
+      );
+      const draft = this.draftObjectDefinitions.get(checkedId);
+      if (draft !== undefined) {
+        if (draft.props?.[DATA_SCENE_COMPONENTS_PROP] === undefined) throw missing();
+        this.draftObjectDefinitions.set(checkedId, {
+          ...draft,
+          props: { ...draft.props, [DATA_SCENE_COMPONENTS_PROP]: patch },
+        });
+      } else {
+        const sourceId = this.knownSourceDefinitionId(checkedId, `${path}.id`);
+        const authored = this.sourceCompositionSpec.prefabs[sourceId]?.props?.[DATA_SCENE_COMPONENTS_PROP];
+        if (authored === undefined) throw missing();
+        if (templateOwnership(this.composition.prefabs[checkedId].props).componentTemplate !== undefined)
+          throw new Error("Shared component template is read-only; edit the authored componentTemplates catalog with an agent.");
+        if (sameSceneCompositionJsonValue(authored, patch)) this.draftDefinitionComponents.delete(sourceId);
+        else this.draftDefinitionComponents.set(sourceId, patch);
+        this.syncComposition();
+      }
+      this.pickBounds = this.createPickBounds(this.path);
+      return this.state();
+    });
+  }
+
+  renameObjectDefinition(id: string, nextId: string): ScenePlacementViewerState {
+    return this.edit("Rename Definition", () => {
+      const path = "scenePlacementViewer.renameObjectDefinition";
+      const checkedId = requiredPlacementInstanceId(id, `${path}.id`);
+      const next = requiredPlacementInstanceId(nextId, `${path}.nextId`);
+      const draft = this.draftObjectDefinitions.get(checkedId);
+      const sourceId = draft === undefined ? this.knownSourceDefinitionId(checkedId, `${path}.id`) : undefined;
+      if (next === checkedId) return this.state();
+      if (next !== sourceId && this.definitionIdTaken(next))
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.nextId`,
+          `object definition '${next}' already exists or is reserved until save`,
+        );
+      if (sourceId === undefined) {
+        // Rebuild the map so the definition keeps its place in the catalog order.
+        replaceDraftMap(
+          this.draftObjectDefinitions,
+          Array.from(this.draftObjectDefinitions, ([key, definition]) => [key === checkedId ? next : key, definition] as const),
+        );
+      } else if (next === sourceId) {
+        this.draftDefinitionRenames.delete(sourceId);
+      } else {
+        this.draftDefinitionRenames.set(sourceId, next);
+      }
+      for (const added of this.draftAddedInstances)
+        if (added.instance.prefab === checkedId) added.instance = { ...added.instance, prefab: next };
+      this.syncComposition();
+      return this.state();
+    });
+  }
+
+  removeObjectDefinition(id: string): ScenePlacementViewerState {
+    return this.edit("Remove Definition", () => {
+      const path = "scenePlacementViewer.removeObjectDefinition";
+      const checkedId = requiredPlacementInstanceId(id, `${path}.id`);
+      const sourceId = this.draftObjectDefinitions.has(checkedId)
+        ? undefined
+        : this.knownSourceDefinitionId(checkedId, `${path}.id`);
+      const users = this.definitionUsers(checkedId);
+      if (users.length > 0) {
+        const shown = users.slice(0, 5).map((user) => `'${user}'`).join(", ");
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.id`,
+          `object definition '${checkedId}' is used by ${users.length} scene instance(s): ${users.length > 5 ? `${shown} and ${users.length - 5} more` : shown}`,
+        );
+      }
+      if (sourceId === undefined) {
+        this.draftObjectDefinitions.delete(checkedId);
+      } else {
+        this.draftRemovedDefinitionIds.add(sourceId);
+        // A removal replaces every other pending edit of the definition.
+        this.draftDefinitionComponents.delete(sourceId);
+        this.draftDefinitionRenames.delete(sourceId);
+        this.draftObjectDefinitionBehaviorBindings.delete(sourceId);
+        this.syncComposition();
+      }
+      return this.state();
+    });
+  }
+
+  resetInstanceComponents(instanceId: string): ScenePlacementViewerState {
+    return this.edit("Follow Definition", () => {
+      const path = "scenePlacementViewer.resetInstanceComponents.instanceId";
+      const ref = this.knownInstanceRef(instanceId, path);
+      this.assertUnlocked(ref);
+      if (templateOwnership(this.resolvedInstanceForRef(ref).props).componentTemplate !== undefined)
+        throw new Error("Shared component template is read-only; edit the authored componentTemplates catalog with an agent.");
+      if (!this.refOwnsComponents(ref))
+        throw gameplayAuthoringDiagnosticError(
+          path,
+          `scene instance '${instanceId}' has no components of its own to remove`,
+        );
+      if (ref.kind === "added") {
+        const props = { ...ref.draft.instance.props };
+        delete props[DATA_SCENE_COMPONENTS_PROP];
+        const next = { ...ref.draft.instance, props };
+        if (Object.keys(props).length === 0) delete (next as { props?: unknown }).props;
+        ref.draft.instance = next;
+      } else {
+        this.assertFlatInstancePatch(ref.instance, path);
+        this.draftComponents.delete(ref.instance.id);
+        if (this.sourceOwnedComponents.has(ref.instance.id)) this.draftClearedComponents.add(ref.instance.id);
+        this.syncComposition();
+      }
+      const followed = this.resolvedInstanceForRef(this.knownInstanceRef(instanceId, path));
+      if (followed.props[DATA_SCENE_COMPONENTS_PROP] === undefined)
+        throw gameplayAuthoringDiagnosticError(
+          path,
+          `object definition '${followed.prefab}' has no components for scene instance '${instanceId}' to follow`,
+        );
+      this.pickBounds = this.createPickBounds(this.path);
+      return this.state();
+    });
+  }
+
+  /** The source id of a definition that is in the document and not removed in the draft. */
+  private knownSourceDefinitionId(id: string, path: string): string {
+    if (!this.isSourceDefinition(id))
+      throw gameplayAuthoringDiagnosticError(
+        path,
+        `references unknown object definition '${id}'`,
+      );
+    return this.sourceDefinitionId(id);
   }
 
   removeInstance(instanceId: string): ScenePlacementViewerState {
@@ -1340,7 +1682,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
           ...sourceTransform(source),
           x: source.x + offset.x,
           y: source.y + offset.y,
-          ...(source.props.components === undefined
+          // A copy of an instance that follows its definition follows it too.
+          ...(source.props.components === undefined || !this.refOwnsComponents(ref)
             ? {}
             : {
                 props: { components: structuredClone(source.props.components) },
@@ -1462,6 +1805,11 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     this.spatialCopySources.clear();
     this.draftRemovedInstanceIds.clear();
     this.draftObjectDefinitions.clear();
+    this.draftDefinitionComponents.clear();
+    this.draftDefinitionRenames.clear();
+    this.draftRemovedDefinitionIds.clear();
+    this.draftClearedComponents.clear();
+    this.syncComposition();
     this.draftAddedInstances.splice(0);
     this.pruneSelectionAndLocks();
     this.hoveredInstanceId = this.retainedKnownInstanceId(
@@ -1483,6 +1831,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
 
   exportPatch(): ScenePlacementPatch | undefined {
     const operations: ScenePlacementPatchOperation[] = [];
+    let definitionEdits = false;
     for (const instance of this.sourceInstances) {
       if (this.draftRemovedInstanceIds.has(instance.id)) {
         operations.push({
@@ -1530,6 +1879,9 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
           instanceId: currentId,
           components: copySceneCompositionJsonValue(components),
         });
+      } else if (this.draftClearedComponents.has(instance.id)) {
+        definitionEdits = true;
+        operations.push({ kind: "updateComponents", instanceId: currentId, components: null });
       }
       if (this.draftInstanceBehaviorBindings.has(instance.id)) {
         operations.push({
@@ -1556,6 +1908,19 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         },
         behaviorRecipes: copyBehaviorBindingPatch(behaviorRecipes),
       });
+    }
+    // Source definitions are edited under their source ids, then renamed, before anything names the new id.
+    for (const [id, components] of this.draftDefinitionComponents) {
+      definitionEdits = true;
+      operations.push({
+        kind: "updateObjectDefinition",
+        id,
+        components: copySceneCompositionJsonValue(components),
+      });
+    }
+    for (const [id, nextId] of this.draftDefinitionRenames) {
+      definitionEdits = true;
+      operations.push({ kind: "renameObjectDefinition", id, nextId });
     }
     for (const [id, definition] of this.draftObjectDefinitions) {
       const behaviorRecipes = behaviorBindingPatchFromProps(
@@ -1608,6 +1973,11 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         });
       }
     }
+    // Last, once the removals above have released every instance that named them.
+    for (const id of this.draftRemovedDefinitionIds) {
+      definitionEdits = true;
+      operations.push({ kind: "removeObjectDefinition", id });
+    }
     const spatial = diffSceneSpatialPatch(
       this.sourceSpatial,
       this.spatial,
@@ -1620,7 +1990,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     }
     return {
       format: SCENE_PLACEMENT_PATCH_FORMAT,
-      version: lightingChanged ? 4 : spatial ? 3 : SCENE_PLACEMENT_PATCH_VERSION,
+      version: definitionEdits ? SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION
+        : lightingChanged ? 4 : spatial ? 3 : SCENE_PLACEMENT_PATCH_VERSION,
       ...(spatial ? { spatial } : {}),
       ...(lightingChanged ? { lighting: structuredClone(this.lighting ?? null) } : {}),
       operations,
@@ -1653,6 +2024,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       ...(instance.variant === undefined ? {} : { variant: instance.variant }),
       role: classification.kind,
       hasDataSceneComponents: classification.hasDataSceneComponents,
+      ownsComponents: this.refOwnsComponents(ref),
       ...templateOwnership(instance.props),
       ...(components === undefined
         ? {}
@@ -1678,13 +2050,15 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
 
   private objectDefinitions(): readonly ScenePlacementObjectDefinitionSummary[] {
     const prefabs = [
-      ...Object.values(this.composition.prefabs).map((prefab) =>
-        prefabWithBehaviorBindingDraft(
-          prefab,
-          this.draftObjectDefinitionBehaviorBindings.get(prefab.id),
-          this.behaviorBindingProp(),
+      ...Object.values(this.composition.prefabs)
+        .filter((prefab) => this.isSourceDefinition(prefab.id))
+        .map((prefab) =>
+          prefabWithBehaviorBindingDraft(
+            prefab,
+            this.draftObjectDefinitionBehaviorBindings.get(this.sourceDefinitionId(prefab.id)),
+            this.behaviorBindingProp(),
+          ),
         ),
-      ),
       ...Array.from(this.draftObjectDefinitions, ([id, definition]) =>
         resolvedDraftObjectDefinition(
           id,
@@ -1701,6 +2075,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       return {
         id: prefab.id,
         variants: Object.keys(prefab.variants),
+        instanceCount: this.definitionUsers(prefab.id).length,
         ...templateOwnership(prefab.props),
         hasDataSceneComponents: components !== undefined,
         ...(components === undefined
@@ -1800,11 +2175,10 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   }
 
   private prefabForId(id: string): ResolvedSceneCompositionPrefab | undefined {
-    const source = this.composition.prefabs[id];
-    if (source !== undefined) {
+    if (this.isSourceDefinition(id)) {
       return prefabWithBehaviorBindingDraft(
-        source,
-        this.draftObjectDefinitionBehaviorBindings.get(id),
+        this.composition.prefabs[id],
+        this.draftObjectDefinitionBehaviorBindings.get(this.sourceDefinitionId(id)),
         this.behaviorBindingProp(),
       );
     }
@@ -2601,6 +2975,16 @@ function copyScenePlacementPatchOperation(
         id: operation.id,
         definition: copySceneCompositionPrefabSpec(operation.definition),
       };
+    case "updateObjectDefinition":
+      return {
+        kind: "updateObjectDefinition",
+        id: operation.id,
+        components: copySceneCompositionJsonValue(operation.components),
+      };
+    case "renameObjectDefinition":
+      return { kind: "renameObjectDefinition", id: operation.id, nextId: operation.nextId };
+    case "removeObjectDefinition":
+      return { kind: "removeObjectDefinition", id: operation.id };
     case "addInstance":
       return {
         kind: "addInstance",

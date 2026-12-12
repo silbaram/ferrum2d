@@ -26,6 +26,9 @@ export function describePlacementChange(path: string, before: unknown, after: un
     if (typeof id === "string") { object = id; rest = segments.slice(5); }
   } else if (segments[0] === "spatial" && (segments[1] === "models" || segments[1] === "billboards") && segments[2]) {
     object = segments[2];
+    rest = segments.slice(3);  } else if (segments[0] === "sceneComposition" && segments[1] === "prefabs" && segments[2]) {
+    // A prefab is keyed by its id, so an edit, an added one and a removed one all name it.
+    object = segments[2];
     rest = segments.slice(3);
   }
   if (object && rest[0] === "props" && rest[1] === "components") rest = rest.slice(2);

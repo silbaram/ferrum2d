@@ -50,6 +50,10 @@ test("viewer picking, transform/layer/save/handoff preserve catalog ownership an
   equal(viewer.state().selected?.visual?.width, 20);
   equal(viewer.state().objectDefinitions[0].componentTemplate, "solid");
   throws(() => viewer.updateInstanceComponents("a", components as never), /read-only/);
+  // Read-only is the answer whatever the edit holds, including one that would not validate.
+  throws(() => viewer.updateInstanceComponents("a", { template: "solid" } as never), /read-only/);
+  throws(() => viewer.updateObjectDefinition(viewer.state().objectDefinitions[0].id, components as never), /read-only/);
+  throws(() => viewer.resetInstanceComponents("a"), /read-only|no components of its own/);
   throws(() => viewer.updateInstanceRenderLayers([{ instanceId: "a", sortOrder: 5 }]), /read-only/);
   equal(viewer.exportPatch(), undefined);
   viewer.updateInstanceTransform("a", { x: 70 });

@@ -621,6 +621,87 @@ test("saveScenePlacementPatch requires explicit opt-in and adapter allowlist", a
   equal(document.sceneComposition.fragments?.main?.instances?.[0]?.x, 10);
 });
 
+test("mergeScenePlacementPatch edits, renames and removes object definitions in version 5", () => {
+  const document = scenePlacementDocument();
+  const components = {
+    sprite: { texture: "crate_blue", width: 24, height: 24 },
+    collider: "none",
+    layer: "wall",
+  };
+  const patch = (operations: ScenePlacementPatch["operations"], version: ScenePlacementPatch["version"] = 5): ScenePlacementPatch =>
+    ({ format: SCENE_PLACEMENT_PATCH_FORMAT, version, operations });
+
+  const edited = mergeScenePlacementPatch(document, patch([
+    { kind: "updateObjectDefinition", id: "crate", components },
+    { kind: "renameObjectDefinition", id: "crate", nextId: "box" },
+  ]));
+  deepEqual(edited.document.sceneComposition.prefabs, { box: { props: { components } } });
+  equal(edited.document.sceneComposition.fragments?.main?.instances?.[0]?.prefab, "box");
+  deepEqual(edited.changedInstanceIds, ["crate_a"]);
+  deepEqual(Object.keys(document.sceneComposition.prefabs), ["crate"]);
+
+  // Older readers skip operation kinds they do not know, so these must not travel in an older version.
+  for (const operation of [
+    { kind: "updateObjectDefinition", id: "crate", components },
+    { kind: "renameObjectDefinition", id: "crate", nextId: "box" },
+    { kind: "removeObjectDefinition", id: "crate" },
+    { kind: "updateComponents", instanceId: "crate_a", components: null },
+  ] as const)
+    expectThrows(() => mergeScenePlacementPatch(document, patch([operation], 2)), /requires scene placement patch version 5/);
+  expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "paintDefinition" } as never])), /unsupported operation .*paintDefinition/);
+
+  expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "removeObjectDefinition", id: "crate" }])),
+    /crate.* is used by 1 scene instance\(s\): .*crate_a/);
+  const removed = mergeScenePlacementPatch(document, patch([
+    { kind: "removeInstance", instanceId: "crate_a" },
+    { kind: "removeObjectDefinition", id: "crate" },
+  ]));
+  deepEqual(removed.document.sceneComposition.prefabs, {});
+
+  expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "renameObjectDefinition", id: "crate", nextId: "crate2" }]), { allowedFragments: ["main"] }),
+    /document-wide write scope/);
+  expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "updateObjectDefinition", id: "missing", components }])),
+    /unknown object definition .*missing/);
+  expectThrows(() => mergeScenePlacementPatch(scenePlacementDocumentWithObjectPrefab(), patch([{ kind: "updateObjectDefinition", id: "object", components }])),
+    /has no props.components to update/);
+  expectThrows(() => mergeScenePlacementPatch(scenePlacementDocumentWithObjectPrefab(), patch([{ kind: "renameObjectDefinition", id: "crate", nextId: "object" }])),
+    /object definition .*object.* already exists/);
+});
+
+test("mergeScenePlacementPatch returns an instance to its definition with null components", () => {
+  const document = scenePlacementDocumentWithObjectPrefab();
+  const own = { sprite: { texture: "crate_red", width: 8, height: 8 }, collider: "none", layer: "wall" };
+  const fragments = { main: { instances: [
+    { id: "crate_a", prefab: "crate", x: 10, y: 20, props: { components: own } },
+    { id: "loose", prefab: "object", props: { components: own } },
+  ] } };
+  const owned = { ...document, sceneComposition: { ...document.sceneComposition, fragments } };
+  const reset = (instanceId: string): ScenePlacementPatch => ({
+    format: SCENE_PLACEMENT_PATCH_FORMAT,
+    version: 5,
+    operations: [{ kind: "updateComponents", instanceId, components: null }],
+  });
+
+  const result = mergeScenePlacementPatch(owned, reset("crate_a"));
+  deepEqual(result.document.sceneComposition.fragments?.main?.instances?.[0], { id: "crate_a", prefab: "crate", x: 10, y: 20 });
+  deepEqual(result.changedInstanceIds, ["crate_a"]);
+  expectThrows(() => mergeScenePlacementPatch(result.document, reset("crate_a")), /has no components of its own to remove/);
+  expectThrows(() => mergeScenePlacementPatch(owned, reset("loose")), /object definition .*object.* has no components/);
+});
+
+test("mergeScenePlacementPatch reports only named instances as changed by a definition edit", () => {
+  const document = scenePlacementDocumentWithObjectPrefab();
+  const fragments = { main: { instances: [{ prefab: "crate" }, { id: "crate_a", prefab: "crate" }] } };
+  const unnamed = { ...document, sceneComposition: { ...document.sceneComposition, fragments } };
+  const components = { sprite: { texture: "crate_red", width: 8, height: 8 }, collider: "none", layer: "wall" };
+  const edit = (operation: ScenePlacementPatch["operations"][number]): ScenePlacementPatch =>
+    ({ format: SCENE_PLACEMENT_PATCH_FORMAT, version: 5, operations: [operation] });
+
+  deepEqual(mergeScenePlacementPatch(unnamed, edit({ kind: "updateObjectDefinition", id: "crate", components })).changedInstanceIds, ["crate_a"]);
+  deepEqual(mergeScenePlacementPatch(unnamed, edit({ kind: "renameObjectDefinition", id: "crate", nextId: "box" })).changedInstanceIds, ["crate_a"]);
+  expectThrows(() => mergeScenePlacementPatch(unnamed, edit({ kind: "removeObjectDefinition", id: "crate" })), /used by 2 scene instance.*main#0.*crate_a/);
+});
+
 function scenePlacementDocument(): SceneAuthoringDocumentSpec {
   return {
     format: SCENE_AUTHORING_DOCUMENT_FORMAT,

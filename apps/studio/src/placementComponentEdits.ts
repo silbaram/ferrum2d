@@ -24,6 +24,16 @@ export function readPlacementAuthoredComponents(
   return record(value) ? structuredClone(value) : undefined;
 }
 
+/** The components a prefab (ObjectDefinition) carries itself. Resolve only at an explicit action. */
+export function readPlacementAuthoredDefinitionComponents(
+  document: SceneAuthoringDocumentSpec,
+  id: string,
+): Components | undefined {
+  const resolved = resolveSceneAuthoringDocument(document, { missingBehavior: "ignore" });
+  const value = resolved.sceneComposition.prefabs[id]?.props?.components;
+  return record(value) ? structuredClone(value) : undefined;
+}
+
 // These fields are represented by the existing component controls/serializers.
 // Copying only their output used to discard normal maps, animation sets, shadows,
 // projection and dynamic-body settings that have no control in this inspector.
