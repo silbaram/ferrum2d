@@ -967,6 +967,7 @@ test("ScenePlacementViewer edits a definition and every instance that follows it
   equal(crate()?.visual?.kind === "sprite" && crate()?.visual?.width, 16);
   equal(viewer.exportPatch(), undefined);
   viewer.redo();
+  throwsMatching(() => viewer.updateObjectDefinition("crate", { layer: "wall" }), /is missing visual, collider: components replace the whole set/);
   // Setting the authored components again leaves nothing to save.
   viewer.updateObjectDefinition("crate", document.sceneComposition.prefabs.crate?.props?.components ?? null);
   equal(viewer.exportPatch(), undefined);

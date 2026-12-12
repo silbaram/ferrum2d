@@ -2,6 +2,7 @@ import { snapshotDataSceneComponentTemplates } from "./dataSceneComponentTemplat
 import { validateTileMapImportMetadata, sameTileMapImportIdentity } from "./scenePlacementTileMapMetadata.js";
 import {
   mergeScenePlacementPatch,
+  rejectPartialComponents,
   assertSceneSpatialMigrationAllowed,
 } from "./scenePlacementPatch.js";
 import {
@@ -2866,6 +2867,7 @@ function validatedComponentsPatch(
   path: string,
 ): SceneCompositionJsonValue {
   const copy = copySceneCompositionJsonValue(components);
+  rejectPartialComponents(copy, path);
   try {
     resolveDataSceneComponentsSpec(copy, {
       allowTemplate: false,
