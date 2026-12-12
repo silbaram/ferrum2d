@@ -144,6 +144,8 @@ export interface ScenePlacementObjectDefinitionSummary {
   variants: readonly string[];
   /** Fragment instances in the whole document that name this definition, counting the draft. */
   instanceCount: number;
+  /** How many of those carry their own props.components, so a definition edit does not reach them. */
+  ownComponentsCount: number;
   hasDataSceneComponents: boolean;
   visual?: ResolvedDataSceneObjectVisual;
   collider?: ResolvedDataSceneColliderComponent;
@@ -663,7 +665,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   /** Resolved ids of source instances whose authored spec carries its own props.components. */
   private readonly sourceOwnedComponents = new Set<string>();
   /** Authored users of each source ObjectDefinition id, across every fragment. */
-  private readonly sourceDefinitionUsers = new Map<string, { fragment: string; instanceId?: string }[]>();
+  private readonly sourceDefinitionUsers = new Map<string, { fragment: string; instanceId?: string; ownsComponents: boolean }[]>();
   private readonly instancesById = new Map<
     string,
     ResolvedSceneCompositionInstance
@@ -760,9 +762,10 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     for (const [fragmentId, fragment] of Object.entries(probe.fragments ?? {})) {
       for (const instance of fragment.instances ?? []) {
         const users = this.sourceDefinitionUsers.get(instance.prefab) ?? [];
-        users.push({ fragment: fragmentId, ...(instance.id === undefined ? {} : { instanceId: instance.id }) });
+        const ownsComponents = instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined;
+        users.push({ fragment: fragmentId, ...(instance.id === undefined ? {} : { instanceId: instance.id }), ownsComponents });
         this.sourceDefinitionUsers.set(instance.prefab, users);
-        if (instance.props?.[DATA_SCENE_COMPONENTS_PROP] === undefined) continue;
+        if (!ownsComponents) continue;
         instance.props = { ...instance.props, [OWNED_COMPONENTS_PROBE_PROP]: true };
         owners += 1;
       }
@@ -897,6 +900,23 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     for (const draft of this.draftAddedInstances)
       if (draft.instance.prefab === id) users.push(String(draft.instance.id));
     return users;
+  }
+
+  /**
+   * How many of definitionUsers(id) carry their own components. Instances of the edited fragment
+   * count with the draft applied; the rest of the document counts as saved.
+   */
+  private definitionOwnComponentsCount(id: string): number {
+    let count = 0;
+    if (!this.draftObjectDefinitions.has(id))
+      for (const user of this.sourceDefinitionUsers.get(this.sourceDefinitionId(id)) ?? []) {
+        if (user.instanceId === undefined || user.fragment !== this.fragment) { if (user.ownsComponents) count += 1; continue; }
+        if (this.draftRemovedInstanceIds.has(user.instanceId)) continue;
+        if (this.draftComponents.has(user.instanceId) || (user.ownsComponents && !this.draftClearedComponents.has(user.instanceId))) count += 1;
+      }
+    for (const draft of this.draftAddedInstances)
+      if (draft.instance.prefab === id && draft.instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined) count += 1;
+    return count;
   }
 
   private refOwnsComponents(ref: ScenePlacementInstanceRef): boolean {
@@ -2077,6 +2097,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         id: prefab.id,
         variants: Object.keys(prefab.variants),
         instanceCount: this.definitionUsers(prefab.id).length,
+        ownComponentsCount: this.definitionOwnComponentsCount(prefab.id),
         ...templateOwnership(prefab.props),
         hasDataSceneComponents: components !== undefined,
         ...(components === undefined
