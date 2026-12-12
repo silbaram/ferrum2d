@@ -325,6 +325,7 @@ ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
 - `updateObjectDefinition`은 `props.components`가 있는 definition만 받는다. shared component template을 가리키는 definition은 읽기 전용이다.
 - 원본 문서에 있던 definition id는 저장 전까지 예약된다. 이름을 바꾸거나 지운 뒤에도 같은 draft에서 그 id를 다시 쓸 수 없다.
 - 같은 draft에서 추가한 definition을 고치거나 이름을 바꾸거나 지우면 해당 `addObjectDefinition`/`addInstance` operation 안으로 접힌다.
+- instance를 복제하면 원본이 definition을 따르는 경우 복제본도 따른다. 직접 가진 components만 복사한다.
 - viewer는 생성할 때 받은 문서를 다시 resolve해 draft를 반영한다. variant까지 정확히 따르려면 resolve 전의 authored 문서를 넘긴다.
 `createScenePlacementPatchStore(...)`는 이 patch를 JSON export용으로 보관하는 export-only store다.
 

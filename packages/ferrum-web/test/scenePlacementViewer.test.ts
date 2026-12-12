@@ -1009,6 +1009,22 @@ test("ScenePlacementViewer keeps an instance's own components until it is reset 
   equal(second.exportPatch()?.version, 2);
 });
 
+test("ScenePlacementViewer duplicates keep following a definition unless the original has its own components", () => {
+  const viewer = createScenePlacementViewer({ document: scenePlacementDocument(), viewport: { cssWidth: 320, cssHeight: 180 } });
+  const added = () => viewer.exportPatch()?.operations.flatMap((operation) => operation.kind === "addInstance" ? [operation.instance] : []) ?? [];
+
+  viewer.duplicateInstances(["crate_a"]);
+  equal(added()[0]?.props, undefined);
+  equal(viewer.state().instances.find((instance) => instance.instanceId === "crate_a_copy_1")?.ownsComponents, false);
+  viewer.updateObjectDefinition("crate", BLUE_CRATE);
+  const copy = viewer.state().instances.find((instance) => instance.instanceId === "crate_a_copy_1")?.visual;
+  equal(copy?.kind === "sprite" && copy.width, 24);
+
+  viewer.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
+  viewer.duplicateInstances(["crate_a"]);
+  deepEqual(added()[1]?.props, { components: { ...BLUE_CRATE, layer: "enemy" } });
+});
+
 test("ScenePlacementViewer renames a definition under its instances and its pending edits", () => {
   const document = scenePlacementDocument();
   const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });

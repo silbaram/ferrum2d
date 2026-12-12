@@ -1661,7 +1661,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
           ...sourceTransform(source),
           x: source.x + offset.x,
           y: source.y + offset.y,
-          ...(source.props.components === undefined
+          // A copy of an instance that follows its definition follows it too.
+          ...(source.props.components === undefined || !this.refOwnsComponents(ref)
             ? {}
             : {
                 props: { components: structuredClone(source.props.components) },

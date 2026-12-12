@@ -24,6 +24,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 ### Changed
 
 - `mergeScenePlacementPatch`가 모르는 operation kind를 건너뛰지 않고 거부한다.
+- Scene placement viewer에서 definition을 따르는 instance를 복제하면 복제본도 definition을 따른다. 지금까지는 복제본이
+  components를 복사해 따로 가졌다.
 - Studio 2D의 회전·크기 도구가 선택한 객체 위의 핸들이 됐다. 위쪽 회전 핸들을 돌리고, 이미지·prefab은 모서리를 끌어
   크기를 바꾼다. Shift는 15도·0.1배 단위로 맞춘다. 좌우로 끄는 떠 있는 회전/크기 버튼은 없앴다.
 - Studio의 Placement 탭이 사각형·원·점·이미지·프리팹 타일에서 종류를 먼저 고르고 그 종류의 설정만 보여 준다.
