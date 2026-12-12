@@ -8283,6 +8283,10 @@ function nextPlacementObjectDefinitionId(
   const existing = new Set(
     state.objectDefinitions.map((definition) => definition.id),
   );
+  // A saved id that the draft renamed or deleted stays reserved until the scene is saved.
+  for (const operation of state.draftPatch?.operations ?? [])
+    if (operation.kind === "renameObjectDefinition" || operation.kind === "removeObjectDefinition")
+      existing.add(operation.id);
   const base = `${instanceId.replace(/[^A-Za-z0-9_.-]+/g, "_")}_definition`;
   if (!existing.has(base)) {
     return base;
