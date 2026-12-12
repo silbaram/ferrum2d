@@ -26,6 +26,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   동안 Assets에서 다른 이미지를 클릭하면 그 이미지로 바꾼다.
 - Studio Placement 탭의 프리팹을 이름만 있던 선택 상자 대신 그림 타일에서 고른다. 타일은 프리팹이 그리는 이미지 frame이나
   도형 모양·색을 보여 주고, 고르면 바로 그 프리팹 배치를 시작한다. 프리팹은 파일이 아닌 장면의 오브젝트 정의라 Assets에는 없다.
+- Studio Properties의 **정의 생성**(Create Definition) 버튼 이름을 **프리팹으로 만들기**(Create Prefab)로 바꿨다. 같은 기능이며,
+  Placement의 프리팹 타일 아래에 만드는 방법을 안내한다.
 - Studio Properties의 Visual·Collider 모양을 아이콘으로 고른다. 고른 모양의 크기를 그림으로 보여 주고 그 모양이 쓰는 칸만 표시한다.
 
 ### Fixed

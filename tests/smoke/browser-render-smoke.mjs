@@ -958,6 +958,8 @@ async function smokePlacementPrefabPicker(page, timeoutMs) {
         pressed: tile.getAttribute("aria-pressed"),
         visible: tile.getBoundingClientRect().width > 0,
         drawn: Boolean(image.style.backgroundImage || image.querySelector(".placement-frame-crop")),
+        name: tile.lastElementChild.textContent,
+        breaks: tile.lastElementChild.querySelectorAll("wbr").length,
       };
     }),
   );
@@ -967,6 +969,15 @@ async function smokePlacementPrefabPicker(page, timeoutMs) {
     || tiles.find((tile) => tile.pressed === "true")?.id !== "crate"
   )
     throw new Error(`Prefab tiles must show each prefab's image and the current choice: ${JSON.stringify(tiles)}`);
+  // A narrow tile wraps an id between its words rather than inside one.
+  if (tiles.some((tile) => tile.name !== tile.id) || tiles.map((tile) => tile.breaks).join(",") !== "1,0,0,1")
+    throw new Error(`Prefab tile names must keep the id and break between words: ${JSON.stringify(tiles)}`);
+  const hint = await page.evaluate(() => {
+    const node = document.querySelector("[data-placement-add-section='prefab'] .placement-add-hint");
+    return { shown: (node?.getBoundingClientRect().height ?? 0) > 0, text: node?.textContent ?? "" };
+  });
+  if (!hint.shown || hint.text.length === 0)
+    throw new Error(`The prefab section must say how a prefab is made: ${JSON.stringify(hint)}`);
   await page.click("[data-placement-prefab-option='turret']", { timeout: timeoutMs });
   await waitForPageFunction(
     page,
