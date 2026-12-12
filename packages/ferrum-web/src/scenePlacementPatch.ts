@@ -484,7 +484,8 @@ export function mergeScenePlacementPatch(
             components: validatedComponentsPatch(operation.components, `${operationPath}.components`),
           },
         };
-        for (const user of objectDefinitionUsers(fragments, id)) pushUnique(changedInstanceIds, user.instanceId);
+        // Unnamed users have only a display label, which is not an instance id.
+        for (const user of objectDefinitionUsers(fragments, id)) if (user.named) pushUnique(changedInstanceIds, user.instanceId);
         break;
       }
       case "renameObjectDefinition": {
@@ -1011,7 +1012,9 @@ function editableObjectDefinitionId(
 
 interface ObjectDefinitionUser {
   fragment: string;
+  /** The authored id, or a `fragment#index` label for an unnamed instance. */
   instanceId: string;
+  named: boolean;
 }
 
 function objectDefinitionUsers(
@@ -1020,7 +1023,9 @@ function objectDefinitionUsers(
 ): ObjectDefinitionUser[] {
   return Object.entries(fragments).flatMap(([fragment, spec]) =>
     (spec.instances ?? []).flatMap((instance, index) =>
-      instance.prefab === id ? [{ fragment, instanceId: instance.id ?? `${fragment}#${index}` }] : []));
+      instance.prefab === id
+        ? [{ fragment, instanceId: instance.id ?? `${fragment}#${index}`, named: instance.id !== undefined }]
+        : []));
 }
 
 function describeObjectDefinitionUsers(users: readonly ObjectDefinitionUser[]): string {

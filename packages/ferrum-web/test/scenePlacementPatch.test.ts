@@ -689,6 +689,19 @@ test("mergeScenePlacementPatch returns an instance to its definition with null c
   expectThrows(() => mergeScenePlacementPatch(owned, reset("loose")), /object definition .*object.* has no components/);
 });
 
+test("mergeScenePlacementPatch reports only named instances as changed by a definition edit", () => {
+  const document = scenePlacementDocumentWithObjectPrefab();
+  const fragments = { main: { instances: [{ prefab: "crate" }, { id: "crate_a", prefab: "crate" }] } };
+  const unnamed = { ...document, sceneComposition: { ...document.sceneComposition, fragments } };
+  const components = { sprite: { texture: "crate_red", width: 8, height: 8 }, collider: "none", layer: "wall" };
+  const edit = (operation: ScenePlacementPatch["operations"][number]): ScenePlacementPatch =>
+    ({ format: SCENE_PLACEMENT_PATCH_FORMAT, version: 5, operations: [operation] });
+
+  deepEqual(mergeScenePlacementPatch(unnamed, edit({ kind: "updateObjectDefinition", id: "crate", components })).changedInstanceIds, ["crate_a"]);
+  deepEqual(mergeScenePlacementPatch(unnamed, edit({ kind: "renameObjectDefinition", id: "crate", nextId: "box" })).changedInstanceIds, ["crate_a"]);
+  expectThrows(() => mergeScenePlacementPatch(unnamed, edit({ kind: "removeObjectDefinition", id: "crate" })), /used by 2 scene instance.*main#0.*crate_a/);
+});
+
 function scenePlacementDocument(): SceneAuthoringDocumentSpec {
   return {
     format: SCENE_AUTHORING_DOCUMENT_FORMAT,

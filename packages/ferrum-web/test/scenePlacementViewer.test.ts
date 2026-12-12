@@ -1,4 +1,4 @@
-import { deepEqual, equal, ok } from "node:assert/strict";
+import { deepEqual, equal, ok, throws } from "node:assert/strict";
 import { test } from "node:test";
 
 import {
@@ -1023,6 +1023,69 @@ test("ScenePlacementViewer duplicates keep following a definition unless the ori
   viewer.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
   viewer.duplicateInstances(["crate_a"]);
   deepEqual(added()[1]?.props, { components: { ...BLUE_CRATE, layer: "enemy" } });
+});
+
+test("ScenePlacementViewer finds own components on unnamed instances and behind nested includes", () => {
+  const own = { ...BLUE_CRATE, layer: "enemy" };
+  const sceneComposition: SceneCompositionSpec = {
+    initialFragment: "main",
+    prefabs: { crate: { props: { components: BLUE_CRATE } } },
+    fragments: {
+      main: {
+        instances: [{ prefab: "crate", props: { components: own } }, { id: "follower", prefab: "crate" }],
+        include: [{ fragment: "room", idPrefix: "left." }],
+      },
+      room: { include: [{ fragment: "closet", idPrefix: "c." }] },
+      closet: { instances: [{ id: "deep_own", prefab: "crate", props: { components: own } }, { id: "deep", prefab: "crate" }] },
+    },
+  };
+  const viewer = createScenePlacementViewer({ sceneComposition, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const owners = viewer.state().instances.filter((instance) => instance.ownsComponents).map((instance) => instance.instanceId);
+  equal(owners.length, 2);
+  equal(owners.includes("left.c.deep_own"), true);
+  equal(owners.includes("follower") || owners.includes("left.c.deep"), false);
+
+  const unnamed = owners.find((id) => id !== "left.c.deep_own") as string;
+  viewer.duplicateInstances([unnamed]);
+  const copy = viewer.exportPatch()?.operations.find((operation) => operation.kind === "addInstance");
+  deepEqual(copy?.kind === "addInstance" && copy.instance.props, { components: own });
+});
+
+test("ScenePlacementViewer refuses definition ids the patch merge would refuse", () => {
+  const viewer = createScenePlacementViewer({ document: scenePlacementDocument(), viewport: { cssWidth: 320, cssHeight: 180 } });
+  for (const id of ["constructor", "toString", "__proto__"]) {
+    throws(() => viewer.addObjectDefinition(id, { props: { components: BLUE_CRATE } }), /already exists or is reserved/);
+    throws(() => viewer.renameObjectDefinition("crate", id), /already exists or is reserved/);
+  }
+  equal(viewer.exportPatch(), undefined);
+});
+
+test("ScenePlacementViewer keeps source asset references and a reverted instance through definition drafts", () => {
+  const document = scenePlacementDocument();
+  const authored = JSON.stringify(document.sceneComposition.prefabs.crate.props?.components);
+  const sceneComposition: SceneCompositionSpec = {
+    initialFragment: "main",
+    prefabs: { crate: { props: { components: { sprite: { texture: "saved_tex", width: 16, height: 16 }, collider: "none", layer: "wall" } } } },
+    fragments: { main: { instances: [{ id: "crate_a", prefab: "crate" }] } },
+  };
+  const loose = createScenePlacementViewer({ sceneComposition, viewport: { cssWidth: 320, cssHeight: 180 } });
+  equal(loose.retainsAssetReference("saved_tex"), true);
+  loose.updateObjectDefinition("crate", BLUE_CRATE);
+  equal(loose.retainsAssetReference("saved_tex"), true);
+  equal(loose.retainsAssetReference("never_used_tex"), false);
+
+  // Writing back the values an instance follows after a revert must not make it own them again.
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+  viewer.updateInstanceComponents("crate_a", BLUE_CRATE);
+  const withOwn = mergeScenePlacementPatch(document, viewer.exportPatch() as ScenePlacementPatch).document;
+  const saved = createScenePlacementViewer({ document: withOwn, viewport: { cssWidth: 320, cssHeight: 180 } });
+  saved.resetInstanceComponents("crate_a");
+  const following = saved.exportPatch();
+  saved.updateInstanceComponents("crate_a", JSON.parse(authored));
+  deepEqual(saved.exportPatch(), following);
+  equal(saved.state().instances.find((instance) => instance.instanceId === "crate_a")?.ownsComponents, false);
+  saved.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
+  equal(saved.state().instances.find((instance) => instance.instanceId === "crate_a")?.ownsComponents, true);
 });
 
 test("ScenePlacementViewer renames a definition under its instances and its pending edits", () => {

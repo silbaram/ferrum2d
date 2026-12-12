@@ -324,6 +324,8 @@ ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
 - `state().objectDefinitions[].instanceCount`는 문서 전체에서 그 definition을 쓰는 fragment instance 수다. draft의 추가·삭제를 반영한다.
 - `updateObjectDefinition`은 `props.components`가 있는 definition만 받는다. shared component template을 가리키는 definition은 읽기 전용이다.
 - 원본 문서에 있던 definition id는 저장 전까지 예약된다. 이름을 바꾸거나 지운 뒤에도 같은 draft에서 그 id를 다시 쓸 수 없다.
+- `ownsComponents`는 id가 없는 instance와 여러 단계 include 안의 instance에도 맞게 나온다.
+- 되돌린 instance에 definition과 같은 값을 `updateInstanceComponents`로 다시 써도 그 instance는 계속 definition을 따른다.
 - 같은 draft에서 추가한 definition을 고치거나 이름을 바꾸거나 지우면 해당 `addObjectDefinition`/`addInstance` operation 안으로 접힌다.
 - instance를 복제하면 원본이 definition을 따르는 경우 복제본도 따른다. 직접 가진 components만 복사한다.
 - viewer는 생성할 때 받은 문서를 다시 resolve해 draft를 반영한다. variant까지 정확히 따르려면 resolve 전의 authored 문서를 넘긴다.
@@ -489,7 +491,7 @@ ObjectDefinition 편집은 patch v5(`SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSI
 - viewer는 위 편집이 있을 때만 v5로 export한다. 그 밖의 patch는 지금처럼 v2·v3·v4다.
 - 이전 reader는 v5를 거절한다. 모르는 operation kind는 이제 건너뛰지 않고 진단과 함께 거부한다.
 - definition 편집은 문서 전체에 영향을 주므로 `allowedFragments`를 넘긴 병합에서는 거부한다.
-- `changedInstanceIds`에는 고치거나 이름을 바꾼 definition을 쓰는 instance가 들어간다.
+- `changedInstanceIds`에는 고치거나 이름을 바꾼 definition을 쓰는 instance 중 `id`가 있는 것이 들어간다.
 조명 patch를 병합하면 lighting에 따라 달라지는 component 규칙을 다시 검증한다. `spatial`, `physics`,
 `componentTemplates`가 없는 flat 문서에서는 `props.components`가 없는 위치 전용 instance를 건너뛰고
 나머지 instance의 components만 검증한다.
