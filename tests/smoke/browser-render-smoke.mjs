@@ -967,6 +967,12 @@ async function smokePlacementPrefabPicker(page, timeoutMs) {
     || tiles.find((tile) => tile.pressed === "true")?.id !== "crate"
   )
     throw new Error(`Prefab tiles must show each prefab's image and the current choice: ${JSON.stringify(tiles)}`);
+  const hint = await page.evaluate(() => {
+    const node = document.querySelector("[data-placement-add-section='prefab'] .placement-add-hint");
+    return { shown: (node?.getBoundingClientRect().height ?? 0) > 0, text: node?.textContent ?? "" };
+  });
+  if (!hint.shown || hint.text.length === 0)
+    throw new Error(`The prefab section must say how a prefab is made: ${JSON.stringify(hint)}`);
   await page.click("[data-placement-prefab-option='turret']", { timeout: timeoutMs });
   await waitForPageFunction(
     page,

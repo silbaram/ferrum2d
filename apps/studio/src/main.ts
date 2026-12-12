@@ -4817,10 +4817,11 @@ function createPlacementEditControls(
   const prefabGrid = document.createElement("div");
   const spriteEmpty = document.createElement("p");
   const addHint = document.createElement("p");
+  const prefabHint = document.createElement("p");
   const rename = appendTextControl(row, "id", "rename");
   const definitionId = appendTextControl(
     definitionRow,
-    "definition id",
+    "prefab id",
     "definitionId",
   );
   const addId = appendTextControl(addOptions, "new id", "addId");
@@ -4873,11 +4874,13 @@ function createPlacementEditControls(
   setUiText(spriteEmpty, "Add images to the project's public/assets folder");
   addHint.className = "placement-add-hint";
   setUiText(addHint, "Pick a kind, then click the canvas. Esc cancels.");
+  prefabHint.className = "placement-add-hint";
+  setUiText(prefabHint, "To add a prefab, select an object and use Create Prefab in Properties.");
   renameButton.type = "button";
   setUiText(renameButton, "Rename");
   renameButton.dataset.placementAction = "rename-selected";
   definitionButton.type = "button";
-  setUiText(definitionButton, "Create Definition");
+  setUiText(definitionButton, "Create Prefab");
   definitionButton.dataset.placementAction = "create-object-definition";
   removeButton.type = "button";
   setUiText(removeButton, "Remove");
@@ -5069,7 +5072,7 @@ function createPlacementEditControls(
     imageCard,
     spriteFrame.closest(".placement-control") ?? spriteFrame,
   );
-  prefabSection.append(prefabGrid);
+  prefabSection.append(prefabGrid, prefabHint);
   form.append(row, definitionRow);
   // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
   placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
