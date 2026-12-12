@@ -26,6 +26,12 @@ test('spatial entries use their key; document-level changes keep the path', () =
  assert.deepEqual(describePlacementChange('/sceneComposition/fragments/gar~1den/instances/9/x',1,2,before,after),{object:undefined,field:'sceneComposition.fragments.gar/den.instances.9.x',kind:'changed'},'an unresolvable index falls back to the path');
 });
 
+test('prefab changes are named by the prefab id', () => {
+ assert.deepEqual(describePlacementChange('/sceneComposition/prefabs/crate/props/components/visual/width',40,56,{},{}),{object:'crate',field:'visual.width',kind:'changed'});
+ assert.deepEqual(describePlacementChange('/sceneComposition/prefabs/spare',{props:{}},undefined,{},{}),{object:'spare',field:'',kind:'removed'});
+ assert.deepEqual(describePlacementChange('/sceneComposition/prefabs/turret/props/behaviorRecipes','a','b',{},{}),{object:'turret',field:'props.behaviorRecipes',kind:'changed'});
+});
+
 test('removing a middle instance is one removal, not shifted sibling edits', () => {
  const was=scene([{id:'a',x:1},{id:'b',x:2},{id:'c',x:3}]),now=scene([{id:'a',x:1},{id:'c',x:4}]),changes=[];
  comparePlacementValues(was,now,'',changes);
