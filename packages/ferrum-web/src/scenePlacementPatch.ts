@@ -22,6 +22,7 @@ import type {
 } from "./sceneComposition.js";
 import { instantiateSceneFragmentPlacements } from "./sceneComposition.js";
 import {
+  SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
   SCENE_PLACEMENT_PATCH_FORMAT,
   SCENE_PLACEMENT_PATCH_LEGACY_VERSION,
   SCENE_PLACEMENT_PATCH_VERSION,
@@ -293,6 +294,29 @@ export function mergeScenePlacementPatch(
         const owned = resolvedInstance?.props.components;
         if (owned && typeof owned === "object" && !Array.isArray(owned) && "template" in owned)
           throw gameplayAuthoringDiagnosticError(operationPath, "shared component template is read-only; edit componentTemplates with an agent");
+        if (operation.components === null) {
+          // The instance gives up its own components and follows its ObjectDefinition again.
+          requireDefinitionEditVersion(patch, operationPath);
+          if (ref.instance.props?.components === undefined)
+            throw gameplayAuthoringDiagnosticError(
+              `${operationPath}.components`,
+              `scene instance '${operation.instanceId}' has no components of its own to remove`,
+            );
+          const props = { ...ref.instance.props };
+          delete props.components;
+          const reverted = { ...ref.instance, props };
+          if (Object.keys(props).length === 0) delete (reverted as { props?: unknown }).props;
+          ref.instances[ref.index] = reverted;
+          const followed = instantiateSceneFragmentPlacements(composition, { fragment: ref.fragmentId })
+            .find(({ placement }) => placement.kind === "fragmentInstance" && placement.fragment === ref.fragmentId && placement.instanceId === ref.instance.id)?.instance;
+          if (followed?.props.components === undefined)
+            throw gameplayAuthoringDiagnosticError(
+              `${operationPath}.components`,
+              `object definition '${ref.instance.prefab}' has no components for scene instance '${operation.instanceId}' to follow`,
+            );
+          pushUnique(changedInstanceIds, operation.instanceId);
+          break;
+        }
         const components = validatedComponentsPatch(
           operation.components,
           `${operationPath}.components`,
@@ -442,6 +466,63 @@ export function mergeScenePlacementPatch(
         pushUnique(changedInstanceIds, operation.instanceId);
         break;
       }
+      case "updateObjectDefinition": {
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const definition = composition.prefabs[id] as SceneCompositionPrefabSpec;
+        const current = definition.props?.components;
+        if (current === undefined)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.id`,
+            `object definition '${id}' has no props.components to update`,
+          );
+        if (typeof current === "object" && current !== null && !Array.isArray(current) && "template" in current)
+          throw gameplayAuthoringDiagnosticError(operationPath, "shared component template is read-only; edit componentTemplates with an agent");
+        composition.prefabs[id] = {
+          ...definition,
+          props: {
+            ...definition.props,
+            components: validatedComponentsPatch(operation.components, `${operationPath}.components`),
+          },
+        };
+        for (const user of objectDefinitionUsers(fragments, id)) pushUnique(changedInstanceIds, user.instanceId);
+        break;
+      }
+      case "renameObjectDefinition": {
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const nextId = requiredPlacementId(operation.nextId, `${operationPath}.nextId`);
+        if (nextId === id) break;
+        if (composition.prefabs[nextId] !== undefined)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.nextId`,
+            `object definition '${nextId}' already exists`,
+          );
+        // Rebuild the map so the definition keeps its place in the catalog order.
+        composition.prefabs = Object.fromEntries(Object.entries(composition.prefabs)
+          .map(([key, definition]) => [key === id ? nextId : key, definition]));
+        for (const fragment of Object.values(fragments))
+          fragment.instances?.forEach((instance, instanceIndex, instances) => {
+            if (instance.prefab !== id) return;
+            instances[instanceIndex] = { ...instance, prefab: nextId };
+            if (instance.id !== undefined) pushUnique(changedInstanceIds, instance.id);
+          });
+        break;
+      }
+      case "removeObjectDefinition": {
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const users = objectDefinitionUsers(fragments, id);
+        if (users.length > 0)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.id`,
+            `object definition '${id}' is used by ${users.length} scene instance(s): ${describeObjectDefinitionUsers(users)}`,
+          );
+        delete composition.prefabs[id];
+        break;
+      }
+      default:
+        throw gameplayAuthoringDiagnosticError(
+          `${operationPath}.kind`,
+          `unsupported operation '${String((operation as { kind?: unknown }).kind)}'`,
+        );
     }
   });
 
@@ -626,12 +707,19 @@ function validateScenePlacementPatchEnvelope(
     patch.version !== SCENE_PLACEMENT_PATCH_LEGACY_VERSION &&
     patch.version !== SCENE_PLACEMENT_PATCH_VERSION &&
     patch.version !== 3 &&
-    patch.version !== 4
+    patch.version !== 4 &&
+    patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION
   ) {
-    throw gameplayAuthoringDiagnosticError(path, "version must be 1, 2, 3 or 4");
+    throw gameplayAuthoringDiagnosticError(path, "version must be 1, 2, 3, 4 or 5");
   }
   if (!Array.isArray(patch.operations))
     throw new Error("placement patch operations must be an array");
+  if (patch.version === SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION) {
+    // ObjectDefinition edits may travel with either envelope, as each has always excluded the other.
+    if (patch.lighting !== undefined && patch.spatial !== undefined)
+      throw new Error("A placement patch cannot carry both a lighting and a spatial envelope");
+    return;
+  }
   if (patch.version === 4) {
     if (patch.lighting === undefined || patch.spatial !== undefined)
       throw new Error("Lighting placement requires patch version 4, a lighting envelope and no spatial envelope");
@@ -891,6 +979,53 @@ function validateAddInstance(
     prefab: prefabId,
     ...transform,
   };
+}
+
+function requireDefinitionEditVersion(patch: ScenePlacementPatch, operationPath: string): void {
+  if (patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION)
+    throw gameplayAuthoringDiagnosticError(
+      `${operationPath}.kind`,
+      `requires scene placement patch version ${SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION}`,
+    );
+}
+
+/** An ObjectDefinition edit reaches every fragment that uses it, so a fragment-scoped merge cannot carry one. */
+function editableObjectDefinitionId(
+  composition: MutableSceneCompositionSpec,
+  patch: ScenePlacementPatch,
+  value: unknown,
+  allowedFragments: readonly string[] | undefined,
+  operationPath: string,
+): string {
+  requireDefinitionEditVersion(patch, operationPath);
+  if (allowedFragments !== undefined)
+    throw gameplayAuthoringDiagnosticError(operationPath, "ObjectDefinition edits require document-wide write scope");
+  const id = requiredPlacementId(value, `${operationPath}.id`);
+  if (!Object.prototype.hasOwnProperty.call(composition.prefabs, id))
+    throw gameplayAuthoringDiagnosticError(
+      `${operationPath}.id`,
+      `references unknown object definition '${id}'`,
+    );
+  return id;
+}
+
+interface ObjectDefinitionUser {
+  fragment: string;
+  instanceId: string;
+}
+
+function objectDefinitionUsers(
+  fragments: Record<string, MutableSceneCompositionFragmentSpec>,
+  id: string,
+): ObjectDefinitionUser[] {
+  return Object.entries(fragments).flatMap(([fragment, spec]) =>
+    (spec.instances ?? []).flatMap((instance, index) =>
+      instance.prefab === id ? [{ fragment, instanceId: instance.id ?? `${fragment}#${index}` }] : []));
+}
+
+function describeObjectDefinitionUsers(users: readonly ObjectDefinitionUser[]): string {
+  const shown = users.slice(0, 5).map((user) => `'${user.instanceId}'`).join(", ");
+  return users.length > 5 ? `${shown} and ${users.length - 5} more` : shown;
 }
 
 function validateAddObjectDefinition(

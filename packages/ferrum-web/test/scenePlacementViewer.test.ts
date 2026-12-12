@@ -7,6 +7,8 @@ import {
   createSceneInstanceHandleRegistry,
   createScenePlacementPatchStore,
   createScenePlacementViewer,
+  mergeScenePlacementPatch,
+  SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
   scenePlacementVisualGeometry,
 } from "../src/authoring.js";
 import type { SceneAuthoringDocumentSpec, SceneCompositionSpec, ScenePlacementPatch } from "../src/authoring.js";
@@ -933,6 +935,142 @@ test("ScenePlacementViewer excludes navigation and no-op edits, and truncates re
   viewer.undo();
   equal(viewer.exportPatch(), undefined);
   equal(viewer.state().viewport.zoom, 2);
+});
+
+const BLUE_CRATE = {
+  sprite: { texture: "crate_blue", width: 24, height: 24 },
+  collider: { type: "aabb", halfWidth: 12, halfHeight: 12 },
+  layer: "wall",
+};
+
+test("ScenePlacementViewer edits a definition and every instance that follows it", () => {
+  const document = scenePlacementDocument();
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const crate = () => viewer.state().instances.find((instance) => instance.instanceId === "crate_a");
+  equal(crate()?.ownsComponents, false);
+  equal(viewer.state().objectDefinitions.find((definition) => definition.id === "crate")?.instanceCount, 1);
+
+  viewer.updateObjectDefinition("crate", BLUE_CRATE);
+  equal(crate()?.visual?.kind === "sprite" && crate()?.visual?.width, 24);
+  equal(viewer.state().objectDefinitions.find((definition) => definition.id === "crate")?.visual?.width, 24);
+  const patch = viewer.exportPatch();
+  deepEqual(patch, {
+    format: "ferrum2d.scene-placement.patch",
+    version: SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
+    operations: [{ kind: "updateObjectDefinition", id: "crate", components: BLUE_CRATE }],
+  });
+  const merged = mergeScenePlacementPatch(document, patch as ScenePlacementPatch).document;
+  deepEqual(merged.sceneComposition.prefabs.crate?.props?.components, BLUE_CRATE);
+  equal(merged.sceneComposition.fragments?.main?.instances?.[0]?.props, undefined);
+
+  viewer.undo();
+  equal(crate()?.visual?.kind === "sprite" && crate()?.visual?.width, 16);
+  equal(viewer.exportPatch(), undefined);
+  viewer.redo();
+  // Setting the authored components again leaves nothing to save.
+  viewer.updateObjectDefinition("crate", document.sceneComposition.prefabs.crate?.props?.components ?? null);
+  equal(viewer.exportPatch(), undefined);
+});
+
+test("ScenePlacementViewer keeps an instance's own components until it is reset to its definition", () => {
+  const document = scenePlacementDocument();
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const crate = () => viewer.state().instances.find((instance) => instance.instanceId === "crate_a");
+  const width = () => { const visual = crate()?.visual; return visual?.kind === "sprite" ? visual.width : undefined; };
+
+  viewer.updateInstanceComponents("crate_a", { ...BLUE_CRATE, sprite: { ...BLUE_CRATE.sprite, width: 40 } });
+  equal(crate()?.ownsComponents, true);
+  viewer.updateObjectDefinition("crate", BLUE_CRATE);
+  equal(width(), 40);
+
+  viewer.resetInstanceComponents("crate_a");
+  equal(crate()?.ownsComponents, false);
+  equal(width(), 24);
+  // The instance had nothing of its own in the source, so only the definition edit remains.
+  deepEqual(viewer.exportPatch()?.operations.map((operation) => operation.kind), ["updateObjectDefinition"]);
+  throwsMatching(() => viewer.resetInstanceComponents("crate_a"), /no components of its own/);
+
+  // An instance saved with its own components writes a null patch, and takes components again afterwards.
+  const owned = scenePlacementDocument();
+  owned.sceneComposition = {
+    ...owned.sceneComposition,
+    fragments: { main: { instances: [{ id: "crate_a", prefab: "crate", x: 10, y: 20, props: { components: BLUE_CRATE } }] } },
+  };
+  const second = createScenePlacementViewer({ document: owned, viewport: { cssWidth: 320, cssHeight: 180 } });
+  equal(second.state().instances[0]?.ownsComponents, true);
+  second.resetInstanceComponents("crate_a");
+  equal(second.state().instances[0]?.ownsComponents, false);
+  const reset = second.exportPatch() as ScenePlacementPatch;
+  deepEqual(reset.operations, [{ kind: "updateComponents", instanceId: "crate_a", components: null }]);
+  equal(reset.version, SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION);
+  equal(mergeScenePlacementPatch(owned, reset).document.sceneComposition.fragments?.main?.instances?.[0]?.props, undefined);
+  second.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
+  deepEqual(second.exportPatch()?.operations.map((operation) => operation.kind), ["updateComponents"]);
+  equal(second.exportPatch()?.version, 2);
+});
+
+test("ScenePlacementViewer renames a definition under its instances and its pending edits", () => {
+  const document = scenePlacementDocument();
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+
+  viewer.updateBehaviorBinding({ kind: "objectDefinition", id: "crate" }, "turretBrain");
+  viewer.renameObjectDefinition("crate", "box");
+  viewer.updateObjectDefinition("box", BLUE_CRATE);
+  viewer.addInstance("main", { id: "box_b", prefab: "box", x: 1, y: 2 });
+  deepEqual(viewer.state().objectDefinitions.map((definition) => definition.id), ["box", "turret"]);
+  deepEqual(viewer.state().instances.map((instance) => instance.prefab), ["box", "turret", "box"]);
+  equal(viewer.state().objectDefinitions[0]?.instanceCount, 2);
+  deepEqual(viewer.state().objectDefinitions[0]?.behaviorProfiles, ["turretBrain"]);
+  throwsMatching(() => viewer.renameObjectDefinition("turret", "crate"), /reserved until save/);
+  throwsMatching(() => viewer.addObjectDefinition("crate", { props: { components: BLUE_CRATE } }), /already exists/);
+
+  const patch = viewer.exportPatch() as ScenePlacementPatch;
+  deepEqual(patch.operations.map((operation) => operation.kind),
+    ["updateBehaviorBinding", "updateObjectDefinition", "renameObjectDefinition", "addInstance"]);
+  const merged = mergeScenePlacementPatch(document, patch).document.sceneComposition;
+  deepEqual(Object.keys(merged.prefabs), ["box", "turret"]);
+  deepEqual(merged.prefabs.box?.props, { components: BLUE_CRATE, behaviorRecipes: "turretBrain" });
+  deepEqual(merged.fragments?.main?.instances?.map((instance) => instance.prefab), ["box", "turret", "box"]);
+
+  viewer.renameObjectDefinition("box", "crate");
+  deepEqual(viewer.exportPatch()?.operations.map((operation) => operation.kind),
+    ["updateBehaviorBinding", "updateObjectDefinition", "addInstance"]);
+  deepEqual(viewer.state().instances.map((instance) => instance.prefab), ["crate", "turret", "crate"]);
+});
+
+test("ScenePlacementViewer removes a definition only after its last instance", () => {
+  const document = scenePlacementDocument();
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+
+  throwsMatching(() => viewer.removeObjectDefinition("crate"), /is used by 1 scene instance\(s\): .*crate_a/);
+  viewer.removeInstance("crate_a");
+  viewer.updateObjectDefinition("crate", BLUE_CRATE);
+  viewer.removeObjectDefinition("crate");
+  deepEqual(viewer.state().objectDefinitions.map((definition) => definition.id), ["turret"]);
+  throwsMatching(() => viewer.addInstance("main", { id: "crate_b", prefab: "crate" }), /unknown prefab .*crate/);
+  throwsMatching(() => viewer.updateObjectDefinition("crate", BLUE_CRATE), /unknown object definition .*crate/);
+
+  const patch = viewer.exportPatch() as ScenePlacementPatch;
+  deepEqual(patch.operations, [
+    { kind: "removeInstance", instanceId: "crate_a" },
+    { kind: "removeObjectDefinition", id: "crate" },
+  ]);
+  deepEqual(Object.keys(mergeScenePlacementPatch(document, patch).document.sceneComposition.prefabs), ["turret"]);
+
+  viewer.undo();
+  deepEqual(viewer.state().objectDefinitions.map((definition) => definition.id), ["crate", "turret"]);
+
+  // A definition added in the same draft is renamed and removed without leaving operations behind.
+  viewer.clearDraftPatch();
+  viewer.addObjectDefinition("barrel", { props: { components: BLUE_CRATE } });
+  viewer.addInstance("main", { id: "barrel_a", prefab: "barrel" });
+  viewer.renameObjectDefinition("barrel", "keg");
+  deepEqual(viewer.exportPatch()?.operations.map((operation) =>
+    operation.kind === "addObjectDefinition" ? operation.id : operation.kind === "addInstance" ? operation.instance.prefab : ""), ["keg", "keg"]);
+  equal(viewer.exportPatch()?.version, 2);
+  viewer.removeInstance("barrel_a");
+  viewer.removeObjectDefinition("keg");
+  equal(viewer.exportPatch(), undefined);
 });
 
 function scenePlacementDocument(): SceneAuthoringDocumentSpec {

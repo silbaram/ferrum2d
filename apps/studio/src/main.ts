@@ -1042,6 +1042,11 @@ async function bootstrap(): Promise<void> {
       addInstances: (fragment, instances) => currentViewer.addInstances(fragment, instances),
       addObjectDefinition: (id, definition) =>
         currentViewer.addObjectDefinition(id, definition),
+      updateObjectDefinition: (id, components) =>
+        currentViewer.updateObjectDefinition(id, components),
+      renameObjectDefinition: (id, next) => currentViewer.renameObjectDefinition(id, next),
+      removeObjectDefinition: (id) => currentViewer.removeObjectDefinition(id),
+      resetInstanceComponents: (id) => currentViewer.resetInstanceComponents(id),
       removeInstance: (id) => currentViewer.removeInstance(id),
       removeInstances: (ids) => currentViewer.removeInstances(ids),
       duplicateInstances: (ids, offset) =>

@@ -9,6 +9,10 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 ### Added
 
 - Native 게임 파일을 연 뒤 `runtime.reconnectDataScene()`으로 저장된 변수와 물체를 다시 연결해 이어서 플레이할 수 있다.
+- Scene placement viewer와 patch가 ObjectDefinition(prefab)을 고치고 이름을 바꾸고 지운다. `updateObjectDefinition`,
+  `renameObjectDefinition`, `removeObjectDefinition`과 instance를 definition 값으로 되돌리는 `resetInstanceComponents`를 더했다.
+  쓰는 instance가 남은 definition은 지울 수 없다. 이 편집은 placement patch v5로 export하며 이전 reader는 v5를 거절한다.
+  viewer state에 `instances[].ownsComponents`와 `objectDefinitions[].instanceCount`가 생겼다.
 - Ferrum2D Studio의 파일 메뉴에 **프로젝트 열기…**와 **장면 파일 열기…**가 생겼다. 데스크톱 앱의 폴더·파일 선택 창을 연다.
   지금까지는 Inspector → Properties → Document 안에만 있었다.
 - Studio에서 Ctrl/Cmd+S로 장면을 저장한다. 메뉴와 명령 팔레트에 단축키를 표시하며, 도트 편집기는 기존 저장 키를 유지한다.
@@ -19,6 +23,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Changed
 
+- `mergeScenePlacementPatch`가 모르는 operation kind를 건너뛰지 않고 거부한다.
 - Studio 2D의 회전·크기 도구가 선택한 객체 위의 핸들이 됐다. 위쪽 회전 핸들을 돌리고, 이미지·prefab은 모서리를 끌어
   크기를 바꾼다. Shift는 15도·0.1배 단위로 맞춘다. 좌우로 끄는 떠 있는 회전/크기 버튼은 없앴다.
 - Studio의 Placement 탭이 사각형·원·점·이미지·프리팹 타일에서 종류를 먼저 고르고 그 종류의 설정만 보여 준다.

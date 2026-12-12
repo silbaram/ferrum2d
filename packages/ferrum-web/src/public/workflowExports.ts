@@ -47,6 +47,7 @@ export {
   SCENE_PLACEMENT_PATCH_FORMAT,
   SCENE_PLACEMENT_PATCH_LEGACY_VERSION,
   SCENE_PLACEMENT_PATCH_VERSION,
+  SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
   createScenePlacementPatchStore,
   createScenePlacementViewer,
 } from "../scenePlacementViewer";
@@ -222,6 +223,9 @@ export type {
   CreateScenePlacementPatchStoreOptions,
   CreateScenePlacementViewerOptions,
   ScenePlacementAddObjectDefinitionOperation,
+  ScenePlacementUpdateObjectDefinitionOperation,
+  ScenePlacementRenameObjectDefinitionOperation,
+  ScenePlacementRemoveObjectDefinitionOperation,
   ScenePlacementAddInstanceOperation,
   ScenePlacementBehaviorBindingPatch,
   ScenePlacementBehaviorBindingTarget,
