@@ -5022,7 +5022,7 @@ function createPlacementEditControls(
           option.title = id;
           image.className = "placement-prefab-option-image";
           showPlacementVisualThumbnail(image, visual, provider);
-          name.textContent = id;
+          name.append(...placementBreakableName(id));
           option.append(image, name);
           return option;
         }),
@@ -7957,6 +7957,13 @@ function syncPlacementPrefabOptions(
     : ids.includes("crate")
       ? "crate"
       : (ids[0] ?? "object");
+}
+
+/** Lets a narrow tile wrap an id between its words: before a capital and after _ - or a dot. */
+function placementBreakableName(id: string): (string | HTMLElement)[] {
+  return id
+    .split(/(?<=[a-z0-9])(?=[A-Z])|(?<=[_.-])/)
+    .flatMap((part, index) => index === 0 ? [part] : [document.createElement("wbr"), part]);
 }
 
 function placementPrefabOptionsFromState(
