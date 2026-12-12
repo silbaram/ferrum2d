@@ -1153,21 +1153,21 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     ref: ScenePlacementInstanceRef,
     components: SceneCompositionJsonValue,
   ): void {
-    const patch = validatedComponentsPatch(
-      components,
-      "scenePlacementViewer.updateInstanceComponents.components",
-    );
+    const path = "scenePlacementViewer.updateInstanceComponents.components";
     if (ref.kind === "source" && this.draftClearedComponents.has(ref.instance.id)) {
       // Writing the values it already follows changes nothing; it keeps following its definition.
-      if (sameSceneCompositionJsonValue(this.resolvedInstanceForRef(ref).props[DATA_SCENE_COMPONENTS_PROP], patch)) return;
+      const following = this.resolvedInstanceForRef(ref).props[DATA_SCENE_COMPONENTS_PROP];
+      if (sameSceneCompositionJsonValue(following, validatedComponentsPatch(components, path))) return;
       // Its own authored components are back in the source; the draft below replaces them.
       this.draftClearedComponents.delete(ref.instance.id);
       this.syncComposition();
       ref = { kind: "source", instance: this.instancesById.get(ref.instance.id) as ResolvedSceneCompositionInstance };
     }
     const instance = this.resolvedInstanceForRef(ref);
+    // Before validating: a template-owned instance answers every edit, valid or not, with read-only.
     if (templateOwnership(instance.props).componentTemplate !== undefined)
       throw new Error("Shared component template is read-only; edit the authored componentTemplates catalog with an agent.");
+    const patch = validatedComponentsPatch(components, path);
     if (ref.kind === "added") {
       ref.draft.instance = {
         ...ref.draft.instance,
