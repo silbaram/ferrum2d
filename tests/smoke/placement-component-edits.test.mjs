@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {studioSourceModule} from './placement-physics-summary-source.mjs';
-const {createScenePlacementViewer,mergeScenePlacementPatch,readPlacementAuthoredComponents:read,preservePlacementComponentMetadata:preserve}=await studioSourceModule(`
+const {createScenePlacementViewer,mergeScenePlacementPatch,readPlacementAuthoredComponents:read,readPlacementAuthoredDefinitionComponents:readDefinition,preservePlacementComponentMetadata:preserve}=await studioSourceModule(`
  export {createScenePlacementViewer,mergeScenePlacementPatch} from '@ferrum2d/ferrum-web/authoring';
- export {readPlacementAuthoredComponents,preservePlacementComponentMetadata} from './apps/studio/src/placementComponentEdits.ts';
+ export {readPlacementAuthoredComponents,readPlacementAuthoredDefinitionComponents,preservePlacementComponentMetadata} from './apps/studio/src/placementComponentEdits.ts';
 `);
 const visual={kind:'sprite',asset:'hero',width:16,height:24,tint:'#ff0000',normalTexture:'hero-normal',projection:'upright',shadow:{shape:'ellipse'},animationSet:{clips:[{id:0,fps:8,frames:[{u0:0,v0:0,u1:1,v1:1}]}],initialClip:0}};
 const body={type:'dynamic',mass:3,canSleep:false,gravityScale:0.2,linearDamping:0.3,angularDamping:0.4,material:{friction:0.8,restitution:0.1},heightSpan:{floorId:0,elevation:0,height:24}};
@@ -84,4 +84,15 @@ test('two workspace viewers keep separate selections, drafts and Undo using the 
   assert.equal(second.exportPatch(), undefined);
   assert.deepEqual(first.exportPatch(), firstDraft);
   assert.equal(first.historyState().undoCount, 1);
+});
+test('a prefab edit keeps unrepresented metadata, reaches its followers and survives a rename',()=>{
+ const viewer=createScenePlacementViewer({document,viewport:{cssWidth:640,cssHeight:480}});
+ const authored=readDefinition(document,'object');assert.deepEqual(authored,source);assert.equal(readDefinition(document,'missing'),undefined);
+ const next=preserve(authored,{visual:{kind:'sprite',asset:'hero',width:40,height:24,tint:'#ff0000'},collider:source.collider,layer:'wall'});
+ viewer.updateObjectDefinition('object',next);viewer.renameObjectDefinition('object','hero');
+ const merged=mergeScenePlacementPatch(document,viewer.exportPatch()).document;
+ assert.deepEqual(readDefinition(merged,'hero'),next);assert.equal(readDefinition(merged,'object'),undefined);
+ assert.deepEqual(next.visual.animationSet,visual.animationSet);assert.deepEqual(next.body,body);
+ assert.equal(read(merged,'main','a').visual.width,40);assert.equal(merged.sceneComposition.fragments.main.instances[0].props,undefined);
+ authored.visual.width=1;assert.equal(document.sceneComposition.prefabs.object.props.components.visual.width,16);
 });

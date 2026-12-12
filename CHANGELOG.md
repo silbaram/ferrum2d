@@ -13,6 +13,11 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   `renameObjectDefinition`, `removeObjectDefinition`과 instance를 definition 값으로 되돌리는 `resetInstanceComponents`를 더했다.
   쓰는 instance가 남은 definition은 지울 수 없다. 이 편집은 placement patch v5로 export하며 이전 reader는 v5를 거절한다.
   viewer state에 `instances[].ownsComponents`와 `objectDefinitions[].instanceCount`가 생겼다.
+- Studio에서 프리팹을 고치고 이름을 바꾸고 지운다. Placement의 프리팹 타일 아래나 오브젝트의 프리팹 칸에서 **프리팹 편집**을
+  누르면 Properties가 그 프리팹의 Visual·Collider를 보여 주고, **프리팹에 적용**하면 그 프리팹을 따르는 오브젝트가 모두 바뀐다.
+  쓰는 오브젝트가 남은 프리팹은 지우지 않고 그 오브젝트 이름을 알려 준다.
+- Studio Properties가 프리팹으로 놓은 오브젝트에 **프리팹을 따름** 또는 **따로 고침**을 표시한다. **프리팹 설정으로 되돌리기**는
+  따로 고친 Visual·Collider를 버린다.
 - Ferrum2D Studio의 파일 메뉴에 **프로젝트 열기…**와 **장면 파일 열기…**가 생겼다. 데스크톱 앱의 폴더·파일 선택 창을 연다.
   지금까지는 Inspector → Properties → Document 안에만 있었다.
 - Studio에서 Ctrl/Cmd+S로 장면을 저장한다. 메뉴와 명령 팔레트에 단축키를 표시하며, 도트 편집기는 기존 저장 키를 유지한다.

@@ -1000,6 +1000,155 @@ async function smokePlacementPrefabPicker(page, timeoutMs) {
   );
 }
 
+/**
+ * Properties edits a prefab on its own: the change reaches the objects that follow it, an object
+ * edited by itself stops following until it is reverted, and a prefab in use cannot be deleted.
+ * Starts and ends on a clean document.
+ */
+async function smokePlacementPrefabEditing(page, timeoutMs) {
+  const panel = () => page.evaluate(() => {
+    const node = document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]");
+    const status = node.querySelector("[data-placement-prefab-status]");
+    const shown = (selector) => (node.querySelector(selector)?.getBoundingClientRect().height ?? 0) > 0;
+    return {
+      shown: node.getBoundingClientRect().height > 0,
+      state: node.dataset.prefabState,
+      id: node.dataset.prefabId,
+      text: node.textContent,
+      status: status.hidden ? "" : status.textContent,
+      revert: shown("[data-placement-action=reset-to-prefab]"),
+      remove: shown("[data-placement-action=remove-prefab]"),
+    };
+  });
+  const widths = () => page.evaluate(() => Object.fromEntries(
+    globalThis.ferrumPlacementViewerState.instances
+      .filter((instance) => instance.instanceId.startsWith("crate_"))
+      .map((instance) => [instance.instanceId, [instance.prefab, instance.visual.width, instance.ownsComponents]]),
+  ));
+  const waitForPanel = (description, expected) => waitForPageFunction(page, description, ({ state, id }) => {
+    const node = document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]");
+    return node?.dataset.prefabState === state && (id === undefined || node.dataset.prefabId === id);
+  }, timeoutMs, expected);
+  const setWidth = async (value) => {
+    await page.fill(".placement-panel:not([hidden]) [data-placement-component-field=visualWidth]", String(value));
+    await page.click(".placement-panel:not([hidden]) button[data-placement-action=apply-components]");
+  };
+  if (await page.evaluate(() => globalThis.ferrumPlacementViewerState.draftPatch !== undefined))
+    throw new Error("prefab editing smoke must start on a clean document");
+
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  await showPlacementInspector(page, "properties");
+  await waitForPanel("A prefab object did not say that it follows its prefab", { state: "follows", id: "crate" });
+  const following = await panel();
+  if (!following.shown || following.revert || following.remove)
+    throw new Error(`An object that follows its prefab offers only Edit Prefab: ${JSON.stringify(following)}`);
+
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-selected-prefab]");
+  await waitForPanel("Edit Prefab did not open the prefab in Properties", { state: "editing", id: "crate" });
+  const editing = await page.evaluate(() => {
+    const root = document.querySelector(".placement-panel:not([hidden])");
+    return {
+      selected: globalThis.ferrumPlacementViewerState.selectedInstanceIds.length,
+      header: root.querySelector("[data-placement-selection-header]").textContent,
+      transform: root.querySelector("[data-section=transform]").getBoundingClientRect().height,
+      width: root.querySelector("[data-placement-component-field=visualWidth]").value,
+      apply: root.querySelector("button[data-placement-action=apply-components]").disabled,
+      usage: root.querySelector("[data-placement-prefab-panel] p").textContent,
+    };
+  });
+  if (
+    editing.selected !== 0 || !editing.header.includes("crate") || editing.transform !== 0
+    || editing.width !== "40" || editing.apply || !editing.usage.includes("2")
+  )
+    throw new Error(`A prefab is edited alone, from its own values: ${JSON.stringify(editing)}`);
+
+  await setWidth(56);
+  await waitForPageFunction(page, "A prefab edit did not reach the objects that follow it", () => {
+    const state = globalThis.ferrumPlacementViewerState;
+    const patch = globalThis.ferrumPlacementViewerExportPatch?.();
+    return state.instances.filter((instance) => instance.prefab === "crate").every((instance) => instance.visual.width === 56)
+      && patch?.version === 5
+      && patch.operations.length === 1
+      && patch.operations[0].kind === "updateObjectDefinition" && patch.operations[0].id === "crate";
+  }, timeoutMs);
+
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=remove-prefab]");
+  const refused = await panel();
+  if (
+    refused.state !== "editing" || !refused.status.includes("crate_left") || !refused.status.includes("crate_right")
+    || await page.evaluate(() => !globalThis.ferrumPlacementViewerState.objectDefinitions.some((definition) => definition.id === "crate"))
+  )
+    throw new Error(`A prefab in use must stay and name its users: ${JSON.stringify(refused)}`);
+
+  await page.fill(".placement-panel:not([hidden]) input[data-placement-prefab-rename-id]", "box");
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=rename-prefab]");
+  await waitForPanel("Renaming did not keep the prefab open under its new name", { state: "editing", id: "box" });
+  const renamed = await page.evaluate(() => ({
+    prefabs: globalThis.ferrumPlacementViewerState.instances.filter((instance) => instance.instanceId.startsWith("crate_")).map((instance) => instance.prefab).join(","),
+    tiles: Array.from(document.querySelectorAll(".placement-panel:not([hidden]) [data-placement-prefab-option]"), (tile) => tile.dataset.placementPrefabOption).join(","),
+    picked: document.querySelector(".placement-panel:not([hidden]) select[data-placement-add-prefab='true']").value,
+    kinds: globalThis.ferrumPlacementViewerExportPatch().operations.map((operation) => operation.kind).join(","),
+  }));
+  if (
+    renamed.prefabs !== "box,box" || renamed.tiles !== "floor-tile,box,turret,agent-marker" || renamed.picked !== "box"
+    || renamed.kinds !== "updateObjectDefinition,renameObjectDefinition"
+  )
+    throw new Error(`A renamed prefab keeps its objects, its tile and its place in the picker: ${JSON.stringify(renamed)}`);
+
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=finish-prefab-edit]");
+  await waitForPageFunction(page, "Finish Editing did not close the prefab", () =>
+    document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]").hidden, timeoutMs);
+
+  // An object edited by itself keeps its own settings until it is reverted.
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  await waitForPanel("The renamed prefab did not show on its object", { state: "follows", id: "box" });
+  await setWidth(30);
+  await waitForPanel("An object edited by itself did not show its own settings", { state: "own", id: "box" });
+  const own = { panel: await panel(), widths: await widths() };
+  if (!own.panel.revert || JSON.stringify(own.widths) !== JSON.stringify({ crate_left: ["box", 30, true], crate_right: ["box", 56, false] }))
+    throw new Error(`Editing one object must leave its prefab and the other objects alone: ${JSON.stringify(own)}`);
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=reset-to-prefab]");
+  await waitForPanel("Revert to Prefab did not make the object follow again", { state: "follows", id: "box" });
+  const reverted = await widths();
+  if (JSON.stringify(reverted) !== JSON.stringify({ crate_left: ["box", 56, false], crate_right: ["box", 56, false] }))
+    throw new Error(`A reverted object takes its prefab's values: ${JSON.stringify(reverted)}`);
+
+  // A prefab nothing uses is deleted from the Placement tab's Edit Prefab.
+  await page.fill(".placement-panel:not([hidden]) input[data-placement-definition-id='true']", "spare");
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=create-object-definition]");
+  await showPlacementInspector(page, "placement");
+  await page.click(".placement-panel:not([hidden]) button[data-placement-add-kind='prefab']", { timeout: timeoutMs });
+  await page.click(".placement-panel:not([hidden]) [data-placement-prefab-option='spare']", { timeout: timeoutMs });
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-prefab]", { timeout: timeoutMs });
+  await waitForPanel("Edit Prefab under the tiles did not open the chosen prefab", { state: "editing", id: "spare" });
+  const opened = { panel: await panel(), pendingAdd: await page.evaluate(() => globalThis.ferrumPlacementViewerInteraction?.pendingAdd ?? null) };
+  if (!opened.panel.shown || !opened.panel.text.includes("0") || opened.pendingAdd !== null)
+    throw new Error(`Edit Prefab shows Properties and drops the armed placement: ${JSON.stringify(opened)}`);
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=remove-prefab]");
+  await waitForPageFunction(page, "An unused prefab was not deleted", () =>
+    !globalThis.ferrumPlacementViewerState.objectDefinitions.some((definition) => definition.id === "spare")
+    && document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]").hidden
+    && !document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-option='spare']"), timeoutMs);
+
+  for (let step = 0; step < 16; step++) {
+    if (await page.evaluate(() => globalThis.ferrumPlacementViewerHistory.undoCount === 0)) break;
+    await page.click("button[data-placement-action=undo]");
+  }
+  await waitForPageFunction(page, "Undo did not take back the prefab edits", () => {
+    const state = globalThis.ferrumPlacementViewerState;
+    return state.draftPatch === undefined
+      && state.instances.filter((instance) => instance.prefab === "crate" && instance.visual.width === 40).length === 2;
+  }, timeoutMs);
+  // Deleting the chosen prefab moved the picker to the first tile; later steps expect the default.
+  await page.evaluate(() => {
+    const picker = document.querySelector(".placement-panel:not([hidden]) select[data-placement-add-prefab='true']");
+    picker.value = "crate";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    globalThis.ferrumPlacementViewerSelect("crate_left");
+  });
+  await showPlacementInspector(page, "properties");
+}
+
 async function readTopdownAuthoredBehaviorExpectedReplayHash() {
   const variant = JSON.parse(await readFile(resolve(TOPDOWN_AUTHORED_BEHAVIOR_VARIANT_PATH), "utf8"));
   const replayHash = variant?.expected?.replayHash;
@@ -1151,6 +1300,7 @@ async function smokePlacementViewer(page, timeoutMs) {
   const selection = await smokePlacementSelection(page, timeoutMs);
   const transforms = await smokePlacementTransforms(page, timeoutMs);
   await smokePlacementDocumentHistory(page, timeoutMs);
+  await smokePlacementPrefabEditing(page, timeoutMs);
   await clickPlacementControl(page, "[data-placement-collider-bounds]");
 
   const cratePoint = await page.evaluate(() => {
