@@ -17,7 +17,7 @@ export interface PlacementViewerAssets {
 }
 
 type PlacementProjectAtlas = NonNullable<
-  Parameters<typeof createScenePlacementAssetProviderFromProjectAssets>[0]["atlas"]
+  NonNullable<Parameters<typeof createScenePlacementAssetProviderFromProjectAssets>[0]>["atlas"]
 >;
 
 export async function loadPlacementViewerAssets(

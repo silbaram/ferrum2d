@@ -511,7 +511,8 @@ function placementVisualPatchFromResolved(
       height: visual.height,
     };
   }
-  const texture = visual.texture.kind === "asset"
+  // Typed as the JSON object it is: a conditional of two literals would add `texture?: undefined` to the asset one.
+  const texture: PlacementJsonObject = visual.texture.kind === "asset"
     ? { asset: visual.texture.name ?? String(visual.texture.value) }
     : { texture: visual.texture.id ?? visual.texture.value };
   return {
