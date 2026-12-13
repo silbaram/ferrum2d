@@ -48,6 +48,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   `diffDataSceneComponents`, `dataSceneComponentOverridePaths`, `removeDataSceneComponentOverride`, `DATA_SCENE_COMPONENT_OVERRIDES_PROP`를 더했다.
 - 프리팹의 `children`이 다른 프리팹을 부모 기준 위치에 함께 놓는다. 놓인 자식은 `<instance id>/<child id>` instance가 되고 위치·회전·
   크기·레이어를 부모와 합성한다. 순환과 16단계보다 깊은 중첩은 거절한다. 실행 중에는 부모와 자식이 독립된 entity다.
+  공유 프리팹 파일에 든 프리팹의 자식은 같은 파일의 프리팹만 가리킨다.
 - Placement patch v6(`SCENE_PLACEMENT_PATCH_PREFAB_VERSION`)를 더했다. `updateComponentOverrides`, `moveObjectDefinition`,
   `addPrefabLibrary`, `removePrefabLibrary`, 변형을 더하고 고치고 이름을 바꾸고 지우는 `*ObjectDefinitionVariant`, `updateInstanceVariant`,
   자식을 더하고 고치고 빼는 `*ObjectDefinitionChild` operation을 받는다. viewer는 이 편집이 있을 때만 v6로 export하며 이전 reader는 v6를 거절한다.

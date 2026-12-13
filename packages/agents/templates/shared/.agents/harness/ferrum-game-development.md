@@ -222,6 +222,7 @@ A shared prefab file holds prefabs that several scenes use: `{ "format": "ferrum
 - `moveObjectDefinition { id, library }` moves a prefab into a shared file, or with `library: null` back into the scene file. A path the scene does not list yet is listed; the file is created if it does not exist.
 - `addPrefabLibrary { path }` lists an existing file so the scene can use its prefabs. `removePrefabLibrary { path }` stops listing it; it is rejected while the scene uses one of its prefabs, and the file is not deleted.
 - `npm run ferrum:apply-placement-patch` writes the changed shared files first and the scene file last. It refuses a patch that takes a prefab or a variant out of a shared file (rename, remove, move into a scene) while another scene under `public/` uses it, and names that scene.
+- A child of a prefab in a shared file names only prefabs of the same file, so the other scenes that list it can place the child. Move a prefab with children together with its child prefabs; a file, a move or an added child that breaks this is rejected.
 - Do not hand-copy a shared prefab into the scene file or add a `library` field; both are rejected. Without the script, call `mergeScenePrefabLibraries` before `mergeScenePlacementPatch` and `splitScenePrefabLibraries` on the result, then write each file it returns.
 
 ### Finding What The User Means

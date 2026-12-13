@@ -546,7 +546,7 @@ viewer 편집, patch operation을 정리한다. 모두 낮은 빈도 authoring �
 | API | 계약 |
 | --- | --- |
 | `loadSceneAuthoringDocument(url, options?)` | 장면 JSON과 그 `sceneComposition.prefabLibraries` 파일을 읽어 합친 문서를 반환한다. 목록이 없으면 읽은 그대로다. |
-| `mergeScenePrefabLibraries(document, libraries, options?)` | 경로→공유 파일 JSON map을 장면에 합친다. 합친 프리팹은 `library`를 가진다. 중복 id, 읽지 않은 파일, 잘못된 파일은 거절한다. |
+| `mergeScenePrefabLibraries(document, libraries, options?)` | 경로→공유 파일 JSON map을 장면에 합친다. 합친 프리팹은 `library`를 가진다. 중복 id, 읽지 않은 파일, 잘못된 파일, 같은 파일에 없는 프리팹을 자식으로 가리키는 파일은 거절한다. |
 | `splitScenePrefabLibraries(document, options?)` | `{ document, libraries }`로 나눈다. `libraries`는 목록의 모든 파일을 비어 있어도 파일 전체 형태로 담는다. |
 | `scenePrefabLibraryPaths(document, options?)`, `validateScenePrefabLibraryPath(value, path)` | 장면의 공유 파일 목록과 경로 하나를 검사한다. |
 | `resolveScenePrefabLibraryUrl(sceneUrl, libraryPath)` | 장면 URL의 폴더 기준으로 공유 파일 URL을 만든다. query와 hash는 버린다. |
@@ -579,6 +579,9 @@ Viewer는 합친 문서를 받는다. 아래 편집은 다른 draft 편집처럼
 | `removeObjectDefinitionChild(id, childId)` | 자식을 빼며 그 definition의 모든 instance에서도 사라진다. |
 
 - 이번 draft에서 추가한 definition에는 자식을 줄 수 없고 자식으로도 쓸 수 없다. 저장한 뒤 편집한다.
+  `addObjectDefinition`에 `children`을 주면 거절한다.
+- 공유 파일에 든 definition의 자식은 같은 파일의 definition만 가리킨다. 이를 깨는 `moveObjectDefinition`과
+  `addObjectDefinitionChild`는 거절하며, `mergeScenePlacementPatch`도 병합 결과에서 같은 규칙을 검사한다.
 - draft로 추가한 instance의 자식은 저장해서 다시 열 때까지 viewer state에 나오지 않는다.
 - 저장된 변형 이름은 저장할 때까지 예약된다. 지우거나 이름을 바꾼 이름을 같은 draft에서 다시 쓸 수 없다.
 - 항목 되돌리기와 변형 바꾸기는 평면 fragment instance만 받는다. include 안의 instance는 그것이 적힌 곳에서 고친다.
