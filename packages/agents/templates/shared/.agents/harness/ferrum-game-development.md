@@ -114,32 +114,36 @@ When a handoff or patch includes `objectDefinitions` or an `addObjectDefinition`
 
 ## Prefab (ObjectDefinition) Edits
 
-A prefab is `sceneComposition.prefabs.<id>`; the placement API calls it an ObjectDefinition. A fragment instance names one with `prefab`. Use this section when the user asks to change, rename, delete or add a prefab, or to change "all the crates" at once.
+A prefab is `sceneComposition.prefabs.<id>`; the placement API calls it an ObjectDefinition. A fragment instance names one with `prefab`. Use this section when the user asks to change, rename, delete or add a prefab, to change "all the crates" at once, to give one object a different value, to make a variant such as "a red crate", to group prefabs such as "a turret on a base", or to share prefabs between scenes.
 
 Rules that decide what an edit reaches:
 
-- `props.components` is never merged field by field. An instance without `props.components` follows its prefab. An instance with its own `props.components` ignores the prefab's components entirely, so a prefab edit does not reach it.
-- A components edit replaces the whole set. Send `visual`, `collider` and `layer` together, with the unchanged fields copied from the current value. A partial set is rejected with `components replace the whole set`.
-- Read `gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.objectDefinitions[]` from `npm run ferrum:authoring-report` before editing. Each entry has `id`, `sourcePath`, `instanceCount`, `followingCount`, `ownComponentsCount` and `ownComponentsInstances[]` (`fragment`, `index`, `instanceId`). When the user wants every instance changed and `ownComponentsCount` is not zero, tell them which instances keep their own components and ask whether to reset those to the prefab or leave them.
+- An instance with neither `props.components` nor `props.componentOverrides` follows its prefab in full.
+- An instance with `props.componentOverrides` follows its prefab except for the fields it names. Objects merge key by key, arrays and plain values replace, `null` removes a key, and an object that sets a different `kind`, `type` or `shape` replaces the inherited object whole (a rect turned into a circle keeps no `width`).
+- An instance with its own `props.components` ignores the prefab's components entirely, so a prefab edit does not reach it.
+- `props.components` and `props.componentOverrides` cannot be in the same `props`. A prefab's own `props` and a fragment include's `props` cannot hold `componentOverrides`; put them on a variant or an instance.
+- A whole components edit (`updateObjectDefinition`, `updateComponents`) replaces the whole set. Send `visual`, `collider` and `layer` together, with the unchanged fields copied from the current value. A partial set is rejected with `components replace the whole set`.
+- Read `gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.objectDefinitions[]` from `npm run ferrum:authoring-report` before editing. Each entry has `id`, `sourcePath`, `instanceCount`, `followingCount` (it includes instances with field overrides), `ownComponentsCount`, `ownComponentsInstances[]` (`fragment`, `index`, `instanceId`), `overriddenComponentsCount`, `overriddenComponentsInstances[]` (`fragment`, `index`, `instanceId`, `sourcePath`, `fields`), `variants[]`, `children[]` and `childUseCount`. A prefab kept in a shared prefab file also has `library` and `sourceFile`, and its `sourcePath` is a path inside that file. When the user wants every instance changed, tell them which instances keep their own components (`ownComponentsInstances`) or their own fields (`overriddenComponentsInstances[].fields`), and ask whether to reset those to the prefab or leave them.
 
 Prefer a patch over hand-editing the JSON. The patch renames every reference with the prefab, refuses to delete a prefab that is still used, and validates the result:
 
 | Operation | Effect |
 | --- | --- |
 | `addObjectDefinition { id, definition }` | Adds `prefabs.<id>`. |
-| `updateObjectDefinition { id, components }` | Replaces `prefabs.<id>.props.components`. Other props and variants stay. Reaches every instance that follows the prefab. |
-| `renameObjectDefinition { id, nextId }` | Renames the prefab and the `prefab` field of every instance that uses it. |
-| `removeObjectDefinition { id }` | Deletes the prefab. Rejected while any instance uses it; the error lists the users. |
-| `updateComponents { instanceId, components }` | Gives one instance its own components. `components: null` drops them so the instance follows its prefab again; it is rejected with `has no components of its own to remove` when the instance already follows its prefab, so send it only for instances listed in `ownComponentsInstances`. |
+| `updateObjectDefinition { id, components }` | Replaces `prefabs.<id>.props.components`. Other props, variants and children stay. Reaches every instance that follows the prefab, and the fields that instances with overrides did not change. |
+| `renameObjectDefinition { id, nextId }` | Renames the prefab, the `prefab` field of every instance that uses it, and every prefab child that places it. |
+| `removeObjectDefinition { id }` | Deletes the prefab. Rejected while any instance uses it or another prefab lists it as a child; the error names them. |
+| `updateComponentOverrides { instanceId, overrides }` | Sets the fields one instance changes, such as `{ "visual": { "color": "#c0392b" } }`; everything else keeps following the prefab. `overrides: null` drops them. Rejected while the instance has its own `props.components`. Use this to give one instance a different value. |
+| `updateComponents { instanceId, components }` | Gives one instance its own whole components set and drops its `componentOverrides`; a prefab edit no longer reaches it. `components: null` drops the set so the instance follows its prefab again; it is rejected with `has no components of its own to remove` when the instance has none, so send it only for instances listed in `ownComponentsInstances`. |
 
-`updateObjectDefinition`, `renameObjectDefinition`, `removeObjectDefinition` and `components: null` need patch version 5 (`"version": 5`); a lower version is rejected with `requires scene placement patch version 5`. The other operations do not need it.
+`updateObjectDefinition`, `renameObjectDefinition`, `removeObjectDefinition` and `components: null` need patch version 5 or 6. `updateComponentOverrides` and every operation in the variant, child and shared file sections below need version 6 (`"version": 6`), and so do `addObjectDefinition` with `library`, `children` or variant `componentOverrides`, and `addInstance` with `props.componentOverrides`; a lower version is rejected with `requires scene placement patch version 6`. Version 6 accepts every operation, so use it when a patch mixes them.
 
-This patch changes the prefab `crate` and makes `crate_a`, which had its own components, follow it again. One failing operation rejects the whole patch:
+This patch changes the prefab `crate` and makes `crate_a`, which had its own components, follow it again except for its color. One failing operation rejects the whole patch:
 
 ```json
 {
   "format": "ferrum2d.scene-placement.patch",
-  "version": 5,
+  "version": 6,
   "operations": [
     {
       "kind": "updateObjectDefinition",
@@ -150,22 +154,87 @@ This patch changes the prefab `crate` and makes `crate_a`, which had its own com
         "layer": "wall"
       }
     },
-    { "kind": "updateComponents", "instanceId": "crate_a", "components": null }
+    { "kind": "updateComponents", "instanceId": "crate_a", "components": null },
+    { "kind": "updateComponentOverrides", "instanceId": "crate_a", "overrides": { "visual": { "color": "#c0392b" } } }
   ]
 }
 ```
 
 An instance needs an `id` to be named in a patch; an instance without one is listed with only `fragment` and `index`, so give it an `id` in the JSON first.
 
-Apply it with `npm run ferrum:apply-placement-patch -- placement.patch.json --dry-run`, read the `ferrum2d.consumer.placement-patch.report` JSON, then run it again without `--dry-run`. On failure `reports[0].path` names the operation or scene path, nothing is written, and the scene file is unchanged. If the project has no such script, call `mergeScenePlacementPatch(document, patch)` from `@ferrum2d/ferrum-web/authoring` in a small script and run `npm run ferrum:authoring-report` on the result. After a hand edit, always run `npm run ferrum:authoring-report`: it reports a mistyped component at the place it was written, for example `sceneAuthoring.sceneComposition.prefabs.crate.props.components.visual.kind`.
+Apply it with `npm run ferrum:apply-placement-patch -- placement.patch.json --dry-run`, read the `ferrum2d.consumer.placement-patch.report` JSON, then run it again without `--dry-run`. On failure `reports[0].path` names the operation or scene path, nothing is written, and the scene file is unchanged. On success `files` lists the files written. If the project has no such script, call `mergeScenePlacementPatch(document, patch)` from `@ferrum2d/ferrum-web/authoring` in a small script and run `npm run ferrum:authoring-report` on the result; for a scene that lists shared prefab files, see the shared file section first. After a hand edit, always run `npm run ferrum:authoring-report`: it reports a mistyped component at the place it was written, for example `sceneAuthoring.sceneComposition.prefabs.crate.props.components.visual.kind`, and invalid field overrides at their `componentOverrides` path.
 
-Finding what the user means:
+### Prefab Variants
+
+A variant is `prefabs.<id>.variants.<variantId> = { extends?, props? }`: the prefab with a few fields changed. `extends` names another variant of the same prefab. Keep only the differing fields in `props.componentOverrides`, so the variant keeps following later prefab edits. An instance or a prefab child picks a variant with `variant`. Read `objectDefinitions[].variants[]` in the report: `id`, `extends`, `sourcePath`, `instanceCount`, `ownsComponents` and `overriddenFields`.
+
+| Operation | Effect |
+| --- | --- |
+| `addObjectDefinitionVariant { id, variantId, variant }` | Adds a variant. `variant` takes only `extends` and `props`. |
+| `updateObjectDefinitionVariant { id, variantId, components?, componentOverrides? }` | Send at least one. A value replaces what the variant had and `null` drops it. A whole `components` set also drops the variant's `componentOverrides`. |
+| `renameObjectDefinitionVariant { id, variantId, nextVariantId }` | Renames the variant; instances, `extends` and prefab children that name it follow. |
+| `removeObjectDefinitionVariant { id, variantId }` | Rejected while an instance, another variant's `extends` or a prefab child uses it. |
+| `updateInstanceVariant { instanceId, variant }` | Makes the instance use the variant, or with `null` the prefab itself. The instance keeps its own `componentOverrides`. |
+
+### Prefabs Inside Prefabs
+
+`prefabs.<id>.children` places other prefabs with this one: `[{ "id", "prefab", "variant"?, "x"?, "y"?, "rotationRadians"?, "scale"?, "layer"?, "props"? }]`, with the transform relative to the prefab. Each instance of the prefab then also places every child as an instance named `<instance id>/<child id>`, with its transform composed with the instance's; children of children nest the same way (`turret_1/lamp/bulb`). `objectDefinitions[].children[]` lists `id`, `prefab`, `variant` and `sourcePath`, and `childUseCount` says how many children name the prefab.
+
+- Child ids are unique within a prefab and cannot contain `/`. A new scene instance id cannot contain `/` either.
+- A prefab that contains itself, directly or through another, is rejected at the child's `.prefab` path; so is nesting deeper than 16 levels.
+- An instance named `<instance id>/<child id>` comes from a prefab. Change the child in that prefab; it cannot be moved, edited or removed in the scene, and an include's `instanceTransforms` cannot name it.
+- At runtime the parent and its children are independent entities. Moving the parent while the game runs does not move the children.
+
+| Operation | Effect |
+| --- | --- |
+| `addObjectDefinitionChild { id, child }` | Adds a child. Its prefab and variant must exist once the whole patch is applied. |
+| `updateObjectDefinitionChild { id, childId, changes }` | `changes` takes only `x`, `y`, `rotationRadians`, `scale`, `layer` and `variant` (`null` drops the variant). |
+| `removeObjectDefinitionChild { id, childId }` | Removes the child from the prefab and from every instance of it. |
+
+This patch adds a `big` variant of `crate` that changes only the size, puts a `lamp` on top of every crate, and makes `crate_b` big:
+
+```json
+{
+  "format": "ferrum2d.scene-placement.patch",
+  "version": 6,
+  "operations": [
+    {
+      "kind": "addObjectDefinitionVariant",
+      "id": "crate",
+      "variantId": "big",
+      "variant": { "props": { "componentOverrides": {
+        "visual": { "width": 32, "height": 32 },
+        "collider": { "halfWidth": 16, "halfHeight": 16 }
+      } } }
+    },
+    { "kind": "addObjectDefinitionChild", "id": "crate", "child": { "id": "lamp", "prefab": "lamp", "y": -16 } },
+    { "kind": "updateInstanceVariant", "instanceId": "crate_b", "variant": "big" }
+  ]
+}
+```
+
+### Shared Prefab Files
+
+A shared prefab file holds prefabs that several scenes use: `{ "format": "ferrum2d.consumer.prefab-library", "version": 1, "prefabs": { ... } }` and nothing else. A scene lists the files it uses in `sceneComposition.prefabLibraries`, as paths relative to the scene file such as `"prefabs/common.prefab-library.json"`. A prefab id must be unique across the scene and its files.
+
+- The game, `npm run ferrum:studio` and `npm run ferrum:authoring-report` read the scene together with its files. A report entry for a shared prefab has `library` (the path the scene lists) and `sourceFile` (the file to edit).
+- A value edit to a shared prefab reaches every scene that lists the file. Say so to the user before making one.
+- `moveObjectDefinition { id, library }` moves a prefab into a shared file, or with `library: null` back into the scene file. A path the scene does not list yet is listed; the file is created if it does not exist.
+- `addPrefabLibrary { path }` lists an existing file so the scene can use its prefabs. `removePrefabLibrary { path }` stops listing it; it is rejected while the scene uses one of its prefabs, and the file is not deleted.
+- `npm run ferrum:apply-placement-patch` writes the changed shared files first and the scene file last. It refuses a patch that takes a prefab or a variant out of a shared file (rename, remove, move into a scene) while another scene under `public/` uses it, and names that scene.
+- Do not hand-copy a shared prefab into the scene file or add a `library` field; both are rejected. Without the script, call `mergeScenePrefabLibraries` before `mergeScenePlacementPatch` and `splitScenePrefabLibraries` on the result, then write each file it returns.
+
+### Finding What The User Means
 
 - Desktop Studio writes `.ferrum-placement-handoff.json` in the project root while a project is open, and rewrites it when the selection changes. Read it when the user says "this object" or "this prefab".
-- `selected.instanceId`, `selected.prefab` and `selected.ownsComponents` describe the selected object. `authoringEvidence.selectedSourcePaths` lists where it is written: the instance and its prefab, as `file#/json/pointer`.
-- `editingObjectDefinition` is present while the user edits a prefab on its own in Studio: `id`, `sourcePath`, `instanceCount`, `ownComponentsCount`. No object is selected then, so this is the target.
+- `selected.instanceId`, `selected.prefab`, `selected.variant`, `selected.ownsComponents` and `selected.overriddenComponentPaths` describe the selected object. `authoringEvidence.selectedSourcePaths` lists where it is written: the instance and its prefab, as `file#/json/pointer`. A shared prefab's path is inside its shared file, such as `public/prefabs/common.prefab-library.json#/prefabs/crate`.
+- Selecting a prefab child in Studio selects the scene instance that placed it. To change the child, edit `children` in the prefab.
+- `editingObjectDefinition` is present while the user edits a prefab on its own in Studio: `id`, `sourcePath`, `instanceCount`, `ownComponentsCount`, `overriddenComponentsCount`. No object is selected then, so this is the target. When the user edits one of its variants, `editingObjectDefinition.variant` names it with `id`, `sourcePath`, `extends`, `instanceCount`, `ownsComponents` and `overriddenComponentPaths`; change that variant, not the prefab.
 - `draftPatch` holds edits the user has not saved. The scene file on disk does not contain them. Do not apply them yourself unless asked; say that they exist, because your write and their unsaved edits will conflict.
-- The user may paste a line from Studio's "Copy for AI" button, such as `Prefab "crate" at public/scene-authoring.json#/sceneComposition/prefabs/crate - used by 12 object(s): 9 follow it, 3 keep their own Visual and Collider.` Treat the path in it as the edit target.
+- The user may paste a line from Studio's "Copy for AI" button. Treat the path in it as the edit target. Examples:
+  - `Prefab "crate" at public/scene-authoring.json#/sceneComposition/prefabs/crate - used by 12 object(s): 8 follow it, 1 follow it with some fields of their own, 3 keep their own Visual and Collider.`
+  - `Object "crate_b" at public/scene-authoring.json#/sceneComposition/fragments/main/instances/1 - follows prefab "crate" (public/scene-authoring.json#/sceneComposition/prefabs/crate) except for its own visual.color (props.componentOverrides).`
+  - `Variant "big" of prefab "crate" at public/scene-authoring.json#/sceneComposition/prefabs/crate/variants/big - used by 2 object(s); changes visual.width, visual.height on the prefab (props.componentOverrides).`
 
 After you change a scene file that is open in desktop Studio, tell the user to switch back to the Studio window. Studio reads the file again when its window regains focus. If they have unsaved edits, or a value typed but not applied, it asks first, and it refuses to save over your change until the file is read again. If your change names an image Studio has not loaded, Studio keeps showing the old scene and says the file cannot be opened; the user then reopens the project.
 
