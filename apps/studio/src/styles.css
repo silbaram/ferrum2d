@@ -2203,6 +2203,28 @@ textarea {
 .placement-workspace-message:empty {
   display: none;
 }
+.placement-workspace-notice {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-2);
+}
+.placement-workspace-notice[hidden] {
+  display: none;
+}
+.placement-workspace-notice > span {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.placement-workspace-notice[data-kind="warning"] > span {
+  color: var(--yellow);
+}
 .placement-workspace-message:not(:empty) {
   padding: 8px;
   border: 1px solid var(--border-strong);
@@ -4151,7 +4173,8 @@ html[data-placement-transforming="rotate"] * {
   gap: 4px;
   padding: 0 8px;
 }
-.placement-workspace-message:not(:empty) {
+.placement-workspace-message:not(:empty),
+.placement-workspace-notice {
   order: 9;
   flex-basis: 100%;
 }

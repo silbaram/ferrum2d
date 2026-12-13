@@ -90,7 +90,8 @@ validation·asset·authoring·replay·build를 순서대로 실행하며 첫 실
 | --- | --- |
 | `ferrum:validate` | Game Spec과 생성 프로젝트의 기본 입력 |
 | `ferrum:asset-report`, `ferrum:asset-validate` | 에셋·atlas·audio·localization 입력과 참조 |
-| `ferrum:authoring-report` | Scene Authoring과 Behavior Recipe 연결 |
+| `ferrum:authoring-report` | Scene Authoring과 Behavior Recipe 연결, prefab과 instance의 components |
+| `ferrum:apply-placement-patch -- <patch.json> [--dry-run]` | `ScenePlacementPatch`를 장면 파일에 병합. 검증을 통과할 때만 쓴다 |
 | `ferrum:replay-report` | authoring/gameplay replay fixture |
 | `ferrum:runtime-replay-report` | 실제 runtime replay와 기대 상태 |
 | `ferrum:smoke` | 생성 프로젝트의 validate/build 묶음 |

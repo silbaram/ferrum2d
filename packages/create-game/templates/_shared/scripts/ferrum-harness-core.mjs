@@ -50,6 +50,8 @@ export async function runFerrumHarnessCli(config) {
       await printReplayReport(config);
     } else if (command === "update-replay-fixture") {
       await updateReplayFixture(config);
+    } else if (command === "apply-placement-patch") {
+      await applyPlacementPatch(config, process.argv.slice(3));
     } else {
       throw new Error(`Unknown ferrum harness command: ${command}`);
     }
@@ -334,6 +336,87 @@ async function updateReplayFixture(config) {
   }, null, 2));
 }
 
+/**
+ * `ferrum:apply-placement-patch -- <patch.json> [--dry-run]`: merges a ScenePlacementPatch into the
+ * scene file, validates the result the way ferrum:authoring-report does and only then writes it.
+ * A failed merge or validation leaves the file untouched.
+ */
+async function applyPlacementPatch(config, rawArgs) {
+  const root = config.root ?? process.cwd();
+  // npm and yarn drop the `--` that separates script arguments; pnpm passes it through.
+  const args = rawArgs.filter((arg) => arg !== "--");
+  const dryRun = args.includes("--dry-run");
+  const patchArgs = args.filter((arg) => !arg.startsWith("--"));
+  const sceneFile = sceneAuthoringPath(config);
+  const report = (body) => {
+    console.log(JSON.stringify({
+      format: "ferrum2d.consumer.placement-patch.report",
+      version: 1,
+      ...body,
+    }, null, 2));
+    if (body.ok !== true) process.exitCode = 1;
+  };
+  const failure = (pathValue, message, detail, suggestion) => report({
+    ok: false,
+    dryRun,
+    file: sceneFile,
+    written: false,
+    reports: [{ path: pathValue, message, detail, suggestion }],
+  });
+  const unknownFlag = args.find((arg) => arg.startsWith("--") && arg !== "--dry-run");
+  if (patchArgs.length !== 1 || unknownFlag !== undefined) {
+    failure(
+      "argv",
+      "Usage: npm run ferrum:apply-placement-patch -- <patch.json> [--dry-run]",
+      unknownFlag === undefined ? `expected one patch file, got ${patchArgs.length}` : `unknown option ${unknownFlag}`,
+      "Pass one ScenePlacementPatch JSON file. Add --dry-run to validate without writing.",
+    );
+    return;
+  }
+  const patchFile = patchArgs[0];
+  let merged;
+  try {
+    const document = JSON.parse(await readFile(path.join(root, sceneFile), "utf8"));
+    const patch = JSON.parse(await readFile(path.resolve(root, patchFile), "utf8"));
+    const { mergeScenePlacementPatch } = await import("@ferrum2d/ferrum-web/authoring");
+    merged = mergeScenePlacementPatch(document, patch);
+  } catch (error) {
+    const { diagnosticReport } = await import("@ferrum2d/ferrum-web/quality").catch(() => ({ diagnosticReport: undefined }));
+    const context = typeof diagnosticReport === "function" ? diagnosticReport(error)?.context : undefined;
+    const message = error instanceof Error ? error.message : String(error);
+    failure(
+      context?.path ?? patchFile,
+      message,
+      context?.detail ?? message,
+      "Fix the reported patch operation and rerun. Object definition edits need patch version 5.",
+    );
+    return;
+  }
+  const sceneAuthoring = await inspectSceneAuthoringDocument(config, () => merged.document);
+  if (sceneAuthoring.ok !== true) {
+    failure(
+      sceneAuthoring.path,
+      sceneAuthoring.message,
+      sceneAuthoring.detail,
+      "The merged scene is invalid, so nothing was written. Fix the patch and rerun.",
+    );
+    return;
+  }
+  if (!dryRun) {
+    await writeFile(path.join(root, sceneFile), `${JSON.stringify(merged.document, null, 2)}\n`);
+  }
+  report({
+    ok: true,
+    dryRun,
+    file: sceneFile,
+    patchFile,
+    written: !dryRun,
+    operationCount: merged.operationCount,
+    changedInstanceIds: merged.changedInstanceIds,
+    objectDefinitions: sceneAuthoring.summary.placementAuthoring.objectDefinitions,
+  });
+}
+
 async function inspectProject(config) {
   const root = config.root ?? process.cwd();
   const packageJson = await readJson(path.join(root, "package.json"));
@@ -368,21 +451,36 @@ async function inspectSceneAuthoring(config) {
   const root = config.root ?? process.cwd();
   const file = path.join(root, sceneAuthoringPath(config));
   if (!await exists(file)) return undefined;
+  return inspectSceneAuthoringDocument(config, async () => JSON.parse(await readFile(file, "utf8")));
+}
+
+/** Validates one scene document the way ferrum:authoring-report does; `read` may throw. */
+async function inspectSceneAuthoringDocument(config, read) {
   try {
-    const source = await readFile(file, "utf8");
-    const json = JSON.parse(source);
+    const json = await read();
     const {
       applySceneBehaviorRecipes,
       classifySceneInstance,
       dryRunSceneBehaviorRecipes,
       previewScenePlacementBindingMigration,
       resolveBehaviorRecipeDocument,
+      resolveDataSceneComponentsSpec,
       resolveSceneAuthoringDocument,
       resolveSceneCompositionSpec,
     } = await import("@ferrum2d/ferrum-web/authoring");
+    // Authored places first, so a mistake is reported where it was written, including in a prefab
+    // nothing uses yet and in fragments other than the initial one.
+    validateAuthoredComponents(json, resolveDataSceneComponentsSpec);
+    // Physics, HD-2D and template scenes need components on every instance, as the runtime and
+    // mergeScenePlacementPatch require; a plain scene may hold position markers without any.
+    const componentDocument = Boolean(json?.spatial || json?.physics || json?.componentTemplates !== undefined);
     const resolved = resolveSceneAuthoringDocument(json, {
       path: "sceneAuthoring",
       validateBindings: true,
+      validateComponents: true,
+      allowInstancesWithoutComponents: !componentDocument,
+      // A project may supply its template catalog at runtime.
+      allowComponentTemplates: true,
       missingBehavior: "error",
     });
     const engine = config.createSceneAuthoringMockEngine();
@@ -416,7 +514,7 @@ async function inspectSceneAuthoring(config) {
           .map((instance) => instance.props.runtimeEntity)
           .filter((value) => typeof value === "string"),
         runtimeEntityHandles: sceneRuntimeEntityHandles(applied),
-        placementAuthoring: scenePlacementAuthoringSummary(applied, classifySceneInstance),
+        placementAuthoring: scenePlacementAuthoringSummary(applied, classifySceneInstance, json),
         behaviorProfiles: Object.keys(resolved.behaviorRecipes.entities),
       },
     };
@@ -644,7 +742,67 @@ function sceneRuntimeEntityHandles(applied) {
   });
 }
 
-function scenePlacementAuthoringSummary(applied, classifySceneInstance) {
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function authoredFragmentInstances(json) {
+  const fragments = isRecord(json?.sceneComposition?.fragments) ? json.sceneComposition.fragments : {};
+  return Object.entries(fragments).flatMap(([fragment, spec]) =>
+    (Array.isArray(spec?.instances) ? spec.instances : []).map((instance, index) => ({ fragment, index, instance })));
+}
+
+function validateAuthoredComponents(json, resolveDataSceneComponentsSpec) {
+  // The local template catalog is not passed: a project may add templates at runtime, and the
+  // document resolve already checks the entries written in this file.
+  const check = (props, location) => {
+    if (!isRecord(props) || props.components === undefined) return;
+    resolveDataSceneComponentsSpec(props.components, { path: `${location}.props.components` });
+  };
+  const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
+  for (const [id, prefab] of Object.entries(prefabs)) {
+    check(prefab?.props, `sceneAuthoring.sceneComposition.prefabs.${id}`);
+    for (const [variant, spec] of Object.entries(isRecord(prefab?.variants) ? prefab.variants : {})) {
+      check(spec?.props, `sceneAuthoring.sceneComposition.prefabs.${id}.variants.${variant}`);
+    }
+  }
+  for (const { fragment, index, instance } of authoredFragmentInstances(json)) {
+    check(instance?.props, `sceneAuthoring.sceneComposition.fragments.${fragment}.instances.${index}`);
+  }
+}
+
+const OWN_COMPONENTS_INSTANCE_LIMIT = 50;
+
+/**
+ * Prefab (ObjectDefinition) catalog as authored: who uses each one, and which users carry their own
+ * props.components and therefore do not follow a definition edit.
+ */
+function sceneObjectDefinitionSummary(json) {
+  const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
+  const users = authoredFragmentInstances(json);
+  return Object.entries(prefabs).map(([id, prefab]) => {
+    const components = isRecord(prefab?.props) ? prefab.props.components : undefined;
+    const mine = users.filter(({ instance }) => instance?.prefab === id);
+    const own = mine.filter(({ instance }) => isRecord(instance?.props) && instance.props.components !== undefined);
+    return {
+      id,
+      sourcePath: `sceneComposition.prefabs.${id}`,
+      hasComponents: components !== undefined,
+      ...(isRecord(components) && typeof components.template === "string" ? { componentTemplate: components.template } : {}),
+      instanceCount: mine.length,
+      followingCount: mine.length - own.length,
+      ownComponentsCount: own.length,
+      ownComponentsInstances: own.slice(0, OWN_COMPONENTS_INSTANCE_LIMIT).map(({ fragment, index, instance }) => ({
+        fragment,
+        index,
+        ...(typeof instance.id === "string" ? { instanceId: instance.id } : {}),
+      })),
+      ...(own.length > OWN_COMPONENTS_INSTANCE_LIMIT ? { ownComponentsInstancesTruncated: true } : {}),
+    };
+  });
+}
+
+function scenePlacementAuthoringSummary(applied, classifySceneInstance, json) {
   const bindingsByInstanceId = new Map();
   for (const binding of applied.plan.bindings) {
     const instanceBindings = bindingsByInstanceId.get(binding.instance.id);
@@ -659,6 +817,7 @@ function scenePlacementAuthoringSummary(applied, classifySceneInstance) {
     ...FERRUM_STUDIO_KIT_OWNERSHIP,
     fragment: applied.plan.fragment,
     instanceCount: applied.plan.instances.length,
+    objectDefinitions: sceneObjectDefinitionSummary(json),
     instances: applied.plan.instances.map((instance) => {
       const classification = classifySceneInstance(instance, {
         path: `sceneAuthoring.placement.instances.${instance.id}`,

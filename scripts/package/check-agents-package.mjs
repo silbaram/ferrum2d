@@ -195,6 +195,7 @@ async function checkTemplates() {
   assertConsumerRuntimeApplyContract(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
   assertConsumerAssetPipelineContract(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
   assertConsumerPlacementAuthoringContract(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
+  assertConsumerPrefabEditContract(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
   assertConsumerBehaviorBindingHandoffContract(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
   assertCreateGameTemplateCatalogDiscovery(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
   assertConsumerArchitectureContract(gameDevelopmentHarnessSource, gameDevelopmentHarnessFile);
@@ -244,6 +245,7 @@ async function checkTemplates() {
       assertConsumerProjectileWeaponAuthoringContract(sharedSource, sharedFile);
       assertConsumerRuntimeApplyContract(sharedSource, sharedFile);
       assertConsumerPlacementAuthoringContract(sharedSource, sharedFile);
+      assertConsumerPrefabEditContract(sharedSource, sharedFile);
       assertConsumerBehaviorBindingHandoffContract(sharedSource, sharedFile);
       assertNoForbiddenImportExamples(sharedSource, sharedFile);
     }
@@ -569,6 +571,21 @@ function assertConsumerPlacementAuthoringContract(source, filePath) {
       source.includes("previewScenePlacementBindingMigration") &&
       source.includes("behaviorRecipes"),
     `${path.relative(repoRoot, filePath)} must document placement-driven behavior authoring workflow`,
+  );
+}
+
+function assertConsumerPrefabEditContract(source, filePath) {
+  assert(
+    source.includes("updateObjectDefinition") &&
+      source.includes("renameObjectDefinition") &&
+      source.includes("removeObjectDefinition") &&
+      source.includes("version 5") &&
+      source.includes("components replace the whole set") &&
+      source.includes("ferrum:apply-placement-patch") &&
+      source.includes("ownComponentsCount") &&
+      source.includes(".ferrum-placement-handoff.json") &&
+      source.includes("editingObjectDefinition"),
+    `${path.relative(repoRoot, filePath)} must document prefab edits: operations, patch version, the whole-set rule, the apply command and the Studio handoff`,
   );
 }
 

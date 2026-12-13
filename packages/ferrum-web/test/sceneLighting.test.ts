@@ -94,7 +94,7 @@ test("flat lighting edits keep position-only instances and still validate declar
   const broken: SceneAuthoringDocumentSpec = { ...withMarker, sceneComposition: { ...withMarker.sceneComposition,
     prefabs: { ...withMarker.sceneComposition.prefabs, broken: { props: { components: { layer: "wall" } } } },
     fragments: { main: { instances: [...withMarker.sceneComposition.fragments!.main!.instances!, { id: "broken", prefab: "broken" }] } } } };
-  throws(() => mergeScenePlacementPatch(broken, viewer.exportPatch()!), /broken|collider/);
+  throws(() => mergeScenePlacementPatch(broken, viewer.exportPatch()!), /components\.visual.*is required/);
 });
 
 test("normal-light height and sun elevation preserve explicit zero and reject invalid values", () => {

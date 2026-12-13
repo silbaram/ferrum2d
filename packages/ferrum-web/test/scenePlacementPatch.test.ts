@@ -648,7 +648,19 @@ test("mergeScenePlacementPatch edits, renames and removes object definitions in 
     { kind: "updateComponents", instanceId: "crate_a", components: null },
   ] as const)
     expectThrows(() => mergeScenePlacementPatch(document, patch([operation], 2)), /requires scene placement patch version 5/);
-  expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "paintDefinition" } as never])), /unsupported operation .*paintDefinition/);
+  expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "paintDefinition" } as never])),
+    /unsupported operation .*paintDefinition.*supported: updateTransform, .*updateObjectDefinition, .*removeInstance/);
+  // Components replace the whole set: a partial edit names every missing field and says why.
+  expectThrows(() => mergeScenePlacementPatch(document, patch([
+    { kind: "updateObjectDefinition", id: "crate", components: { collider: "none" } },
+  ])), /operations\.0\.components.*is missing visual, layer: components replace the whole set/);
+  expectThrows(() => mergeScenePlacementPatch(document, patch([
+    { kind: "updateComponents", instanceId: "crate_a", components: { layer: "wall" } },
+  ], 2)), /operations\.0\.components.*is missing visual, collider: components replace the whole set/);
+  // A wrong visual is reported as the visual, not as the next missing field.
+  expectThrows(() => mergeScenePlacementPatch(document, patch([
+    { kind: "updateObjectDefinition", id: "crate", components: { visual: { kind: "sprit" }, collider: "none", layer: "wall" } },
+  ])), /components\.visual\.kind.*must be one of primitive or sprite/);
 
   expectThrows(() => mergeScenePlacementPatch(document, patch([{ kind: "removeObjectDefinition", id: "crate" }])),
     /crate.* is used by 1 scene instance\(s\): .*crate_a/);

@@ -374,6 +374,8 @@ export function resolveDataSceneComponentsSpec(
     };
   }
 
+  // Visual first: a wrong visual is reported as that, not as the next missing field.
+  const visual = resolveInlineVisualComponents(components, path);
   const collider = resolveColliderComponent(requiredProperty(components, "collider", path), `${path}.collider`);
   const body = components.body === undefined ? undefined : resolveBody(components.body, `${path}.body`);
   if (body?.type !== undefined && collider.type === "none") {
@@ -385,7 +387,7 @@ export function resolveDataSceneComponentsSpec(
   }
   return {
     mode: "inline",
-    ...resolveInlineVisualComponents(components, path),
+    ...visual,
     ...(body === undefined ? {} : { body }),
     collider,
     layer: resolveCollisionLayer(requiredProperty(components, "layer", path), `${path}.layer`),
@@ -444,7 +446,11 @@ function resolveInlineVisualComponents(
       sprite: runtimeSpriteForVisual(visual),
     };
   }
-  const sprite = resolveSpriteComponent(requiredProperty(components, "sprite", path), `${path}.sprite`);
+  if (components.sprite === undefined) {
+    // Name the current field; legacy components.sprite is still read below.
+    throw sceneCompositionDiagnosticError(`${path}.visual`, "is required");
+  }
+  const sprite = resolveSpriteComponent(components.sprite, `${path}.sprite`);
   return {
     visual: spriteVisualFromResolvedSprite(sprite),
     sprite,

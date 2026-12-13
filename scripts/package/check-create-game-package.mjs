@@ -663,6 +663,7 @@ async function checkGeneratedProject(template) {
     assert(generatedPackage.scripts?.["ferrum:asset-report"] === "node scripts/ferrum-assets.mjs report", "generated game must include ferrum:asset-report script");
     assert(generatedPackage.scripts?.["ferrum:asset-validate"] === "node scripts/ferrum-assets.mjs validate", "generated game must include ferrum:asset-validate script");
     assert(generatedPackage.scripts?.["ferrum:authoring-report"] === "node scripts/ferrum-harness.mjs authoring-report", "generated game must include ferrum:authoring-report script");
+    assert(generatedPackage.scripts?.["ferrum:apply-placement-patch"] === "node scripts/ferrum-harness.mjs apply-placement-patch", "generated game must include ferrum:apply-placement-patch script");
     assert(generatedPackage.scripts?.["ferrum:replay-report"] === "node scripts/ferrum-harness.mjs replay-report", "generated game must include ferrum:replay-report script");
     assert(generatedPackage.scripts?.["ferrum:update-replay-fixture"] === "node scripts/ferrum-harness.mjs update-replay-fixture", "generated game must include ferrum:update-replay-fixture script");
     assert(generatedPackage.scripts?.["ferrum:runtime-replay-report"] === "node scripts/ferrum-runtime-replay.mjs report", "generated game must include ferrum:runtime-replay-report script");

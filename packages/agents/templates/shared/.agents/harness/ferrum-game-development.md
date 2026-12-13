@@ -87,6 +87,7 @@ Generated projects from `@ferrum2d/create-game` include:
 - `npm run ferrum:asset-validate`: validate asset manifests using purpose-specific public SDK subpaths when the project includes `scripts/ferrum-assets.mjs`.
 - `npm run ferrum:validate`: check package dependency, public imports, and `public/game.json` when present.
 - `npm run ferrum:authoring-report`: validate data-driven gameplay authoring and print a machine-readable report.
+- `npm run ferrum:apply-placement-patch -- <patch.json> [--dry-run]`: merge a `ScenePlacementPatch` into `public/scene-authoring.json` and write it only when the merged scene validates.
 - `npm run ferrum:replay-report`: check the committed template-surface fixture.
 - `npm run ferrum:update-replay-fixture`: update a project-provided replay fixture when the project explicitly provides this script, for example the `topdown` template Game Spec contract fixture.
 - `npm run ferrum:runtime-replay-report`: print project-specific runtime replay status; all four templates run their configured Native scenario and compare it with the committed fixture.
@@ -110,6 +111,65 @@ Use these stdout reports, or file artifacts when a project-specific wrapper writ
 For generated projects with `sceneAuthoring.configured`, `gameplayAuthoring.sceneAuthoring.summary.placementAuthoring` is the machine-readable bridge between a placement viewer and an agent. `instances[]` reports `instanceId`, `prefab`, `role`, `runtimeEntity`, `behaviorProfiles`, `behaviorCommandCount`, `behaviorCommandTypes`, `behaviorBindings[].recipeId`, `bindingPath`, `behaviorRecipePath`, and the resolved runtime entity handle. Use it to confirm that a selected object id maps to the intended behavior target before editing behavior recipes.
 
 When a handoff or patch includes `objectDefinitions` or an `addObjectDefinition` operation, treat it as reusable object catalog work. The definition's `props.components.visual`/`collider`/`layer` describes the object template; behavior attachment still belongs in `sceneComposition.prefabs.<id>.props.behaviorRecipes` or `behaviorRecipes.entities`. If the handoff selected instance was created from a draft ObjectDefinition, verify the resolved `prefab`, `visual`, and `collider` in the report or viewer state before attaching behavior.
+
+## Prefab (ObjectDefinition) Edits
+
+A prefab is `sceneComposition.prefabs.<id>`; the placement API calls it an ObjectDefinition. A fragment instance names one with `prefab`. Use this section when the user asks to change, rename, delete or add a prefab, or to change "all the crates" at once.
+
+Rules that decide what an edit reaches:
+
+- `props.components` is never merged field by field. An instance without `props.components` follows its prefab. An instance with its own `props.components` ignores the prefab's components entirely, so a prefab edit does not reach it.
+- A components edit replaces the whole set. Send `visual`, `collider` and `layer` together, with the unchanged fields copied from the current value. A partial set is rejected with `components replace the whole set`.
+- Read `gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.objectDefinitions[]` from `npm run ferrum:authoring-report` before editing. Each entry has `id`, `sourcePath`, `instanceCount`, `followingCount`, `ownComponentsCount` and `ownComponentsInstances[]` (`fragment`, `index`, `instanceId`). When the user wants every instance changed and `ownComponentsCount` is not zero, tell them which instances keep their own components and ask whether to reset those to the prefab or leave them.
+
+Prefer a patch over hand-editing the JSON. The patch renames every reference with the prefab, refuses to delete a prefab that is still used, and validates the result:
+
+| Operation | Effect |
+| --- | --- |
+| `addObjectDefinition { id, definition }` | Adds `prefabs.<id>`. |
+| `updateObjectDefinition { id, components }` | Replaces `prefabs.<id>.props.components`. Other props and variants stay. Reaches every instance that follows the prefab. |
+| `renameObjectDefinition { id, nextId }` | Renames the prefab and the `prefab` field of every instance that uses it. |
+| `removeObjectDefinition { id }` | Deletes the prefab. Rejected while any instance uses it; the error lists the users. |
+| `updateComponents { instanceId, components }` | Gives one instance its own components. `components: null` drops them so the instance follows its prefab again; it is rejected with `has no components of its own to remove` when the instance already follows its prefab, so send it only for instances listed in `ownComponentsInstances`. |
+
+`updateObjectDefinition`, `renameObjectDefinition`, `removeObjectDefinition` and `components: null` need patch version 5 (`"version": 5`); a lower version is rejected with `requires scene placement patch version 5`. The other operations do not need it.
+
+This patch changes the prefab `crate` and makes `crate_a`, which had its own components, follow it again. One failing operation rejects the whole patch:
+
+```json
+{
+  "format": "ferrum2d.scene-placement.patch",
+  "version": 5,
+  "operations": [
+    {
+      "kind": "updateObjectDefinition",
+      "id": "crate",
+      "components": {
+        "visual": { "kind": "primitive", "shape": "rect", "width": 24, "height": 24, "color": "#886644" },
+        "collider": { "type": "aabb", "halfWidth": 12, "halfHeight": 12 },
+        "layer": "wall"
+      }
+    },
+    { "kind": "updateComponents", "instanceId": "crate_a", "components": null }
+  ]
+}
+```
+
+An instance needs an `id` to be named in a patch; an instance without one is listed with only `fragment` and `index`, so give it an `id` in the JSON first.
+
+Apply it with `npm run ferrum:apply-placement-patch -- placement.patch.json --dry-run`, read the `ferrum2d.consumer.placement-patch.report` JSON, then run it again without `--dry-run`. On failure `reports[0].path` names the operation or scene path, nothing is written, and the scene file is unchanged. If the project has no such script, call `mergeScenePlacementPatch(document, patch)` from `@ferrum2d/ferrum-web/authoring` in a small script and run `npm run ferrum:authoring-report` on the result. After a hand edit, always run `npm run ferrum:authoring-report`: it reports a mistyped component at the place it was written, for example `sceneAuthoring.sceneComposition.prefabs.crate.props.components.visual.kind`.
+
+Finding what the user means:
+
+- Desktop Studio writes `.ferrum-placement-handoff.json` in the project root while a project is open, and rewrites it when the selection changes. Read it when the user says "this object" or "this prefab".
+- `selected.instanceId`, `selected.prefab` and `selected.ownsComponents` describe the selected object. `authoringEvidence.selectedSourcePaths` lists where it is written: the instance and its prefab, as `file#/json/pointer`.
+- `editingObjectDefinition` is present while the user edits a prefab on its own in Studio: `id`, `sourcePath`, `instanceCount`, `ownComponentsCount`. No object is selected then, so this is the target.
+- `draftPatch` holds edits the user has not saved. The scene file on disk does not contain them. Do not apply them yourself unless asked; say that they exist, because your write and their unsaved edits will conflict.
+- The user may paste a line from Studio's "Copy for AI" button, such as `Prefab "crate" at public/scene-authoring.json#/sceneComposition/prefabs/crate - used by 12 object(s): 9 follow it, 3 keep their own Visual and Collider.` Treat the path in it as the edit target.
+
+After you change a scene file that is open in desktop Studio, tell the user to switch back to the Studio window. Studio reads the file again when its window regains focus. If they have unsaved edits, or a value typed but not applied, it asks first, and it refuses to save over your change until the file is read again. If your change names an image Studio has not loaded, Studio keeps showing the old scene and says the file cannot be opened; the user then reopens the project.
+
+Limits: prefab editing exists only in the Ferrum2D Studio app, and only for flat 2D scenes. In an HD-2D scene, and in the project's own `npm run ferrum:studio` viewer, a prefab can be created but not edited, so use a patch there.
 
 If a consumer project provides a local report artifact validator, run it after generating the report artifacts. Do not require Ferrum2D engine repo schema files or engine workspace `pnpm` report commands in ordinary consumer games unless that project explicitly added them. Do not run fixture update commands just to make a failing replay report pass; update fixtures only after the intended gameplay/spec change is understood and reported.
 

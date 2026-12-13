@@ -40,6 +40,21 @@ export interface MergeScenePlacementPatchOptions {
   componentTemplates?: import("./dataSceneRuntimeTarget.js").DataSceneRuntimeComponentTemplates;
 }
 
+/** Typed so a new operation kind cannot be left out of the unsupported-operation message. */
+const SCENE_PLACEMENT_PATCH_OPERATION_KINDS = Object.keys({
+  updateTransform: true,
+  updateResolvedTransform: true,
+  updateComponents: true,
+  updateBehaviorBinding: true,
+  renameInstance: true,
+  addObjectDefinition: true,
+  updateObjectDefinition: true,
+  renameObjectDefinition: true,
+  removeObjectDefinition: true,
+  addInstance: true,
+  removeInstance: true,
+} satisfies Record<ScenePlacementPatchOperation["kind"], true>);
+
 export const SCENE_PLACEMENT_BINDING_MIGRATION_PREVIEW_FORMAT =
   "ferrum2d.scene-placement.binding-migration-preview" as const;
 export const SCENE_PLACEMENT_BINDING_MIGRATION_PREVIEW_VERSION = 1 as const;
@@ -522,7 +537,7 @@ export function mergeScenePlacementPatch(
       default:
         throw gameplayAuthoringDiagnosticError(
           `${operationPath}.kind`,
-          `unsupported operation '${String((operation as { kind?: unknown }).kind)}'`,
+          `unsupported operation '${String((operation as { kind?: unknown }).kind)}'; supported: ${SCENE_PLACEMENT_PATCH_OPERATION_KINDS.join(", ")}`,
         );
     }
   });
@@ -1317,6 +1332,7 @@ function validatedComponentsPatch(
   path: string,
 ): SceneCompositionJsonValue {
   const copy = cloneValue(components);
+  rejectPartialComponents(copy, path);
   try {
     resolveDataSceneComponentsSpec(copy, {
       allowTemplate: false,
@@ -1329,6 +1345,26 @@ function validatedComponentsPatch(
     );
   }
   return copy;
+}
+
+/**
+ * A components edit replaces the whole set. Someone sending only the field they want to change
+ * gets told that, with every missing field at once, instead of one "is required" at a time.
+ */
+export function rejectPartialComponents(components: unknown, path: string): void {
+  if (typeof components !== "object" || components === null || Array.isArray(components)) return;
+  const record = components as Record<string, unknown>;
+  if (record.template !== undefined) return;
+  const missing = [
+    ...(record.visual === undefined && record.sprite === undefined ? ["visual"] : []),
+    ...(record.collider === undefined ? ["collider"] : []),
+    ...(record.layer === undefined ? ["layer"] : []),
+  ];
+  if (missing.length === 0) return;
+  throw gameplayAuthoringDiagnosticError(
+    path,
+    `is missing ${missing.join(", ")}: components replace the whole set, so send visual, collider and layer together`,
+  );
 }
 
 function validatedBehaviorBindingTarget(

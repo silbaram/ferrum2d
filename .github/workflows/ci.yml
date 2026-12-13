@@ -323,6 +323,8 @@ jobs:
         timeout-minutes: 10
         run: |
           node tests/smoke/browser-render-smoke.mjs --mode=studio-save "$RUNNER_TEMP/studio-save"
+          # Desktop host behind a mocked bridge: project assets, and scene files changed outside Studio.
+          node tests/smoke/browser-render-smoke.mjs --mode=studio-desktop-assets apps/studio/dist
           FERRUM_NATIVE_TEMPLATE_STUDIO_ROOT="$RUNNER_TEMP/studio-demo-save" node tests/smoke/native-template-studio-smoke.mjs
 
       - name: Upload native template Studio report

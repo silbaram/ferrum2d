@@ -37,7 +37,7 @@ import { tileProviderAsset } from "./placementTileAssets";
 import { createPlacementTileTool } from "./placementTileTool";
 import type { tileEvidence } from "./placementTileAssets";
 import { createPlacementViewportToolbar } from "./placementViewportToolbar";
-import { createPlacementDocumentTabs } from "./placementDocumentTabs";
+import { createPlacementDocumentTabs, type PlacementWorkspaceNotice } from "./placementDocumentTabs";
 import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } from "./placementWorkspaceDocumentLimits";
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
 import { PLACEMENT_SAMPLE_TEXTURES, placeablePlacementSpriteAssets } from "./placementSampleSprites";
@@ -361,6 +361,8 @@ interface PlacementViewerWindow extends Window {
   ferrumPlacementViewerBrowseAssetFolder?: () => Promise<string | undefined>;
   ferrumPlacementViewerSaveHandoff?: () => Promise<string | undefined>;
   ferrumPlacementViewerRefreshHandoff?: () => void;
+  /** Looks for scene files changed outside Studio, as the window does when it regains focus. */
+  ferrumPlacementViewerCheckDisk?: () => Promise<void>;
   ferrumPlacementViewerSaveEnabled?: boolean;
   ferrumPlacementViewerSavedDocument?: SceneAuthoringDocumentSpec;
   ferrumPlacementViewerLastSave?: ScenePlacementPatchSaveResult;
@@ -484,9 +486,24 @@ interface PlacementPendingAddPreview extends PlacementInstanceBounds {
   uv?: { u0: number; v0: number; u1: number; v1: number };
 }
 
+/**
+ * The prefab Properties is editing on its own. No object is selected then, so this is how the
+ * handoff says what the user is looking at.
+ */
+interface PlacementEditingObjectDefinition {
+  id: string;
+  /** Where the prefab is written, as in authoringEvidence.selectedSourcePaths. */
+  sourcePath: string;
+  hasComponents: boolean;
+  componentTemplate?: string;
+  instanceCount: number;
+  ownComponentsCount: number;
+}
+
 type PlacementViewerAgentHandoff = ScenePlacementAgentHandoff & {
   asepriteImports?: readonly PlacementAsepriteImportEvidence[];
   tileImports?: readonly ReturnType<typeof tileEvidence>[];
+  editingObjectDefinition?: PlacementEditingObjectDefinition;
 };
 
 interface PlacementInspector {
@@ -1120,6 +1137,10 @@ async function bootstrap(): Promise<void> {
     let assetUsage: ReturnType<typeof createPlacementAssetUsagePanel> | undefined;
     let assetCleanup: ReturnType<typeof createPlacementAssetCleanupPanel> | undefined;
     let refreshWorkspaceAvailability: (() => void) | undefined;
+    /** Drops what the outside-change check remembers about a closed document. */
+    let forgetDiskDocument: ((key: string) => void) | undefined;
+    /** Runs after the user puts another document on screen. */
+    let documentShown: (() => void) | undefined;
     let dismissBottomDrawer: (() => void) | undefined;
     let lastWorkspaceMode: "2d" | "spatial" | "game" | undefined;
     let layerVisibilitySignature = "";
@@ -1164,6 +1185,7 @@ async function bootstrap(): Promise<void> {
         ],
         asepriteTool?.evidence(currentDocument),
         tileTool?.evidence(currentDocument),
+        placementPrefabEditDefinition(interaction, state),
       );
     };
     // Manual visibility actions replace Solo; the panel updates its view state
@@ -1449,31 +1471,7 @@ async function bootstrap(): Promise<void> {
           publishPlacementSaveResult(result);
           appChrome.setSaveResult(result);
           if (result.saved) {
-            const entry = activeDocument;
-            const committedDocument = acknowledgedDocument ?? result.document;
-            entry.document = committedDocument;
-            entry.resolved = resolvePlacementWorkspaceDocument(committedDocument);
-            entry.lifetime.abort();
-            entry.inspector.element.remove();
-            entry.lifetime = new AbortController();
-            const editState = viewer.state();
-            entry.viewer = createScenePlacementViewer({
-              document: committedDocument,
-              viewport: viewer.state().viewport,
-              selectedInstanceId: viewer.state().selectedInstanceId,
-              instanceHandleRegistry: entry.registry,
-              validateDraft: (state) => {
-                if (!assetBatchEditing) {
-                  spatialWorkspace?.sync(state);
-                  lightingControls?.sync(state);
-                }
-              },
-            });
-            entry.viewer.selectInstances(editState.selectedInstanceIds);
-            entry.viewer.setInstancesLocked(editState.individuallyLockedInstanceIds ?? editState.lockedInstanceIds, true);
-            if (editState.layerEditing) entry.viewer.setLayerEditing(editState.layerEditing);
-            entry.inspector = createDocumentInspector(entry, entry.inspector.layerView());
-            activateDocument(entry.key, true);
+            rebaseDocument(activeDocument, acknowledgedDocument ?? result.document);
           }
           return result;
         } catch (error) {
@@ -2395,6 +2393,7 @@ async function bootstrap(): Promise<void> {
         !!(window as PlacementViewerWindow).ferrumPlacementViewerDesktop
           ?.assetFolderPath,
       spatialTarget: () => spatialWorkspace?.target(),
+      prefabEdit: (state) => placementPrefabEditDefinition(interaction, state)?.id,
       variables: () => appliedRuntimeVariables,
       context: () =>
         activeDocument.key +
@@ -2420,7 +2419,7 @@ async function bootstrap(): Promise<void> {
         try {
           if (key === PIXEL_TAB) { pixelTool?.activate(); return; }
           pixelTool?.suspend();
-          activateDocument(key);
+          if (activateDocument(key)) documentShown?.();
         } catch (error) {
           tabs?.report(error);
         }
@@ -2443,7 +2442,8 @@ async function bootstrap(): Promise<void> {
           )
         )
           return;
-        if (entry === activeDocument) {
+        const shown = entry === activeDocument;
+        if (shown) {
           const next = [...documents.values()].find(
             (candidate) => candidate !== entry,
           );
@@ -2455,6 +2455,7 @@ async function bootstrap(): Promise<void> {
           }
         }
         documents.delete(key);
+        forgetDiskDocument?.(key);
         scenePresentation?.forget(key);
         normalTool?.close(key);
         asepriteTool?.close(key);
@@ -2465,6 +2466,7 @@ async function bootstrap(): Promise<void> {
         entry.inspector.element.remove();
         entry.registry.clear();
         syncTabs();
+        if (shown) documentShown?.();
       },
       open: async (file) => {
         if (switching || documentSession?.isSaving()) return;
@@ -2807,6 +2809,195 @@ async function bootstrap(): Promise<void> {
       }
     };
 
+    // A scene file can change while it is open here: an AI agent or another editor wrote it. Studio
+    // looks at the file of the document on screen whenever its window comes back or its tab is
+    // chosen, and reads it again unless that would throw away unsaved work. A document in a
+    // background tab waits until it is shown: only then can its preview prove the file opens.
+    /** Key order is not content: the desktop host and Studio may write the same scene in different orders. */
+    const diskSignature = (value: unknown) => JSON.stringify(value, (_key, item: unknown) =>
+      item !== null && typeof item === "object" && !Array.isArray(item)
+        ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
+        : item);
+    const diskLabel = (entry: WorkspaceDocument) => entry.source.split(/[\\/]/u).pop() ?? entry.source;
+    /** Disk contents the user chose to leave alone, so the same change does not ask twice. */
+    const postponedDiskChanges = new Map<string, string>();
+    /** Disk states already reported as unreadable or unopenable, so each is reported once. */
+    const reportedDiskFailures = new Map<string, string>();
+    let checkingDisk = false;
+    /** Looks taken while Studio was briefly busy, such as loading the images of a tab just shown. */
+    let busyDiskChecks = 0;
+    const dismissDiskNotice = { id: "dismiss", label: "Dismiss", run: () => tabs?.notice() };
+    const readDiskDocument = async (path: string): Promise<SceneAuthoringDocumentSpec> => {
+      const response = await placementDesktopInvoke()!<PlacementDesktopSceneDocumentResponse>(
+        DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND,
+        { sceneDocumentPath: path },
+      );
+      if (!isPlacementDesktopSceneDocumentResponse(response)) throw new Error("Invalid scene document response");
+      return response.document;
+    };
+    /** Reading again replaces the document, so it waits for anything the user is in the middle of. */
+    const canReloadFromDisk = () => canUseCommands() && !lightingControls?.ownsGesture() &&
+      !pixelTool?.isOpen() && spatialWorkspace?.mode() !== "game";
+    /**
+     * Work a reload would throw away: the draft, and values typed but not applied. Inputs are
+     * flushed first, as before a save, so a typed value counts.
+     */
+    const hasUnsavedWork = () => {
+      if (canReloadFromDisk()) {
+        documentSession?.finishEdit();
+        if (
+          spatialWorkspace?.flushCameraInput() === false || spatialWorkspace?.flushPropertyInput() === false ||
+          lightingControls?.flushInput() === false
+        ) return true;
+      }
+      return viewer.exportPatch() !== undefined || inspector.hasPendingEdits();
+    };
+    /** Replaces the document on screen with its file. Throws, with the open document as it was, when the file cannot be shown. */
+    const reloadDocumentFromDisk = async (entry: WorkspaceDocument, value: SceneAuthoringDocumentSpec): Promise<void> => {
+      const baseline = entry.document;
+      switching = true;
+      root.inert = true;
+      try {
+        // What can be checked without touching the open document is checked first. Applying the
+        // scene to the preview can still fail; rebaseDocument puts the open document back then.
+        resolvePlacementWorkspaceDocument(value);
+        await prepareFlatDocumentTextures([
+          ...[...documents.values()].filter((other) => other !== entry).map((other) => {
+            const patch = other.viewer.exportPatch();
+            return patch ? mergeScenePlacementPatch(other.document, patch).document : other.document;
+          }),
+          value,
+        ]);
+        const desktop = (window as PlacementViewerWindow).ferrumPlacementViewerDesktop;
+        await loadModels(value, desktop ? (desktop.assetFolderModels ?? []) : undefined);
+        await spatialWorkspace?.ensureModels(value);
+        if (entry !== activeDocument || entry.document !== baseline)
+          throw new Error("The document changed while its file was being read");
+        const prefab = interaction.prefabEdit;
+        switching = false;
+        rebaseDocument(entry, value, true);
+        // Someone editing a prefab asked an agent to change it; keep them on that prefab.
+        if (prefab !== undefined && viewer.state().selectedInstanceIds.length === 0 && placementPrefabEditable(viewer.state(), prefab))
+          interaction.prefabEdit = prefab;
+        postponedDiskChanges.delete(entry.key);
+        reportedDiskFailures.delete(entry.key);
+        setState(viewer.state());
+      } finally {
+        switching = false;
+        root.inert = false;
+        refreshWorkspaceAvailability?.();
+      }
+    };
+    const checkDocumentsOnDisk = async (): Promise<void> => {
+      if (!placementDesktopInvoke() || checkingDisk) return;
+      const entry = activeDocument;
+      const path = (window as PlacementViewerWindow).ferrumPlacementViewerDesktop?.sceneDocumentPath;
+      if (path === undefined || !entry.saveEnabled || documentSession?.isSaving()) return;
+      checkingDisk = true;
+      const label = diskLabel(entry);
+      /** Reports a failure once per disk state; the open document stays as it is. */
+      const reportFailure = (state: string, text: PlacementWorkspaceNotice["text"]) => {
+        if (reportedDiskFailures.get(entry.key) === state) return;
+        reportedDiskFailures.set(entry.key, state);
+        tabs?.notice({ kind: "warning", text, actions: [dismissDiskNotice] });
+      };
+      const reload = async (onDisk: SceneAuthoringDocumentSpec, state: string) => {
+        try {
+          await reloadDocumentFromDisk(entry, onDisk);
+          tabs?.notice({
+            kind: "info",
+            text: uiMessage("{0} changed outside Studio and was read again.", label),
+            actions: [dismissDiskNotice],
+          });
+        } catch (error) {
+          if (entry === activeDocument)
+            reportFailure(state, uiMessage("{0} changed outside Studio but cannot be opened: {1}", label, placementErrorMessage(error)));
+        }
+      };
+      try {
+        const baseline = entry.document;
+        let onDisk: SceneAuthoringDocumentSpec;
+        try {
+          onDisk = await readDiskDocument(path);
+        } catch (error) {
+          // Half written, or no longer a scene: the next look retries.
+          if (entry === activeDocument)
+            reportFailure(`unreadable:${placementErrorMessage(error)}`,
+              uiMessage("{0} on disk cannot be read: {1}", label, placementErrorMessage(error)));
+          return;
+        }
+        // A save, a tab change or a close that finished during the read makes this answer stale.
+        if (entry !== activeDocument || entry.document !== baseline || documentSession?.isSaving()) return;
+        const json = diskSignature(onDisk);
+        if (json === diskSignature(entry.document)) {
+          postponedDiskChanges.delete(entry.key);
+          reportedDiskFailures.delete(entry.key);
+          return;
+        }
+        if (postponedDiskChanges.get(entry.key) === json || reportedDiskFailures.get(entry.key) === json) return;
+        const unsaved = hasUnsavedWork();
+        if (!unsaved && canReloadFromDisk()) {
+          busyDiskChecks = 0;
+          await reload(onDisk, json);
+          return;
+        }
+        // Nothing to lose, only busy: most of that passes in a moment, so look again before asking.
+        if (!unsaved && busyDiskChecks < 20) {
+          busyDiskChecks += 1;
+          window.setTimeout(() => void checkDocumentsOnDisk(), 250);
+          return;
+        }
+        busyDiskChecks = 0;
+        tabs?.notice({
+          kind: "warning",
+          text: unsaved
+            ? uiMessage("{0} changed outside Studio. Reading it again discards your unsaved changes; until then it cannot be saved.", label)
+            : uiMessage("{0} changed outside Studio.", label),
+          actions: [
+            {
+              id: "reload",
+              label: "Read Again",
+              run: () => {
+                if (entry !== activeDocument || !canReloadFromDisk()) return;
+                tabs?.notice();
+                // The file as it is now, not as it was when the notice was drawn.
+                void readDiskDocument(path).then(
+                  (current) => reload(current, diskSignature(current)),
+                  (error: unknown) => reportFailure(`unreadable:${placementErrorMessage(error)}`,
+                    uiMessage("{0} on disk cannot be read: {1}", label, placementErrorMessage(error))),
+                );
+              },
+            },
+            {
+              id: "later",
+              label: "Later",
+              run: () => {
+                postponedDiskChanges.set(entry.key, json);
+                tabs?.notice();
+              },
+            },
+          ],
+        });
+      } finally {
+        checkingDisk = false;
+      }
+    };
+    // The notice is about the document on screen: another tab gets its own look, a closed one is forgotten.
+    documentShown = () => {
+      tabs?.notice();
+      busyDiskChecks = 0;
+      void checkDocumentsOnDisk();
+    };
+    forgetDiskDocument = (key) => {
+      postponedDiskChanges.delete(key);
+      reportedDiskFailures.delete(key);
+    };
+    window.addEventListener("focus", () => void checkDocumentsOnDisk());
+    window.document.addEventListener("visibilitychange", () => {
+      if (window.document.visibilityState === "visible") void checkDocumentsOnDisk();
+    });
+    (window as PlacementViewerWindow).ferrumPlacementViewerCheckDisk = checkDocumentsOnDisk;
+
     function restoreInspectorProperty(control: InspectorPropertyControl, prepare: () => InspectorResetPlan) {
       if (!root || root.inert || switching || documentSession?.isSaving() || pixelTool?.isOpen() || spatialWorkspace?.mode() === "game" || spatialWorkspace?.ownsGesture() || lightingControls?.ownsGesture() || currentPlacementTool()?.dragging || viewer.historyState().transactionLabel !== undefined || control.disabled || !inspector.element.contains(control))
         throw new Error("Finish the current edit before restoring properties");
@@ -2930,7 +3121,7 @@ async function bootstrap(): Promise<void> {
         },
       );
     }
-    function activateDocument(key: string, refresh = false) {
+    function activateDocument(key: string, refresh = false, revert?: () => void) {
       const next = documents.get(key);
       if (
         !next ||
@@ -2968,6 +3159,8 @@ async function bootstrap(): Promise<void> {
       try {
         applyDocumentPreview(next);
       } catch (error) {
+        // A rebase put new content on this same entry; it goes back before the old preview does.
+        revert?.();
         applyDocumentPreview(previous);
         viewportNavigation?.restore(previous.camera);
         spatialWorkspace?.activate(previous.key, previous.inspector.element);
@@ -3009,6 +3202,83 @@ async function bootstrap(): Promise<void> {
       spatialWorkspace?.activate(next.key, inspector.element);
       if (isGardenScene(next.document) && !next.camera) viewportNavigation?.fitScene();
       return true;
+    }
+    /**
+     * Puts an open document on a new saved baseline: after its own save, or after its file changed
+     * outside Studio. The draft and Undo history end here; selection, locks, layer view and camera
+     * carry over for whatever still exists.
+     *
+     * After a save the preview already shows this content, so the swap cannot fail. A file from
+     * outside can name a texture Studio has not loaded; `revertOnFailure` then puts the open document
+     * back as it was and throws.
+     */
+    function rebaseDocument(entry: WorkspaceDocument, committedDocument: SceneAuthoringDocumentSpec, revertOnFailure = false) {
+      const resolvedDocument = resolvePlacementWorkspaceDocument(committedDocument);
+      const editState = entry.viewer.state();
+      const nextViewer = createScenePlacementViewer({
+        document: committedDocument,
+        viewport: editState.viewport,
+        instanceHandleRegistry: entry.registry,
+        validateDraft: (state) => {
+          if (!assetBatchEditing) {
+            spatialWorkspace?.sync(state);
+            lightingControls?.sync(state);
+          }
+        },
+      });
+      const present = new Set(nextViewer.state().instances.map((instance) => instance.instanceId));
+      nextViewer.selectInstances(editState.selectedInstanceIds.filter((id) => present.has(id)));
+      nextViewer.setInstancesLocked(
+        (editState.individuallyLockedInstanceIds ?? editState.lockedInstanceIds).filter((id) => present.has(id)),
+        true,
+      );
+      if (editState.layerEditing) nextViewer.setLayerEditing(editState.layerEditing);
+      const previous = {
+        document: entry.document,
+        resolved: entry.resolved,
+        viewer: entry.viewer,
+        inspector: entry.inspector,
+        lifetime: entry.lifetime,
+      };
+      const retire = () => {
+        previous.lifetime.abort();
+        previous.inspector.element.remove();
+      };
+      const keepPrevious = revertOnFailure && entry === activeDocument;
+      entry.document = committedDocument;
+      entry.resolved = resolvedDocument;
+      if (!keepPrevious) retire();
+      entry.lifetime = new AbortController();
+      entry.viewer = nextViewer;
+      entry.inspector = createDocumentInspector(entry, previous.inspector.layerView());
+      if (entry !== activeDocument) {
+        syncTabs();
+        return;
+      }
+      if (!keepPrevious) {
+        activateDocument(entry.key, true);
+        return;
+      }
+      let reverted = false;
+      const revert = () => {
+        if (reverted) return;
+        reverted = true;
+        entry.lifetime.abort();
+        entry.inspector.element.remove();
+        Object.assign(entry, previous);
+      };
+      let activated = false;
+      try {
+        activated = activateDocument(entry.key, true, revert);
+      } catch (error) {
+        revert();
+        throw error;
+      }
+      if (!activated) {
+        revert();
+        throw new Error("Finish or cancel the current edit before reading the file again");
+      }
+      retire();
     }
     async function openDocument(
       key: string,
@@ -4232,7 +4502,9 @@ function createPlacementPrefabPanel(): {
   const done = button("finish-prefab-edit", "Finish Editing");
   const revert = button("reset-to-prefab", "Revert to Prefab");
   const edit = button("edit-selected-prefab", "Edit Prefab");
+  const copy = button("copy-prefab-reference", "Copy for AI");
   let shown = "";
+  let reference: (() => string) | undefined;
 
   element.className = "placement-prefab-panel";
   element.dataset.placementPrefabPanel = "true";
@@ -4247,8 +4519,19 @@ function createPlacementPrefabPanel(): {
     event.preventDefault();
     rename.click();
   });
+  setUiAttribute(copy, "title", "Copy a one-line reference to this prefab or object, to paste into a request to an AI agent");
+  copy.addEventListener("click", () => {
+    if (reference === undefined) return;
+    const text = reference();
+    // Published so the copied line can be checked where the clipboard is not readable.
+    element.dataset.prefabReference = text;
+    void copyPlacementText(text).then(
+      () => setUiText(status, "Reference copied"),
+      (error: unknown) => setUiText(status, uiMessage("{0}", placementErrorMessage(error))),
+    ).then(() => { status.hidden = false; });
+  });
   renameRow.append(rename);
-  actions.append(revert, edit, remove, done);
+  actions.append(revert, edit, remove, copy, done);
   element.append(title, usage, note, renameRow, actions, status);
 
   return {
@@ -4262,8 +4545,10 @@ function createPlacementPrefabPanel(): {
         element.hidden = true;
         element.dataset.prefabState = "";
         shown = "";
+        reference = undefined;
         return;
       }
+      reference = () => placementPrefabReferenceText(definition, selected);
       const editable = definition.hasDataSceneComponents && definition.componentTemplate === undefined;
       const prefabState = editing ? "editing" : !editable ? "fixed" : selected?.ownsComponents ? "own" : "follows";
       const key = `${prefabState}:${definition.id}:${selected?.instanceId ?? ""}`;
@@ -4288,7 +4573,15 @@ function createPlacementPrefabPanel(): {
         ),
       );
       usage.hidden = !editing;
-      setUiText(usage, uiMessage("Objects using this prefab: {0}", definition.instanceCount));
+      setUiText(
+        usage,
+        uiMessage(
+          "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)",
+          definition.instanceCount,
+          definition.instanceCount - definition.ownComponentsCount,
+          definition.ownComponentsCount,
+        ),
+      );
       setUiText(
         note,
         prefabState === "editing"
@@ -8749,6 +9042,7 @@ function publishPlacementAgentHandoff(
   normalBindings: readonly SceneSpriteNormalBindingEvidence[] = [],
   asepriteImports: readonly PlacementAsepriteImportEvidence[] = [],
   tileImports: readonly ReturnType<typeof tileEvidence>[] = [],
+  editing?: PlacementObjectDefinition,
 ): void {
   const handoffOptions = {
     document,
@@ -8783,6 +9077,7 @@ function publishPlacementAgentHandoff(
     ...(migrationPreview === undefined ? {} : { migrationPreview }),
     ...(asepriteImports.length ? { asepriteImports } : {}),
     ...(tileImports.length ? { tileImports } : {}),
+    ...(editing === undefined ? {} : { editingObjectDefinition: placementEditingObjectDefinition(editing, sourceDocument) }),
   };
   (window as PlacementViewerWindow).ferrumPlacementViewerAgentHandoff =
     published;
@@ -8803,6 +9098,59 @@ function publishPlacementAgentHandoff(
       // The handoff endpoint exists only in the official dev host.
     });
   }, 120);
+}
+
+/**
+ * Where the prefab is written, from the paths the diagnostics panel resolved for the current
+ * selection or prefab edit. It owns the path form and says when a prefab exists only in the draft.
+ */
+function placementPrefabSourcePath(id: string): string | undefined {
+  const saved = "#/sceneComposition/prefabs/" + id.replaceAll("~", "~0").replaceAll("/", "~1");
+  const draft = "#draft.objectDefinitions[" + id + "]";
+  const paths = placementWorkspaceEvidence?.selectedSourcePaths ?? [];
+  const named = paths.find((path) => path.endsWith(saved) || path.endsWith(draft));
+  if (named !== undefined) return named;
+  // A prefab renamed in the draft is still written under its saved id, so its path does not end in this one.
+  const prefabs = paths.filter((path) => /#\/sceneComposition\/prefabs\/[^/]+$/u.test(path));
+  return prefabs.length === 1 ? prefabs[0] : undefined;
+}
+
+/**
+ * One line a user can paste into a request to an AI agent: what they are looking at and where it
+ * is written. Ids and paths, so it reads the same in every UI language.
+ */
+function placementPrefabReferenceText(
+  definition: PlacementObjectDefinition,
+  selected: ScenePlacementViewerInstance | undefined,
+): string {
+  const prefabPath = placementPrefabSourcePath(definition.id);
+  const prefab = `prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` (${prefabPath})`);
+  if (selected === undefined) {
+    const own = definition.ownComponentsCount;
+    return `Prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` at ${prefabPath}`) +
+      ` - used by ${definition.instanceCount} object(s): ${definition.instanceCount - own} follow it, ${own} keep their own Visual and Collider.`;
+  }
+  const objectPath = placementWorkspaceEvidence?.selectedSourcePaths.find(
+    (path) => /\/instances\/\d+$/u.test(path) || path.includes("#draft.instances["),
+  );
+  return `Object "${selected.instanceId}"` + (objectPath === undefined ? "" : ` at ${objectPath}`) +
+    (selected.ownsComponents
+      ? ` - keeps its own Visual and Collider instead of following ${prefab}.`
+      : ` - follows ${prefab}.`);
+}
+
+function placementEditingObjectDefinition(
+  definition: PlacementObjectDefinition,
+  sourceDocument: string,
+): PlacementEditingObjectDefinition {
+  return {
+    id: definition.id,
+    sourcePath: placementPrefabSourcePath(definition.id) ?? sourceDocument + "#draft.objectDefinitions[" + definition.id + "]",
+    hasComponents: definition.hasDataSceneComponents,
+    ...(definition.componentTemplate === undefined ? {} : { componentTemplate: definition.componentTemplate }),
+    instanceCount: definition.instanceCount,
+    ownComponentsCount: definition.ownComponentsCount,
+  };
 }
 
 function placementDesktopHandoffAutoSyncEnabled(): boolean {

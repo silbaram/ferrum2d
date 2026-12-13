@@ -1079,7 +1079,21 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Own settings · prefab {0}": "따로 고침 · 프리팹 {0}",
   "Follows prefab {0}": "프리팹 {0}을(를) 따름",
   "Prefab {0}": "프리팹 {0}",
-  "Objects using this prefab: {0}": "이 프리팹을 쓰는 오브젝트: {0}개",
+  "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)":
+    "이 프리팹을 쓰는 오브젝트: {0}개 (따름 {1} · 따로 고침 {2})",
+  "{0} on disk cannot be read: {1}": "디스크의 {0}을(를) 읽을 수 없습니다: {1}",
+  "{0} changed outside Studio and was read again.": "{0}이(가) Studio 밖에서 바뀌어 다시 읽었습니다.",
+  "{0} changed outside Studio but cannot be opened: {1}": "{0}이(가) Studio 밖에서 바뀌었지만 열 수 없습니다: {1}",
+  "{0} changed outside Studio. Reading it again discards your unsaved changes; until then it cannot be saved.":
+    "{0}이(가) Studio 밖에서 바뀌었습니다. 다시 읽으면 저장하지 않은 변경이 사라지고, 그 전에는 저장할 수 없습니다.",
+  "{0} changed outside Studio.": "{0}이(가) Studio 밖에서 바뀌었습니다.",
+  "Read Again": "다시 읽기",
+  Later: "나중에",
+  Dismiss: "닫기",
+  "Copy for AI": "AI 요청용 복사",
+  "Copy a one-line reference to this prefab or object, to paste into a request to an AI agent":
+    "이 프리팹이나 오브젝트를 가리키는 한 줄을 복사합니다. AI에게 보내는 요청에 붙여 넣으세요",
+  "Reference copied": "복사했습니다",
   "Visual and Collider changes below reach every object that follows this prefab. Objects with their own settings keep them.":
     "아래에서 모양과 충돌을 바꾸면 이 프리팹을 따르는 모든 오브젝트가 바뀝니다. 따로 고친 오브젝트는 그대로입니다.",
   "This prefab uses a shared component template, so only its name can change here.":

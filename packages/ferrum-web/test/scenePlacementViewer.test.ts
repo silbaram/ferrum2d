@@ -967,9 +967,38 @@ test("ScenePlacementViewer edits a definition and every instance that follows it
   equal(crate()?.visual?.kind === "sprite" && crate()?.visual?.width, 16);
   equal(viewer.exportPatch(), undefined);
   viewer.redo();
+  throwsMatching(() => viewer.updateObjectDefinition("crate", { layer: "wall" }), /is missing visual, collider: components replace the whole set/);
   // Setting the authored components again leaves nothing to save.
   viewer.updateObjectDefinition("crate", document.sceneComposition.prefabs.crate?.props?.components ?? null);
   equal(viewer.exportPatch(), undefined);
+});
+
+test("ScenePlacementViewer counts own components for instances without an id", () => {
+  const document = scenePlacementDocument();
+  document.sceneComposition = {
+    ...document.sceneComposition,
+    fragments: {
+      main: {
+        instances: [
+          { prefab: "crate", x: 10, y: 20, props: { components: BLUE_CRATE } },
+          { prefab: "crate", x: 40, y: 20 },
+        ],
+      },
+    },
+  };
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const [owner, follower] = viewer.state().instances;
+  const count = () => viewer.state().objectDefinitions.find((candidate) => candidate.id === "crate")?.ownComponentsCount;
+  const owning = () => viewer.state().instances.filter((instance) => instance.ownsComponents).length;
+  deepEqual([owner?.ownsComponents, follower?.ownsComponents, count()], [true, false, 1]);
+
+  viewer.resetInstanceComponents(owner!.instanceId);
+  deepEqual([owning(), count()], [0, 0]);
+  viewer.updateInstanceComponents(follower!.instanceId, BLUE_CRATE);
+  deepEqual([owning(), count()], [1, 1]);
+  viewer.undo();
+  viewer.undo();
+  deepEqual([owning(), count()], [1, 1]);
 });
 
 test("ScenePlacementViewer keeps an instance's own components until it is reset to its definition", () => {
@@ -983,9 +1012,19 @@ test("ScenePlacementViewer keeps an instance's own components until it is reset 
   viewer.updateObjectDefinition("crate", BLUE_CRATE);
   equal(width(), 40);
 
+  const counts = () => {
+    const definition = viewer.state().objectDefinitions.find((candidate) => candidate.id === "crate");
+    return [definition?.instanceCount, definition?.ownComponentsCount];
+  };
+  deepEqual(counts(), [1, 1]);
+  viewer.addInstance("main", { id: "crate_b", prefab: "crate", x: 30, y: 20 });
+  deepEqual(counts(), [2, 1]);
+  viewer.removeInstance("crate_b");
+
   viewer.resetInstanceComponents("crate_a");
   equal(crate()?.ownsComponents, false);
   equal(width(), 24);
+  deepEqual(counts(), [1, 0]);
   // The instance had nothing of its own in the source, so only the definition edit remains.
   deepEqual(viewer.exportPatch()?.operations.map((operation) => operation.kind), ["updateObjectDefinition"]);
   throwsMatching(() => viewer.resetInstanceComponents("crate_a"), /no components of its own/);
@@ -998,8 +1037,10 @@ test("ScenePlacementViewer keeps an instance's own components until it is reset 
   };
   const second = createScenePlacementViewer({ document: owned, viewport: { cssWidth: 320, cssHeight: 180 } });
   equal(second.state().instances[0]?.ownsComponents, true);
+  equal(second.state().objectDefinitions[0]?.ownComponentsCount, 1);
   second.resetInstanceComponents("crate_a");
   equal(second.state().instances[0]?.ownsComponents, false);
+  equal(second.state().objectDefinitions[0]?.ownComponentsCount, 0);
   const reset = second.exportPatch() as ScenePlacementPatch;
   deepEqual(reset.operations, [{ kind: "updateComponents", instanceId: "crate_a", components: null }]);
   equal(reset.version, SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION);
