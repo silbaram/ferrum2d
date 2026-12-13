@@ -3904,6 +3904,11 @@ try {
   await catapultLogged(/^줄 끊어짐lantern-2 · \d+ · \+50$/);
   // Once the stone comes to rest the next one loads. A flatter throw into the middle floor brings the rest down.
   await statusShows(/점수 200.*투석기 장전됨.*남은 돌 3 \/ 4.*깨진 항아리 1 \/ 3.*끊어진 줄 2 \/ 2/);
+  // The stone loads while the tower is still settling, so a throw right away hits a pile that differs with the
+  // smoke's timing; it sometimes left the tower standing. Once all 13 remaining tower bodies sleep again, the pile is
+  // the same every run and so is the throw. Settling counts ticks (one a frame), about 12 s at 60 FPS, so a slow
+  // machine gets more time.
+  await page.waitForFunction(() => /잠든 몸체 13(?!\d)/.test(document.querySelector('.sb').textContent), undefined, {timeout: 60000});
   await catapultCanvas.focus();
   for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowLeft');
   for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowDown');
