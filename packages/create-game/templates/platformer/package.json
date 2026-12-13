@@ -20,6 +20,7 @@
     "ferrum:asset-report": "node scripts/ferrum-assets.mjs report",
     "ferrum:asset-validate": "node scripts/ferrum-assets.mjs validate",
     "ferrum:authoring-report": "node scripts/ferrum-harness.mjs authoring-report",
+    "ferrum:apply-placement-patch": "node scripts/ferrum-harness.mjs apply-placement-patch",
     "ferrum:replay-report": "node scripts/ferrum-harness.mjs replay-report",
     "ferrum:update-replay-fixture": "node scripts/ferrum-harness.mjs update-replay-fixture",
     "ferrum:runtime-replay-report": "node scripts/ferrum-runtime-replay.mjs report",

@@ -68,6 +68,10 @@ try {
     );
     assertConsumerAuthoringReport(authoringReport, template);
 
+    if (template.sceneAuthoring.configured) {
+      await assertPlacementPatchCommand(projectRoot, template);
+    }
+
     const replayReport = await runJsonReport(
       projectRoot,
       ["scripts/ferrum-harness.mjs", "replay-report"],
@@ -473,6 +477,89 @@ async function linkFerrumWeb(projectRoot) {
   const linkType = process.platform === "win32" ? "junction" : "dir";
   await symlink(studioKitRoot, path.join(scopeRoot, "studio-kit"), linkType);
   await symlink(ferrumWebRoot, path.join(scopeRoot, "ferrum-web"), linkType);
+}
+
+/**
+ * ferrum:apply-placement-patch end to end: a dry run and a rejected patch leave the scene file
+ * alone, an applied patch shows up in the authoring report, and authored mistakes are reported
+ * where they were written. The scene file is restored for the reports that follow.
+ */
+async function assertPlacementPatchCommand(projectRoot, template) {
+  const templateName = template.id;
+  const format = "ferrum2d.consumer.placement-patch.report";
+  const scenePath = path.join(projectRoot, template.sceneAuthoring.fixturePath);
+  const original = await readFile(scenePath, "utf8");
+  const crate = {
+    visual: { kind: "primitive", shape: "rect", width: 16, height: 16, color: "#886644" },
+    collider: { type: "aabb", halfWidth: 8, halfHeight: 8 },
+    layer: "wall",
+  };
+  const writePatch = async (operations) => {
+    await writeFile(path.join(projectRoot, "placement.patch.json"), JSON.stringify({
+      format: "ferrum2d.scene-placement.patch",
+      version: 5,
+      operations,
+    }));
+    return ["scripts/ferrum-harness.mjs", "apply-placement-patch", "placement.patch.json"];
+  };
+  try {
+    const add = await writePatch([{ kind: "addObjectDefinition", id: "smoke_crate", definition: { props: { components: crate } } }]);
+    const dryRun = await runJsonReport(projectRoot, [...add, "--dry-run"], format);
+    assert.equal(dryRun.ok, true, `${templateName} placement patch dry run must pass`);
+    assert.equal(dryRun.written, false, `${templateName} placement patch dry run must not write`);
+    assert.equal(await readFile(scenePath, "utf8"), original, `${templateName} placement patch dry run must leave the scene file alone`);
+
+    const applied = await runJsonReport(projectRoot, add, format);
+    assert.equal(applied.written, true, `${templateName} placement patch must write the scene file`);
+    assert.equal(applied.file, template.sceneAuthoring.fixturePath, `${templateName} placement patch report must name the scene file`);
+    const afterAdd = await readFile(scenePath, "utf8");
+    assert.deepEqual(JSON.parse(afterAdd).sceneComposition.prefabs.smoke_crate, { props: { components: crate } }, `${templateName} placement patch must add the definition`);
+
+    const partial = await runJsonReportAllowFailure(
+      projectRoot,
+      await writePatch([{ kind: "updateObjectDefinition", id: "smoke_crate", components: { layer: "enemy" } }]),
+      format,
+    );
+    assert.equal(partial.written, false, `${templateName} rejected placement patch must not write`);
+    assert.match(partial.reports[0].path, /operations\.0\.components$/u, `${templateName} rejected placement patch must name the operation`);
+    assert.match(partial.reports[0].detail, /components replace the whole set/u, `${templateName} rejected placement patch must explain the whole-set rule`);
+    assert.equal(await readFile(scenePath, "utf8"), afterAdd, `${templateName} rejected placement patch must leave the scene file alone`);
+
+    const renamed = await runJsonReport(projectRoot, await writePatch([
+      { kind: "updateObjectDefinition", id: "smoke_crate", components: { ...crate, layer: "enemy" } },
+      { kind: "renameObjectDefinition", id: "smoke_crate", nextId: "smoke_box" },
+    ]), format);
+    assert.equal(renamed.operationCount, 2, `${templateName} placement patch report must count operations`);
+    const summary = (report) => report.gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.objectDefinitions
+      .find((definition) => definition.id === "smoke_box");
+    const expected = {
+      id: "smoke_box",
+      sourcePath: "sceneComposition.prefabs.smoke_box",
+      hasComponents: true,
+      instanceCount: 0,
+      followingCount: 0,
+      ownComponentsCount: 0,
+      ownComponentsInstances: [],
+    };
+    assert.deepEqual(renamed.objectDefinitions.find((definition) => definition.id === "smoke_box"), expected, `${templateName} placement patch report must list the renamed definition`);
+    const report = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.deepEqual(summary(report), expected, `${templateName} authoring report must list the patched definition`);
+
+    // A hand edit with a typo in a prefab nothing uses is still reported, at the prefab.
+    const typo = JSON.parse(await readFile(scenePath, "utf8"));
+    typo.sceneComposition.prefabs.smoke_box.props.components.visual.kind = "primitiv";
+    await writeFile(scenePath, JSON.stringify(typo, null, 2));
+    const invalid = await runJsonReportAllowFailure(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.equal(invalid.gameplayAuthoring.sceneAuthoring.ok, false, `${templateName} authoring report must reject a mistyped prefab visual`);
+    assert.equal(
+      invalid.gameplayAuthoring.sceneAuthoring.path,
+      "sceneAuthoring.sceneComposition.prefabs.smoke_box.props.components.visual.kind",
+      `${templateName} authoring report must point at the mistyped prefab field`,
+    );
+  } finally {
+    await writeFile(scenePath, original);
+    await rm(path.join(projectRoot, "placement.patch.json"), { force: true });
+  }
 }
 
 async function runJsonReport(projectRoot, args, expectedFormat) {

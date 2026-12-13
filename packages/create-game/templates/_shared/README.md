@@ -26,6 +26,19 @@ replay fixture와 production build를 순서대로 확인한다. 결과는
 `npm run ferrum:authoring-report`, `npm run ferrum:replay-report`,
 `npm run ferrum:runtime-replay-report`를 개별 실행한다.
 
+장면 파일을 patch로 고칠 때는 `ferrum:apply-placement-patch`를 쓴다.
+
+```bash
+npm run ferrum:apply-placement-patch -- placement.patch.json --dry-run
+npm run ferrum:apply-placement-patch -- placement.patch.json
+```
+
+`ScenePlacementPatch` JSON을 `public/scene-authoring.json`에 병합하고, `ferrum:authoring-report`와 같은
+검사를 통과할 때만 파일을 쓴다. `--dry-run`은 쓰지 않고 결과만 알려준다. 결과는
+`ferrum2d.consumer.placement-patch.report` JSON이며, 실패하면 `reports[0].path`가 틀린 operation이나
+장면 위치를 가리킨다. Prefab(ObjectDefinition)을 고치고 이름을 바꾸고 지우는 operation은 patch version 5가
+필요하다. Studio에서 같은 장면을 열어 둔 채 적용했다면 Studio에서 프로젝트를 다시 연다.
+
 네 템플릿의 headless runtime replay도 브라우저 게임과 같은 기본 Native backend를 사용한다.
 지정 frame마다 잠시 멈춰 공개 Native 파일 API로 전체 실행 상태를 저장하고,
 그 SHA256과 byteLength를 `custom.nativeRuntime`에 넣어 scene·프로젝트 상태와 함께 비교한다.

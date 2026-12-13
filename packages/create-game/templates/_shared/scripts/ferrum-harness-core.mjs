@@ -50,6 +50,8 @@ export async function runFerrumHarnessCli(config) {
       await printReplayReport(config);
     } else if (command === "update-replay-fixture") {
       await updateReplayFixture(config);
+    } else if (command === "apply-placement-patch") {
+      await applyPlacementPatch(config, process.argv.slice(3));
     } else {
       throw new Error(`Unknown ferrum harness command: ${command}`);
     }
@@ -332,6 +334,85 @@ async function updateReplayFixture(config) {
       snapshotCount: replay.snapshots.length,
     },
   }, null, 2));
+}
+
+/**
+ * `ferrum:apply-placement-patch -- <patch.json> [--dry-run]`: merges a ScenePlacementPatch into the
+ * scene file, validates the result the way ferrum:authoring-report does and only then writes it.
+ * A failed merge or validation leaves the file untouched.
+ */
+async function applyPlacementPatch(config, args) {
+  const root = config.root ?? process.cwd();
+  const dryRun = args.includes("--dry-run");
+  const patchArgs = args.filter((arg) => !arg.startsWith("--"));
+  const sceneFile = sceneAuthoringPath(config);
+  const report = (body) => {
+    console.log(JSON.stringify({
+      format: "ferrum2d.consumer.placement-patch.report",
+      version: 1,
+      ...body,
+    }, null, 2));
+    if (body.ok !== true) process.exitCode = 1;
+  };
+  const failure = (pathValue, message, detail, suggestion) => report({
+    ok: false,
+    dryRun,
+    file: sceneFile,
+    written: false,
+    reports: [{ path: pathValue, message, detail, suggestion }],
+  });
+  const unknownFlag = args.find((arg) => arg.startsWith("--") && arg !== "--dry-run");
+  if (patchArgs.length !== 1 || unknownFlag !== undefined) {
+    failure(
+      "argv",
+      "Usage: npm run ferrum:apply-placement-patch -- <patch.json> [--dry-run]",
+      unknownFlag === undefined ? `expected one patch file, got ${patchArgs.length}` : `unknown option ${unknownFlag}`,
+      "Pass one ScenePlacementPatch JSON file. Add --dry-run to validate without writing.",
+    );
+    return;
+  }
+  const patchFile = patchArgs[0];
+  let merged;
+  try {
+    const document = JSON.parse(await readFile(path.join(root, sceneFile), "utf8"));
+    const patch = JSON.parse(await readFile(path.resolve(root, patchFile), "utf8"));
+    const { mergeScenePlacementPatch } = await import("@ferrum2d/ferrum-web/authoring");
+    merged = mergeScenePlacementPatch(document, patch);
+  } catch (error) {
+    const { diagnosticReport } = await import("@ferrum2d/ferrum-web/quality").catch(() => ({ diagnosticReport: undefined }));
+    const context = typeof diagnosticReport === "function" ? diagnosticReport(error)?.context : undefined;
+    const message = error instanceof Error ? error.message : String(error);
+    failure(
+      context?.path ?? patchFile,
+      message,
+      context?.detail ?? message,
+      "Fix the reported patch operation and rerun. Object definition edits need patch version 5.",
+    );
+    return;
+  }
+  const sceneAuthoring = await inspectSceneAuthoringDocument(config, () => merged.document);
+  if (sceneAuthoring.ok !== true) {
+    failure(
+      sceneAuthoring.path,
+      sceneAuthoring.message,
+      sceneAuthoring.detail,
+      "The merged scene is invalid, so nothing was written. Fix the patch and rerun.",
+    );
+    return;
+  }
+  if (!dryRun) {
+    await writeFile(path.join(root, sceneFile), `${JSON.stringify(merged.document, null, 2)}\n`);
+  }
+  report({
+    ok: true,
+    dryRun,
+    file: sceneFile,
+    patchFile,
+    written: !dryRun,
+    operationCount: merged.operationCount,
+    changedInstanceIds: merged.changedInstanceIds,
+    objectDefinitions: sceneAuthoring.summary.placementAuthoring.objectDefinitions,
+  });
 }
 
 async function inspectProject(config) {
