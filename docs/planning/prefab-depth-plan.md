@@ -120,14 +120,15 @@ instance와 variant의 `props`에 `componentOverrides`를 더한다. 물려받�
 
 ### 규칙
 
-- 프리팹 → variant 사슬 → include의 props → instance 순서로 한 층씩 적용한다.
+- 프리팹 → variant 사슬 → instance 순서로 한 층씩 적용한다. include의 props는 지금처럼 값을 통째로 바꾸거나 더할 뿐이다.
   층에 `components`가 있으면 통째로 교체하고, `componentOverrides`가 있으면 그때까지의 값에 덮는다.
 - 덮는 방식: object는 key별로 합치고, 배열과 값은 교체하고, `null`은 그 key를 지운다.
-  덮는 object가 `kind`나 `type`을 다른 값으로 바꾸면 그 object는 합치지 않고 교체한다(모양을 바꾸면 이전 모양의 항목이 남지 않는다).
-- 한 층이 `components`와 `componentOverrides`를 함께 가지면 거절한다. 프리팹 자신의 `props`에는 `componentOverrides`를 둘 수 없다.
+  덮는 object가 `kind`·`type`·`shape`를 다른 값으로 바꾸면 그 object는 합치지 않고 교체한다(사각형을 원으로 바꾸면 사각형의 너비·높이가 남지 않는다).
+- 한 층이 `components`와 `componentOverrides`를 함께 가지면 거절한다. 프리팹 자신의 `props`와 include의 props에는 `componentOverrides`를 둘 수 없다(include는 덮을 프리팹이 하나로 정해지지 않는다).
 - 물려받을 `components`가 없거나 공유 component template을 가리키면 `componentOverrides`를 거절한다.
 - 덮은 결과는 지금과 같은 component 검증을 통과해야 한다.
-- 해석된 instance의 `props`에는 합친 `components`만 남는다.
+- 해석된 instance의 `props`에는 합친 `components`만 남는다. 해석된 instance는 따로 `componentOverrides`와 덮기 전의 `inheritedComponents`를 함께 알린다.
+- patch에서 `updateComponents`로 통째 components를 주면 그 instance의 `componentOverrides`는 지운다. 덮은 결과는 patch의 모든 operation을 적용한 뒤 한 번에 검사한다(instance operation이 definition operation보다 먼저 나오기 때문).
 
 ### 바뀌는 곳
 
@@ -245,6 +246,6 @@ Windows 설치판에서의 확인은 이 계획에 넣지 않는다. [설치판 
 | 단계 | 상태 | 남은 일 |
 | --- | --- | --- |
 | PF-1 공유 프리팹 파일 | 구현·검사 완료 (2026-12-13) | 공식 문서와 AI 안내 반영(PF-4까지 마친 뒤 한 번에), 두 장면 fixture는 harness smoke와 Studio 브라우저 검사의 가짜 두 번째 장면으로 대신함 |
-| PF-2 항목 단위로 따로 고치기 | 미착수 | 전부 |
+| PF-2 항목 단위로 따로 고치기 | 구현·검사 완료 (2026-12-13) | 공식 문서와 AI 안내 반영(PF-4까지 마친 뒤 한 번에) |
 | PF-3 변형 프리팹 편집 | 미착수 | 전부 |
 | PF-4 프리팹 안에 프리팹 | 미착수 | 전부 |
