@@ -419,6 +419,8 @@ water?.stop();
   listener 입력은 AudioContext 생성 전에 검증하므로 잘못된 입력으로 장치 연결을 시작하지 않는다.
 - `createPanner`가 없는 브라우저는 같은 voice 수명/버스의 일반 SFX로 재생하며 `voice.spatialized`가 false다.
   PannerNode가 있는 환경의 실제 할당 오류는 숨기지 않고 오류로 보고한다. user gesture에서 `audio.unlock()`을 호출한다.
+  브라우저가 오디오를 시작하지 않으면(자동 재생 설정, 출력 장치 없음) `resume()`이 끝나지 않으므로 `unlock()`은 최대 2초 뒤
+  `false`를 반환한다. 게임 시작을 `unlock()` 결과에 묶지 말고, 다음 사용자 입력에서 다시 호출할 수 있다.
 
 ### native 개체·카메라에 연결
 

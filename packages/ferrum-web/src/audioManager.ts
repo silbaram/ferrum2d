@@ -88,6 +88,8 @@ interface PreparedAudioHandoff {
   transfer():void;
 }
 const preparedAudioHandoffs=new WeakMap<DetachedAudioResourceOwner,PreparedAudioHandoff>();
+/** How long `AudioManager.unlock` waits for the browser to start audio before it answers false. */
+const AUDIO_UNLOCK_TIMEOUT_MS = 2000;
 /** @internal Root supplies a new unpublished standard host. A file/caller
  * object cannot forge the lease or replace the tracker's lexical manager. */
 export function adoptPreparedFileAudio(lease:DetachedAudioResourceOwner,expectedSource:AudioManager,install:(next:AudioManager)=>void):void {
@@ -357,15 +359,26 @@ export class AudioManager {
     if (config.uiVolume !== undefined) this.setBusVolume("ui", config.uiVolume);
   }
 
+  /**
+   * Starts audio from a user gesture and reports whether it is running. The Web Audio spec leaves `resume()`
+   * pending while the browser will not start audio (an autoplay setting, no output device), so this waits at
+   * most two seconds and then answers false instead of never settling. Call it again from a later gesture to
+   * retry.
+   */
   async unlock(): Promise<boolean> {
     this.assertAlive();
     const context = this.audioContext();
     this.ensureMixer(context);
     if (context.state === "suspended") {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const gaveUp = new Promise<void>(done => { timer = setTimeout(done, AUDIO_UNLOCK_TIMEOUT_MS); });
       try {
-        await context.resume();
+        // race subscribes to resume(), so a rejection after the timeout is still handled.
+        await Promise.race([context.resume(), gaveUp]);
       } catch {
         return false;
+      } finally {
+        clearTimeout(timer);
       }
     }
     return context.state === "running";
