@@ -973,6 +973,34 @@ test("ScenePlacementViewer edits a definition and every instance that follows it
   equal(viewer.exportPatch(), undefined);
 });
 
+test("ScenePlacementViewer counts own components for instances without an id", () => {
+  const document = scenePlacementDocument();
+  document.sceneComposition = {
+    ...document.sceneComposition,
+    fragments: {
+      main: {
+        instances: [
+          { prefab: "crate", x: 10, y: 20, props: { components: BLUE_CRATE } },
+          { prefab: "crate", x: 40, y: 20 },
+        ],
+      },
+    },
+  };
+  const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const [owner, follower] = viewer.state().instances;
+  const count = () => viewer.state().objectDefinitions.find((candidate) => candidate.id === "crate")?.ownComponentsCount;
+  const owning = () => viewer.state().instances.filter((instance) => instance.ownsComponents).length;
+  deepEqual([owner?.ownsComponents, follower?.ownsComponents, count()], [true, false, 1]);
+
+  viewer.resetInstanceComponents(owner!.instanceId);
+  deepEqual([owning(), count()], [0, 0]);
+  viewer.updateInstanceComponents(follower!.instanceId, BLUE_CRATE);
+  deepEqual([owning(), count()], [1, 1]);
+  viewer.undo();
+  viewer.undo();
+  deepEqual([owning(), count()], [1, 1]);
+});
+
 test("ScenePlacementViewer keeps an instance's own components until it is reset to its definition", () => {
   const document = scenePlacementDocument();
   const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });

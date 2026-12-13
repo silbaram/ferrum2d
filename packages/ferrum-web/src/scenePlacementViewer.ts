@@ -84,6 +84,17 @@ export const SCENE_PLACEMENT_PATCH_VERSION = 2 as const;
 export const SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION = 5 as const;
 /** Marks instances that carry their own components while the constructor resolves a probe copy. */
 const OWNED_COMPONENTS_PROBE_PROP = "ferrum2d.scenePlacementViewer.ownsComponents";
+/** Carries an unnamed instance of the edited fragment to its resolved id through the same probe copy. */
+const UNNAMED_USER_PROBE_PROP = "ferrum2d.scenePlacementViewer.unnamedUser";
+
+/** One authored instance that names an ObjectDefinition. */
+interface SourceDefinitionUser {
+  fragment: string;
+  instanceId?: string;
+  /** Set for an unnamed instance of the edited fragment: the id draft edits use for it. */
+  resolvedId?: string;
+  ownsComponents: boolean;
+}
 
 export type ScenePlacementViewerDocument =
   | SceneAuthoringDocumentSpec
@@ -665,7 +676,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   /** Resolved ids of source instances whose authored spec carries its own props.components. */
   private readonly sourceOwnedComponents = new Set<string>();
   /** Authored users of each source ObjectDefinition id, across every fragment. */
-  private readonly sourceDefinitionUsers = new Map<string, { fragment: string; instanceId?: string; ownsComponents: boolean }[]>();
+  private readonly sourceDefinitionUsers = new Map<string, SourceDefinitionUser[]>();
   private readonly instancesById = new Map<
     string,
     ResolvedSceneCompositionInstance
@@ -758,25 +769,36 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     const probe = structuredClone(this.sourceCompositionSpec) as {
       fragments?: Record<string, { instances?: SceneCompositionFragmentInstanceSpec[] }>;
     };
-    let owners = 0;
+    let marked = 0;
+    const unnamedUsers: SourceDefinitionUser[] = [];
     for (const [fragmentId, fragment] of Object.entries(probe.fragments ?? {})) {
       for (const instance of fragment.instances ?? []) {
         const users = this.sourceDefinitionUsers.get(instance.prefab) ?? [];
         const ownsComponents = instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined;
-        users.push({ fragment: fragmentId, ...(instance.id === undefined ? {} : { instanceId: instance.id }), ownsComponents });
+        const user: SourceDefinitionUser = { fragment: fragmentId, ...(instance.id === undefined ? {} : { instanceId: instance.id }), ownsComponents };
+        users.push(user);
         this.sourceDefinitionUsers.set(instance.prefab, users);
-        if (!ownsComponents) continue;
-        instance.props = { ...instance.props, [OWNED_COMPONENTS_PROBE_PROP]: true };
-        owners += 1;
+        // A draft edit is keyed by resolved id, which an unnamed instance of the edited fragment only gets when resolved.
+        const unnamed = instance.id === undefined && fragmentId === this.fragment;
+        if (!ownsComponents && !unnamed) continue;
+        instance.props = {
+          ...instance.props,
+          ...(ownsComponents ? { [OWNED_COMPONENTS_PROBE_PROP]: true } : {}),
+          ...(unnamed ? { [UNNAMED_USER_PROBE_PROP]: unnamedUsers.push(user) - 1 } : {}),
+        };
+        marked += 1;
       }
     }
-    if (owners > 0)
+    if (marked > 0)
       for (const { instance } of instantiateSceneFragmentPlacements(this.resolveCompositionSpec(probe as SceneCompositionSpec), {
         ...this.instantiateOptions,
         fragment: this.fragment,
         path: `${this.path}.sceneComposition`,
-      }))
+      })) {
         if (instance.props[OWNED_COMPONENTS_PROBE_PROP] === true) this.sourceOwnedComponents.add(instance.id);
+        const unnamed = instance.props[UNNAMED_USER_PROBE_PROP];
+        if (typeof unnamed === "number" && unnamedUsers[unnamed]) unnamedUsers[unnamed].resolvedId = instance.id;
+      }
     this.pickBounds = this.createPickBounds(path);
     this.instanceHandleRegistry = options.instanceHandleRegistry;
     this.validateLiveHandles = options.validateLiveHandles ?? false;
@@ -910,9 +932,11 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     let count = 0;
     if (!this.draftObjectDefinitions.has(id))
       for (const user of this.sourceDefinitionUsers.get(this.sourceDefinitionId(id)) ?? []) {
-        if (user.instanceId === undefined || user.fragment !== this.fragment) { if (user.ownsComponents) count += 1; continue; }
-        if (this.draftRemovedInstanceIds.has(user.instanceId)) continue;
-        if (this.draftComponents.has(user.instanceId) || (user.ownsComponents && !this.draftClearedComponents.has(user.instanceId))) count += 1;
+        const draftId = user.fragment === this.fragment ? (user.instanceId ?? user.resolvedId) : undefined;
+        if (draftId === undefined) { if (user.ownsComponents) count += 1; continue; }
+        // definitionUsers keeps an unnamed instance listed after a draft removal, so it counts as saved.
+        if (this.draftRemovedInstanceIds.has(draftId)) { if (user.instanceId === undefined && user.ownsComponents) count += 1; continue; }
+        if (this.draftComponents.has(draftId) || (user.ownsComponents && !this.draftClearedComponents.has(draftId))) count += 1;
       }
     for (const draft of this.draftAddedInstances)
       if (draft.instance.prefab === id && draft.instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined) count += 1;
