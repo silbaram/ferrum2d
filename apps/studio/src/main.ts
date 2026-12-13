@@ -7266,6 +7266,9 @@ function installPlacementEditControls(
         interaction.prefabEdit = id;
         interaction.prefabVariantEdit = undefined;
         setState(viewer.state());
+        // Properties opens by itself only when no prefab was being edited; asked again, for this
+        // prefab or another one, it must open too, or the click looks like it did nothing.
+        root.querySelector<HTMLElement>(".placement-inspector-header [role=tablist] [data-placement-panel-tab='properties']:not([aria-selected='true'])")?.click();
         return;
       }
       if (target.dataset.placementAction === "select-prefab-users") {

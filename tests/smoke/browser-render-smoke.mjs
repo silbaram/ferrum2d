@@ -1302,6 +1302,12 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   const opened = { panel: await panel(), pendingAdd: await page.evaluate(() => globalThis.ferrumPlacementViewerInteraction?.pendingAdd ?? null) };
   if (!opened.panel.shown || !opened.panel.text.includes("0") || opened.pendingAdd !== null)
     throw new Error(`Edit Prefab shows Properties and drops the armed placement: ${JSON.stringify(opened)}`);
+  // Asked again while a prefab is open, Edit Prefab shows Properties again instead of doing nothing.
+  await showPlacementInspector(page, "placement");
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-prefab]", { timeout: timeoutMs });
+  await waitForPageFunction(page, "Edit Prefab did nothing while a prefab was already open", () =>
+    document.querySelector(".placement-panel:not([hidden]) .placement-inspector-header [role=tablist] [data-placement-panel-tab='properties']")
+      ?.getAttribute("aria-selected") === "true", timeoutMs);
   await page.click(".placement-panel:not([hidden]) [data-placement-action=remove-prefab]");
   await waitForPageFunction(page, "An unused prefab was not deleted", () =>
     !globalThis.ferrumPlacementViewerState.objectDefinitions.some((definition) => definition.id === "spare")
