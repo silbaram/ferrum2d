@@ -494,10 +494,10 @@ async function assertPlacementPatchCommand(projectRoot, template) {
     collider: { type: "aabb", halfWidth: 8, halfHeight: 8 },
     layer: "wall",
   };
-  const writePatch = async (operations) => {
+  const writePatch = async (operations, version = 5) => {
     await writeFile(path.join(projectRoot, "placement.patch.json"), JSON.stringify({
       format: "ferrum2d.scene-placement.patch",
-      version: 5,
+      version,
       operations,
     }));
     return ["scripts/ferrum-harness.mjs", "apply-placement-patch", "placement.patch.json"];
@@ -564,9 +564,74 @@ async function assertPlacementPatchCommand(projectRoot, template) {
     await writeFile(scenePath, JSON.stringify(external, null, 2));
     const runtimeTemplate = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
     assert.equal(runtimeTemplate.gameplayAuthoring.sceneAuthoring.ok, true, `${templateName} authoring report must accept a runtime component template`);
+
+    // A prefab moved to a library file leaves the scene file, and the report says where it is kept.
+    await writeFile(scenePath, original);
+    const libraryPath = "prefabs/smoke.prefab-library.json";
+    const sceneFolder = path.posix.dirname(template.sceneAuthoring.fixturePath);
+    const libraryFile = `${sceneFolder}/${libraryPath}`;
+    const shared = await runJsonReport(projectRoot, await writePatch([
+      { kind: "addObjectDefinition", id: "smoke_shared", definition: { props: { components: crate } } },
+      { kind: "moveObjectDefinition", id: "smoke_shared", library: libraryPath },
+    ], 6), format);
+    assert.deepEqual(shared.files, [libraryFile, template.sceneAuthoring.fixturePath], `${templateName} placement patch must write the library before the scene`);
+    const sharedScene = JSON.parse(await readFile(scenePath, "utf8"));
+    assert.deepEqual(sharedScene.sceneComposition.prefabLibraries, [libraryPath], `${templateName} scene must list its prefab library`);
+    assert.equal(sharedScene.sceneComposition.prefabs.smoke_shared, undefined, `${templateName} scene file must not keep a library prefab`);
+    assert.deepEqual(JSON.parse(await readFile(path.join(projectRoot, libraryFile), "utf8")), {
+      format: "ferrum2d.consumer.prefab-library",
+      version: 1,
+      prefabs: { smoke_shared: { props: { components: crate } } },
+    }, `${templateName} prefab library must hold the moved prefab`);
+    const sharedSummary = shared.objectDefinitions.find((definition) => definition.id === "smoke_shared");
+    assert.deepEqual(
+      [sharedSummary.library, sharedSummary.sourceFile, sharedSummary.sourcePath],
+      [libraryPath, libraryFile, "prefabs.smoke_shared"],
+      `${templateName} placement patch report must say which file keeps a library prefab`,
+    );
+    const sharedReport = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.equal(
+      sharedReport.gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.objectDefinitions
+        .find((definition) => definition.id === "smoke_shared")?.sourceFile,
+      libraryFile,
+      `${templateName} authoring report must read the scene with its prefab library`,
+    );
+
+    // Another scene that uses the shared prefab keeps it: a rename or a move away is refused, an edit is not.
+    const otherScene = `${sceneFolder}/levels/other.scene-authoring.json`;
+    await mkdir(path.join(projectRoot, sceneFolder, "levels"), { recursive: true });
+    await writeFile(path.join(projectRoot, otherScene), JSON.stringify({
+      format: "ferrum2d.consumer.scene-authoring",
+      version: 1,
+      sceneComposition: {
+        prefabLibraries: [`../${libraryPath}`],
+        prefabs: {},
+        fragments: { main: { instances: [{ id: "other_crate", prefab: "smoke_shared" }] } },
+      },
+      behaviorRecipes: { entities: {} },
+    }));
+    const libraryBefore = await readFile(path.join(projectRoot, libraryFile), "utf8");
+    for (const operation of [
+      { kind: "renameObjectDefinition", id: "smoke_shared", nextId: "smoke_renamed" },
+      { kind: "moveObjectDefinition", id: "smoke_shared", library: null },
+    ]) {
+      const refused = await runJsonReportAllowFailure(projectRoot, await writePatch([operation], 6), format);
+      assert.equal(refused.written, false, `${templateName} ${operation.kind} of a prefab another scene uses must not write`);
+      assert.match(refused.reports[0].detail, /smoke_shared.*still used by 'other_crate' in .*levels\/other\.scene-authoring\.json/u,
+        `${templateName} ${operation.kind} must name the other scene`);
+      assert.equal(await readFile(path.join(projectRoot, libraryFile), "utf8"), libraryBefore, `${templateName} refused ${operation.kind} must leave the library alone`);
+    }
+    const edited = await runJsonReport(projectRoot, await writePatch([
+      { kind: "updateObjectDefinition", id: "smoke_shared", components: { ...crate, layer: "enemy" } },
+    ]), format);
+    assert.deepEqual(edited.files, [libraryFile], `${templateName} editing a library prefab must write only the library file`);
+    assert.equal(JSON.parse(await readFile(path.join(projectRoot, libraryFile), "utf8")).prefabs.smoke_shared.props.components.layer, "enemy",
+      `${templateName} library prefab edit must reach the library file`);
   } finally {
     await writeFile(scenePath, original);
     await rm(path.join(projectRoot, "placement.patch.json"), { force: true });
+    await rm(path.join(projectRoot, path.posix.dirname(template.sceneAuthoring.fixturePath), "prefabs"), { recursive: true, force: true });
+    await rm(path.join(projectRoot, path.posix.dirname(template.sceneAuthoring.fixturePath), "levels"), { recursive: true, force: true });
   }
 }
 

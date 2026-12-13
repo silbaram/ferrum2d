@@ -1,5 +1,6 @@
 import {
   createScenePlacementAssetProviderFromProjectAssets,
+  loadSceneAuthoringDocument,
   type SceneAuthoringDocumentSpec,
   type ScenePlacementAssetProvider,
 } from "@ferrum2d/ferrum-web/authoring";
@@ -23,19 +24,11 @@ export async function loadPlacementViewerAssets(
   urls: PlacementViewerAssetUrls,
 ): Promise<PlacementViewerAssets> {
   const [document, assetProvider] = await Promise.all([
-    loadSceneAuthoringDocument(urls.sceneAuthoring),
+    // The scene with the prefabs of every prefab library file it lists.
+    loadSceneAuthoringDocument<SceneAuthoringDocumentSpec>(urls.sceneAuthoring),
     loadProjectPlacementAssetProvider(urls),
   ]);
   return { document, assetProvider };
-}
-
-async function loadSceneAuthoringDocument(url: string): Promise<SceneAuthoringDocumentSpec> {
-  const response = await fetch(url, { cache: "no-cache" });
-  if (!response.ok) {
-    throw new Error(`Failed to load ${url}: ${response.status} ${response.statusText}`);
-  }
-  const json = await response.json();
-  return json as SceneAuthoringDocumentSpec;
 }
 
 async function loadProjectPlacementAssetProvider(
