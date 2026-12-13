@@ -220,6 +220,25 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 
 릴리스, Git tag, GitHub Release, npm publish, 원격 Pages 배포는 실행 직전에 사용자 승인을 받는다([릴리스 절차](../development/operations/github-release.md)).
 
+#### V1-6 결정과 기록 (2026-12-14)
+
+| 할 일 | 결정·결과 | 근거 |
+| --- | --- | --- |
+| 대상 기기·브라우저 | 1.0은 WebGL2 브라우저를 대상으로 한다. 데스크톱 Chrome·Edge 최신 버전을 자동 검사로 보고, Firefox·Safari 최신 버전과 모바일 Chrome(Android)·Safari(iOS) 각 한 대를 공개 전에 직접 확인한다. WebGPU는 `/labs` preview로 남는다(V1-2) | 자동 검사는 Chromium만 돌린다. 직접 확인하지 않은 브라우저는 약속하지 않는다. |
+| 실물 GPU·장시간 기록 | 하지 못했다. 위 기기에서 Lantern Keep, 예제 사이트의 게임 데모, `smoke:hd2d-combat`·`smoke:spatial-webgpu`를 돌려 프레임 분포와 메모리를 남긴다 | 이 환경은 GPU 없는 WSL이다. software WebGL 결과로 실물 기록을 대신하지 않는다. |
+| 설치판 | Windows 설치판은 사용자가 시험 설치 파일로 확인해 왔다(2026-12-08부터, PR #143·#144·#146). macOS·Linux 설치판과 이전 설치판에서의 업데이트는 확인하지 못했다 | 이 환경에 macOS가 없고, Linux 설치판의 창은 WSL에서 확인할 수 없다. |
+| 서명·공증 | 1.0 후보는 OS 코드 서명 없이 내고 Tauri updater 서명은 유지한다. 정식 1.0.0에 Windows·macOS 서명을 붙일지와 인증서·키 관리는 사용자가 정한다 | 인증서에는 비용과 신원 확인이 든다. 쓰는 사람이 없는 지금은 설치 경고 안내로 충분하다. |
+| Windows 전용 코드 | Windows runner를 더하지 않고, Linux의 `validate-studio-desktop` job이 desktop feature 없이 `x86_64-pc-windows-msvc` target으로 Clippy를 돌린다 | feature를 끄면 순수 Rust 의존성만 남아 Linux에서 몇 초에 끝난다. 처음 돌리자 Windows에서만 나는 `unused_mut`를 찾았다(고침). `#[cfg(windows)]` 코드는 이 범위에만 있다. |
+| 알려진 실패 검사 | `smoke:topdown-save-load`는 호환 물리로 실행하게 고쳐 통과했다. Aseprite HD-2D 이어하기는 두 번 실행해 모두 통과해 재현되지 않는다. catapult 간헐 실패는 원인을 찾아 고쳤다. `smoke:hd2d-combat`·`smoke:spatial-webgpu`는 실물 GPU에서 다시 기록한다 | catapult: 다음 돌이 탑이 자리 잡기 전에 장전돼, 두 번째 던지기가 smoke의 타이밍에 따라 다른 더미에 맞았다(최대 충격이 지연마다 달랐다). 남은 탑 몸체 13개가 모두 잠든 뒤 던지면 세 번 모두 같은 결과였다. |
+| 그 밖에 찾은 것 | 태그·수동 실행에서만 도는 소비자 smoke가 V1-2 뒤 root entry로 Wasm 위치를 찾다 실패했다(고침, minimal 템플릿 브라우저 검사까지 통과). 공개 API 문서 여섯 곳에 root entry 언급이 남아 있었다(고침) | PR CI 밖의 검사는 큰 변경 뒤 한 번씩 직접 돌린다. |
+| 1.0 후보 공개 | 후보는 지금 도구가 그대로 받는 `1.0.0-beta.1`로 GitHub pre-release에 낸다. 정식 `1.0.0`은 위 직접 확인을 마친 뒤 낸다 | 릴리스 도구와 절차는 `x.y.z-beta.N`만 받는다(버전 검사, tag, pre-release 표시, npm `beta` tag). 정식 버전은 별도 정책이 필요하다. |
+
+남은 일(사용자 확인이나 승인이 필요하다):
+
+- 위 대상 기기·브라우저에서의 직접 확인과 실물 GPU 기록, macOS·Linux 설치판과 업데이트 확인
+- 정식 버전 정책과 도구: 버전 검사(`x.y.z`), GitHub Release를 pre-release가 아닌 정식으로 표시, npm을 쓴다면 `latest` tag 정책, 설치판 updater의 정식 채널
+- `1.0.0-beta.1` 준비(CHANGELOG 버전 절, 안내 문서의 tag 고정)와 공개. 공개 workflow, tag, GitHub Release는 실행 직전에 승인을 받는다
+
 ## 1.0 범위에서 빼는 것
 
 아래는 1.0을 막지 않는다. 필요해지면 1.x의 더하는 변경이나 별도 승인 범위로 다룬다.
@@ -239,4 +258,4 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-4 저장·문서 형식의 버전 정책 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-5 실제 게임 한 편 | 게임과 기록 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-6 릴리스 후보 검증 | 다음 착수 | 대상 기기·브라우저, 서명 정책, 1.0 후보를 pre-release로 먼저 낼지 |
+| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사와 결정 완료(브랜치 `feat/v1-defaults`, 아직 PR 전). 직접 확인과 공개가 남음 | 정식 1.0.0의 서명, npm `latest` 정책 |

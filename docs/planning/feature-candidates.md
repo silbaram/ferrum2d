@@ -242,20 +242,18 @@ GPU 타이밍·장치 손실과 명시적 복구를 조작형 예제로 보여 �
 
 ## 검사·배포 후속 후보
 
-[PR CI 정리와 Studio 배포 분리](https://github.com/silbaram/ferrum2d/pull/124)(PR #113~#124)를 마친 뒤 남은 항목이다.
+[PR CI 정리와 Studio 배포 분리](https://github.com/silbaram/ferrum2d/pull/124)(PR #113~#124)를 마친 뒤 남은 항목이다. 레거시 JSON 저장 검사, Aseprite HD-2D 이어하기 대기,
+Windows 전용 코드의 PR 검사는 [1.0 계획의 V1-6](v1-plan.md#v1-6-결정과-기록-2026-12-14)에서 정리했다.
 CI 정책과 로컬 브라우저 검사는 [Smoke Check](../development/quality/smoke-check.md), Studio 빌드 종류는
 [Studio 안내](https://github.com/silbaram/ferrum2d/blob/main/apps/studio/README.md#빌드-종류와-예제)가 기준이다.
 
 | 후보 | 착수 시 완료 조건 |
 | --- | --- |
 | 확장 브라우저 검사 5단계의 단위 테스트 전환 | `smoke:topdown`·`smoke:topdown-save-load`·`smoke:topdown-hd2d`(`examples/topdown-shooter`)와 `smoke:physics-sandbox`·`smoke:physics-demo-suite`(`examples/physics-sandbox`)의 로직은 예제 앱 화면 코드가 시나리오를 구동한다. 예제 앱을 나눌 때 입력→사격→효과, 저장→복원, 포털 경로, 장면 전환 로직을 SDK 시나리오 테스트로 옮기고 원래 smoke는 로컬에 남긴다 |
-| Shooter 레거시 JSON 저장 검사 | 기본 통합 물리에서 `pnpm smoke:topdown-save-load`는 `capture_shooter_snapshot()` 거절로 멈춘다(기준 커밋 `8b231042`). 레거시 JSON을 검사할 장면은 호환 물리로 실행해 발사 직후의 상태가 초기화·복원 뒤 일치하는지 확인한다. Native 파일 왕복은 로컬 Shooter의 `?nativeFiles=true`에서 확인했다. |
 | 소비자 smoke `--skip-browser` 실측 | `consumer-smoke`를 수동 입력이나 `ferrum-web-v*` 태그로 처음 실행할 때 소요 시간과 보고서를 기록한다. 실행 전 사용자 승인을 받는다 |
-| Aseprite HD-2D 이어하기 대기 초과 | 로컬 `aseprite-assets-smoke.mjs`가 HD-2D 새 페이지의 `/resume.html` 보고서를 30초 안에 받지 못한다(2026-11-29 재현, S2b 이전 빌드에서도 발생). 원인을 찾아 고치거나 smoke를 현재 동작에 맞춘다 |
 | 설치판 Studio의 새 장면 저장 | 제품 빌드는 빈 새 2D 장면으로 시작하며 파일이 없어 내보내기만 할 수 있다. 파일 → 프로젝트 열기로 폴더를 연 뒤에는 그 프로젝트의 장면을 저장한다. 새 장면에서 만든 것을 "다른 이름으로 저장"으로 새 파일에 쓸지, 프로젝트 폴더를 먼저 열게 할지 제품 결정 후 데스크톱 저장 권한과 함께 구현한다 |
 | Studio 화면 검사의 PR 편입 | PR CI는 Studio 브라우저 검사를 저장(`--mode=studio-save`)과 데스크톱 host 흉내(`--mode=studio-desktop-assets`) 두 가지로만 실행한다. 프리팹 편집·선택·핸들 조작을 다루는 `--mode=studio`는 로컬에서만 돌린다(GPU 없는 환경에서 8~12분). CI에서의 소요 시간을 재고 그대로 넣을지 나눌지 정한다 |
 | 로컬 검사 실행 폴더 누적 | 여러 smoke가 실행마다 `artifacts/` 아래에 `run-XXXXXX`·`consumer-XXXXXX`나 `data-scene-consumer-XXXXXX` 같은 임시 폴더를 만들고 지우지 않는다. 2026-11-29부터 2주 동안 203개, 2.3 GB가 쌓였다(2026-12-13 수동 정리). 성공한 실행의 폴더를 지울지, 위치마다 최신 하나만 남길지 정하고 실패한 실행의 증거는 남긴다 |
-| Windows 전용 데스크톱 코드의 PR 컴파일 | PR CI의 `validate-studio-desktop`은 Ubuntu에서만 빌드한다. `#[cfg(windows)]` 코드는 릴리스 자산 워크플로의 Windows 빌드에서 처음 컴파일된다. Windows runner의 `cargo check`를 PR에 둘지 실행 비용과 함께 정한다 |
 | CI Rust 1.100 전환 | CI는 `CI_RUST_TOOLCHAIN` 1.97.1로 고정돼 있다. 1.100의 Core Clippy(`--all-targets -D warnings`)가 `chunks_exact_to_as_chunks`, bool을 반환하는 if guard, 폐기된 `fetch_update`, `needless_range_loop`를 보고한다. 이를 정리하고 새 버전으로 형식·Clippy·Wasm 검사를 통과한 뒤 버전을 올린다 |
 | 소프트웨어 렌더링에서 기준 미달인 기본 smoke 2개 | 기본 `smoke:hd2d-combat`은 SwiftShader에서 프레임 수 기준(10프레임)에 못 미친다. 기본 캔버스의 `smoke:spatial-webgpu`는 SwiftShader가 WebGPU 캔버스 텍스처를 만들지 못해 멈춘다(`--offscreen-target`은 통과). 기준을 바꾸지 않고 실제 GPU에서 같은 화면 조합으로 다시 실행해 기록한다 |
 
