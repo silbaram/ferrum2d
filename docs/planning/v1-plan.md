@@ -122,6 +122,22 @@ Rust가 게임 상태를 가진다는 원칙을 유지한다. 새 API는 entity 
 
 완료 조건: 예제 사이트에서 씬 문서를 다시 적용해 우회하던 예제를 새 API로 바꾸고, 같은 화면과 handle 유지를 확인한다. 저장·복원과 replay가 새 명령을 포함해 일치한다.
 
+#### V1-3 결정 (2026-12-14)
+
+| 할 일 | 결정 | 근거 |
+| --- | --- | --- |
+| 스프라이트 위치·보이기·변환·색 | Rust의 handle 단위 원자 batch(`updateDataSceneSprites`)로 바꾼다. 몸체가 있는 개체의 위치는 거절한다 | 위치를 가진 쪽은 하나여야 한다. 몸체는 `setPhysicsBodyPosition`이 맡는다. 숨기기는 그리기 경로 한 곳(`renderable_sprite_at_index`)에서 거르고 개체·몸체·재생은 그대로 둔다. |
+| 조각 단위 더하기·빼기 | 그림만 있는 인스턴스만 `runtime.dataScene.addInstances`·`removeInstances`로 받는다. 지연 텍스처 참조는 만들지 않는다 | 물리 월드·동작 레시피·상호작용·길 찾기 연결은 적용 때 한 번에 만든다. 부분 갱신은 별도 설계라 [후보](feature-candidates.md#씬-작성과-에셋)로 남겼다. 레벨 스트리밍은 그림 조각만 들고 나므로 이것으로 충분하다. |
+| 타일 바꾸기 | 사각형 단위 `setDataSceneCollisionTiles`. 전체 교체와 같은 native 검사를 거친다 | 실패한 칸이 격자를 반쯤 바꾸지 않는다. 애니메이션 타일 정의는 더하지 않았다. 타일맵 예제의 물결은 초당 3번 칸을 바꾸는 것으로 충분하다. |
+| 재생 빠르기와 방향 | 개체마다 `speed`(0..64)와 `direction`. 방향은 그 개체의 clip 사본에만 적용한다 | clip 목록은 개체 사이에 공유된다. 바꿀 때만 사본을 만들어 다른 개체는 문서 방향을 유지한다. 저장 파일의 방향과 프레임 시간은 timeline과 맞는지 admission이 검사한다. |
+| Wasm 경계 | `update_data_scene_sprite_animations` export를 `update_data_scene_sprite_playback`(9칸 + 배율 배열)으로 바꾼다 | Wasm export는 공개 약속 밖이고 SDK의 `updateDataSceneSpriteAnimations`는 그대로다. |
+| 저장과 replay | native checkpoint·게임 파일은 모두 담고 JSON 진행은 담지 않는다 | JSON 진행은 문서가 정한 진행의 약속이다. 표현 갱신을 넣으면 Data Scene 진행 형식이 바뀌므로 V1-4 정책과 함께 본다. 더하기·빼기 뒤에는 편집된 문서(`authoringDocument()`)가 진행의 기준이다. gameplay replay는 JSON 진행을 비교해 이 갱신으로 어긋나지 않는다. |
+| 런타임 시작 준비 | primitive 텍스처는 초기 문서가 쓸 때만 만들고, `spatialModels`로 모델을 등록·GPU 준비하며, `flatLightingPreparer`는 렌더러가 기본값이다. `spatialModelPreparer`는 기본값을 두지 않는다 | 쓰지 않는 자원은 만들지 않는다. 공간 모델 검증은 WebGPU 공간 씬에서 비용과 실패 조건이 달라 호출자가 고른다. |
+| 실행 중 입력 설정 | `InputManager.configure`는 모두 검증한 뒤 한 번에 바꾸고 입력을 비운다. `gamepadButton` 바인딩과 `gamepadAxis` 아날로그 축을 더한다. 0이 아닌 아날로그 값이 action 값보다 먼저다 | 기본 게임패드 연결이 스틱을 w·a·s·d에도 보내, action 값이 먼저면 기울기가 사라진다. 예제를 바꾸다 찾은 버그도 고쳤다. 빈 버튼 목록이 기본 버튼으로 돌아가던 것을 "버튼 없음"으로 바꿨다. |
+
+예제 9개(길 찾기, 레벨 스트리밍, 레이어, 스프라이트 그리기, 타일맵, 스프라이트 애니메이션, 부모·자식 연결, 조명, 입력)를 새 API로 바꿨다.
+남은 다시 적용은 후보로 옮겼다: 레이어의 그리기 순서, 스프라이트의 시트 칸과 9-slice, 부모·자식 연결의 몸체 회전(기존 [공간 부모의 초기 바디 회전](feature-candidates.md#카메라와-그리기)).
+
 ### V1-4 저장·문서 형식의 버전 정책
 
 | 형식 | 지금 | 정할 것 |
@@ -173,7 +189,7 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | --- | --- | --- |
 | V1-1 기본값과 동작 결정 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-2 공개 API 경계 정리 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 다음 착수 | 공개 API의 범위 |
-| V1-4 저장·문서 형식의 버전 정책 | 미착수 | Native 저장 파일의 버전 간 이전 지원 여부 |
+| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
+| V1-4 저장·문서 형식의 버전 정책 | 다음 착수 | Native 저장 파일의 버전 간 이전 지원 여부 |
 | V1-5 실제 게임 한 편 | 미착수 | 장르와 규모 |
 | V1-6 릴리스 후보 검증 | 미착수 | 대상 기기·브라우저, 서명 정책, 1.0 후보를 pre-release로 먼저 낼지 |
