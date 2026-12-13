@@ -98,6 +98,17 @@ V1-5는 V1-3의 API가 생기면 바로 시작하고, 거기서 찾은 문제는
 완료 조건: 공개 진입점마다 1.0 약속 대상인지가 문서와 manifest에 적혀 있고, `pnpm validate:public-api-surface`가 그 목록을 지킨다.
 create-game 템플릿, `@ferrum2d/agents` 템플릿, 예제가 약속 밖의 import를 쓰지 않는다.
 
+#### V1-2 결정 (2026-12-13)
+
+| 할 일 | 결정 | 근거 |
+| --- | --- | --- |
+| entrypoint tier | `core`·`authoring`·`quality`·`starter-scenes`는 stable, `labs`는 preview | 생성된 게임이 그대로 쓰는 템플릿이 앞의 넷을 import한다. 템플릿이 쓰는 것은 1.0 약속에 들어가야 한다. |
+| `/labs` 분류 | `WebGPURenderer`, 스프라이트 재질, `ParticleVfxEmitter`, `createPixelMaskTerrain`, 2D 조명 helper는 preview로 남긴다 | WebGPU는 실물 GPU 확인 전이고(V1-6), 스프라이트 재질은 `colorMix` 한계가 있으며, VFX 리소스는 1.0 범위 밖이다. 템플릿이 쓰던 atlas packing만 `authoring`으로 승격했다. |
+| 빠진 타입 | `ParticlePresetConfig`와 particle 설정 타입을 `core`에서 export, `FerrumRuntimeRenderer`에 `preloadSpatialModels`·`prepareFlatLighting` 선택 method | `engine.setParticlePreset`과 runtime renderer가 쓰는 타입을 core만으로 쓸 수 있게 한다. |
+| `@deprecated` 11곳 | 5곳 삭제(`renderCommands`, `includeDeprecatedRenderCommands`, `useWorkerClock`, `createWorkerFrameClock`, `FrameClock`), 6곳은 표시를 푼다(atlas helper 5, `invalidateJsonCache`) | 지운 것은 hot path 함정이거나 늘 꺼진 no-op이다. 남긴 것은 atlas packing과 주입 cache의 짝으로 실제로 쓰인다. |
+| root aggregate import | 지운다 | 쓰는 사람이 없어 지금이 가장 싸다. root에서만 가져올 수 있던 432개 이름은 모듈 기준으로 subpath에 옮겨, root를 지워도 잃는 이름이 없다. |
+| 약속 범위 표시 | manifest의 tier와 `stableOnlyImportRoots`로 표시하고 `validate:public-api-surface`가 검사한다 | 템플릿이 preview를 import하면 검사가 실패한다(실제로 `ferrum-assets.mjs`의 labs import를 잡았다). |
+
 ### V1-3 실행 중 개체 갱신과 런타임 시작 준비
 
 | 묶음 | 포함 후보 |
@@ -161,8 +172,8 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | 단계 | 상태 | 남은 결정 |
 | --- | --- | --- |
 | V1-1 기본값과 동작 결정 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-2 공개 API 경계 정리 | 다음 착수 | `/labs` 분류, `@deprecated`와 root import 처리 |
-| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 미착수 | 공개 API의 범위 |
+| V1-2 공개 API 경계 정리 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
+| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 다음 착수 | 공개 API의 범위 |
 | V1-4 저장·문서 형식의 버전 정책 | 미착수 | Native 저장 파일의 버전 간 이전 지원 여부 |
 | V1-5 실제 게임 한 편 | 미착수 | 장르와 규모 |
 | V1-6 릴리스 후보 검증 | 미착수 | 대상 기기·브라우저, 서명 정책, 1.0 후보를 pre-release로 먼저 낼지 |
