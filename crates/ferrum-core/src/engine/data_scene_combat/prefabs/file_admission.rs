@@ -68,6 +68,7 @@ impl ProjectilePrefabConfig {
                         && lengths[0] <= 32
                         && lengths[1] == 0
                         && lengths[2] == 0
+                        && lengths[3] == 0
                         && !clip.emit_events
                         && (0.001..=1000.).contains(&clip.fps)
                         && clip.frames.iter().all(|frame| {

@@ -1,6 +1,7 @@
 export type { SpatialLightProbeSpec } from "./spatialLightProbes.js";
 export type { BuiltInShooterProgress, BuiltInShooterPlayerActions, GameplayPosition, FerrumGameplayObservationApi } from "./gameplayObservation.js";
 export { TERRAIN_IMPACT_LAYOUT } from "./terrainImpacts.js";
+export { loadDataScenePrimitiveTextures } from "./dataScenePrimitiveTextures.js";
 export type { TerrainImpactBufferView } from "./terrainImpacts.js";
 export { createNativeGameFileSession } from "./public/engineExports.js";
 export { NativeGameFileError } from "./public/engineExports.js";
@@ -456,6 +457,7 @@ export type { CameraRigSpec, CameraRigSnapshot, CameraBounds } from "./cameraPos
 
 export { resolveDataSceneSpriteAnimationSet } from "./dataSceneSpriteAnimation.js";
 export type { DataSceneSpriteAnimationDirection, DataSceneSpriteClipSpec, DataSceneSpriteAnimationSetSpec, DataSceneSpriteAnimationUpdate, DataSceneSpriteAnimationState } from "./dataSceneSpriteAnimation.js";
+export type { DataSceneSpriteUpdate, DataSceneSpriteState } from "./dataSceneSpriteUpdates.js";
 
 export { resolveDirectionalLight2D, resolveDataSceneGroundShadow } from "./dataSceneSun.js";
 export type { DataSceneGroundShadowSpec, ResolvedDataSceneGroundShadow, DataSceneGroundShadowStats } from "./dataSceneSun.js";
@@ -571,6 +573,7 @@ export type {
   FerrumRuntimeCutsceneTextMode,
   FerrumRuntimeDataScene,
   FerrumRuntimeDataSceneOptions,
+  FerrumRuntimeDataSceneSpriteUpdate,
   FerrumRuntimeDialogue,
   FerrumRuntimeDialogueOptions,
   FerrumRuntimeEnvironment,

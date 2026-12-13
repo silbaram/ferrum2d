@@ -63,6 +63,7 @@ fn actual_engine_clock_steps_planar_physics_once_and_renders_the_entity() {
             sort_order: 0.0,
             depth_sort: false,
             project_ground: false,
+            visible: true,
         }
     ));
     let before = e.world.transform(entity).unwrap();

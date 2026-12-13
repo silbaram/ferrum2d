@@ -268,6 +268,15 @@ const runtime = await createFerrumRuntime({
   `"custom"`이 남는다. 옵션의 `inputTransform`·`onFrame`이 `runtime`을 참조해도 타입이 순환하지 않게 하려는 선택이다.
   시작 직후 `if (!runtime.dataScene) throw ...`처럼 한 번 확인한다.
   `onRendererFallback`은 런타임이 렌더러를 만들 때 `createRenderer`의 callback으로 전달하며, 기존 경고 출력은 그대로 유지한다.
+- 초기 씬을 적용하기 전에 런타임이 시작 자원을 준비한다. 초기 문서에 `kind: "primitive"` 도형이 있으면
+  `DATA_SCENE_PRIMITIVE_TEXTURES`의 흰 도형 텍스처를 아직 등록되지 않은 것만 만들어 둔다. 나중에 도형 문서로 바꾸는
+  게임은 `loadDataScenePrimitiveTextures(runtime.engine)`를 먼저 부른다.
+- `spatialModels: { [id]: SpatialModelAsset }`은 초기 씬 전에 `engine.registerDataSceneSpatialModel`로 등록하고,
+  렌더러에 `preloadSpatialModels`가 있으면 GPU 준비까지 기다린다. 엔진이 거절한 모델은 `runtime.spatialModels.<id>` 오류로
+  시작을 거절한다. `spatialModelPreparer`는 기본으로 넘기지 않는다. WebGPU 공간 씬의 모델 검증은 호출자가 고른다.
+- 렌더러에 `prepareFlatLighting`이 있으면 `flatLightingPreparer`의 기본값이 그 렌더러다. `profile: "lit"` 문서를
+  초기 문서로 바로 쓸 수 있고 `transition`·`reapply`에도 같이 쓴다. `FerrumRuntimeRenderer`는 선택 capability
+  `preloadSpatialModels`와 `prepareFlatLighting`을 가진다.
 
 `createRenderer(canvas, { preferred: "webgpu", spatial })`의 선택 공간 spec은 context 결정 전에
 지원 요구사항을 검사한다. `createFerrumRuntime({ dataScene })`는 초기 문서의 요구사항도 전달한다.
@@ -293,6 +302,37 @@ ID 기반 `loadTexture`를 제공한다. 디버그 라인·모델 준비·픽셀
 Rust update와 `onFrame`/overlay/profiler 흐름은 계속되고 renderer 통계는 0으로 보고된다.
 메서드가 없으면 기존처럼 준비된 renderer로 취급한다. 복구 후에는 최신 provider 값을 다시 평가하며,
 반복 primitive 설정의 캐시는 setter가 성공한 뒤에만 갱신한다. provider나 setter의 일반 오류를 숨기지는 않는다.
+
+## 실행 중 Data Scene 개체 갱신
+
+씬 문서를 다시 적용하지 않고 적용된 개체 하나를 바꾸는 저빈도 명령이다. 다른 개체의 handle과 상태는 그대로다.
+상태는 Rust가 가지며 TypeScript는 따로 들고 있지 않는다. 매 프레임 많은 개체를 움직이는 용도가 아니다.
+
+| API | 하는 일 |
+| --- | --- |
+| `engine.updateDataSceneSprites(updates)` | handle마다 위치(`x`/`y`), 보이기(`visible`), `rotationRadians`, 크기(`width`/`height`), 기준점(`originX`/`originY`), `tint`(렌더 색 [r, g, b]), `opacity`를 바꾼다. |
+| `engine.dataSceneSpriteState(handle)` | 진단용으로 보이기·회전·크기·기준점·색·불투명도를 읽는다. |
+| `engine.setDataSceneCollisionTiles(column, row, width, height, tiles)` | Data Scene 격자(`physics.collisionTilemap`)의 사각형 영역을 바꾼다. 충돌과 그림이 같이 바뀐다. |
+| `runtime.dataScene.updateSprites(updates)` | 위 스프라이트 갱신을 인스턴스 id(`instance`)나 handle(`entity`)로 보낸다. `tint`에 sRGB `#RGB`·`#RRGGBB`를 쓰면 씬의 색 관리를 따른다. |
+| `runtime.dataScene.addInstances(instances, { fragment })` / `removeInstances(ids)` | 그림만 있는 인스턴스를 실행 중인 씬에 더하거나 뺀다. |
+| `runtime.dataScene.authoringDocument()` | 마지막으로 적용·편집한 작성 문서의 사본. JSON 진행 저장의 `authoringDocument`로 쓴다. |
+| `updateDataSceneSpriteAnimations`의 `speed`, `direction` | 개체마다 재생 배율(0..64)과 방향을 바꾼다. [애니메이션 재생 빠르기와 방향](../data-scene-presentation.md#재생-빠르기와-실행-중-방향) |
+
+- 스프라이트 갱신은 batch 전체가 원자적이다. 형식 오류는 diagnostic을 던지고, 없는·오래된·중복 handle이나 몸체가 있는
+  개체의 위치는 false로 거절하며 아무것도 바꾸지 않는다. 몸체가 있으면 `setPhysicsBodyPosition`으로 옮긴다.
+  짝(`x`/`y`, `width`/`height`, `originX`/`originY`)은 같이 넘긴다. 한 번에 16384개까지 받는다.
+- 숨긴 스프라이트는 개체·몸체·애니메이션이 그대로 돌고 그리기와 지면 그림자만 멈춘다.
+- 위치를 옮기면 Data Scene 길 찾기 장애물도 다시 맞춘다.
+- `tiles`는 사각형 전체를 채우는 id 하나나 `width * height`개의 행 우선 id다. id는 0(빈 칸)이거나 문서의
+  `definitions`에 있어야 한다. 격자 밖 칸, 없는 id, native 지형 검사 실패는 false이며 기존 격자를 그대로 둔다.
+- 더하기·빼기는 몸체와 충돌체가 없고 문서의 다른 곳(동작 레시피, 조명, 규칙 등)이 이름으로 가리키지 않는 인스턴스만
+  받는다. 빼는 인스턴스는 조각이 직접 나열한 것이어야 한다. 공간 문서, `instanceHandleRegistry`를 쓰는 씬은 거절한다.
+  텍스처는 더하기 전에 불러 둔다. 조건에 맞지 않으면 아무것도 바꾸지 않고 오류를 던진다.
+- `reapply`는 문서대로 다시 만든다. 스프라이트 갱신은 사라지고, 더하기·빼기로 바뀐 문서는 다음 reapply의 기준이 된다.
+- 저장: native checkpoint와 native 게임 파일은 World 전체를 저장하므로 위 갱신이 모두 들어간다. JSON
+  `DataSceneProgressSnapshot`은 문서가 정한 진행만 담아, 스프라이트 갱신·격자 칸·재생 배율과 방향을 담지 않는다.
+  더하기·빼기 뒤 JSON 진행은 `authoringDocument()`를 문서로 쓴다. gameplay replay는 JSON 진행을 비교하므로
+  이 갱신 때문에 어긋나지 않는다. 같은 입력에 같은 명령을 보내는 것은 게임 코드의 몫이다.
 
 ## 에셋 묶음 로딩과 취소
 

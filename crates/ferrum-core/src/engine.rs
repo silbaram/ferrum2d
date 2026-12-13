@@ -39,6 +39,7 @@ mod data_scene_navigation;
 mod data_scene_progress;
 mod data_scene_spatial_progress;
 mod data_scene_spawning;
+mod data_scene_sprite_updates;
 mod data_scene_sun;
 pub(crate) mod file_builtin_scenes_admission;
 mod file_root_admission;

@@ -2,9 +2,12 @@ use wasm_bindgen::prelude::*;
 
 use super::{Engine, SceneMode};
 use crate::components::SpriteFrame;
-use crate::world::sprite_playback::{SpriteClip, SpritePlayback, ANIMATION_EVENT_LIMIT};
+use crate::world::sprite_playback::{
+    SpriteClip, SpritePlayback, ANIMATION_EVENT_LIMIT, MAX_PLAYBACK_SPEED,
+};
 
-const UPDATE_STRIDE: usize = 8;
+const UPDATE_STRIDE: usize = 9;
+const LEGACY_UPDATE_STRIDE: usize = 8;
 
 #[wasm_bindgen]
 impl Engine {
@@ -95,15 +98,20 @@ impl Engine {
         self.install_sprite_playback(entity_id, generation, clips, initial_clip)
     }
 
-    /// Atomic batch: [id, generation, mask, clip, frame, flip_x, flip_y, paused].
-    /// Bits 1/2/4/8/16 select fields; bit 32 restarts the selected clip.
-    pub fn update_data_scene_sprite_animations(&mut self, updates: &[u32]) -> bool {
-        if self.scene_mode != SceneMode::Data || !updates.len().is_multiple_of(UPDATE_STRIDE) {
+    /// Atomic batch: [id, generation, mask, clip, frame, flip_x, flip_y, paused, direction]
+    /// plus one speed per update. Bits 1/2/4/8/16 select fields; bit 32 restarts the selected
+    /// clip; bit 64 sets the speed and bit 128 the direction (0 forward, 1 reverse, 2 pingpong)
+    /// of the clip that is active after this update, for this entity only.
+    pub fn update_data_scene_sprite_playback(&mut self, updates: &[u32], speeds: &[f32]) -> bool {
+        if self.scene_mode != SceneMode::Data
+            || !updates.len().is_multiple_of(UPDATE_STRIDE)
+            || speeds.len() * UPDATE_STRIDE != updates.len()
+        {
             return false;
         }
         // A handle may appear once per batch, so all validation uses the current state.
         let mut seen = std::collections::HashSet::with_capacity(updates.len() / UPDATE_STRIDE);
-        for update in updates.chunks_exact(UPDATE_STRIDE) {
+        for (update, speed) in updates.chunks_exact(UPDATE_STRIDE).zip(speeds) {
             let Some(entity) = self.entity_from_handle(update[0], update[1]) else {
                 return false;
             };
@@ -111,7 +119,9 @@ impl Engine {
                 return false;
             };
             let mask = update[2];
-            if mask & !63 != 0
+            if mask & !255 != 0
+                || (mask & 64 != 0 && !(0.0..=MAX_PLAYBACK_SPEED).contains(speed))
+                || (mask & 128 != 0 && update[8] > 2)
                 || (mask & 32 != 0 && mask & 1 == 0)
                 || (mask & 4 != 0 && update[5] > 1)
                 || (mask & 8 != 0 && update[6] > 1)
@@ -132,9 +142,10 @@ impl Engine {
                 return false;
             }
         }
-        for update in updates.chunks_exact(UPDATE_STRIDE) {
+        for (update, speed) in updates.chunks_exact(UPDATE_STRIDE).zip(speeds) {
             let index = update[0] as usize;
-            if update[2] != 0 {
+            // Speed and direction leave the native movement policy attached; it only picks clips.
+            if update[2] & 63 != 0 {
                 self.data_scene
                     .movement_animation
                     .detach(crate::entity::Entity {
@@ -155,6 +166,25 @@ impl Engine {
                 }
                 playback.normalize_time();
             }
+            if mask & 128 != 0 && playback.clips[playback.active].direction() != update[8] {
+                let shown = playback.frame_index();
+                if let Some(turned) = playback.clips[playback.active].with_direction(update[8]) {
+                    // The clip set is shared between entities; this entity gets its own copy.
+                    let mut clips = playback.clips.to_vec();
+                    clips[playback.active] = turned;
+                    playback.clips = clips.into();
+                    // Keep the frame on screen unless this update seeks or restarts.
+                    if mask & 34 == 0 {
+                        playback.elapsed = playback.clips[playback.active].frame_start(shown);
+                    } else if mask & 32 != 0 {
+                        playback.elapsed = 0.0;
+                    }
+                    playback.normalize_time();
+                }
+            }
+            if mask & 64 != 0 {
+                playback.speed = *speed;
+            }
             if mask & 2 != 0 {
                 playback.elapsed = playback.clips[playback.active].frame_start(update[4] as usize);
             }
@@ -174,7 +204,8 @@ impl Engine {
         true
     }
 
-    /// Diagnostic snapshot, not a per-entity frame-loop API.
+    /// Diagnostic snapshot, not a per-entity frame-loop API: [clip, frame, elapsed, paused,
+    /// finished, flipX, flipY, speed, direction].
     pub fn data_scene_sprite_animation_state(&self, entity_id: u32, generation: u32) -> Vec<f64> {
         if self.scene_mode != SceneMode::Data {
             return Vec::new();
@@ -193,6 +224,8 @@ impl Engine {
             u8::from(state.finished()).into(),
             u8::from(state.flip_x).into(),
             u8::from(state.flip_y).into(),
+            f64::from(state.speed),
+            f64::from(state.clips[state.active].direction()),
         ]
     }
 }
@@ -227,6 +260,7 @@ impl Engine {
             paused: false,
             flip_x: false,
             flip_y: false,
+            speed: 1.0,
         };
         if let Some(sprite) = self.world.sprites[index].as_mut() {
             playback.write_sprite(sprite);
@@ -235,5 +269,24 @@ impl Engine {
         self.world.sprite_animations[index] = None;
         self.data_scene.movement_animation.detach(entity);
         true
+    }
+}
+
+impl Engine {
+    /// The 8-value form without speed or direction, kept for native callers.
+    pub fn update_data_scene_sprite_animations(&mut self, updates: &[u32]) -> bool {
+        if !updates.len().is_multiple_of(LEGACY_UPDATE_STRIDE) {
+            return false;
+        }
+        let mut widened = Vec::with_capacity(updates.len() / LEGACY_UPDATE_STRIDE * UPDATE_STRIDE);
+        for update in updates.chunks_exact(LEGACY_UPDATE_STRIDE) {
+            if update[2] & !63 != 0 {
+                return false;
+            }
+            widened.extend_from_slice(update);
+            widened.push(0);
+        }
+        let speeds = vec![1.0; updates.len() / LEGACY_UPDATE_STRIDE];
+        self.update_data_scene_sprite_playback(&widened, &speeds)
     }
 }

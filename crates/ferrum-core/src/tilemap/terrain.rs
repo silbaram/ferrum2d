@@ -24,6 +24,25 @@ impl Tilemap {
         true
     }
 
+    /// Columns and rows of the Data Scene grid, which is always collision layer 0.
+    pub(crate) fn data_scene_grid_size(&self) -> Option<(u32, u32)> {
+        let layer = self
+            .layers
+            .first()?
+            .as_ref()
+            .filter(|layer| layer.collision)?;
+        Some((layer.columns, layer.rows))
+    }
+
+    /// True for 0 (empty) and for every tile ID the Data Scene grid declared.
+    pub(crate) fn data_scene_tile_declared(&self, id: u32) -> bool {
+        id == 0
+            || self
+                .height_span_definitions
+                .get(id as usize)
+                .is_some_and(Option::is_some)
+    }
+
     pub(crate) fn physics_revision(&self) -> u64 {
         self.physics_revision
     }

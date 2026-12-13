@@ -18,7 +18,11 @@ pub(crate) struct SpritePlayback {
     pub paused: bool,
     pub flip_x: bool,
     pub flip_y: bool,
+    /// Per-entity playback rate in 0..=MAX_PLAYBACK_SPEED; 1 plays at the clip's own timing.
+    pub speed: f32,
 }
+
+pub(crate) const MAX_PLAYBACK_SPEED: f32 = 64.0;
 
 impl SpritePlayback {
     pub fn frame_index(&self) -> usize {
@@ -38,7 +42,7 @@ impl SpritePlayback {
 
     pub fn advance(&mut self, delta: f32) {
         if !self.paused && delta.is_finite() && delta > 0.0 {
-            self.elapsed += f64::from(delta);
+            self.elapsed += f64::from(delta) * f64::from(self.speed);
             self.normalize_time();
         }
     }
@@ -64,11 +68,11 @@ impl SpritePlayback {
         events: &mut Vec<GameplayEvent>,
         overflow: &mut Option<usize>,
     ) {
-        if self.paused || !delta.is_finite() || delta <= 0.0 {
+        if self.paused || !delta.is_finite() || delta <= 0.0 || self.speed == 0.0 {
             return;
         }
         let clip = &self.clips[self.active];
-        let next = self.elapsed + f64::from(delta);
+        let next = self.elapsed + f64::from(delta) * f64::from(self.speed);
         if clip.emit_events {
             let start = clip.transition_count(self.elapsed);
             let end = clip.transition_count(next);

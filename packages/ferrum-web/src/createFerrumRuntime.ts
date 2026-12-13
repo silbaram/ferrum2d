@@ -1,5 +1,13 @@
 import type { ShaderPreparationOptions } from "./shaderPreparation";
 import type { AssetLoadOptions, AssetLoadProgressCallback, AssetManifest, LoadedAssets } from "./assetLoader.js";
+import type { SpatialModelAsset } from "./spatialModel.js";
+import type { DataSceneSpriteUpdate } from "./dataSceneSpriteUpdates.js";
+import { dataSceneVisualColor } from "./dataSceneVisualColor.js";
+import { editDataSceneVisualInstances, type DataSceneInstanceEdit } from "./dataSceneRuntimeTarget.js";
+import type { SceneCompositionFragmentInstanceSpec } from "./sceneComposition.js";
+import type { GameplayEntityHandle } from "./gameplayAuthoring.js";
+import type { FlatLightingPreparer } from "./flatLit.js";
+import { documentUsesPrimitiveVisuals, loadDataScenePrimitiveTextures } from "./dataScenePrimitiveTextures.js";
 import { BrowserPlatformHost } from "./browserPlatformHost.js";
 import { createEngineWithFramePipeline } from "./createEngine.js";
 import { initializeFerrumWasm } from "./initializeFerrumWasm.js";
@@ -265,6 +273,11 @@ export interface FerrumRuntimeDataScene {
   /** View bound to this runtime, including after a scene reapply or transition. */
   readonly view: DataSceneView;
   document(): ApplyDataSceneAuthoringDocumentResult["document"];
+  /**
+   * A copy of the authored document as last applied, reapplied or edited by `addInstances`/`removeInstances`:
+   * the `authoringDocument` a JSON progress save needs.
+   */
+  authoringDocument(): SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument;
   state(): DataSceneGameState | undefined;
   pause(): boolean;
   resume(): boolean;
@@ -277,6 +290,30 @@ export interface FerrumRuntimeDataScene {
     document?: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument,
     options?: ApplyDataSceneAuthoringDocumentOptions,
   ): ApplyDataSceneAuthoringDocumentResult;
+  /**
+   * Edits sprites by instance id or handle without reapplying the scene; see `engine.updateDataSceneSprites`.
+   * A hex `tint` is sRGB and follows the scene's color management. A reapply returns sprites to the document.
+   */
+  updateSprites(updates: readonly FerrumRuntimeDataSceneSpriteUpdate[]): boolean;
+  /**
+   * Places visual-only instances (no body or collider, named by no other part of the document) into the running
+   * scene; every other entity keeps its handle. The edited document becomes `document()` and the save baseline.
+   */
+  addInstances(
+    instances: readonly SceneCompositionFragmentInstanceSpec[],
+    options?: { fragment?: string },
+  ): ApplyDataSceneAuthoringDocumentResult;
+  /** Removes visual-only instances that a fragment lists directly, under the same rules as `addInstances`. */
+  removeInstances(ids: readonly string[]): ApplyDataSceneAuthoringDocumentResult;
+}
+
+/** `engine.updateDataSceneSprites` fields, addressed by instance id or handle, with an sRGB hex tint allowed. */
+export interface FerrumRuntimeDataSceneSpriteUpdate extends Omit<DataSceneSpriteUpdate, "entity" | "tint"> {
+  /** Exactly one of instance or entity. */
+  instance?: string;
+  entity?: GameplayEntityHandle;
+  /** `#RGB` / `#RRGGBB` sRGB hex, or render-space [r, g, b] in 0..1. */
+  tint?: string | readonly [number, number, number];
 }
 
 export interface FerrumRuntimeOptions {
@@ -301,6 +338,11 @@ export interface FerrumRuntimeOptions {
   assetHost?: AssetHost;
   /** Loaded into this runtime's asset host before the initial Data Scene is applied. */
   assets?: AssetManifest;
+  /**
+   * Registered on the engine under these model ids, and uploaded by renderers that preload models (WebGPU), before
+   * the initial Data Scene is applied. A spatial document can then name them from its first apply.
+   */
+  spatialModels?: Readonly<Record<string, SpatialModelAsset>>;
   /** Options for the startup manifest. Cancellation uses the startup signal. */
   assetLoadOptions?: Omit<AssetLoadOptions, "signal">;
   /** Reports progress for the startup manifest. */
@@ -612,6 +654,8 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       throwIfRuntimeStartupAborted(signal);
     }
     const runtimeEngine = engine;
+    await prepareRuntimeStartupResources(runtimeEngine, runtimeRenderer, runtimeAssetHost, options.spatialModels,
+      initialDocument !== undefined && documentUsesPrimitiveVisuals(initialDocument), signal);
     const viewBinding = bindDataSceneView(runtimeEngine, runtimeRenderer, canvas, true);
     let activeFit: SceneFitSpec | undefined;
     let applyingInitialScene = true;
@@ -683,7 +727,7 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       };
     };
     const dataScene = initialScene
-      ? createRuntimeDataScene(runtimeEngine, initialScene, viewBinding.view, colorManagement, configureDisplay)
+      ? createRuntimeDataScene(runtimeEngine, initialScene, viewBinding.view, colorManagement, configureDisplay, runtimeRenderer)
       : undefined;
     applyingInitialScene = false;
     if (!dataScene && (initialPixel || explicitPixelDefault)) {
@@ -715,7 +759,7 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
         if (destroyed) throw new Error("Cannot reconnect a destroyed runtime.");
         const { document, textureId, componentTemplates, result } = readDataSceneReconnectState(runtimeEngine);
         const next = createRuntimeDataScene(runtimeEngine, { document, textureId, componentTemplates, ...services },
-          viewBinding.view, colorManagement, configureDisplay, result);
+          viewBinding.view, colorManagement, configureDisplay, runtimeRenderer, result);
         const display = sceneDisplay(document, "dataScene.display");
         // Only configure presentation here. A normal apply would recenter the saved camera.
         if (display.fit && !runtimeRenderer.setViewportZoom) throw new Error("Renderer does not support viewport zoom");
@@ -1217,18 +1261,48 @@ function failRuntimeDisplayChange(change: RuntimeDisplayChange | undefined, erro
   throw error;
 }
 
+/** Startup work that must finish before the first Data Scene apply. */
+async function prepareRuntimeStartupResources(
+  engine: FerrumEngine,
+  renderer: FerrumRuntimeRenderer,
+  assetHost: AssetHost,
+  spatialModels: FerrumRuntimeOptions["spatialModels"],
+  needsPrimitiveTextures: boolean,
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  if (needsPrimitiveTextures) {
+    await loadDataScenePrimitiveTextures(assetHost, { signal });
+    throwIfRuntimeStartupAborted(signal);
+  }
+  if (spatialModels === undefined) return;
+  if (typeof spatialModels !== "object" || spatialModels === null || Array.isArray(spatialModels))
+    throw new Error("runtime.spatialModels must be an object of model id to SpatialModelAsset.");
+  const entries = Object.entries(spatialModels);
+  for (const [id, asset] of entries) {
+    if (!engine.registerDataSceneSpatialModel(id, asset)) throw new Error(`runtime.spatialModels.${id} was rejected by the engine.`);
+  }
+  if (entries.length > 0 && renderer.preloadSpatialModels) {
+    await renderer.preloadSpatialModels(entries.map(([, asset]) => asset));
+    throwIfRuntimeStartupAborted(signal);
+  }
+}
+
 function createRuntimeDataScene(
   engine: FerrumEngine,
   runtimeOptions: FerrumRuntimeDataSceneOptions,
   view: DataSceneView,
   colorManagement: ColorManagementMode | undefined,
   configureDisplay: (document: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument, path: string) => RuntimeDisplayChange | undefined,
+  renderer: FerrumRuntimeRenderer,
   reconnected?: ApplyDataSceneAuthoringDocumentResult,
 ): FerrumRuntimeDataScene {
   const {
     document,
     ...applyOptions
   } = runtimeOptions;
+  // The runtime's own renderer prepares lit receivers, so a `profile: "lit"` document can be the first scene.
+  if (applyOptions.flatLightingPreparer === undefined && typeof renderer.prepareFlatLighting === "function")
+    applyOptions.flatLightingPreparer = renderer as FerrumRuntimeRenderer & FlatLightingPreparer;
   const checkColorManagement = (requested: ColorManagementMode | undefined): void => {
     if (colorManagement !== undefined && requested !== undefined && requested !== colorManagement) {
       throw new Error("Data Scene colorManagement must match the runtime renderer colorManagement.");
@@ -1254,6 +1328,12 @@ function createRuntimeDataScene(
     }
   };
   let result = reconnected ?? applyDocument(currentDocument, { ...applyOptions, path: basePath });
+  const editInstances = (edit: DataSceneInstanceEdit): ApplyDataSceneAuthoringDocumentResult => {
+    const edited = editDataSceneVisualInstances(engine, currentDocument, result, edit, { ...applyOptions, path: basePath });
+    currentDocument = edited.document;
+    result = edited.result;
+    return result;
+  };
   const applyNextDocument = (
     nextDocument: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument,
     nextOptions: ApplyDataSceneAuthoringDocumentOptions,
@@ -1277,6 +1357,7 @@ function createRuntimeDataScene(
     },
     variables: result.variables,
     document: () => result.document,
+    authoringDocument: () => structuredClone(currentDocument),
     state: () => engine.dataSceneState(),
     pause: () => engine.pauseDataScene(),
     resume: () => engine.resumeDataScene(),
@@ -1292,6 +1373,24 @@ function createRuntimeDataScene(
     },
     reapply: (nextDocument = currentDocument, nextOptions = {}) =>
       applyNextDocument(nextDocument, nextOptions),
+    updateSprites: (updates) => {
+      if (!Array.isArray(updates)) throw new Error("runtime.dataScene.updateSprites requires an array.");
+      return engine.updateDataSceneSprites(updates.map((update, index) => {
+        const { instance, entity, tint, ...fields } = update;
+        if ((instance === undefined) === (entity === undefined))
+          throw new Error(`runtime.dataScene.updateSprites[${index}] needs exactly one of instance or entity.`);
+        const handle = entity ?? result.entityHandles[instance!];
+        if (handle === undefined) throw new Error(`runtime.dataScene.updateSprites[${index}].instance names no instance.`);
+        if (typeof tint === "string" && tint.length !== 4 && tint.length !== 7)
+          throw new Error(`runtime.dataScene.updateSprites[${index}].tint must be #RGB or #RRGGBB; set opacity separately.`);
+        const color = typeof tint === "string"
+          ? dataSceneVisualColor(tint, `updateSprites[${index}].tint`, applyOptions.colorManagement)
+          : tint;
+        return { ...fields, entity: handle, ...(color === undefined ? {} : { tint: [color[0], color[1], color[2]] as const }) };
+      }));
+    },
+    addInstances: (instances, options = {}) => editInstances({ add: instances, fragment: options.fragment }),
+    removeInstances: (ids) => editInstances({ remove: ids }),
   };
 }
 

@@ -48,6 +48,24 @@ engine.updateDataSceneSpriteAnimations([
   명시적인 `clip: null`·`frame: null`과 빈 항목이 있는 배열도 형식 오류이며 native batch를 호출하기 전에 거절한다.
 - `dataSceneSpriteAnimationState(handle)`는 진단용 snapshot이다. 없는/stale handle은 undefined이며 destroy 이후 API는 오류를 던진다.
 
+### 재생 빠르기와 실행 중 방향
+
+```ts
+engine.updateDataSceneSpriteAnimations([
+  { entity: actor, speed: 2 },                  // 이 개체만 두 배 빠르게
+  { entity: anotherActor, direction: "reverse" }, // 지금 clip을 이 개체만 거꾸로
+]);
+```
+
+- `speed`는 개체마다의 재생 배율로 0..64다. 1이 clip에 적은 시간이고 0은 멈춤(`paused`) 없이 지금 프레임에 머문다.
+  clip을 바꿔도 배율은 유지된다. 프레임별 ms와 이벤트는 배율을 곱한 시간으로 나온다.
+- `direction`은 이 업데이트 뒤 재생 중인 clip의 방향을 이 개체만 바꾼다(`"forward"`, `"reverse"`, `"pingpong"`).
+  같은 clip을 쓰는 다른 개체는 문서의 방향을 그대로 쓴다. seek나 restart를 같이 보내지 않으면 보이는 프레임을 유지한다.
+  바꾼 방향은 이 개체의 그 clip에 남는다. 다른 clip으로 바꾸면 그 clip이 이 개체에서 가진 방향(처음에는 문서 방향)을 쓴다.
+- 둘 다 native checkpoint와 게임 파일에 저장되고 JSON 진행에는 들어가지 않는다. reapply와 animation set 재설정은
+  문서 값으로 되돌린다.
+- `dataSceneSpriteAnimationState(handle)`의 `speed`와 `direction`으로 지금 값을 읽는다.
+
 기존 `animation: { frameCount, fps }`와 명시적인 animation frames는 그대로 쓸 수 있다.
 `animation`과 `animationSet`을 동시에 지정하면 모호한 재생을 피하기 위해 거부한다. 재설정은 clock/pause/flip을 초기화한다.
 scene reapply 시 새 handle로 다시 연결한다. AnimationTimeline은 앱의 연출 이벤트를 구성할 때

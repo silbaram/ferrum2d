@@ -43,6 +43,7 @@ mod data_scene_movement;
 mod data_scene_movement_animation;
 mod data_scene_obstacles;
 mod data_scene_projection_sun;
+mod data_scene_runtime_updates;
 mod data_scene_spawn_prefabs;
 mod data_scene_visuals;
 mod data_scene_volume_shadows;

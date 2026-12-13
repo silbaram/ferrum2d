@@ -30,6 +30,7 @@ import { attachDataSceneProgressAdapter, forgetDataSceneProgressContext } from "
 import type { NativeCombatProgressRuntime } from "./dataSceneCombatProgress.js";
 import { configureDataSceneGameplay, dataSceneCombatStats, dataSceneCombatEnabled, supportsDataSceneInputProjectiles, supportsDataSceneCombatActions, supportsDataSceneSpawnPrefabs, supportsDataSceneSpawnPrefabPhysics, supportsDataSceneProjectileVisuals, supportsDataSceneCombatProgress, supportsDataSceneProjectilePrefabs } from "./dataSceneGameplay.js";
 import { configureDataSceneSun } from "./dataSceneSun.js";
+import { dataSceneSpriteState, updateDataSceneSprites } from "./dataSceneSpriteUpdates.js";
 import { configureDataSceneSpriteAnimation, prepareDataSceneSpriteAnimation, updateDataSceneSpriteAnimations, dataSceneSpriteAnimationState } from "./dataSceneSpriteAnimation.js";
 import { configureDataSceneCamera } from "./dataSceneCamera.js";
 import { configureSpriteNormals, supportsSpriteNormals } from "./spriteNormals.js";
@@ -855,6 +856,8 @@ async function buildEngineFacade(
     configureSpriteSurfaceMaterials: updates => {requireAlive();return configureSpriteSurface(rustEngine,updates);},
     updateDataSceneSpriteAnimations: (updates) => { requireAlive(); return updateDataSceneSpriteAnimations(rustEngine, updates); },
     dataSceneSpriteAnimationState: (entity) => { requireAlive(); return dataSceneSpriteAnimationState(rustEngine, entity); },
+    updateDataSceneSprites: (updates) => { requireAlive(); return updateDataSceneSprites(rustEngine, updates); },
+    dataSceneSpriteState: (entity) => { requireAlive(); return dataSceneSpriteState(rustEngine, entity); },
     setViewportSize: (width, height) => {
       requireAlive();
       rustEngine.set_viewport_size(width, height);

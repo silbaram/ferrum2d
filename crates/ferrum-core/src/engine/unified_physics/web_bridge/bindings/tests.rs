@@ -39,6 +39,7 @@ fn visual(e: &mut Engine) -> Entity {
             sort_order: 0.0,
             depth_sort: false,
             project_ground: false,
+            visible: true,
         }
     ));
     v

@@ -1,5 +1,6 @@
 import { resolveDataSceneNavigationSpec } from "./dataSceneNavigation.js";
 import { configureDataSceneCollisionTilemap } from "./dataSceneCollisionTilemap.js";
+import { setDataSceneCollisionTiles } from "./dataSceneSpriteUpdates.js";
 import type { Engine } from "../pkg/ferrum_core";
 import type {
   FerrumSceneApi,
@@ -25,6 +26,7 @@ type FerrumTilemapSceneApi = Pick<
   FerrumSceneApi,
   | "configureDataSceneNavigation"
   | "configureDataSceneCollisionTilemap"
+  | "setDataSceneCollisionTiles"
   | "setDataSceneNavigationCost"
   | "clearDataSceneNavigation"
   | "setShooterTilemapTile"
@@ -57,6 +59,10 @@ export function createTilemapSceneApi({
     configureDataSceneCollisionTilemap(options) {
       requireAlive();
       return configureDataSceneCollisionTilemap(rustEngine, options, { textureId });
+    },
+    setDataSceneCollisionTiles(column, row, width, height, tiles) {
+      requireAlive();
+      return setDataSceneCollisionTiles(rustEngine, column, row, width, height, tiles);
     },
     configureDataSceneNavigation(spec, entityHandles) {
       requireAlive();

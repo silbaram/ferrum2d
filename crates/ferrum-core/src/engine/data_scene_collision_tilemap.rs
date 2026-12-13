@@ -174,6 +174,49 @@ impl Engine {
     }
 }
 
+#[wasm_bindgen]
+impl Engine {
+    /// Cold edit of a rectangle of the current Data Scene grid. `tiles` holds one ID to fill the
+    /// rectangle or `width * height` row-major IDs; each must be 0 or a declared definition.
+    /// Collision, graphics and native geometry update together; any invalid cell rejects all.
+    pub fn set_data_scene_collision_tiles(
+        &mut self,
+        column: u32,
+        row: u32,
+        width: u32,
+        height: u32,
+        tiles: &[u32],
+    ) -> bool {
+        if self.scene_mode != SceneMode::Data || width == 0 || height == 0 {
+            return false;
+        }
+        let Some((columns, rows)) = self.tilemap.data_scene_grid_size() else {
+            return false;
+        };
+        let cells = width as usize * height as usize;
+        if column.checked_add(width).is_none_or(|end| end > columns)
+            || row.checked_add(height).is_none_or(|end| end > rows)
+            || (tiles.len() != 1 && tiles.len() != cells)
+            || tiles
+                .iter()
+                .any(|&id| !self.tilemap.data_scene_tile_declared(id))
+        {
+            return false;
+        }
+        let mut candidate = self.tilemap.clone();
+        for offset in 0..cells {
+            let id = if tiles.len() == 1 {
+                tiles[0]
+            } else {
+                tiles[offset]
+            };
+            let (x, y) = (offset as u32 % width, offset as u32 / width);
+            candidate.set_tile(0, column + x, row + y, id);
+        }
+        self.admit_data_scene_tilemap(candidate)
+    }
+}
+
 impl Engine {
     fn admit_data_scene_tilemap(&mut self, candidate: Tilemap) -> bool {
         if self.unified_physics.as_ref().is_some_and(|runtime| {
@@ -236,6 +279,36 @@ mod tests {
         assert_eq!(e.tilemap, previous);
         m[0] = 1;
         assert!(e.configure_data_scene_collision_tilemap(&m, &f, &[1]));
+    }
+    #[test]
+    fn data_scene_grid_cell_edits_are_atomic_and_refresh_native_terrain() {
+        let mut e = Engine::new();
+        let (mut m, f, _) = packet();
+        assert!(!e.set_data_scene_collision_tiles(0, 0, 1, 1, &[1]));
+        e.use_data_scene();
+        assert!(
+            !e.set_data_scene_collision_tiles(0, 0, 1, 1, &[1]),
+            "no grid yet"
+        );
+        (m[0], m[1]) = (3, 2);
+        assert!(e.configure_data_scene_collision_tilemap(&m, &f, &[0; 6]));
+        let revision = e.tilemap.physics_revision();
+        assert!(e.set_data_scene_collision_tiles(1, 0, 2, 2, &[1]));
+        assert_eq!(e.tilemap.terrain_tiles().count(), 4);
+        assert!(e.tilemap.physics_revision() > revision);
+        assert!(e.set_data_scene_collision_tiles(1, 1, 2, 1, &[0, 1]));
+        assert_eq!(e.tilemap.terrain_tiles().count(), 3);
+        let previous = e.tilemap.clone();
+        for (column, row, width, height, tiles) in [
+            (2, 0, 2, 1, vec![1]),
+            (0, 0, 1, 1, vec![5]),
+            (0, 0, 2, 1, vec![1, 1, 1]),
+            (0, 0, 0, 1, vec![1]),
+            (u32::MAX, 0, 2, 1, vec![1]),
+        ] {
+            assert!(!e.set_data_scene_collision_tiles(column, row, width, height, &tiles));
+            assert_eq!(e.tilemap, previous);
+        }
     }
     #[test]
     fn hd2d_native_tilemap_bulk_replacements_have_fresh_revision_and_can_clear() {

@@ -24,6 +24,8 @@ pub struct Sprite {
     pub depth_sort: bool,
     /// Ground geometry is compressed with the view; upright images retain their dimensions.
     pub project_ground: bool,
+    /// Hidden sprites keep their entity, physics and playback; only drawing (and its ground shadow) stops.
+    pub visible: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

@@ -216,6 +216,7 @@ fn renderable_sprite_index_helper_requires_live_transform_and_sprite() {
         sort_order: 0.0,
         depth_sort: false,
         project_ground: false,
+        visible: true,
     };
 
     world.set_transform(entity, transform);

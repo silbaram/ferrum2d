@@ -274,6 +274,7 @@ impl ParticleSystem {
                 sort_order: 0.0,
                 depth_sort: true,
                 project_ground: false,
+                visible: true,
             };
             let style = crate::spatial_scene::Billboard {
                 receiver_masks: Default::default(),
