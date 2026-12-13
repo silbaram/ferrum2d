@@ -1,7 +1,7 @@
 use std::{
     fs::{self, OpenOptions},
     io::Write,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -80,7 +80,13 @@ impl CheckedFile {
 }
 
 /// Compare semantic JSON immediately before replacement; external writers do not share our lock.
-pub(super) fn save_checked(path: &Path, document: Value, expected: &Value) -> CommandResult<Value> {
+/// Saves go through `save_checked_files`; tests use this one-file form.
+#[cfg(test)]
+pub(super) fn save_checked(
+    path: &std::path::Path,
+    document: Value,
+    expected: &Value,
+) -> CommandResult<Value> {
     let saved = document.clone();
     save_checked_files(vec![CheckedFile {
         path: path.to_path_buf(),
