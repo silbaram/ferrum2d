@@ -126,7 +126,7 @@ async function writeSceneDocument(
 ): Promise<void> {
   try {
     const request = JSON.parse(body);
-    const result = await savePlacementDocument(SCENE_DOCUMENT_FILE, request.document, request.expectedDocument);
+    const result = await savePlacementDocument(SCENE_DOCUMENT_FILE, request.document, request.expectedDocument, request.libraries ?? []);
     response.statusCode = 200;
     response.setHeader("content-type", "application/json; charset=utf-8");
     response.end(JSON.stringify(result));

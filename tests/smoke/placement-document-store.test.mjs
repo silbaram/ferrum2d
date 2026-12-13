@@ -1,5 +1,5 @@
 import { deepEqual, equal, rejects } from "node:assert/strict";
-import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -64,4 +64,60 @@ test("checked save rejects missing baseline or malformed documents without writi
   await rejects(savePlacementDocument(file, source, undefined), /invalid placement/);
   await rejects(savePlacementDocument(file, { ...source, sceneComposition: [] }, source), /invalid placement/);
   equal(await readFile(file, "utf8"), bytes);
+});
+
+const LIBRARY = "prefabs/common.prefab-library.json";
+const library = id => ({ format: "ferrum2d.consumer.prefab-library", version: 1, prefabs: { [id]: { props: {} } } });
+const listing = (...paths) => ({ ...source, sceneComposition: { ...source.sceneComposition, prefabLibraries: paths } });
+
+async function libraryFixture(t) {
+  const { file, directory } = await fixture(t);
+  await writeFile(file, JSON.stringify(listing(LIBRARY)));
+  await mkdir(join(directory, "prefabs"));
+  await writeFile(join(directory, LIBRARY), JSON.stringify(library("crate")));
+  return { file, directory, read: async path => JSON.parse(await readFile(join(directory, path), "utf8")) };
+}
+
+test("checked save replaces the scene and its prefab libraries together", async t => {
+  const { file, directory, read } = await libraryFixture(t);
+  const next = { ...listing(LIBRARY, "shared/props.prefab-library.json"), metadata: { author: "editor" } };
+  await savePlacementDocument(file, next, listing(LIBRARY), [
+    { path: LIBRARY, document: library("barrel"), expectedDocument: library("crate") },
+    { path: "shared/props.prefab-library.json", document: library("lamp"), expectedDocument: null },
+  ]);
+  deepEqual(await read("scene.json"), next);
+  deepEqual(await read(LIBRARY), library("barrel"));
+  deepEqual(await read("shared/props.prefab-library.json"), library("lamp"));
+  for (const folder of ["", "prefabs", "shared"])
+    equal((await readdir(join(directory, folder))).some(name => name.endsWith(".tmp")), false);
+});
+
+test("checked save writes nothing when a prefab library changed or already exists", async t => {
+  const { file, directory, read } = await libraryFixture(t);
+  const next = { ...listing(LIBRARY), metadata: { author: "editor" } };
+  await rejects(
+    savePlacementDocument(file, next, listing(LIBRARY), [{ path: LIBRARY, document: library("barrel"), expectedDocument: library("stale") }]),
+    { code: "PLACEMENT_DOCUMENT_CONFLICT", message: /Prefab library 'prefabs\/common\.prefab-library\.json' changed on disk/ },
+  );
+  await rejects(
+    savePlacementDocument(file, next, listing(LIBRARY), [{ path: LIBRARY, document: library("barrel"), expectedDocument: null }]),
+    { code: "PLACEMENT_DOCUMENT_CONFLICT", message: /already exists on disk/ },
+  );
+  deepEqual(await read("scene.json"), listing(LIBRARY));
+  deepEqual(await read(LIBRARY), library("crate"));
+  equal((await readdir(join(directory, "prefabs"))).length, 1);
+});
+
+test("checked save rejects prefab libraries it must not write", async t => {
+  const { file, directory } = await libraryFixture(t);
+  const save = (document, libraries) => savePlacementDocument(file, document, listing(LIBRARY), libraries);
+  await rejects(save(listing(LIBRARY), [{ path: "other.prefab-library.json", document: library("x"), expectedDocument: null }]), /not listed by the scene/);
+  await rejects(save(listing("../escape.prefab-library.json"), [{ path: "../escape.prefab-library.json", document: library("x"), expectedDocument: null }]), /outside the scene folder/);
+  await rejects(save(listing(LIBRARY), [{ path: LIBRARY, document: { ...library("x"), note: "x" }, expectedDocument: library("crate") }]), /invalid prefab library/);
+  await rejects(save(listing("/abs.json"), [{ path: "/abs.json", document: library("x"), expectedDocument: null }]), /invalid prefab library path/);
+  await rejects(save(listing(LIBRARY), [
+    { path: LIBRARY, document: library("x"), expectedDocument: library("crate") },
+    { path: LIBRARY, document: library("y"), expectedDocument: library("crate") },
+  ]), /saved twice/);
+  deepEqual(await readdir(directory), ["prefabs", "scene.json"]);
 });
