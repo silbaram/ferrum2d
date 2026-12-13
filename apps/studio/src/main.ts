@@ -484,9 +484,24 @@ interface PlacementPendingAddPreview extends PlacementInstanceBounds {
   uv?: { u0: number; v0: number; u1: number; v1: number };
 }
 
+/**
+ * The prefab Properties is editing on its own. No object is selected then, so this is how the
+ * handoff says what the user is looking at.
+ */
+interface PlacementEditingObjectDefinition {
+  id: string;
+  /** Where the prefab is written, as in authoringEvidence.selectedSourcePaths. */
+  sourcePath: string;
+  hasComponents: boolean;
+  componentTemplate?: string;
+  instanceCount: number;
+  ownComponentsCount: number;
+}
+
 type PlacementViewerAgentHandoff = ScenePlacementAgentHandoff & {
   asepriteImports?: readonly PlacementAsepriteImportEvidence[];
   tileImports?: readonly ReturnType<typeof tileEvidence>[];
+  editingObjectDefinition?: PlacementEditingObjectDefinition;
 };
 
 interface PlacementInspector {
@@ -1164,6 +1179,7 @@ async function bootstrap(): Promise<void> {
         ],
         asepriteTool?.evidence(currentDocument),
         tileTool?.evidence(currentDocument),
+        placementPrefabEditDefinition(interaction, state),
       );
     };
     // Manual visibility actions replace Solo; the panel updates its view state
@@ -2395,6 +2411,7 @@ async function bootstrap(): Promise<void> {
         !!(window as PlacementViewerWindow).ferrumPlacementViewerDesktop
           ?.assetFolderPath,
       spatialTarget: () => spatialWorkspace?.target(),
+      prefabEdit: (state) => placementPrefabEditDefinition(interaction, state)?.id,
       variables: () => appliedRuntimeVariables,
       context: () =>
         activeDocument.key +
@@ -4232,7 +4249,9 @@ function createPlacementPrefabPanel(): {
   const done = button("finish-prefab-edit", "Finish Editing");
   const revert = button("reset-to-prefab", "Revert to Prefab");
   const edit = button("edit-selected-prefab", "Edit Prefab");
+  const copy = button("copy-prefab-reference", "Copy for AI");
   let shown = "";
+  let reference: (() => string) | undefined;
 
   element.className = "placement-prefab-panel";
   element.dataset.placementPrefabPanel = "true";
@@ -4247,8 +4266,19 @@ function createPlacementPrefabPanel(): {
     event.preventDefault();
     rename.click();
   });
+  setUiAttribute(copy, "title", "Copy a one-line reference to this prefab or object, to paste into a request to an AI agent");
+  copy.addEventListener("click", () => {
+    if (reference === undefined) return;
+    const text = reference();
+    // Published so the copied line can be checked where the clipboard is not readable.
+    element.dataset.prefabReference = text;
+    void copyPlacementText(text).then(
+      () => setUiText(status, "Reference copied"),
+      (error: unknown) => setUiText(status, uiMessage("{0}", placementErrorMessage(error))),
+    ).then(() => { status.hidden = false; });
+  });
   renameRow.append(rename);
-  actions.append(revert, edit, remove, done);
+  actions.append(revert, edit, remove, copy, done);
   element.append(title, usage, note, renameRow, actions, status);
 
   return {
@@ -4262,8 +4292,10 @@ function createPlacementPrefabPanel(): {
         element.hidden = true;
         element.dataset.prefabState = "";
         shown = "";
+        reference = undefined;
         return;
       }
+      reference = () => placementPrefabReferenceText(definition, selected);
       const editable = definition.hasDataSceneComponents && definition.componentTemplate === undefined;
       const prefabState = editing ? "editing" : !editable ? "fixed" : selected?.ownsComponents ? "own" : "follows";
       const key = `${prefabState}:${definition.id}:${selected?.instanceId ?? ""}`;
@@ -8749,6 +8781,7 @@ function publishPlacementAgentHandoff(
   normalBindings: readonly SceneSpriteNormalBindingEvidence[] = [],
   asepriteImports: readonly PlacementAsepriteImportEvidence[] = [],
   tileImports: readonly ReturnType<typeof tileEvidence>[] = [],
+  editing?: PlacementObjectDefinition,
 ): void {
   const handoffOptions = {
     document,
@@ -8783,6 +8816,7 @@ function publishPlacementAgentHandoff(
     ...(migrationPreview === undefined ? {} : { migrationPreview }),
     ...(asepriteImports.length ? { asepriteImports } : {}),
     ...(tileImports.length ? { tileImports } : {}),
+    ...(editing === undefined ? {} : { editingObjectDefinition: placementEditingObjectDefinition(editing, sourceDocument) }),
   };
   (window as PlacementViewerWindow).ferrumPlacementViewerAgentHandoff =
     published;
@@ -8803,6 +8837,54 @@ function publishPlacementAgentHandoff(
       // The handoff endpoint exists only in the official dev host.
     });
   }, 120);
+}
+
+/**
+ * Where the prefab is written, from the paths the diagnostics panel resolved for the current
+ * selection or prefab edit. It owns the path form and says when a prefab exists only in the draft.
+ */
+function placementPrefabSourcePath(id: string): string | undefined {
+  const saved = "#/sceneComposition/prefabs/" + id.replaceAll("~", "~0").replaceAll("/", "~1");
+  const draft = "#draft.objectDefinitions[" + id + "]";
+  return placementWorkspaceEvidence?.selectedSourcePaths.find((path) => path.endsWith(saved) || path.endsWith(draft));
+}
+
+/**
+ * One line a user can paste into a request to an AI agent: what they are looking at and where it
+ * is written. Ids and paths, so it reads the same in every UI language.
+ */
+function placementPrefabReferenceText(
+  definition: PlacementObjectDefinition,
+  selected: ScenePlacementViewerInstance | undefined,
+): string {
+  const prefabPath = placementPrefabSourcePath(definition.id);
+  const prefab = `prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` (${prefabPath})`);
+  if (selected === undefined) {
+    const own = definition.ownComponentsCount;
+    return `Prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` at ${prefabPath}`) +
+      ` - used by ${definition.instanceCount} object(s): ${definition.instanceCount - own} follow it, ${own} keep their own Visual and Collider.`;
+  }
+  const objectPath = placementWorkspaceEvidence?.selectedSourcePaths.find(
+    (path) => /\/instances\/\d+$/u.test(path) || path.includes("#draft.instances["),
+  );
+  return `Object "${selected.instanceId}"` + (objectPath === undefined ? "" : ` at ${objectPath}`) +
+    (selected.ownsComponents
+      ? ` - keeps its own Visual and Collider instead of following ${prefab}.`
+      : ` - follows ${prefab}.`);
+}
+
+function placementEditingObjectDefinition(
+  definition: PlacementObjectDefinition,
+  sourceDocument: string,
+): PlacementEditingObjectDefinition {
+  return {
+    id: definition.id,
+    sourcePath: placementPrefabSourcePath(definition.id) ?? sourceDocument + "#draft.objectDefinitions[" + definition.id + "]",
+    hasComponents: definition.hasDataSceneComponents,
+    ...(definition.componentTemplate === undefined ? {} : { componentTemplate: definition.componentTemplate }),
+    instanceCount: definition.instanceCount,
+    ownComponentsCount: definition.ownComponentsCount,
+  };
 }
 
 function placementDesktopHandoffAutoSyncEnabled(): boolean {

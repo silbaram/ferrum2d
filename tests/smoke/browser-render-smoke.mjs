@@ -1042,6 +1042,23 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   const following = await panel();
   if (!following.shown || following.revert || following.remove)
     throw new Error(`An object that follows its prefab offers only Edit Prefab: ${JSON.stringify(following)}`);
+  // What an AI agent is handed: the object's prefab is part of where the selection is written.
+  const copyReference = async () => {
+    await page.click(".placement-panel:not([hidden]) [data-placement-action=copy-prefab-reference]");
+    return page.evaluate(() => document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]").dataset.prefabReference);
+  };
+  const handoff = () => page.evaluate(() => {
+    globalThis.ferrumPlacementViewerRefreshHandoff();
+    const value = globalThis.ferrumPlacementViewerAgentHandoff;
+    return { paths: value.authoringEvidence.selectedSourcePaths, editing: value.editingObjectDefinition ?? null };
+  });
+  const followingHandoff = { ...await handoff(), reference: await copyReference() };
+  if (
+    followingHandoff.editing !== null
+    || !followingHandoff.paths.some((path) => path.endsWith("#/sceneComposition/prefabs/crate"))
+    || !/^Object "crate_left" at \S+\/instances\/\d+ - follows prefab "crate" \(\S+#\/sceneComposition\/prefabs\/crate\)\.$/u.test(followingHandoff.reference)
+  )
+    throw new Error(`A selected object hands over its prefab's place too: ${JSON.stringify(followingHandoff)}`);
 
   await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-selected-prefab]");
   await waitForPanel("Edit Prefab did not open the prefab in Properties", { state: "editing", id: "crate" });
@@ -1061,6 +1078,16 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
     || editing.width !== "40" || editing.apply || !editing.usage.includes("2")
   )
     throw new Error(`A prefab is edited alone, from its own values: ${JSON.stringify(editing)}`);
+  // No object is selected while a prefab is edited, so the handoff names the prefab itself.
+  const editingHandoff = { ...await handoff(), reference: await copyReference() };
+  if (
+    editingHandoff.editing?.id !== "crate" || !editingHandoff.editing.sourcePath.endsWith("#/sceneComposition/prefabs/crate")
+    || editingHandoff.editing.instanceCount !== 2 || editingHandoff.editing.ownComponentsCount !== 0
+    || editingHandoff.editing.hasComponents !== true
+    || editingHandoff.paths.length !== 1 || editingHandoff.paths[0] !== editingHandoff.editing.sourcePath
+    || !/^Prefab "crate" at \S+#\/sceneComposition\/prefabs\/crate - used by 2 object\(s\): 2 follow it, 0 keep their own Visual and Collider\.$/u.test(editingHandoff.reference)
+  )
+    throw new Error(`An edited prefab is what the handoff points at: ${JSON.stringify(editingHandoff)}`);
 
   await setWidth(56);
   await waitForPageFunction(page, "A prefab edit did not reach the objects that follow it", () => {
@@ -1104,8 +1131,17 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   await waitForPanel("The renamed prefab did not show on its object", { state: "follows", id: "box" });
   await setWidth(30);
   await waitForPanel("An object edited by itself did not show its own settings", { state: "own", id: "box" });
-  const own = { panel: await panel(), widths: await widths() };
-  if (!own.panel.revert || JSON.stringify(own.widths) !== JSON.stringify({ crate_left: ["box", 30, true], crate_right: ["box", 56, false] }))
+  const own = {
+    panel: await panel(),
+    widths: await widths(),
+    closed: (await handoff()).editing,
+    reference: await copyReference(),
+  };
+  if (
+    !own.panel.revert || JSON.stringify(own.widths) !== JSON.stringify({ crate_left: ["box", 30, true], crate_right: ["box", 56, false] })
+    || own.closed !== null
+    || !/^Object "crate_left" at \S+ - keeps its own Visual and Collider instead of following prefab "box"/u.test(own.reference)
+  )
     throw new Error(`Editing one object must leave its prefab and the other objects alone: ${JSON.stringify(own)}`);
   await page.click(".placement-panel:not([hidden]) [data-placement-action=reset-to-prefab]");
   await waitForPanel("Revert to Prefab did not make the object follow again", { state: "follows", id: "box" });

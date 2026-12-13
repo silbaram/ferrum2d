@@ -32,6 +32,8 @@ export function installPlacementDiagnostics(options: {
   reloadAssets(): Promise<unknown>;
   canReloadAssets(): boolean;
   spatialTarget?(): { kind: string; id: string } | undefined;
+  /** The prefab Properties is editing on its own, when no object is selected. */
+  prefabEdit?(state: ScenePlacementViewerState): string | undefined;
   variables?(): DataSceneVariableStore | undefined;
   context?(): string;
   mode?(): string;
@@ -166,6 +168,12 @@ export function installPlacementDiagnostics(options: {
           paths.set(instance.id, entries);
         }
   }
+  /** Where a prefab is written; one made in this draft has no place in the file yet. */
+  function prefabPath(id: string) {
+    return base && Object.hasOwn(base.sceneComposition.prefabs ?? {}, id)
+      ? source + "#/sceneComposition/prefabs/" + escapePointer(id)
+      : source + "#draft.objectDefinitions[" + id + "]";
+  }
   function sourcePaths(next: ScenePlacementViewerState) {
     const selected = new Set(next.selectedInstanceIds),
       result = new Set<string>();
@@ -175,6 +183,8 @@ export function installPlacementDiagnostics(options: {
           result.add(source + "#" + path);
         if (!paths.has(instance.sourceId))
           result.add(source + "#draft.instances[" + instance.instanceId + "]");
+        // The object's look may live in its prefab, so point there too.
+        result.add(prefabPath(instance.prefab));
         if (instance.componentTemplate !== undefined && base?.componentTemplates && Object.hasOwn(base.componentTemplates, instance.componentTemplate))
           result.add(source + "#/componentTemplates/" + escapePointer(instance.componentTemplate));
         if (next.spatial?.models?.[instance.instanceId])
@@ -194,6 +204,8 @@ export function installPlacementDiagnostics(options: {
               escapePointer(instance.instanceId),
           );
       }
+    const prefab = options.prefabEdit?.(next);
+    if (prefab !== undefined) result.add(prefabPath(prefab));
     const target = options.spatialTarget?.();
     if (target?.kind === "surface") {
       const index = next.spatial?.terrain.findIndex(
