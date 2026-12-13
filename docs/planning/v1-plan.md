@@ -180,6 +180,34 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 
 완료 조건: 게임을 배포 빌드까지 만들고, 막힌 곳과 우회한 곳을 기록해 V1-1~V1-4나 [엔진 후속 후보](feature-candidates.md)로 옮긴다.
 
+#### V1-5 기록 (2026-12-14)
+
+게임은 [Lantern Keep](../../examples/lantern-keep/README.md)이다. 방 세 개를 오가는 탑다운 탐험으로, 대화와 선택지,
+레버, 줍기, 쫓아오는 적, 하트, Native 파일 저장·불러오기, 효과음, 엔딩이 있다. create-game minimal에서 시작해
+공개 API만 썼고, 게임 코드 약 850줄, 방·그림 생성 스크립트 약 600줄이다.
+
+| 할 일 | 결정·결과 | 근거 |
+| --- | --- | --- |
+| 장르와 규모 | 템플릿 4종에 없는 Data Scene 게임으로, 장면 전환·대화·상호작용·저장을 한 게임에서 엮는다 | 템플릿 4종은 내장 슈터나 한 화면 게임이다. 1.0이 약속하는 범용 씬 경로를 처음부터 끝까지 지나가는 게임이 없었다. |
+| 완료 확인 | `ferrum:check` 6단계, `ferrum:deploy-report`(정적 웹, 상대 base), 배치 patch CLI(정상 patch 적용, 틀린 instance id 거절), 웹 Studio에서 방 열기, 브라우저 플레이테스트 18단계(타이틀→엔딩, 저장·불러오기, 손상 저장 거절, 게임 오버 뒤 불러오기)를 통과했다 | 플레이테스트는 게임 폴더의 `tests/playtest/`에 있다. |
+| 쓰지 않은 기능 | 물리 장치, 조명, HD-2D, 타일맵을 쓰지 않아 [통합 물리](feature-candidates.md#통합-물리-수용-검증)·[조명](feature-candidates.md#조명-수용-검증) 수용 검증은 이 게임으로 채우지 않는다 | 그 둘은 실물 GPU에서 재야 하고(V1-6), 이 환경은 software WebGL이다. |
+
+이번 단계에서 고친 것:
+
+- create-game 템플릿: Studio 화면의 형 오류 2건, `ferrum:validate`가 실패 위치(path)를 빼고 출력하던 문제,
+  배치 화면이 목록 길이만큼 늘어나 장면이 화면 밖에 그려지던 문제를 고쳤다. harness 설정에
+  `missingSceneBehavior`(행동 없는 벽·마커 허용)를, runtime replay에 `setupFiles`(texture resolver 같은 파일 callback
+  등록)를 더했다. 둘 다 생략하면 지금 동작과 같다.
+- [Native 게임 파일 문서](../engine/public-api/native-game-files.md): 저장·불러오기 중에는 원본 Engine을 조회하지 말라는
+  규칙을 적었다. `getPhysicsEntity()` 같은 조회도 출력 buffer를 바꾸고 그 buffer가 파일에 들어가 `STALE`로 거절된다.
+  플레이테스트가 저장 중에 상태를 읽어 이 문제로 불러오기가 실패했다.
+- 소비자 agent 안내: 프리팹 일부만 바꿀 때 `props.componentOverrides`를 쓰고, 행동 없는 벽·마커는 행동을 적지 않아도
+  된다고 적었다. 처음에는 instance마다 `props.components` 전체를 적었다.
+- CI: Studio Kit을 쓰는 예제가 생겨, 나머지 패키지 빌드 전에 Studio Kit을 먼저 빌드한다.
+
+막힌 곳과 우회는 [실제 게임에서 찾은 후보](feature-candidates.md#실제-게임에서-찾은-후보)로 옮겼다. V1-1~V1-4로 되돌릴 결정은 없다.
+조회 buffer가 저장에 들어가는 문제는 Native 파일이 같은 빌드 전용이라(V1-4) 1.x에서 고쳐도 형식 약속에 걸리지 않는다.
+
 ### V1-6 릴리스 후보 검증
 
 | 범주 | 완료 조건 |
@@ -210,5 +238,5 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | V1-2 공개 API 경계 정리 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-4 저장·문서 형식의 버전 정책 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-5 실제 게임 한 편 | 다음 착수 | 장르와 규모 |
-| V1-6 릴리스 후보 검증 | 미착수 | 대상 기기·브라우저, 서명 정책, 1.0 후보를 pre-release로 먼저 낼지 |
+| V1-5 실제 게임 한 편 | 게임과 기록 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
+| V1-6 릴리스 후보 검증 | 다음 착수 | 대상 기기·브라우저, 서명 정책, 1.0 후보를 pre-release로 먼저 낼지 |

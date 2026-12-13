@@ -32,6 +32,25 @@ PNG extrusion의 현재 계약과 검증 명령은
 - 기본 fragment 정밀도 변경이 필요하다면 같은 장면의 `webgl2.gpuTiming` draw 비용·color/normal 정합·기존 아트 변화를 비교한다.
 - 기기·드라이버·PNG·옵션·픽셀 비교·GPU 시간 증거를 남긴다. 소프트웨어 offscreen smoke를 실물 GPU·native compositor·장시간 검증으로 대체하지 않는다.
 
+## 실제 게임에서 찾은 후보
+
+[1.0 계획의 V1-5](v1-plan.md#v1-5-기록-2026-12-14)에서 [Lantern Keep](../../examples/lantern-keep/README.md)을 만들며
+막힌 곳이다(2026-12-14). 템플릿 형 오류, validate 출력, Studio 배치 화면, 저장 중 조회 규칙 문서처럼 그 자리에서 고친 것은
+기록에만 있다.
+
+| 후보 | 지금 동작과 우회 | 착수 시 정할 것 |
+| --- | --- | --- |
+| Data Scene create-game 템플릿 | 템플릿 4종은 모두 내장 슈터나 한 화면 게임이라, Data Scene 게임은 minimal에서 shooter 부트스트랩·harness mock·runtime replay를 걷어 내고 다시 썼다. harness는 모든 instance에 행동을 요구했고(`missingSceneBehavior`로 풀었다) runtime replay는 게임과 무관하게 템플릿 슈터를 돌렸다. | Data Scene 템플릿을 더할지, minimal을 Data Scene으로 바꿀지. update-game의 관리 파일 목록과 함께 정한다 |
+| 생성 프로젝트의 형 검사 | 템플릿에 `tsconfig.json`도 형 검사 명령도 없어, Studio 화면 코드의 형 오류 2건이 그대로 배포됐다. 게임은 직접 `tsconfig.json`과 `lint`를 더했다. | 템플릿에 `tsconfig.json`과 검사 명령을 넣을지(update-game 관리 파일이 늘어난다), package check에서만 템플릿 형 검사를 돌릴지 |
+| 저장 중 조회가 바꾸는 출력 buffer | `getPhysicsEntity()` 같은 조회 결과 buffer가 Native checkpoint에 들어가, 저장·불러오기 준비 중의 조회가 `STALE`을 낸다(첫 조회가 21 bytes를 바꾼다). 문서에 규칙을 적었고 게임은 작업 중 조회를 막는다. | 조회 출력 buffer를 checkpoint와 경합 비교에서 뺄지. Native 파일은 같은 빌드 전용이라 형식 약속과 무관하다 |
+| 저장의 무대 준비 코드 | Native 파일 불러오기는 두 번째 canvas·renderer·입력·에셋 host를 만들어 넘겨야 해서 게임에 약 100줄의 stage 코드가 생겼다. | 런타임이 같은 구성의 무대를 만들어 주는 helper를 둘지 |
+| 런타임에서만 거절되는 행동 레시피 | `chase` 레시피는 범용 Data Scene 실행기가 없어 `gameplay.combat: true`가 필요하다. 작성 검사(`ferrum:validate`·authoring report)는 통과하고, 방을 적용할 때 거절된다. 게임은 추적을 게임 코드로 옮겼다. | 문서 검사에 레시피별 필요 기능을 알릴지, 범용 실행기를 둘지 |
+| 상호작용 키 | 입력 action의 `control`은 w·a·s·d·space·enter·mouseLeft뿐이다(`InputDigitalControl`). 게임은 입력 profile에서 E를 `space`에 함께 묶었다. 그래서 E와 Space를 따로 쓸 수 없다. | 임의의 키 이름을 받을지, 고정 목록을 늘릴지 |
+| 배포물에 들어가는 Studio와 검사 자료 | production build가 `studio.html`과 replay fixture·coverage JSON을 `dist/`에 넣는다(Vite 입력과 `public/`). | 배포 빌드에서 Studio와 검사 자료를 뺄지, 남겨 두고 deploy-report가 알릴지 |
+| 웹 Studio의 여러 그림 파일 | 생성 Studio는 `texture-atlas.input.json`의 아틀라스 한 장과 game.json 프레임만 그림 목록에 넣는다. 게임은 그림 파일 목록(`TEXTURE_FILES`)을 직접 넘겼다. 그림 크기는 "size unknown"으로 나온다. 자산 검사(`ferrum:asset-validate`)가 `texture-atlas.input.json`을 요구해 아틀라스를 쓰지 않는 게임도 빈 입력을 남기고, Studio는 없는 `atlas`를 목록에 넣는다. | 장면이 쓰는 그림 파일을 Studio가 프로젝트 자산에서 찾게 할지 |
+| 효과음 목록 | 템플릿의 `audio.manifest.json` 형식을 실행 중에 읽는 템플릿 코드가 없다. 게임은 목록을 직접 읽어 `AudioManager`에 넣는다. | 에셋 로더가 오디오 manifest를 읽게 할지 |
+| 한글 글꼴 없는 검사 환경 | GPU 없는 WSL의 headless Chromium에는 한글 글꼴이 없어 스크린샷의 한글이 네모로 나오고, 시작 중 WebGL context를 잃는 일이 12번 중 3번 있었다. | 플레이테스트 환경에 글꼴을 넣을지. context 손실은 실물 GPU에서 다시 본다(V1-6) |
+
 ## 엔진 확장 후보
 
 | 후보 | 현재 경계와 착수 조건 |
@@ -90,7 +109,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 
 | 후보 | 지금 동작 | 검토할 것 |
 | --- | --- | --- |
-| 그림 없는 충돌체 | Data Scene 물체는 `visual`(또는 `sprite`)이 꼭 있어야 해서, 배경에 그려 둔 벽에 충돌체만 놓을 수 없다. 충돌과 트리거 예제는 바깥 벽마다 배경 그림의 벽 부분을 `frame`으로 잘라 같은 자리에 다시 그린다. 레거시 충돌 레이어(`layer`)도 이름만 있고 서로 무시하게 하는 마스크를 씬에서 정할 수 없다. | 충돌체 전용 물체(`visual` 없이)와 레거시 레이어 마스크를 둘지 |
+| 그림 없는 충돌체 | Data Scene 물체는 `visual`(또는 `sprite`)이 꼭 있어야 해서, 배경에 그려 둔 벽에 충돌체만 놓을 수 없다. 충돌과 트리거 예제는 바깥 벽마다 배경 그림의 벽 부분을 `frame`으로 잘라 같은 자리에 다시 그린다. Lantern Keep은 벽·문에 숨긴 primitive visual을 둔다. 레거시 충돌 레이어(`layer`)도 이름만 있고 서로 무시하게 하는 마스크를 씬에서 정할 수 없다. | 충돌체 전용 물체(`visual` 없이)와 레거시 레이어 마스크를 둘지 |
 | Data Scene 스프라이트의 그리기 순서 바꾸기 | `updateDataSceneSprites`에는 렌더 레이어·`sortOrder`·`depthSort`가 없다. 레이어 예제는 캐릭터 레이어 바꾸기, 발 위치 정렬 켜기, 엽서 순서 바꾸기에서 씬 문서를 다시 적용하고, 숨긴 스프라이트와 걷기를 다시 맞춘다. | 스프라이트 갱신에 그리기 순서 항목을 더할지(1.x에서 더하는 변경) |
 | Data Scene 스프라이트의 시트 칸과 9-slice 바꾸기 | `updateDataSceneSprites`는 프레임(UV)을 바꾸거나 9-slice를 켜고 끄지 못한다. 스프라이트 그리기 예제는 시트 칸을 바꿀 때와 9-slice를 켜고 끌 때 씬 문서를 다시 적용한다. | 프레임 항목과 9-slice 켜기·끄기를 스프라이트 갱신에 더할지 |
 | 몸체가 있는 인스턴스 더하기·빼기 | `runtime.dataScene.addInstances`·`removeInstances`는 몸체·충돌체가 없고 문서의 다른 곳이 이름으로 가리키지 않는 인스턴스만 받는다. 몸체·동작 레시피·상호작용이 있는 인스턴스는 씬을 다시 적용한다. 지금 예제에는 필요한 곳이 없다. | 실제 게임(V1-5)에서 필요가 확인되면 물리 월드와 동작 연결을 부분 갱신할지 |
