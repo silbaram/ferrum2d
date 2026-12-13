@@ -296,7 +296,7 @@ Rust update와 `onFrame`/overlay/profiler 흐름은 계속되고 renderer 통계
 
 ## 에셋 묶음 로딩과 취소
 
-`AssetLoadOptions`는 core/root에서 제공한다. `FerrumEngine.loadAssets`, `AssetLoader.loadAssets`,
+`AssetLoadOptions`는 core에서 제공한다. `FerrumEngine.loadAssets`, `AssetLoader.loadAssets`,
 `BrowserPlatformHost.loadAssets`의 세 번째 인자로 전달한다.
 
 초기 Data Scene에서 이름으로 텍스처를 참조하면 `createFerrumRuntime({ assets, assetLoadOptions, onAssetProgress, signal, dataScene })`로
@@ -439,7 +439,7 @@ ambience.destroy();
 `InputManager`는 기존 `snapshot()` 외에 `keyBindings`, `actionProfile`,
 `actionSnapshot()`, `setEnabled()`, `clear()`, `setVirtualInput()`을 제공한다.
 `InputActionSnapshot`, `InputKeyBindings`, `VirtualInputState`, `resolveInputActionProfile`은
-core/root에서 import한다. `0.1.0-beta.4`부터 제공하며 [입력 계약과 기존 게임 이행](../input-actions.md)을 참고한다.
+core에서 import한다. `0.1.0-beta.4`부터 제공하며 [입력 계약과 기존 게임 이행](../input-actions.md)을 참고한다.
 두 snapshot 사이에 눌렀다 뗀 키는 다음 `snapshot()`·`actionSnapshot()`에서 한 번 눌린 것으로 나온다.
 snapshot이 이미 눌린 채로 본 키는 뗀 뒤 다시 알리지 않는다. `clear()`는 아직 알리지 않은 키도 버린다.
 
@@ -579,7 +579,7 @@ await runtime.engine.loadAssets({
 ```
 
 `ColorManagementMode`, `TextureColorSpace`, `TextureLoadOptions`, `srgbToLinear`,
-`linearToSrgb`는 core/root entrypoint에서 제공한다. 변환 함수는 0..1의 유한한
+`linearToSrgb`는 core entrypoint에서 제공한다. 변환 함수는 0..1의 유한한
 RGB 채널을 받으며 alpha에는 적용하지 않는다. `createRenderer`와 `WebGL2Renderer`, `/labs`의 `WebGPURenderer`
 직접 생성에도 같은 option을 사용할 수 있다. runtime에 renderer를 직접 주입했다면
 색 공간은 그 renderer를 생성한 쪽에서 설정한다.
@@ -2495,7 +2495,7 @@ float4/5/6은 emission RGB, float7은 specular, float8은 roughness, word9는 �
 `lightMask`·`shadowMask`를 지정한다. 기본값은255이며0도 유효하다.
 직접광 수신과 그림자 감쇠를 별도로 고른다. [의미·버전·비용](../data-scene-spatial.md#spatial-독립-수신-mask-개발-소스)을 따른다.
 
-`SpatialReceiverMaskBufferView`는 `/core` 및 기존 root aggregate에서 import한다.
+`SpatialReceiverMaskBufferView`는 `/core`에서 import한다.
 `SpatialRenderBufferView.receiverMasks`의 v1/stride2 view이며 세 Uint32Array
 `terrain`·`billboards`·`models`는 각각 전체 surface·출력 quad·ModelDraw 순서의 pair다.
 기본 stream은 비어 있고, deferred frame은 세 배열을 소유 복사한다. 기존 material/model ABI는 유지한다.
@@ -2507,7 +2507,7 @@ float4/5/6은 emission RGB, float7은 specular, float8은 roughness, word9는 �
 
 ### 태양광 빛줄기
 
-`SpatialLightShaftSpec`는 선택형 `environment.lightShafts` 설정이다. root/core/authoring에서 타입을 제공한다.
+`SpatialLightShaftSpec`는 선택형 `environment.lightShafts` 설정이다. core/authoring에서 타입을 제공한다.
 separated 합성 및 그림자를 가진 태양광을 요구하며, 강도·색상·밀도·거리·전방 산란·품질을 설정한다.
 source는 environment v14/632·patch15/state17이고 이전 저장 버전은 계속 읽는다.
 [설정·비용·근사 한계](../data-scene-spatial.md#선택형-태양광-빛줄기)를 따른다.

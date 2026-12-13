@@ -1,4 +1,9 @@
-import { applyTileRules, type TileRuleSpec, type TileRuleNeighborMatch, type TileRuleCellMatch } from "@ferrum2d/ferrum-web";
+import {
+  applyTileRules,
+  type TileRuleSpec,
+  type TileRuleNeighborMatch,
+  type TileRuleCellMatch,
+} from "@ferrum2d/ferrum-web/authoring";
 import type { PlacementTileAsset } from "./placementTileAssets";
 import { tileRulePalette } from "./placementTileRulePalette";
 

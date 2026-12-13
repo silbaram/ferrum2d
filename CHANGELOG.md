@@ -72,6 +72,11 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Changed
 
+- 1.0 공개 API 경계: `core`, `authoring`, `quality`, `starter-scenes`가 stable(1.0 계약)이고 `labs`는 1.x 약속 밖의 preview다.
+  create-game·agents 템플릿은 stable subpath만 import한다. atlas packing(`packTextureAtlas` 등)을 `authoring`에서도 제공하고,
+  템플릿의 `ferrum:assets`는 이것을 쓴다. `ParticlePresetConfig`와 particle 설정 타입을 `core`에서 export하고,
+  `FerrumRuntimeRenderer`에 선택 method `preloadSpatialModels`·`prepareFlatLighting`을 더했다.
+  `generateTextureAtlasLayout`과 atlas 입력 타입, `AssetLoader.invalidateJsonCache`의 폐기 표시를 풀었다.
 - **깨는 변경**: Data Scene에서 `isTrigger`를 적지 않은 collider는 `body`가 있으면 막는 충돌체이고, 없으면 지금처럼
   감지 영역이다. 지금까지는 body가 있어도 감지 영역이어서 물체가 서로 지나갔다. 감지 영역으로 쓰던 body의 collider에는
   `isTrigger: true`를 적는다.
@@ -97,6 +102,14 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   저장한다. 나머지 항목은 계속 프리팹을 따른다. 지금까지는 그 오브젝트가 components 전체를 따로 가졌다. Studio의 프리팹 사용 수는
   **따름**, **일부 항목만 고침**, **따로 고침** 세 가지로 나뉜다. `updateComponents`로 전체 components를 주면 그 instance의 `componentOverrides`는 지운다.
 - Placement patch와 viewer가 `/`가 들어간 새 instance id를 추가·이름 바꾸기에서 거절한다. `/`는 프리팹 자식 id의 구분자다.
+
+### Removed
+
+- **깨는 변경**: `@ferrum2d/ferrum-web` root aggregate import를 지웠다. package exports에 root가 없어 `import ... from "@ferrum2d/ferrum-web"`은
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`로 실패한다. `core`, `authoring`, `quality`, `starter-scenes`, `labs` subpath를 쓴다. root에서만 가져올 수
+  있던 이름 432개(예: `FerrumRuntimeDataScene`, Behavior Recipe spec 타입)는 이제 해당 subpath에서 export한다.
+- **깨는 변경**: `FrameState.renderCommands`와 `CreateEngineOptions.includeDeprecatedRenderCommands`를 지웠다. 명령 객체가 필요하면
+  `decodeRenderCommands(frame.renderCommandBuffer)`를 부른다. 늘 꺼져 있던 `useWorkerClock`, `createWorkerFrameClock`, `FrameClock`도 지웠다.
 
 ### Fixed
 

@@ -34,11 +34,11 @@
 
 | 경로 | 용도와 지원 수준 |
 | --- | --- |
-| `@ferrum2d/ferrum-web/core` | 런타임, 입력, 에셋·오디오, 물리, 카메라, 저장. stable: 1.0 계약 후보이며 현재 배포는 beta다. |
-| `@ferrum2d/ferrum-web/authoring` | Data Scene, 오브젝트 구성, 행동·FSM, 콘텐츠·연출. preview: 공개 기능이지만 1.0 전에 변경될 수 있다. |
-| `@ferrum2d/ferrum-web/starter-scenes` | Shooter 설정과 내장 게임/에셋 import helper. preview이며 범용 장르 구현과 구분한다. |
-| `@ferrum2d/ferrum-web/labs` | 선택적 WebGPU, material/VFX, atlas/terrain helper. preview이며 기능별 환경 제약을 확인한다. |
-| `@ferrum2d/ferrum-web/quality` | 프로파일러, 진단, replay, 스크린샷. preview이며 검증 보조 도구다. |
+| `@ferrum2d/ferrum-web/core` | 런타임, 입력, 에셋·오디오, 물리, 카메라, 저장. stable: 1.0 계약이다. |
+| `@ferrum2d/ferrum-web/authoring` | Data Scene, 오브젝트 구성, 행동·FSM, 콘텐츠·연출, atlas packing. stable: 1.0 계약이다. |
+| `@ferrum2d/ferrum-web/starter-scenes` | Shooter 설정과 내장 게임/에셋 import helper. stable이며 범용 장르 구현과 구분한다. |
+| `@ferrum2d/ferrum-web/labs` | 선택적 WebGPU, material/VFX, terrain helper. preview: 1.x 안에서도 바뀔 수 있어 생성된 게임의 기본 경로에는 쓰지 않는다. |
+| `@ferrum2d/ferrum-web/quality` | 프로파일러, 진단, replay, 스크린샷. stable 검증 보조 도구다. |
 
 표의 `/core` 등은 위 package subpath를 줄인 표현이다. root `@ferrum2d/ferrum-web`은 기존 코드
 호환용 aggregate다. 신규 코드는 목적별 subpath를 사용한다. 표의 `engine.*`, `runtime.*`,

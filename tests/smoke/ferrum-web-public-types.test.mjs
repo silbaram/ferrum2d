@@ -84,7 +84,7 @@ test('packed public declarations compile and public native game files replay in 
       const kinematicController: import('@ferrum2d/ferrum-web/core').PhysicsKinematicControllerOptions = {
         solidMaskBits: 8, maxIterations: 8, maxStepHeight: 4, maxDropHeight: 8, allowLedgeDrop: true,
       };
-      const rootController: import('@ferrum2d/ferrum-web').PhysicsKinematicControllerOptions = kinematicController;
+      const rootController: import('@ferrum2d/ferrum-web/core').PhysicsKinematicControllerOptions = kinematicController;
       const controllerAccepted: boolean = engine.configureDataSceneKinematicController({ entityId: 1, entityGeneration: 2 }, rootController);
       engine.configureDataSceneKinematicController({ entityId: 1, entityGeneration: 2 }, false);
       // @ts-expect-error controller limits must be numbers

@@ -1,7 +1,7 @@
 # Labs Public API
 
 `@ferrum2d/ferrum-web/labs`는 preview 상태의 optional renderer, visual helper, asset helper
-surface다. 지원 환경이나 명시 opt-in이 필요한 기능은 이 entrypoint에 둔다.
+surface다. 1.x compatibility 약속 밖이므로 1.x 안에서도 바뀔 수 있다. atlas packing은 `authoring`에서도 같은 함수로 제공한다. 지원 환경이나 명시 opt-in이 필요한 기능은 이 entrypoint에 둔다.
 
 ```ts
 import {
@@ -34,7 +34,7 @@ WebGPU와 material helper는 Rust render command ABI를 바꾸지 않는다. Rus
 ### 평면 2D 팔레트 스왑
 
 `SpriteMaterialPreset.paletteSwap`은 원본 이미지를 수정하지 않고 RGB 색을 교체한다.
-`SpritePaletteSwap` 타입은 root/labs에서 가져온다. 기존 `createFerrumRuntime({ spriteMaterial })`,
+`SpritePaletteSwap` 타입은 labs에서 가져온다. 기존 `createFerrumRuntime({ spriteMaterial })`,
 renderer의 `setSpriteMaterial(...)` 또는 renderer 생성 옵션의 `webgl2.spriteMaterial`/`webgpu.spriteMaterial`을 사용한다.
 
 ```ts

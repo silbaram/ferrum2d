@@ -20,15 +20,14 @@ The installed package's exported types and its release documentation determine w
 | Import | Tier | Purpose | Detailed reference |
 | --- | --- | --- | --- |
 | `@ferrum2d/ferrum-web/core` | stable | Runtime creation, engine facade, rendering, input, audio, assets, physics, snapshots, and buffer accessors | [Core Runtime (Korean)](../../engine/public-api/core.md) |
-| `@ferrum2d/ferrum-web/authoring` | preview | Scene composition, authoring documents, behavior references, and physics authoring | [Authoring (Korean)](../../engine/public-api/authoring.md) |
-| `@ferrum2d/ferrum-web/starter-scenes` | preview | Built-in starter scenes and Shooter Game Spec helpers | [Starter Scenes (Korean)](../../engine/public-api/starter-scenes.md) |
+| `@ferrum2d/ferrum-web/authoring` | stable | Scene composition, authoring documents, behavior references, and physics authoring | [Authoring (Korean)](../../engine/public-api/authoring.md) |
+| `@ferrum2d/ferrum-web/starter-scenes` | stable | Built-in starter scenes and Shooter Game Spec helpers | [Starter Scenes (Korean)](../../engine/public-api/starter-scenes.md) |
 | `@ferrum2d/ferrum-web/labs` | preview | WebGPU and optional visual, atlas, VFX, terrain, and HD-2D helpers | [Labs (Korean)](../../engine/public-api/labs.md) |
-| `@ferrum2d/ferrum-web/quality` | preview | Profiling, diagnostics, replay, capture, and report helpers | [Quality (Korean)](../../engine/public-api/quality.md) |
-| `@ferrum2d/ferrum-web` | compatibility | Aggregate import retained for existing code | [Migration Guide (Korean)](../../engine/public-api/migration-guide.md) |
+| `@ferrum2d/ferrum-web/quality` | stable | Profiling, diagnostics, replay, capture, and report helpers | [Quality (Korean)](../../engine/public-api/quality.md) |
 
-`stable` means a candidate for the 1.0 product contract; breaking changes require release notes and migration guidance.
-`preview` APIs may change before 1.0, with corresponding documentation and validation updates.
-`compatibility` exports preserve existing code and are not the preferred choice for new integrations.
+`stable` is the 1.0 product contract: 1.x only adds to it, and removals wait for the next major with release notes and migration guidance.
+`preview` sits outside the 1.x compatibility promise and may change within 1.x, with matching documentation and validation updates.
+1.0 removed the root aggregate import (`@ferrum2d/ferrum-web`); every name it exported is available from one of the subpaths above.
 
 For example:
 

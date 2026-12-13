@@ -1,7 +1,7 @@
 # Quality Public API
 
 `@ferrum2d/ferrum-web/quality`는 smoke, replay, profiler, diagnostic, screenshot/report helper를
-모은 preview entrypoint다. 제품 runtime 자체보다 검증과 agent workflow에 초점을 둔다.
+모은 stable entrypoint다(1.0 계약). 제품 runtime 자체보다 검증과 agent workflow에 초점을 둔다.
 
 ```ts
 import {
@@ -129,7 +129,7 @@ Screenshot과 debug gizmo helper는 smoke evidence와 저빈도 debug authoring 
 
 `RuntimeProfilerOptions.frameTrace`는 선택적인 진단 기록이다. 기본값은 꺼짐이며
 `RuntimeFrameTraceOptions`, `RuntimeFrameTraceSample`, `RuntimeFrameTraceCapture`,
-`RuntimeFrameTraceSnapshot` 타입을 core/quality/root에서 제공한다.
+`RuntimeFrameTraceSnapshot` 타입을 core/quality에서 제공한다.
 
 ```ts
 const runtime = await createFerrumRuntime({

@@ -1,7 +1,9 @@
 import type {
   FerrumRuntime,
+} from "@ferrum2d/ferrum-web/core";
+import type {
   SceneAuthoringDocumentSpec,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/authoring";
 
 interface VillageAsset {
   file: string;

@@ -566,7 +566,7 @@ renderer.setLighting({
 legacy overlay에서 `spot` 요청은 오류다. Source JSON과 기존 scene-authoring v1 저장·복원은
 방향·각도·명시적 penumbra0 및 비활성 설정을 보존한다. Native command/material ABI는 바뀌지 않는다.
 
-`PointLightSpot2D`·`ResolvedPointLightSpot2D`는 `/labs`와 기존 root aggregate에서 import한다.
+`PointLightSpot2D`·`ResolvedPointLightSpot2D`는 `/labs`에서 import한다.
 WebGL2는 점광원마다 vec4 uniform을 갱신한다. WebGPU는 private lit row를14→18 float
 (56→72B)로 확장하며 legacy row는14 float를 유지한다. buffer capacity는 기존처럼2의 거듭제곱으로 증가한다.
 원뿔 때문에 새 texture·target·추가 합성 pass를 만들지 않는다. OFF에는 기존 lit target 해제 규칙을 따른다.
@@ -608,7 +608,7 @@ Ferrum2D Studio는 OFF 문서까지 cookie를 data로 로드하고 열린 문서
 기존 cookie 없는 문서에는 새 capability가 필요 없다. 새 source 필드는 기존 scene-authoring v1 안의 선택형 확장이며
 구 renderer의 cookie 문서 조용한 누락을 허용하지 않는다.
 
-`PointLightCookie2D`·`ResolvedPointLightCookie2D`는 `/labs`와 기존 root aggregate에 공개한다.
+`PointLightCookie2D`·`ResolvedPointLightCookie2D`는 `/labs`에 공개한다.
 Native ABI와 WebGPU legacy14/lit18 row는 유지한다. WebGL2는 점광원별 unit6 texture·UV/회전 uniform을 사용하고
 texture/sampler binding을 복원한다. WebGPU는 lit pass variant마다 lazy8 KiB 동적 uniform 테이블을 만들며
 최대32개 광원의 서로 다른 UV/회전을256-byte 간격으로 미리 업로드한다. 같은 view의 bind group은 재사용하고
@@ -649,7 +649,7 @@ renderer.setLighting({
 한 광원의 차폐가 다른 광원을 지우지 않으며 light/shadow 수신 mask·spot/cookie·diffuse/GGX와 함께 사용한다.
 환경광·발광·HUD를 유지한다. 태양광·Spatial·native 지면 caster로 해석하거나 collider/layer에서 자동 추론하지 않는다.
 
-`PolygonOccluder2D`는 `/labs`와 기존 root aggregate에 공개한다. 원본 JSON·기존 lighting patch/Undo/Redo·진행 저장은
+`PolygonOccluder2D`는 `/labs`에 공개한다. 원본 JSON·기존 lighting patch/Undo/Redo·진행 저장은
 순서·좌표·OFF 설정을 보존한다. 적용/복원은 `FlatLightingPreparer.flatLightingPolygonVersion() === 1`을
 자산 조회와 native 씬 교체 전에 요구한다. 도형이 없는 문서에는 새 capability가 필요 없다.
 별도 도형 편집 UI나 dependency·Native ABI·light instance row는 추가하지 않는다.

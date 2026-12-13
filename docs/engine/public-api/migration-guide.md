@@ -1,6 +1,6 @@
 # Public API Migration Guide
 
-이 문서는 기존 consumer 코드가 `@ferrum2d/ferrum-web` root aggregate import나 내부
+이 문서는 기존 consumer 코드가 `@ferrum2d/ferrum-web` root aggregate import(1.0에서 제거)나 내부
 경로 import를 사용하고 있을 때, 목적별 public subpath로 옮기는 절차를 정리한다.
 정확한 public contract는 [Public API](../public-api.md)와
 [Public API surface manifest](../public-api-surface.json)를 기준으로 한다.
@@ -11,16 +11,24 @@
 
 | 기존 import | 상태 | 이동 방향 |
 | --- | --- | --- |
-| `@ferrum2d/ferrum-web` | compatibility shim | 목적별 subpath로 분리 |
+| `@ferrum2d/ferrum-web` | 1.0에서 제거 | 목적별 subpath로 분리 |
 | `@ferrum2d/ferrum-web/dist/*` | 내부 build artifact | public subpath에서 export되는 facade 사용 |
 | `@ferrum2d/ferrum-web/pkg/*` | generated wasm-bindgen artifact | `createFerrumRuntime(...)` 또는 `createEngine(...)`가 Wasm loading을 담당 |
 | `@ferrum2d/ferrum-web/src/*` | package 내부 source path | public subpath에서 export되는 facade 사용 |
 | `packages/ferrum-web/src/*` | monorepo 내부 개발 경로 | package import로 교체 |
 
-root aggregate import는 기존 코드 호환을 위해 유지하지만 신규 예제, create-game
-template, generated consumer project는 목적별 subpath를 사용한다. 공식
-`examples/**`와 `packages/create-game/templates/**`는
-`pnpm validate:public-api-surface`에서 root aggregate import가 차단된다.
+1.0의 package exports에는 root가 없어 root import는 `ERR_PACKAGE_PATH_NOT_EXPORTED`로 실패한다.
+root에서만 가져올 수 있던 이름(예: `FerrumRuntimeDataScene`, Behavior Recipe spec 타입)은 1.0부터 해당 subpath에서 export한다.
+
+## 1.0에서 지운 API
+
+| 지운 API | 대신 쓰는 것 |
+| --- | --- |
+| `FrameState.renderCommands`, `CreateEngineOptions.includeDeprecatedRenderCommands` | `decodeRenderCommands(frame.renderCommandBuffer)`(core) |
+| `CreateEngineOptions.useWorkerClock`, `createWorkerFrameClock`, `FrameClock` | 기본 RAF 기반 `GameLoop`. worker clock은 늘 꺼져 있었다. |
+
+`generateTextureAtlasLayout`과 atlas 입력 타입, `AssetLoader.invalidateJsonCache`는 폐기 표시를 풀었다.
+atlas helper는 labs preview이고, `invalidateJsonCache`는 주입한 JSON cache와 짝을 이루는 API다.
 
 ## Custom Renderer 계약 이전
 
@@ -66,12 +74,7 @@ Rust simulation, render command ABI, 기본 WebGL2/WebGPU 선택 경로는 바�
 root aggregate import를 쓰던 코드는 다음처럼 목적별 import로 나눈다.
 
 ```ts
-import {
-  RuntimeProfiler,
-  createFerrumRuntime,
-  resolveSceneCompositionSpec,
-  resolveShooterGameSpec,
-} from "@ferrum2d/ferrum-web";
+// 1.0 전: import { createFerrumRuntime, resolveSceneCompositionSpec, resolveShooterGameSpec, RuntimeProfiler } from "@ferrum2d/ferrum-web";
 ```
 
 ```ts
@@ -165,23 +168,21 @@ package release 후보나 generated consumer surface 전체를 확인해야 하�
 | --- | --- | --- |
 | `ERR_PACKAGE_PATH_NOT_EXPORTED` | package `exports`에 없는 내부 경로를 import했다. | public subpath로 옮기거나 facade 승격을 검토한다. |
 | `Module has no exported member` | symbol이 선택한 subpath에 없다. | 위 매핑과 reference 문서를 보고 올바른 subpath로 옮긴다. |
-| `rootAggregateImports`가 0이 아니다. | compatibility root aggregate import가 남아 있다. | 신규/generated consumer 코드에서는 목적별 subpath로 분리한다. |
+| `rootAggregateImports`가 0이 아니다. | 1.0에서 지운 root aggregate import가 남아 있다. | 목적별 subpath로 분리한다. |
 | `internalImports`가 0이 아니다. | `dist/*`, `pkg/*`, `src/*` 같은 내부 경로가 남아 있다. | package public API만 사용하도록 교체한다. |
 | raw Wasm 함수가 필요하다. | 현재 public facade가 부족할 수 있다. | Rust/Wasm ABI를 직접 노출하지 말고 `core` 또는 `authoring` facade 추가를 검토한다. |
 
 ## 호환 정책
 
-root aggregate는 compatibility tier다. 기존 consumer 코드의 갑작스러운 파손을 줄이기
-위해 유지하지만, 새 문서와 예제의 기준은 목적별 subpath다. stable API를 제거하거나
-semantic을 바꾸는 경우 release note와 migration을 요구하고, 가능한 경우 한 beta
-기간 이상 compatibility shim을 유지한다. preview API는 1.0 전 변경 가능하지만
-`public-api-surface.json`, reference 문서, consumer smoke를 함께 갱신해야 한다.
+1.0의 stable subpath(`core`, `authoring`, `quality`, `starter-scenes`)는 1.x 안에서 더하는 변경만 한다. stable API의 제거나
+의미 변경은 deprecation을 먼저 적고 다음 major에서 하며 release note와 migration을 요구한다. `labs`는 preview로
+1.x 안에서도 바뀔 수 있지만 `public-api-surface.json`, reference 문서, consumer smoke를 함께 갱신해야 한다.
 
 
 ## Rust 소유 상태 helper
 
 `QuestLog`/`DialogueSession`/`PixelMaskTerrain`을 엔진보다 먼저 생성했다면 이제
-`await initializeFerrumWasm()`(`/core` 또는 root)을 먼저 호출한다. Node host는 Wasm bytes를 전달한다.
+`await initializeFerrumWasm()`(`/core`)을 먼저 호출한다. Node host는 Wasm bytes를 전달한다.
 진행 상태는 Rust에 있으며 mutable TS fallback은 제공하지 않는다. 대화·퀘스트 JSON snapshot v1은 유지한다.
 `PixelMaskTerrain.data`에 직접 쓰던 코드는 `setPixel`/`carveRect`/`carveCircle`로 바꾼다.
 `data`/`solidData()`는 복사본이고 `version`은 조회 전용이다. 독립 helper의 소유자는 `destroy()`로 해제한다.

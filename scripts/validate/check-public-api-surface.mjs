@@ -14,6 +14,9 @@ const packageConsumerSmoke = readFileSync("tests/smoke/package-consumer-smoke.mj
 const publicApiDocMaxLineLength = 240;
 const rootAggregateImportPath = "@ferrum2d/ferrum-web";
 const rootAggregateImportRestrictedRoots = manifest.rootAggregateImportRestrictedRoots ?? [];
+// Generated games copy these templates, so they may rely only on the 1.0 compatibility promise.
+const stableOnlyImportRoots = manifest.stableOnlyImportRoots ?? [];
+const stableImportPaths = new Set(manifest.entrypoints.filter((entrypoint) => entrypoint.tier === "stable").map((entrypoint) => entrypoint.importPath));
 
 const allowedImportPaths = new Set(manifest.entrypoints.map((entrypoint) => entrypoint.importPath));
 const forbiddenPrefixes = [
@@ -89,7 +92,7 @@ function checkManifestShape() {
   if (!manifest.entrypoints?.some((entrypoint) => entrypoint.tier === "preview")) {
     errors.push(`${manifestPath} must declare at least one preview entrypoint.`);
   }
-  for (const fieldName of ["consumerImportRoots", "rootAggregateImportRestrictedRoots"]) {
+  for (const fieldName of ["consumerImportRoots", "rootAggregateImportRestrictedRoots", "stableOnlyImportRoots"]) {
     if (!Array.isArray(manifest[fieldName])) {
       errors.push(`${manifestPath} ${fieldName} must be an array.`);
       continue;
@@ -207,6 +210,10 @@ function checkConsumerImports() {
       if (specifier.startsWith("@ferrum2d/ferrum-web") && !allowedImportPaths.has(specifier)) {
         errors.push(`${displayPath} imports undocumented @ferrum2d/ferrum-web path ${specifier}.`);
       }
+      if (specifier.startsWith("@ferrum2d/ferrum-web") && allowedImportPaths.has(specifier)
+        && !stableImportPaths.has(specifier) && isUnderRoots(filePath, stableOnlyImportRoots)) {
+        errors.push(`${displayPath} must import only stable entrypoints; ${specifier} is outside the 1.0 compatibility promise.`);
+      }
       if (specifier === rootAggregateImportPath && isRootAggregateRestrictedFile(filePath)) {
         errors.push(
           `${displayPath} must use purpose-specific public subpaths instead of compatibility root import ${rootAggregateImportPath}.`,
@@ -218,8 +225,12 @@ function checkConsumerImports() {
 }
 
 function isRootAggregateRestrictedFile(filePath) {
+  return isUnderRoots(filePath, rootAggregateImportRestrictedRoots);
+}
+
+function isUnderRoots(filePath, roots) {
   const relativePath = path.relative(repoRoot, filePath).replaceAll(path.sep, "/");
-  return rootAggregateImportRestrictedRoots.some((root) => relativePath === root || relativePath.startsWith(`${root}/`));
+  return roots.some((root) => relativePath === root || relativePath.startsWith(`${root}/`));
 }
 
 function checkExistingPackageGuards() {

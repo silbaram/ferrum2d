@@ -1,6 +1,6 @@
 # Authoring Public API
 
-`@ferrum2d/ferrum-web/authoring`은 preview authoring entrypoint다. AI agent와
+`@ferrum2d/ferrum-web/authoring`은 stable authoring entrypoint다(1.0 계약). AI agent와
 template이 scene, behavior, projectile/weapon, FSM, physics authoring data를 검증하고
 낮은 빈도로 runtime command를 적용할 때 사용한다.
 
@@ -41,7 +41,7 @@ import {
 
 ## Aseprite Atlas Import
 
-기존 compatibility root의 `importAsepriteAtlas`, `importAsepriteAtlasFrames`를 authoring subpath에서도 제공한다.
+`importAsepriteAtlas`, `importAsepriteAtlasFrames`는 authoring subpath에서 제공한다.
 동일 함수의 재노출이며 기존 입력·정규화·오류 동작은 바꾸지 않는다.
 
 ```ts
@@ -429,8 +429,8 @@ agent co-authoring 검증에서는 이 envelope의 `selectedInstanceId`를 기�
 기본 `pnpm validate:gameplay-authoring:report`는 committed placement handoff fixture를 읽어 이 연결을 검증하고,
 다른 scene에서는 `--placement-handoff <path>`로 같은 `SceneComposition`에서 export한 handoff를 넘긴다.
 
-대표 public type surface는 다음 범위다. 이 타입들은 `@ferrum2d/ferrum-web/authoring`과 root
-compatibility aggregate에서 명시 export되며, consumer는 내부 `src/*` 경로를 import하지 않는다.
+대표 public type surface는 다음 범위다. 이 타입들은 `@ferrum2d/ferrum-web/authoring`에서
+명시 export되며, consumer는 내부 `src/*` 경로를 import하지 않는다.
 
 | Type | 계약 |
 | --- | --- |

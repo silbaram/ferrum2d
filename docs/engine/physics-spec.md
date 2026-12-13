@@ -307,10 +307,12 @@ Native apply에는 scene-authoring version1·finalize·runtime checkpoint capabi
 
 ```ts
 import {
-  applyPhysicsSceneProfile,
   createPhysicsWorldFromSpec,
   resolvePhysicsSpec,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/core";
+import {
+  applyPhysicsSceneProfile,
+} from "@ferrum2d/ferrum-web/authoring";
 
 const raw = await fetch("/physics.json").then((response) => response.json());
 const resolved = resolvePhysicsSpec(raw, { path: "physics" });
@@ -361,9 +363,11 @@ Apply 정책:
 ```ts
 import {
   initializeFerrumWasm,
+} from "@ferrum2d/ferrum-web/core";
+import {
   createPixelMaskTerrain,
   createPixelMaskTerrainRuntime,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/labs";
 
 await initializeFerrumWasm();
 const terrain = createPixelMaskTerrain({ width: 128, height: 64, fill: "solid" });
@@ -433,7 +437,7 @@ import {
   restorePhysicsWorldSnapshot,
   verifyPhysicsReplayInputStreamRollback,
   verifyPhysicsReplayRollback,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/quality";
 
 const snapshot = capturePhysicsWorldSnapshot(runtime.engine, world, { frame: 120 });
 const restoredWorld = restorePhysicsWorldSnapshot(runtime.engine, snapshot, {
