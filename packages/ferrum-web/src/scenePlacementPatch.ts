@@ -24,7 +24,8 @@ import type {
   SceneCompositionTransformSpec,
 } from "./sceneComposition.js";
 import { instantiateSceneFragmentPlacements, resolveSceneCompositionSpec } from "./sceneComposition.js";
-import { mergeScenePrefabLibraries, validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
+import { mergeScenePrefabLibraries, prefabLibraryChildOutsideItsFile, validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
+import { applyDataSceneComponentOverrides } from "./sceneComponentOverrides.js";
 import {
   SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
   SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
@@ -659,7 +660,12 @@ export function mergeScenePlacementPatch(
           if (operation.componentOverrides === null) delete props.componentOverrides;
           else props.componentOverrides = changedFields(operation.componentOverrides, `${operationPath}.componentOverrides`);
         }
-        validatePlacementVariantProps(props, `${operationPath}.props`);
+        // Only what this operation writes is checked: the variant's other props are not the editor's.
+        if (props.components !== undefined && props.componentOverrides !== undefined)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.componentOverrides`,
+            "cannot be combined with the variant's components: components replaces the whole set, componentOverrides changes fields of the inherited one",
+          );
         const { props: _props, ...rest } = definition.variants?.[variantId] ?? {};
         const variant = Object.keys(props).length === 0 ? rest : { ...rest, props };
         composition.prefabs[id] = { ...definition, variants: { ...definition.variants, [variantId]: variant } };
@@ -814,6 +820,13 @@ export function mergeScenePlacementPatch(
 
   // Checked once every operation is in: an override is measured against the definition the patch leaves behind.
   assertPrefabChildrenResolve(composition, `${path}.mergedDocument.sceneComposition`);
+  // Another scene that lists a prefab library must still find every prefab its children name.
+  const outside = prefabLibraryChildOutsideItsFile(composition.prefabs, (id) => composition.prefabs[id]?.library);
+  if (outside !== undefined)
+    throw gameplayAuthoringDiagnosticError(
+      `${path}.mergedDocument.sceneComposition.prefabs.${outside.id}.children.${outside.index}.prefab`,
+      outside.message,
+    );
   assertComponentOverridesResolve(composition, `${path}.mergedDocument.sceneComposition`);
 
   if (patch.spatial !== undefined) {
@@ -1261,8 +1274,7 @@ function validateAddInstance(
     );
   }
   if (copy.variant !== undefined) {
-    const variants = prefab.variants ?? {};
-    if (variants[copy.variant] === undefined) {
+    if (!hasVariant(prefab, copy.variant)) {
       throw gameplayAuthoringDiagnosticError(
         `${path}.variant`,
         `references unknown variant '${copy.variant}' for prefab '${prefabId}'`,
@@ -1619,12 +1631,33 @@ function assertComponentOverridesResolve(composition: MutableSceneCompositionSpe
   const variantsWithOverrides = Object.entries(composition.prefabs).flatMap(([id, definition]) =>
     Object.entries(definition.variants ?? {}).flatMap(([variantId, variant]) =>
       variant.props?.componentOverrides === undefined ? [] : [[id, variantId] as const]));
-  if (variantsWithOverrides.length > 0) {
+  const childrenWithOverrides = Object.entries(composition.prefabs).flatMap(([id, definition]) =>
+    (definition.children ?? []).flatMap((child, index) =>
+      child.props?.componentOverrides === undefined ? [] : [[id, index, child] as const]));
+  if (variantsWithOverrides.length > 0 || childrenWithOverrides.length > 0) {
     let resolved: ReturnType<typeof resolveSceneCompositionSpec>;
     try {
       resolved = resolveSceneCompositionSpec(composition as SceneCompositionSpec, { path });
     } catch (error) {
       throw gameplayAuthoringDiagnosticError(path, error instanceof Error ? error.message : String(error));
+    }
+    // A child that changes fields of its prefab (or of the variant it names) must still be valid.
+    for (const [id, index, child] of childrenWithOverrides) {
+      const overridesPath = `${path}.prefabs.${id}.children.${index}.props.componentOverrides`;
+      const target = resolved.prefabs[child.prefab];
+      const inherited = (child.variant === undefined ? target.props : target.variants[child.variant].props).components;
+      try {
+        if (inherited === null || typeof inherited !== "object" || Array.isArray(inherited)) throw new Error(`prefab '${child.prefab}' has no components to change`);
+        resolveDataSceneComponentsSpec(
+          applyDataSceneComponentOverrides(inherited as Parameters<typeof applyDataSceneComponentOverrides>[0], child.props?.componentOverrides as Parameters<typeof applyDataSceneComponentOverrides>[1]),
+          { allowTemplate: false, path: overridesPath },
+        );
+      } catch (error) {
+        throw gameplayAuthoringDiagnosticError(
+          overridesPath,
+          `leaves child '${child.id}' of object definition '${id}' with components that are not valid: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
     for (const [id, variantId] of variantsWithOverrides) {
       const overridesPath = `${path}.prefabs.${id}.variants.${variantId}.props.componentOverrides`;

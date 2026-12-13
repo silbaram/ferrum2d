@@ -214,8 +214,44 @@ function validatedLibrary(value: unknown, libraryPath: string): ScenePrefabLibra
         `${libraryPath}#/prefabs/${id}/library`,
         "is set by the SDK when a scene is read; remove it from the library file",
       );
+    if (Array.isArray(prefab.children))
+      prefab.children.forEach((child, index) => {
+        if (isRecord(child) && typeof child.prefab === "string" && !Object.prototype.hasOwnProperty.call(prefabs, child.prefab))
+          throw sceneCompositionDiagnosticError(
+            `${libraryPath}#/prefabs/${id}/children/${index}/prefab`,
+            `names prefab '${child.prefab}', which is not in this file; ${SHARED_CHILD_RULE}`,
+          );
+      });
   }
   return value as unknown as ScenePrefabLibrarySpec;
+}
+
+const SHARED_CHILD_RULE = "a child of a prefab in a prefab library names a prefab of the same file, so every scene that lists the file can place it";
+
+/**
+ * The first child of a prefab kept in a prefab library that names a prefab kept elsewhere (in the
+ * scene file or another library), or undefined. `libraryOf` gives where a prefab is kept.
+ */
+export function prefabLibraryChildOutsideItsFile(
+  prefabs: Readonly<Record<string, { readonly children?: readonly { readonly id: string; readonly prefab: string }[] }>>,
+  libraryOf: (id: string) => string | undefined,
+): { id: string; index: number; childId: string; prefab: string; library: string; childLibrary?: string; message: string } | undefined {
+  for (const [id, prefab] of Object.entries(prefabs)) {
+    const library = libraryOf(id);
+    if (library === undefined) continue;
+    const children = prefab.children ?? [];
+    for (let index = 0; index < children.length; index += 1) {
+      const child = children[index];
+      const childLibrary = libraryOf(child.prefab);
+      if (childLibrary === library) continue;
+      const where = childLibrary === undefined ? "the scene file" : `prefab library '${childLibrary}'`;
+      return {
+        id, index, childId: child.id, prefab: child.prefab, library, ...(childLibrary === undefined ? {} : { childLibrary }),
+        message: `prefab '${id}' is kept in prefab library '${library}', but its child '${child.id}' names prefab '${child.prefab}' kept in ${where}; ${SHARED_CHILD_RULE}`,
+      };
+    }
+  }
+  return undefined;
 }
 
 function recordOf(value: unknown, path: string): Record<string, unknown> {

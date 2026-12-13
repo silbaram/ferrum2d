@@ -427,7 +427,7 @@ function validatePrefabChildren(prefabs: Readonly<Record<string, ResolvedSceneCo
       const childPath = `${path}.${prefab.id}.children.${index}`;
       const target = prefabs[child.prefab];
       if (target === undefined) throw sceneCompositionDiagnosticError(`${childPath}.prefab`, `references unknown prefab '${child.prefab}'`);
-      if (child.variant !== undefined && target.variants[child.variant] === undefined)
+      if (child.variant !== undefined && !Object.prototype.hasOwnProperty.call(target.variants, child.variant))
         throw sceneCompositionDiagnosticError(`${childPath}.variant`, `references unknown variant '${child.variant}' for prefab '${child.prefab}'`);
     });
   const depths = new Map<string, number>();
@@ -561,7 +561,7 @@ function resolveFragmentInstance(
       : ""}`);
   }
   const variant = optionalString(value.variant, `${path}.variant`, undefined);
-  if (variant !== undefined && resolvedPrefab.variants[variant] === undefined) {
+  if (variant !== undefined && !Object.prototype.hasOwnProperty.call(resolvedPrefab.variants, variant)) {
     throw sceneCompositionDiagnosticError(`${path}.variant`, `references unknown variant '${variant}' for prefab '${prefab}'`);
   }
   return {
@@ -721,10 +721,11 @@ function collectPrefabChildren(
   instances: ResolvedSceneCompositionPlacementInstance[],
   depth: number,
 ): void {
-  if (depth > SCENE_COMPOSITION_MAX_PREFAB_DEPTH)
-    throw sceneCompositionDiagnosticError(`${context.path}.prefabs.${prefab.id}.children`, `prefabs nest more than ${SCENE_COMPOSITION_MAX_PREFAB_DEPTH} levels deep`);
   prefab.children?.forEach((child, index) => {
     const childPath = `${context.path}.prefabs.${prefab.id}.children.${index}`;
+    // `depth` is how far below the placed instance this child sits; the resolver allows the same.
+    if (depth > SCENE_COMPOSITION_MAX_PREFAB_DEPTH)
+      throw sceneCompositionDiagnosticError(childPath, `prefabs nest more than ${SCENE_COMPOSITION_MAX_PREFAB_DEPTH} levels deep`);
     const childPrefab = composition.prefabs[child.prefab];
     if (childPrefab === undefined) throw sceneCompositionDiagnosticError(`${childPath}.prefab`, `references unknown prefab '${child.prefab}'`);
     const variant = child.variant === undefined ? undefined : childPrefab.variants[child.variant];

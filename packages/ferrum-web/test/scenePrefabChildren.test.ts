@@ -7,7 +7,10 @@ import {
   SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
   SCENE_PLACEMENT_PATCH_FORMAT,
   SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
+  SCENE_PREFAB_LIBRARY_FORMAT,
+  SCENE_PREFAB_LIBRARY_VERSION,
   createScenePlacementViewer,
+  mergeScenePrefabLibraries,
   instantiateSceneFragment,
   mergeScenePlacementPatch,
   resolveSceneCompositionSpec,
@@ -100,6 +103,10 @@ test("children nest, follow an include's moves and are refused when they loop or
   throws(resolve(chain), /nest more than 16 levels deep/);
   delete chain.p17;
   resolve(chain)();
+  // Sixteen levels below a placed instance resolve and place.
+  equal(instantiateSceneFragment(composition(chain, [{ id: "deep", prefab: "p16" }])).length, 17);
+  // A variant name is looked up on the prefab itself, not on what every object inherits.
+  throws(resolve({ a: box("#000"), b: { ...box("#000"), children: [{ id: "x", prefab: "a", variant: "toString" }] } }), /unknown variant \\?'toString\\?'/);
   // A scene instance named like a child collides with it.
   throws(() => instantiateSceneFragment(composition(TURRET, [{ id: "t", prefab: "turret" }, { id: "t/lamp", prefab: "lamp" }])), /must be unique/);
 });
@@ -173,7 +180,17 @@ test("the viewer shows children read-only, moves them with their instance and ed
   equal(instance("t1/lamp")!.transform.rotationRadians, Math.PI);
   viewer.renameInstance("t1", "gun");
   deepEqual(viewer.state().instances.map((candidate) => candidate.instanceId), ["gun", "gun/base", "gun/lamp"]);
+  // The children are written by the prefab, so the patch moves and renames the instance alone.
+  const movedAndRenamed = viewer.exportPatch()!;
+  deepEqual(movedAndRenamed.operations.map((operation) => operation.kind), ["renameInstance", "updateTransform"]);
+  const renamedScene = mergeScenePlacementPatch(saved, movedAndRenamed).document;
+  deepEqual(
+    createScenePlacementViewer({ document: renamedScene, viewport: { cssWidth: 320, cssHeight: 180 } }).state().instances
+      .map((candidate) => `${candidate.instanceId}@${Math.round(candidate.transform.x)},${Math.round(candidate.transform.y)}`),
+    viewer.state().instances.map((candidate) => `${candidate.instanceId}@${Math.round(candidate.transform.x)},${Math.round(candidate.transform.y)}`),
+  );
   viewer.removeInstance("gun");
+  deepEqual(mergeScenePlacementPatch(saved, viewer.exportPatch()!).document.sceneComposition.fragments?.main.instances, []);
   deepEqual(viewer.state().instances, []);
   viewer.undo();
   viewer.undo();
@@ -214,4 +231,66 @@ test("the viewer shows children read-only, moves them with their instance and ed
   deepEqual(reopened.state().instances.map((candidate) => `${candidate.instanceId}@${candidate.transform.x},${candidate.transform.y}`), [
     "t1@100,50", "t1/lamp@112,40", "t1/flag@100,30",
   ]);
+});
+
+test("a draft variant that a child uses keeps the child when it is renamed", () => {
+  const saved = document(TURRET, [{ id: "t1", prefab: "turret" }]);
+  const viewer = createScenePlacementViewer({ document: saved, viewport: { cssWidth: 320, cssHeight: 180 } });
+  viewer.addObjectDefinitionVariant("lamp", "blue");
+  viewer.updateObjectDefinitionChild("turret", "lamp", { variant: "blue" });
+  viewer.renameObjectDefinitionVariant("lamp", "blue", "navy");
+  equal(viewer.state().instances.find((candidate) => candidate.instanceId === "t1/lamp")?.variant, "navy");
+  const merged = mergeScenePlacementPatch(saved, viewer.exportPatch()!).document;
+  equal(merged.sceneComposition.prefabs.turret.children?.[1].variant, "navy");
+  ok(merged.sceneComposition.prefabs.lamp.variants?.navy !== undefined);
+});
+
+test("a child's own field changes are checked when a patch merges, and a new prefab starts without children", () => {
+  const saved = document(TURRET, [{ id: "t1", prefab: "turret" }]);
+  throws(() => mergeScenePlacementPatch(saved, patch([
+    { kind: "addObjectDefinitionChild", id: "turret", child: { id: "wide", prefab: "base", props: { componentOverrides: { visual: { width: -5 } } } } },
+  ])), /children\.2\.props\.componentOverrides.*leaves child \\?'wide\\?' of object definition \\?'turret\\?'/);
+  const fine = mergeScenePlacementPatch(saved, patch([
+    { kind: "addObjectDefinitionChild", id: "turret", child: { id: "wide", prefab: "base", props: { componentOverrides: { visual: { width: 40 } } } } },
+  ])).document;
+  equal((instantiateSceneFragment(fine.sceneComposition).find((instance) => instance.id === "t1/wide")?.props.components as { visual: { width: number } }).visual.width, 40);
+  const viewer = createScenePlacementViewer({ document: saved, viewport: { cssWidth: 320, cssHeight: 180 } });
+  throws(() => viewer.addObjectDefinition("pair", { ...box("#000"), children: [{ id: "a", prefab: "turret" }] }), /starts without children/);
+});
+
+test("a prefab in a shared file names only prefabs of that file as children", () => {
+  const LIBRARY = "prefabs/turrets.prefab-library.json";
+  const file = (prefabs: Record<string, SceneCompositionPrefabSpec>) => ({ format: SCENE_PREFAB_LIBRARY_FORMAT, version: SCENE_PREFAB_LIBRARY_VERSION, prefabs });
+  const listed = (prefabs: Record<string, SceneCompositionPrefabSpec>, instances: Parameters<typeof document>[1]) => {
+    const scene = document(prefabs, instances);
+    return { ...scene, sceneComposition: { ...scene.sceneComposition, prefabLibraries: [LIBRARY] } } as SceneAuthoringDocumentSpec;
+  };
+  // A file whose child names a prefab it does not hold is refused when a scene reads it.
+  throws(
+    () => mergeScenePrefabLibraries(listed({ base: TURRET.base }, []), { [LIBRARY]: file({ turret: TURRET.turret, lamp: TURRET.lamp }) }),
+    /children\/0\/prefab.*names prefab \\?'base\\?', which is not in this file/,
+  );
+  const shared = mergeScenePrefabLibraries(listed({}, [{ id: "t1", prefab: "turret" }]), { [LIBRARY]: file(TURRET) });
+  const local = document(TURRET, [{ id: "t1", prefab: "turret" }]);
+  const merge = (document: SceneAuthoringDocumentSpec, operations: ScenePlacementPatch["operations"]) => () =>
+    mergeScenePlacementPatch(document, patch(operations), { prefabLibraries: { [LIBRARY]: file({}) } });
+  // Moving the outer prefab alone, or one of its children alone, would split them across files.
+  throws(merge(local, [{ kind: "moveObjectDefinition", id: "turret", library: LIBRARY }]), /its child \\?'base\\?' names prefab \\?'base\\?' kept in the scene file/);
+  throws(merge(shared, [{ kind: "moveObjectDefinition", id: "base", library: null }]), /prefab \\?'turret\\?' is kept in prefab library/);
+  mergeScenePlacementPatch(local, patch([
+    { kind: "moveObjectDefinition", id: "base", library: LIBRARY },
+    { kind: "moveObjectDefinition", id: "lamp", library: LIBRARY },
+    { kind: "moveObjectDefinition", id: "turret", library: LIBRARY },
+  ]), { prefabLibraries: { [LIBRARY]: file({}) } });
+  // The viewer refuses the same edits before they reach a patch.
+  const viewer = createScenePlacementViewer({ document: shared, viewport: { cssWidth: 320, cssHeight: 180 } });
+  throws(() => viewer.moveObjectDefinition("base", null), /object definition \\?'turret\\?' is kept in prefab library .*names \\?'base\\?' kept in this scene\\?'s file/);
+  equal(viewer.exportPatch(), undefined);
+  const mixed = createScenePlacementViewer({
+    document: mergeScenePrefabLibraries(listed({ crate: box("#8a5a2b") }, [{ id: "t1", prefab: "turret" }]), { [LIBRARY]: file(TURRET) }),
+    viewport: { cssWidth: 320, cssHeight: 180 },
+  });
+  throws(() => mixed.addObjectDefinitionChild("turret", { id: "crate", prefab: "crate" }), /names \\?'crate\\?' kept in this scene\\?'s file/);
+  mixed.addObjectDefinitionChild("crate", { id: "turret", prefab: "turret" });
+  equal(mixed.state().instances.length, 3);
 });

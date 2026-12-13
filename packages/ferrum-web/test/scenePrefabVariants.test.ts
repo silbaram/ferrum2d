@@ -237,3 +237,20 @@ test("the viewer gives a variant's fields back and removes variants nothing uses
   const saved = mergeScenePlacementPatch(document, viewer.exportPatch()!).document;
   equal(saved.sceneComposition.fragments?.main.instances?.find((candidate) => candidate.id === "lamp_a")?.variant, "glow");
 });
+
+test("a variant with props of its own beyond components can still be edited and merged", () => {
+  const saved = scene([{ id: "a", prefab: "box", x: 0, y: 0, variant: "once" }], { once: { props: { interactionMode: "once" } } });
+  const viewer = viewerOf(saved);
+  viewer.updateObjectDefinitionVariant("box", "once", { ...BOX, visual: { ...BOX.visual, color: GOLD } });
+  const merged = mergeScenePlacementPatch(saved, viewer.exportPatch()!).document;
+  deepEqual(merged.sceneComposition.prefabs.box.variants?.once.props, {
+    interactionMode: "once",
+    componentOverrides: { visual: { color: GOLD } },
+  });
+  equal(colorOf(merged, "a"), GOLD);
+  // A variant that keeps a whole component set cannot also get field overrides.
+  const whole = scene([], { full: { props: { components: BOX } } });
+  throws(() => mergeScenePlacementPatch(whole, patch([
+    { kind: "updateObjectDefinitionVariant", id: "box", variantId: "full", componentOverrides: { visual: { color: RED } } },
+  ])), /cannot be combined with the variant\\?'s components/);
+});

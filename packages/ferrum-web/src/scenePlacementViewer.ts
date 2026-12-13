@@ -55,7 +55,7 @@ import {
   resolveSceneAuthoringDocument,
   type SceneAuthoringDocumentSpec,
 } from "./sceneAuthoringDocument.js";
-import { validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
+import { prefabLibraryChildOutsideItsFile, validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
 import {
   instantiateSceneFragmentPlacements,
   mergePropsLayer,
@@ -1919,6 +1919,12 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         `object definition '${checkedId}' already exists or is reserved until save`,
       );
     }
+    // The viewer resolves a draft definition by itself, so the prefabs its children name are not there yet.
+    if (definition.children !== undefined && definition.children.length > 0)
+      throw gameplayAuthoringDiagnosticError(
+        "scenePlacementViewer.addObjectDefinition.definition.children",
+        "a new object definition starts without children: save it, then add them with addObjectDefinitionChild",
+      );
     this.draftObjectDefinitions.set(
       checkedId,
       validatedObjectDefinitionPatch(
@@ -2047,6 +2053,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       const sourceId = this.knownSourceDefinitionId(checkedId, `${path}.id`);
       if ((this.sourceCompositionSpec.prefabs[sourceId]?.library ?? null) === next) this.draftDefinitionLibraries.delete(sourceId);
       else this.draftDefinitionLibraries.set(sourceId, next);
+      this.assertLibraryChildrenStayInTheirFile(`${path}.library`);
       this.syncComposition();
       return this.state();
     });
@@ -2233,6 +2240,14 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
             this.draftInstanceVariants.set(instanceId, to);
       for (const added of this.draftAddedInstances)
         if (added.instance.prefab === checkedId && added.instance.variant === from) added.instance = { ...added.instance, variant: to };
+      // Children keep a saved variant under its saved name; one added in this draft is kept by its name.
+      if (sourceVariant === undefined) {
+        const prefab = this.sourceDefinitionId(checkedId);
+        const named = (child: SceneCompositionPrefabChildSpec) => child.prefab === prefab && child.variant === from;
+        for (const [definition, children] of this.draftDefinitionChildren)
+          if (children.some(named))
+            this.draftDefinitionChildren.set(definition, children.map((child) => (named(child) ? { ...child, variant: to } : child)));
+      }
       this.setVariants(checkedId, Object.fromEntries(Object.entries(variants).map(([key, variant]) => [
         key === from ? to : key,
         variant.extends === from ? { ...variant, extends: to } : variant,
@@ -2321,6 +2336,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       if (children.some((candidate) => candidate.id === checked.id))
         throw gameplayAuthoringDiagnosticError(`${path}.child.id`, `object definition '${definitionId}' already has child '${checked.id}'`);
       this.setChildren(definitionId, [...children, checked]);
+      this.assertLibraryChildrenStayInTheirFile("scenePlacementViewer.addObjectDefinitionChild.child.prefab");
       return this.state();
     });
   }
@@ -2399,6 +2415,29 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     const prefab = this.draftDefinitionRenames.get(child.prefab) ?? child.prefab;
     const variant = child.variant === undefined ? undefined : this.draftVariantRenames.get(child.prefab)?.[child.variant] ?? child.variant;
     return { ...copySceneCompositionPrefabChild(child), prefab, ...(variant === undefined ? {} : { variant }) };
+  }
+
+  /**
+   * A child of a definition kept in a prefab library names a definition of the same file, so the
+   * other scenes that list the file can place it. Checked in saved ids, reported in current ones.
+   */
+  private assertLibraryChildrenStayInTheirFile(path: string): void {
+    const source = this.sourceCompositionSpec.prefabs;
+    const libraryOf = (sourceId: string) => this.draftDefinitionLibraries.has(sourceId)
+      ? this.draftDefinitionLibraries.get(sourceId) ?? undefined
+      : source[sourceId]?.library;
+    const current = (sourceId: string) => this.draftDefinitionRenames.get(sourceId) ?? sourceId;
+    const prefabs = Object.fromEntries(Object.keys(source).map((sourceId) => [
+      sourceId,
+      { children: this.draftDefinitionChildren.get(sourceId) ?? source[sourceId]?.children ?? [] },
+    ]));
+    const outside = prefabLibraryChildOutsideItsFile(prefabs, libraryOf);
+    if (outside === undefined) return;
+    const where = outside.childLibrary === undefined ? "this scene's file" : `prefab library '${outside.childLibrary}'`;
+    throw gameplayAuthoringDiagnosticError(
+      path,
+      `object definition '${current(outside.id)}' is kept in prefab library '${outside.library}', but its child '${outside.childId}' names '${current(outside.prefab)}' kept in ${where}; keep both in the same file so the other scenes that list it can place the child`,
+    );
   }
 
   /** Stores the children a saved definition ends up with, under the saved ids, and re-resolves. */
@@ -2760,6 +2799,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     let definitionEdits = false;
     let prefabEdits = false;
     for (const instance of this.sourceInstances) {
+      // A prefab child is written by its prefab, not by the scene: it follows its instance's edits.
+      if (this.childPlacement(instance.id) !== undefined) continue;
       if (this.draftRemovedInstanceIds.has(instance.id)) {
         operations.push({
           kind: "removeInstance",
