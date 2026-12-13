@@ -58,6 +58,7 @@ import {
 import { prefabLibraryChildOutsideItsFile, validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
 import {
   instantiateSceneFragmentPlacements,
+  instantiatePrefabChildren,
   mergePropsLayer,
   resolveSceneCompositionSpec,
   type InstantiateSceneFragmentOptions,
@@ -73,6 +74,7 @@ import { resolveSceneLighting } from "./sceneLighting.js";
 import type { LightingScene2D } from "./lightingTypes.js";
 import type {
   ResolvedSceneCompositionInstance,
+  ResolvedSceneCompositionPlacementInstance,
   ResolvedSceneCompositionSpec,
   ResolvedSceneCompositionPrefab,
   SceneCompositionInstancePlacement,
@@ -1322,7 +1324,11 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
 
   state(): ScenePlacementViewerState {
     const refs = this.visibleInstanceRefs();
-    const instances = refs.map((ref) => this.viewerInstance(ref));
+    // An added instance's prefab children follow it, read-only, as a saved instance's do.
+    const instances = refs.flatMap((ref) => [
+      this.viewerInstance(ref),
+      ...(ref.kind === "added" ? this.addedChildViewerInstances(ref) : []),
+    ]);
     const selected =
       this.selectedInstanceId === undefined
         ? undefined
@@ -3056,12 +3062,60 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     ref: ScenePlacementInstanceRef,
   ): ScenePlacementViewerInstance {
     const instance = this.resolvedInstanceForRef(ref);
+    return this.summarizedInstance(instance, ref.kind === "source" ? ref.instance.id : instance.id, {
+      ownsComponents: this.refOwnsComponents(ref),
+      ...this.overriddenComponentPaths(ref),
+      ...this.prefabChildSummary(ref),
+    });
+  }
+
+  /** The prefab children of an instance added in the draft, as the composition would place them. */
+  private addedChildPlacements(ref: Extract<ScenePlacementInstanceRef, { kind: "added" }>): ResolvedSceneCompositionPlacementInstance[] {
+    const parent = this.resolvedInstanceForRef(ref);
+    if (this.prefabForId(parent.prefab)?.children === undefined) return [];
+    return instantiatePrefabChildren(this.composition, parent, ref.draft.fragment, "scenePlacementViewer.addedInstances");
+  }
+
+  private addedChildViewerInstances(ref: Extract<ScenePlacementInstanceRef, { kind: "added" }>): ScenePlacementViewerInstance[] {
+    return this.addedChildPlacements(ref).flatMap(({ instance, placement }) =>
+      placement.kind === "prefabChildInstance"
+        ? [this.summarizedInstance(instance, instance.id, {
+            ownsComponents: false,
+            prefabChild: { instanceId: placement.rootInstanceId, prefab: placement.prefab, childId: placement.childId },
+          })]
+        : []);
+  }
+
+  /** An added instance's child named `instanceId`, with the added instance that placed it. */
+  private addedChild(instanceId: string): { rootInstanceId: string; prefab: string; childId: string } | undefined {
+    for (const ref of this.visibleInstanceRefs()) {
+      if (ref.kind !== "added" || !instanceId.startsWith(`${String(ref.draft.instance.id)}/`)) continue;
+      for (const { instance, placement } of this.addedChildPlacements(ref))
+        if (instance.id === instanceId && placement.kind === "prefabChildInstance")
+          return { rootInstanceId: placement.rootInstanceId, prefab: placement.prefab, childId: placement.childId };
+    }
+    return undefined;
+  }
+
+  /** An edit that names a child of an added instance says what to edit instead. */
+  private assertNotAddedChild(instanceId: string): void {
+    const child = this.addedChild(instanceId);
+    if (child !== undefined)
+      throw new Error(
+        `Scene instance '${instanceId}' is child '${child.childId}' of prefab '${child.prefab}'. ` +
+          `Move '${child.rootInstanceId}' or edit the prefab's children instead.`,
+      );
+  }
+
+  private summarizedInstance(
+    instance: ResolvedSceneCompositionInstance,
+    entityInstanceId: string,
+    own: Pick<ScenePlacementViewerInstance, "ownsComponents" | "overriddenComponentPaths" | "prefabChild">,
+  ): ScenePlacementViewerInstance {
     const classification = classifySceneInstance(instance, {
       behaviorProp: this.behaviorProp,
       path: `scenePlacementViewer.instances.${instance.id}`,
     });
-    const entityInstanceId =
-      ref.kind === "source" ? ref.instance.id : instance.id;
     const entity = this.instanceHandleRegistry?.get(entityInstanceId, {
       validateLive: this.validateLiveHandles,
       path: `scenePlacementViewer.instances.${instance.id}.entity`,
@@ -3078,8 +3132,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       ...(instance.variant === undefined ? {} : { variant: instance.variant }),
       role: classification.kind,
       hasDataSceneComponents: classification.hasDataSceneComponents,
-      ownsComponents: this.refOwnsComponents(ref),
-      ...this.overriddenComponentPaths(ref),
+      ownsComponents: own.ownsComponents,
+      ...(own.overriddenComponentPaths === undefined ? {} : { overriddenComponentPaths: own.overriddenComponentPaths }),
       ...templateOwnership(instance.props),
       ...(components === undefined
         ? {}
@@ -3093,7 +3147,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       ...(entity === undefined
         ? {}
         : { entity: copyGameplayEntityHandle(entity) }),
-      ...this.prefabChildSummary(ref),
+      ...(own.prefabChild === undefined ? {} : { prefabChild: own.prefabChild }),
       transform: {
         x: transform.x,
         y: transform.y,
@@ -3304,6 +3358,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   ): ScenePlacementInstanceRef {
     const ref = this.instanceRefForId(instanceId);
     if (ref === undefined) {
+      this.assertNotAddedChild(instanceId);
       throw gameplayAuthoringDiagnosticError(
         path,
         `references unknown scene instance '${instanceId}'`,
@@ -3415,7 +3470,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   /** Selecting a prefab child selects the instance that placed it; the child moves only with it. */
   private selectableInstanceId(instanceId: string): string {
     const ref = this.instanceRefForId(instanceId);
-    const child = ref?.kind === "source" ? this.childPlacement(ref.instance.id) : undefined;
+    if (ref === undefined) return this.addedChild(instanceId)?.rootInstanceId ?? instanceId;
+    const child = ref.kind === "source" ? this.childPlacement(ref.instance.id) : undefined;
     return child === undefined ? instanceId : this.currentInstanceId(child.rootInstanceId);
   }
 
@@ -3464,11 +3520,13 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     const seen = new Set<string>();
     return ids.map((id) => {
       const ref = byId.get(id);
-      if (!ref)
+      if (!ref) {
+        this.assertNotAddedChild(id);
         throw gameplayAuthoringDiagnosticError(
           path,
           `references unknown scene instance '${id}'`,
         );
+      }
       if (seen.has(id))
         throw gameplayAuthoringDiagnosticError(
           path,

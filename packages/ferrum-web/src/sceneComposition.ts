@@ -712,6 +712,31 @@ function collectFragmentInstances(
 }
 
 /** The instances a placed prefab's children become, each followed by its own children. */
+/**
+ * The children an instance resolved outside a fragment gets from its prefab, as a fragment would
+ * place them after it. An editor uses this for an instance it added but has not saved.
+ */
+export function instantiatePrefabChildren(
+  composition: ResolvedSceneCompositionSpec,
+  parent: ResolvedSceneCompositionInstance,
+  fragment: string,
+  path: string,
+): ResolvedSceneCompositionPlacementInstance[] {
+  const prefab = composition.prefabs[parent.prefab];
+  if (prefab?.children === undefined) return [];
+  const instances: ResolvedSceneCompositionPlacementInstance[] = [];
+  collectPrefabChildren(
+    composition,
+    prefab,
+    parent,
+    { fragment, instanceId: parent.sourceId, rootInstanceId: parent.id },
+    { transform: { x: 0, y: 0, rotationRadians: 0, scale: 1, layer: 0 }, props: {}, idPrefix: "", maxDepth: SCENE_COMPOSITION_MAX_PREFAB_DEPTH, path, stack: [] },
+    instances,
+    1,
+  );
+  return instances;
+}
+
 function collectPrefabChildren(
   composition: ResolvedSceneCompositionSpec,
   prefab: ResolvedSceneCompositionPrefab,

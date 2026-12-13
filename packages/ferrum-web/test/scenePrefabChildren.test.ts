@@ -294,3 +294,27 @@ test("a prefab in a shared file names only prefabs of that file as children", ()
   mixed.addObjectDefinitionChild("crate", { id: "turret", prefab: "turret" });
   equal(mixed.state().instances.length, 3);
 });
+
+test("an instance added in the draft shows its prefab's children, read-only, before it is saved", () => {
+  const saved = document(TURRET, []);
+  const viewer = createScenePlacementViewer({ document: saved, viewport: { cssWidth: 320, cssHeight: 180 } });
+  viewer.addInstance("main", { id: "new", prefab: "turret", x: 10, y: 20 });
+  const at = () => viewer.state().instances.map((candidate) =>
+    `${candidate.instanceId}@${Math.round(candidate.transform.x)},${Math.round(candidate.transform.y)}${candidate.prefabChild ? `<${candidate.prefabChild.instanceId}` : ""}`);
+  deepEqual(at(), ["new@10,20", "new/base@10,32<new", "new/lamp@18,10<new"]);
+  equal(viewer.state().instances.find((candidate) => candidate.instanceId === "new/lamp")?.variant, "red");
+  // Choosing a child chooses the added instance; the child cannot be edited by itself.
+  deepEqual(viewer.selectInstance("new/lamp").selectedInstanceIds, ["new"]);
+  throws(() => viewer.updateInstanceTransform("new/base", { x: 0 }), /is child \\?'base\\?' of prefab \\?'turret\\?'. Move \\?'new\\?'/);
+  viewer.updateInstanceTransform("new", { x: 40 });
+  viewer.renameInstance("new", "gun");
+  deepEqual(at(), ["gun@40,20", "gun/base@40,32<gun", "gun/lamp@48,10<gun"]);
+  // Saved, it reads back the same, and the patch adds the instance alone.
+  const exported = viewer.exportPatch()!;
+  deepEqual(exported.operations.map((operation) => operation.kind), ["addInstance"]);
+  const reopened = createScenePlacementViewer({ document: mergeScenePlacementPatch(saved, exported).document, viewport: { cssWidth: 320, cssHeight: 180 } });
+  deepEqual(reopened.state().instances.map((candidate) => `${candidate.instanceId}@${Math.round(candidate.transform.x)},${Math.round(candidate.transform.y)}`),
+    ["gun@40,20", "gun/base@40,32", "gun/lamp@48,10"]);
+  viewer.removeInstance("gun");
+  deepEqual(viewer.state().instances, []);
+});
