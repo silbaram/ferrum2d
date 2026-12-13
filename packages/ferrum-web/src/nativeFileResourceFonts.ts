@@ -391,8 +391,16 @@ const setPrototype = defaultSet && Object.getPrototypeOf(defaultSet);
 const setAdd = setPrototype?.add as ((this: FontFaceSet, face: FontFace) => FontFaceSet) | undefined;
 const setDelete = setPrototype?.delete as ((this: FontFaceSet, face: FontFace) => boolean) | undefined;
 const setHas = setPrototype?.has as ((this: FontFaceSet, face: FontFace) => boolean) | undefined;
-const setValues = setPrototype?.values as ((this: FontFaceSet) => IterableIterator<FontFace>) | undefined;
+const setValues = setPrototype?.values as ((this: FontFaceSet) => Iterator<FontFace>) | undefined;
 const setSize = setPrototype && Object.getOwnPropertyDescriptor(setPrototype, "size")?.get;
+/** Lists a native Set's faces in order. Firefox's FontFaceSetIterator has next() but is not itself iterable,
+ * so `[...set.values()]` throws there; step it by hand. */
+function nativeSetFaces(set: FontFaceSet, values: (this: FontFaceSet) => Iterator<FontFace>): FontFace[] {
+    const iterator = values.call(set), faces: FontFace[] = [];
+    for (let step = iterator.next(); !step.done; step = iterator.next())
+        faces.push(step.value);
+    return faces;
+}
 export interface ResourceFontPublication {
     readonly savedOrigin: Readonly<{
         version: 1;
@@ -414,7 +422,7 @@ export function prepareResourceFontPublication(token: PreparedResourceFonts, set
     resourceInteger(generation, "fresh font Set generation", 0, Number.MAX_SAFE_INTEGER - 2);
     b.work(size * 15 + plan.faces.length * 4 + 4);
     b.charge("metadataBytes", size * 32 + plan.faces.length);
-    const previous = [...setValues.call(set)], priorOwned = previous.filter(face => sources.has(face));
+    const previous = nativeSetFaces(set, setValues), priorOwned = previous.filter(face => sources.has(face));
     const fingerprints = priorOwned.map(face => descriptors(face, b)), added = new Uint8Array(plan.faces.length);
     for (const fingerprint of fingerprints)
         for (const key of descriptorKeys)
@@ -513,7 +521,7 @@ export function captureResourceNativeFontSetFence(set: FontFaceSetLike, b: Resou
     const size = resourceInteger(setSize.call(set), "native font Set size");
     b.work(size * 5);
     b.charge("metadataBytes", size * 24);
-    const members = [...setValues.call(set)], details = members.map(face => descriptors(face, b)), statuses = members.map(face => { const status = faceField(face, "status"); if (typeof status !== "string")
+    const members = nativeSetFaces(set, setValues), details = members.map(face => descriptors(face, b)), statuses = members.map(face => { const status = faceField(face, "status"); if (typeof status !== "string")
         return b.fail("DATA", "native font status"); b.metadata(status); return status; });
     for (const d of details)
         for (const key of descriptorKeys)
@@ -529,7 +537,7 @@ export function resourceNativeFontSetFenceUnchanged(set: FontFaceSetLike, token:
     if (!f || f.set !== set || fontFileRevision(set) !== f.generation || !setValues || !setSize || setSize.call(set) !== f.members.length)
         return false;
     let i = 0;
-    for (const face of setValues.call(set as FontFaceSet)) {
+    for (const face of nativeSetFaces(set as FontFaceSet, setValues)) {
         if (face !== f.members[i] || faceField(face, "status") !== f.statuses[i])
             return false;
         for (const key of descriptorKeys)

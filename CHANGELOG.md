@@ -128,6 +128,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 - `AudioManager.unlock()`이 브라우저가 오디오를 시작하지 않을 때(자동 재생 설정, 출력 장치 없음) 끝나지 않던 문제를 고친다.
   이제 최대 2초 기다린 뒤 `false`를 반환한다. Firefox에서 Lantern Keep이 "새로 시작" 뒤 멈추던 원인이다.
+- Firefox에서 Native game file 저장이 `CAPABILITY`(external font owner binding/capture)로 실패하던 문제를 고친다.
+  Firefox의 `document.fonts.values()` 반복자는 `next()`만 있고 펼칠 수 없어, 글꼴 목록을 읽다 예외가 났다.
 - create-game 템플릿: Studio 화면의 형 오류 2건을 고쳤다. 장면 목록이 길면 배치 화면이 함께 늘어나 장면이 보이지 않는 곳에
   그려지던 문제를 고쳤다(화면 높이에 맞추고 스크롤해도 보이게 둔다). `ferrum:validate`가 실패의 위치(path)를 함께 출력한다.
 - Windows에서 Studio desktop의 Clippy(`-D warnings`)가 실패하던 `unused_mut`를 고쳤다. PR CI가 Windows target으로도 Clippy를 돌린다.
