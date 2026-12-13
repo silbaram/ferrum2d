@@ -321,6 +321,7 @@ ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
 | `renameObjectDefinition(id, nextId)` | definition id를 바꾼다. 이 definition을 쓰는 모든 fragment instance와 draft instance가 새 id를 따른다. |
 | `removeObjectDefinition(id)` | definition을 지운다. 문서의 어느 fragment에서든 쓰는 instance가 남아 있으면 그 id를 알리고 거부한다. |
 | `resetInstanceComponents(instanceId)` | instance가 직접 가진 `props.components`나 `props.componentOverrides`를 버리고 definition의 값을 다시 따른다. |
+| `addObjectDefinition(id, definition, { instanceId })` | 같은 편집에서 그 instance가 새 definition을 쓰고, definition은 instance가 물려받던 behavior binding을 이어받는다. |
 
 공유 파일 이동, 항목 하나 되돌리기, 변형과 자식 편집은 [프리팹 구성 API와 patch v6](#프리팹-구성-api와-patch-v6)에 있다.
 
@@ -574,10 +575,13 @@ Viewer는 합친 문서를 받는다. 아래 편집은 다른 draft 편집처럼
 | `renameObjectDefinitionVariant(id, variantId, nextVariantId)` | 그 변형을 쓰는 instance, 그 변형을 `extends`하는 변형, 프리팹 자식이 새 이름을 따른다. |
 | `removeObjectDefinitionVariant(id, variantId)` | instance, 다른 변형의 `extends`, 프리팹 자식이 그 변형을 쓰면 거절한다. |
 | `updateInstanceVariant(instanceId, variant)` | 현재 fragment에 직접 적힌 instance의 변형을 바꾸거나 `null`로 뺀다. instance의 항목 덮기는 그대로 둔다. |
+| `updateInstancePrefab(instanceId, prefab)` | 다른 definition(저장 전 것 포함)을 쓰게 한다. 변형·자기 components·항목 덮기는 버리고, 그 definition의 편집과 이름 변경을 따른다. |
 | `addObjectDefinitionChild(id, child)` | 저장된 definition에 저장된 definition을 자식으로 더한다. 그 definition의 모든 instance에 `<instance id>/<child id>`로 나타난다. |
 | `updateObjectDefinitionChild(id, childId, changes)` | 자식의 `x`·`y`·`rotationRadians`·`scale`·`layer`나 `variant`(`null`이면 뺀다)를 바꾼다. |
 | `removeObjectDefinitionChild(id, childId)` | 자식을 빼며 그 definition의 모든 instance에서도 사라진다. |
 
+- `addObjectDefinition`의 `instanceId`는 instance가 물려받던 것을 잃을 때 거절한다. 원래 definition에 자식이 있거나
+  components·behavior binding 밖의 props가 있을 때다. 잠긴 instance도 거절한다.
 - 이번 draft에서 추가한 definition에는 자식을 줄 수 없고 자식으로도 쓸 수 없다. 저장한 뒤 편집한다.
   `addObjectDefinition`에 `children`을 주면 거절한다.
 - 공유 파일에 든 definition의 자식은 같은 파일의 definition만 가리킨다. 이를 깨는 `moveObjectDefinition`과
@@ -611,6 +615,7 @@ Viewer는 합친 문서를 받는다. 아래 편집은 다른 draft 편집처럼
 | `renameObjectDefinitionVariant { id, variantId, nextVariantId }` | 그 변형을 쓰는 instance, `extends`, 프리팹 자식이 새 이름을 따른다. |
 | `removeObjectDefinitionVariant { id, variantId }` | instance, 다른 변형의 `extends`, 프리팹 자식이 쓰면 거부한다. |
 | `updateInstanceVariant { instanceId, variant }` | instance의 변형을 바꾸거나 `null`로 뺀다. instance의 항목 덮기는 유지한다. |
+| `updateInstancePrefab { instanceId, prefab }` | `prefab`을 바꾸고 `variant`·`props.components`·`props.componentOverrides`를 지운다. 나머지 props는 유지한다. 없는 definition은 거부한다. |
 | `addObjectDefinitionChild { id, child }` | `child`는 `id`, `prefab`, `variant`, `x`, `y`, `rotationRadians`, `scale`, `layer`, `props`만 받는다. 같은 자식 id는 거부한다. |
 | `updateObjectDefinitionChild { id, childId, changes }` | `changes`는 `x`, `y`, `rotationRadians`, `scale`, `layer`, `variant`만 받는다. `variant: null`은 변형을 뺀다. |
 | `removeObjectDefinitionChild { id, childId }` | definition의 자식을 뺀다. |

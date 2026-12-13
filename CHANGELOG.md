@@ -51,13 +51,15 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   공유 프리팹 파일에 든 프리팹의 자식은 같은 파일의 프리팹만 가리킨다.
 - Placement patch v6(`SCENE_PLACEMENT_PATCH_PREFAB_VERSION`)를 더했다. `updateComponentOverrides`, `moveObjectDefinition`,
   `addPrefabLibrary`, `removePrefabLibrary`, 변형을 더하고 고치고 이름을 바꾸고 지우는 `*ObjectDefinitionVariant`, `updateInstanceVariant`,
-  자식을 더하고 고치고 빼는 `*ObjectDefinitionChild` operation을 받는다. viewer는 이 편집이 있을 때만 v6로 export하며 이전 reader는 v6를 거절한다.
+  instance가 쓰는 프리팹을 바꾸는 `updateInstancePrefab`, 자식을 더하고 고치고 빼는 `*ObjectDefinitionChild` operation을 받는다. viewer는 이 편집이 있을 때만 v6로 export하며 이전 reader는 v6를 거절한다.
 - Scene placement viewer에 같은 이름의 변형·자식 편집과 `moveObjectDefinition`, `resetInstanceComponentOverride`,
-  `resetObjectDefinitionVariantOverride`를 더했다. state에 `prefabLibraries`, `instances[].overriddenComponentPaths`·`prefabChild`,
+  `resetObjectDefinitionVariantOverride`, `updateInstancePrefab`을 더했다. `addObjectDefinition(id, definition, { instanceId })`는
+  instance를 본떠 만든 definition을 같은 편집에서 그 instance가 쓰게 한다. state에 `prefabLibraries`, `instances[].overriddenComponentPaths`·`prefabChild`,
   `objectDefinitions[].library`·`overriddenComponentsCount`·`variantDetails`·`children`·`childUseCount`가 생겼다.
 - Studio Properties의 프리팹 칸이 오브젝트가 따로 고친 항목을 나열하고 항목마다 **프리팹 값으로**를 둔다. 프리팹을 편집하는 동안
   **편집 대상**에서 변형을 골라 고치고, 변형을 추가·이름 변경·삭제하며, 자식 프리팹을 더하고 x·y·회전·크기·레이어·변형을 고친다.
-  **사용하는 오브젝트 선택**이 그 프리팹을 쓰는 오브젝트를 캔버스에서 한꺼번에 고른다.
+  **사용하는 오브젝트 선택**이 그 프리팹을 쓰는 오브젝트를 캔버스에서 한꺼번에 고른다. **프리팹으로 만들기**를 쓰면 본뜬 오브젝트가
+  바로 새 프리팹을 쓴다.
   오브젝트를 고르면 그 오브젝트의 변형을 고른다. 프리팹을 공유 파일로 옮기거나 이 씬으로 가져오고, 공유 파일을 연결하거나 끊는다.
 - Studio 개발 서버와 데스크톱 host가 장면과 바뀐 공유 프리팹 파일을 함께 저장한다. 파일마다 읽은 때의 내용과 비교해 하나라도
   다르면 아무 파일도 쓰지 않는다. 데스크톱에 `read_placement_prefab_library` command와 `save_placement_scene_document`의 선택 `libraries`를 더했다.
