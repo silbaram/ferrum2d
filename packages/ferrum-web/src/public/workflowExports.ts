@@ -13,6 +13,24 @@ export {
   resolveSceneCompositionSpec,
 } from "../sceneComposition";
 export {
+  SCENE_PREFAB_LIBRARY_FORMAT,
+  SCENE_PREFAB_LIBRARY_VERSION,
+  loadSceneAuthoringDocument,
+  mergeScenePrefabLibraries,
+  resolveScenePrefabLibraryUrl,
+  scenePrefabLibraryPaths,
+  splitScenePrefabLibraries,
+  validateScenePrefabLibraryPath,
+} from "../scenePrefabLibrary";
+export type {
+  LoadSceneAuthoringDocumentOptions,
+  ScenePrefabLibraryDocument,
+  ScenePrefabLibraryOptions,
+  ScenePrefabLibrarySpec,
+  SplitScenePrefabLibrariesOptions,
+  SplitScenePrefabLibrariesResult,
+} from "../scenePrefabLibrary";
+export {
   DATA_SCENE_COLLISION_LAYER_CODES,
   DATA_SCENE_COMPONENTS_PROP,
   DATA_SCENE_DEFAULT_POINT_SIZE,
@@ -48,6 +66,7 @@ export {
   SCENE_PLACEMENT_PATCH_LEGACY_VERSION,
   SCENE_PLACEMENT_PATCH_VERSION,
   SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
+  SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
   createScenePlacementPatchStore,
   createScenePlacementViewer,
 } from "../scenePlacementViewer";
@@ -226,6 +245,9 @@ export type {
   ScenePlacementUpdateObjectDefinitionOperation,
   ScenePlacementRenameObjectDefinitionOperation,
   ScenePlacementRemoveObjectDefinitionOperation,
+  ScenePlacementMoveObjectDefinitionOperation,
+  ScenePlacementAddPrefabLibraryOperation,
+  ScenePlacementRemovePrefabLibraryOperation,
   ScenePlacementAddInstanceOperation,
   ScenePlacementBehaviorBindingPatch,
   ScenePlacementBehaviorBindingTarget,

@@ -21,8 +21,10 @@ import type {
   SceneCompositionTransformSpec,
 } from "./sceneComposition.js";
 import { instantiateSceneFragmentPlacements } from "./sceneComposition.js";
+import { mergeScenePrefabLibraries, validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
 import {
   SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
+  SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
   SCENE_PLACEMENT_PATCH_FORMAT,
   SCENE_PLACEMENT_PATCH_LEGACY_VERSION,
   SCENE_PLACEMENT_PATCH_VERSION,
@@ -38,6 +40,11 @@ export interface MergeScenePlacementPatchOptions {
   path?: string;
   allowedFragments?: readonly string[];
   componentTemplates?: import("./dataSceneRuntimeTarget.js").DataSceneRuntimeComponentTemplates;
+  /**
+   * Prefab library files the patch may attach, keyed by the path an operation names. A path the
+   * scene does not list yet is attached from here; without an entry it starts as a new, empty library.
+   */
+  prefabLibraries?: Readonly<Record<string, unknown>>;
 }
 
 /** Typed so a new operation kind cannot be left out of the unsupported-operation message. */
@@ -51,6 +58,9 @@ const SCENE_PLACEMENT_PATCH_OPERATION_KINDS = Object.keys({
   updateObjectDefinition: true,
   renameObjectDefinition: true,
   removeObjectDefinition: true,
+  moveObjectDefinition: true,
+  addPrefabLibrary: true,
+  removePrefabLibrary: true,
   addInstance: true,
   removeInstance: true,
 } satisfies Record<ScenePlacementPatchOperation["kind"], true>);
@@ -149,8 +159,9 @@ type MutableSceneCompositionFragmentSpec = Omit<
 
 type MutableSceneCompositionSpec = Omit<
   SceneCompositionSpec,
-  "fragments" | "prefabs"
+  "fragments" | "prefabs" | "prefabLibraries"
 > & {
+  prefabLibraries?: string[];
   prefabs: Record<string, SceneCompositionPrefabSpec>;
   fragments?: Record<string, MutableSceneCompositionFragmentSpec>;
 };
@@ -425,10 +436,15 @@ export function mergeScenePlacementPatch(
             `object definition '${id}' already exists`,
           );
         }
-        composition.prefabs[id] = validateAddObjectDefinition(
+        const definition = validateAddObjectDefinition(
           operation.definition,
           `${operationPath}.definition`,
         );
+        if (definition.library !== undefined) {
+          requirePrefabVersion(patch, `${operationPath}.definition.library`);
+          ensurePrefabLibrary(composition, definition.library, options, `${operationPath}.definition.library`);
+        }
+        composition.prefabs[id] = definition;
         break;
       }
       case "addInstance": {
@@ -532,6 +548,49 @@ export function mergeScenePlacementPatch(
             `object definition '${id}' is used by ${users.length} scene instance(s): ${describeObjectDefinitionUsers(users)}`,
           );
         delete composition.prefabs[id];
+        break;
+      }
+      case "moveObjectDefinition": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const { library: _library, ...definition } = composition.prefabs[id] as SceneCompositionPrefabSpec;
+        if (operation.library === null) {
+          composition.prefabs[id] = definition;
+          break;
+        }
+        const library = validateScenePrefabLibraryPath(operation.library, `${operationPath}.library`);
+        ensurePrefabLibrary(composition, library, options, `${operationPath}.library`);
+        composition.prefabs[id] = { ...definition, library };
+        break;
+      }
+      case "addPrefabLibrary": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        requireDocumentWideScope(options.allowedFragments, operationPath);
+        const library = validateScenePrefabLibraryPath(operation.path, `${operationPath}.path`);
+        if (composition.prefabLibraries?.includes(library))
+          throw gameplayAuthoringDiagnosticError(`${operationPath}.path`, `prefab library '${library}' is already listed`);
+        ensurePrefabLibrary(composition, library, options, `${operationPath}.path`);
+        break;
+      }
+      case "removePrefabLibrary": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        requireDocumentWideScope(options.allowedFragments, operationPath);
+        const library = validateScenePrefabLibraryPath(operation.path, `${operationPath}.path`);
+        if (!composition.prefabLibraries?.includes(library))
+          throw gameplayAuthoringDiagnosticError(`${operationPath}.path`, `prefab library '${library}' is not listed`);
+        for (const [id, definition] of Object.entries(composition.prefabs)) {
+          if (definition.library !== library) continue;
+          const users = objectDefinitionUsers(fragments, id);
+          if (users.length > 0)
+            throw gameplayAuthoringDiagnosticError(
+              `${operationPath}.path`,
+              `prefab library '${library}' is in use: object definition '${id}' is used by ${users.length} scene instance(s): ${describeObjectDefinitionUsers(users)}`,
+            );
+          delete composition.prefabs[id];
+        }
+        const remaining = composition.prefabLibraries.filter((entry) => entry !== library);
+        if (remaining.length === 0) delete composition.prefabLibraries;
+        else composition.prefabLibraries = remaining;
         break;
       }
       default:
@@ -724,13 +783,17 @@ function validateScenePlacementPatchEnvelope(
     patch.version !== SCENE_PLACEMENT_PATCH_VERSION &&
     patch.version !== 3 &&
     patch.version !== 4 &&
-    patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION
+    patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION &&
+    patch.version !== SCENE_PLACEMENT_PATCH_PREFAB_VERSION
   ) {
-    throw gameplayAuthoringDiagnosticError(path, "version must be 1, 2, 3, 4 or 5");
+    throw gameplayAuthoringDiagnosticError(path, "version must be 1, 2, 3, 4, 5 or 6");
   }
   if (!Array.isArray(patch.operations))
     throw new Error("placement patch operations must be an array");
-  if (patch.version === SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION) {
+  if (
+    patch.version === SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION ||
+    patch.version === SCENE_PLACEMENT_PATCH_PREFAB_VERSION
+  ) {
     // ObjectDefinition edits may travel with either envelope, as each has always excluded the other.
     if (patch.lighting !== undefined && patch.spatial !== undefined)
       throw new Error("A placement patch cannot carry both a lighting and a spatial envelope");
@@ -998,11 +1061,62 @@ function validateAddInstance(
 }
 
 function requireDefinitionEditVersion(patch: ScenePlacementPatch, operationPath: string): void {
-  if (patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION)
+  if (
+    patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION &&
+    patch.version !== SCENE_PLACEMENT_PATCH_PREFAB_VERSION
+  )
     throw gameplayAuthoringDiagnosticError(
       `${operationPath}.kind`,
       `requires scene placement patch version ${SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION}`,
     );
+}
+
+/** Prefab libraries, and what later joined them in version 6. `path` names the field that needs it. */
+function requirePrefabVersion(patch: ScenePlacementPatch, path: string): void {
+  if (patch.version !== SCENE_PLACEMENT_PATCH_PREFAB_VERSION)
+    throw gameplayAuthoringDiagnosticError(
+      path,
+      `requires scene placement patch version ${SCENE_PLACEMENT_PATCH_PREFAB_VERSION}`,
+    );
+}
+
+function requireDocumentWideScope(allowedFragments: readonly string[] | undefined, operationPath: string): void {
+  if (allowedFragments !== undefined)
+    throw gameplayAuthoringDiagnosticError(operationPath, "prefab library edits require document-wide write scope");
+}
+
+/**
+ * Lists a prefab library the scene does not list yet. With the file's content in
+ * options.prefabLibraries its prefabs join the scene; without it the library starts empty.
+ */
+function ensurePrefabLibrary(
+  composition: MutableSceneCompositionSpec,
+  library: string,
+  options: MergeScenePlacementPatchOptions,
+  path: string,
+): void {
+  validateScenePrefabLibraryPath(library, path);
+  if (composition.prefabLibraries?.includes(library)) return;
+  if (options.prefabLibraries && Object.prototype.hasOwnProperty.call(options.prefabLibraries, library)) {
+    let attached: Record<string, SceneCompositionPrefabSpec>;
+    try {
+      attached = mergeScenePrefabLibraries(
+        { sceneComposition: { prefabLibraries: [library], prefabs: {} } },
+        { [library]: options.prefabLibraries[library] },
+      ).sceneComposition.prefabs as Record<string, SceneCompositionPrefabSpec>;
+    } catch (error) {
+      throw gameplayAuthoringDiagnosticError(path, error instanceof Error ? error.message : String(error));
+    }
+    for (const [id, definition] of Object.entries(attached)) {
+      if (composition.prefabs[id] !== undefined)
+        throw gameplayAuthoringDiagnosticError(
+          path,
+          `prefab library '${library}' defines object definition '${id}', which this scene already has`,
+        );
+      composition.prefabs[id] = definition;
+    }
+  }
+  composition.prefabLibraries = [...(composition.prefabLibraries ?? []), library];
 }
 
 /** An ObjectDefinition edit reaches every fragment that uses it, so a fragment-scoped merge cannot carry one. */
@@ -1053,6 +1167,7 @@ function validateAddObjectDefinition(
   path: string,
 ): SceneCompositionPrefabSpec {
   const copy = copySceneCompositionPrefabSpec(definition);
+  if (copy.library !== undefined) validateScenePrefabLibraryPath(copy.library, `${path}.library`);
   validatePlacementDefinitionProps(copy.props, `${path}.props`);
   const variants = copy.variants ?? {};
   for (const [variantId, variant] of Object.entries(variants)) {

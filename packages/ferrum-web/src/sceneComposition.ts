@@ -27,6 +27,11 @@ export interface ResolvedSceneCompositionTransform {
 }
 
 export interface SceneCompositionPrefabSpec {
+  /**
+   * The prefab library file this prefab is kept in, as the scene lists it. Set on a document merged
+   * by `mergeScenePrefabLibraries`; a scene file on disk never carries it.
+   */
+  library?: string;
   props?: SceneCompositionProps;
   variants?: Readonly<Record<string, SceneCompositionPrefabVariantSpec>>;
 }
@@ -57,6 +62,8 @@ export interface SceneCompositionFragmentSpec {
 
 export interface SceneCompositionSpec {
   initialFragment?: string;
+  /** Prefab library files this scene uses, relative to the scene file. Merge them before resolving. */
+  prefabLibraries?: readonly string[];
   prefabs: Readonly<Record<string, SceneCompositionPrefabSpec>>;
   fragments?: Readonly<Record<string, SceneCompositionFragmentSpec>>;
 }
@@ -83,6 +90,8 @@ export interface ResolvedSceneCompositionPrefabVariant {
 
 export interface ResolvedSceneCompositionPrefab {
   id: string;
+  /** Present when the prefab came from a prefab library file. */
+  library?: string;
   props: SceneCompositionProps;
   variants: Readonly<Record<string, ResolvedSceneCompositionPrefabVariant>>;
 }
@@ -109,6 +118,8 @@ export interface ResolvedSceneCompositionFragment {
 
 export interface ResolvedSceneCompositionSpec {
   initialFragment: string;
+  /** Present when the scene lists prefab library files. */
+  prefabLibraries?: readonly string[];
   prefabs: Readonly<Record<string, ResolvedSceneCompositionPrefab>>;
   fragments: Readonly<Record<string, ResolvedSceneCompositionFragment>>;
 }
@@ -173,9 +184,15 @@ export function resolveSceneCompositionSpec(
     throw sceneCompositionDiagnosticError(path, "must be an object");
   }
 
-  const prefabs = resolvePrefabs(requiredRecord(spec.prefabs, `${path}.prefabs`), `${path}.prefabs`);
+  const prefabLibraries = resolvePrefabLibraryList(spec.prefabLibraries, `${path}.prefabLibraries`);
+  const prefabs = resolvePrefabs(requiredRecord(spec.prefabs, `${path}.prefabs`), `${path}.prefabs`, prefabLibraries);
   const fragmentSource = spec.fragments ?? { main: {} };
-  const fragments = resolveFragments(requiredRecord(fragmentSource, `${path}.fragments`), prefabs, `${path}.fragments`);
+  const fragments = resolveFragments(
+    requiredRecord(fragmentSource, `${path}.fragments`),
+    prefabs,
+    `${path}.fragments`,
+    prefabLibraries.length > 0,
+  );
   const initialFragment = optionalString(spec.initialFragment, `${path}.initialFragment`, Object.keys(fragments)[0] ?? "main");
   if (fragments[initialFragment] === undefined) {
     throw sceneCompositionDiagnosticError(`${path}.initialFragment`, `references unknown fragment '${initialFragment}'`);
@@ -184,6 +201,7 @@ export function resolveSceneCompositionSpec(
 
   return {
     initialFragment,
+    ...(prefabLibraries.length === 0 ? {} : { prefabLibraries }),
     prefabs,
     fragments,
   };
@@ -285,9 +303,15 @@ interface CollectFragmentContext {
   stack: readonly string[];
 }
 
+function resolvePrefabLibraryList(value: unknown, path: string): string[] {
+  if (value === undefined) return [];
+  return arrayOf(value, path).map((entry, index) => requiredString(entry, `${path}.${index}`));
+}
+
 function resolvePrefabs(
   input: Readonly<Record<string, unknown>>,
   path: string,
+  prefabLibraries: readonly string[],
 ): Record<string, ResolvedSceneCompositionPrefab> {
   const prefabs: Record<string, ResolvedSceneCompositionPrefab> = {};
   for (const [prefabId, prefabSpec] of Object.entries(input)) {
@@ -296,8 +320,15 @@ function resolvePrefabs(
       throw sceneCompositionDiagnosticError(prefabPath, "must be an object");
     }
     const props = propsObject(prefabSpec.props, `${prefabPath}.props`);
+    const library = optionalString(prefabSpec.library, `${prefabPath}.library`, undefined);
+    if (library !== undefined && !prefabLibraries.includes(library))
+      throw sceneCompositionDiagnosticError(
+        `${prefabPath}.library`,
+        `names prefab library '${library}', which prefabLibraries does not list`,
+      );
     prefabs[prefabId] = {
       id: prefabId,
+      ...(library === undefined ? {} : { library }),
       props,
       variants: resolvePrefabVariants(prefabId, props, requiredRecord(prefabSpec.variants ?? {}, `${prefabPath}.variants`), prefabPath),
     };
@@ -359,6 +390,7 @@ function resolveFragments(
   input: Readonly<Record<string, unknown>>,
   prefabs: Readonly<Record<string, ResolvedSceneCompositionPrefab>>,
   path: string,
+  listsPrefabLibraries = false,
 ): Record<string, ResolvedSceneCompositionFragment> {
   const fragments: Record<string, ResolvedSceneCompositionFragment> = {};
   for (const [fragmentId, fragmentSpec] of Object.entries(input)) {
@@ -372,7 +404,7 @@ function resolveFragments(
         resolveFragmentInclude(include, `${fragmentPath}.include.${index}`),
       ),
       instances: arrayOf(fragmentSpec.instances ?? [], `${fragmentPath}.instances`).map((instance, index) =>
-        resolveFragmentInstance(instance, prefabs, `${fragmentPath}.instances.${index}`),
+        resolveFragmentInstance(instance, prefabs, `${fragmentPath}.instances.${index}`, listsPrefabLibraries),
       ),
     };
   }
@@ -402,6 +434,7 @@ function resolveFragmentInstance(
   value: unknown,
   prefabs: Readonly<Record<string, ResolvedSceneCompositionPrefab>>,
   path: string,
+  listsPrefabLibraries: boolean,
 ): ResolvedSceneCompositionFragmentInstance {
   if (!isRecord(value)) {
     throw sceneCompositionDiagnosticError(path, "must be an object");
@@ -409,7 +442,10 @@ function resolveFragmentInstance(
   const prefab = requiredString(value.prefab, `${path}.prefab`);
   const resolvedPrefab = prefabs[prefab];
   if (resolvedPrefab === undefined) {
-    throw sceneCompositionDiagnosticError(`${path}.prefab`, `references unknown prefab '${prefab}'`);
+    // A scene read without its library files has none of their prefabs.
+    throw sceneCompositionDiagnosticError(`${path}.prefab`, `references unknown prefab '${prefab}'${listsPrefabLibraries
+      ? "; this scene lists prefabLibraries, so read it with loadSceneAuthoringDocument or mergeScenePrefabLibraries first"
+      : ""}`);
   }
   const variant = optionalString(value.variant, `${path}.variant`, undefined);
   if (variant !== undefined && resolvedPrefab.variants[variant] === undefined) {

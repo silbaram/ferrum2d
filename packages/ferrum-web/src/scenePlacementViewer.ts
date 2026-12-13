@@ -55,6 +55,7 @@ import {
   resolveSceneAuthoringDocument,
   type SceneAuthoringDocumentSpec,
 } from "./sceneAuthoringDocument.js";
+import { validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
 import {
   instantiateSceneFragmentPlacements,
   resolveSceneCompositionSpec,
@@ -82,6 +83,8 @@ export const SCENE_PLACEMENT_PATCH_LEGACY_VERSION = 1 as const;
 export const SCENE_PLACEMENT_PATCH_VERSION = 2 as const;
 /** Patches that edit, rename or remove an ObjectDefinition, or return an instance to its definition. */
 export const SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION = 5 as const;
+/** Patches that move an ObjectDefinition between the scene and a prefab library, or list a library. */
+export const SCENE_PLACEMENT_PATCH_PREFAB_VERSION = 6 as const;
 /** Marks instances that carry their own components while the constructor resolves a probe copy. */
 const OWNED_COMPONENTS_PROBE_PROP = "ferrum2d.scenePlacementViewer.ownsComponents";
 /** Carries an unnamed instance of the edited fragment to its resolved id through the same probe copy. */
@@ -152,6 +155,8 @@ export interface ScenePlacementViewerInstance {
 export interface ScenePlacementObjectDefinitionSummary {
   componentTemplate?: string;
   id: string;
+  /** The prefab library file that keeps this definition; absent when the scene file does. */
+  library?: string;
   variants: readonly string[];
   /** Fragment instances in the whole document that name this definition, counting the draft. */
   instanceCount: number;
@@ -197,6 +202,9 @@ export type ScenePlacementPatchOperation =
   | ScenePlacementUpdateObjectDefinitionOperation
   | ScenePlacementRenameObjectDefinitionOperation
   | ScenePlacementRemoveObjectDefinitionOperation
+  | ScenePlacementMoveObjectDefinitionOperation
+  | ScenePlacementAddPrefabLibraryOperation
+  | ScenePlacementRemovePrefabLibraryOperation
   | ScenePlacementAddInstanceOperation
   | ScenePlacementRemoveInstanceOperation;
 
@@ -283,6 +291,28 @@ export interface ScenePlacementRemoveObjectDefinitionOperation {
   id: string;
 }
 
+/**
+ * Version 6. Keeps the definition in a prefab library file, or with null in the scene file itself.
+ * A library the scene does not list yet is listed; see MergeScenePlacementPatchOptions.prefabLibraries.
+ */
+export interface ScenePlacementMoveObjectDefinitionOperation {
+  kind: "moveObjectDefinition";
+  id: string;
+  library: string | null;
+}
+
+/** Version 6. Lists a prefab library file, so the scene can use its prefabs. */
+export interface ScenePlacementAddPrefabLibraryOperation {
+  kind: "addPrefabLibrary";
+  path: string;
+}
+
+/** Version 6. Stops listing a prefab library file. Rejected while the scene uses one of its prefabs. */
+export interface ScenePlacementRemovePrefabLibraryOperation {
+  kind: "removePrefabLibrary";
+  path: string;
+}
+
 export interface ScenePlacementAddInstanceOperation {
   kind: "addInstance";
   fragment: string;
@@ -301,10 +331,11 @@ export interface ScenePlacementPatch {
     | typeof SCENE_PLACEMENT_PATCH_VERSION
     | 3
     | 4
-    | typeof SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION;
-  /** Version 3 or 5. Older readers reject this version before saving. */
+    | typeof SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION
+    | typeof SCENE_PLACEMENT_PATCH_PREFAB_VERSION;
+  /** Version 3, 5 or 6. Older readers reject this version before saving. */
   spatial?: SceneSpatialPatch;
-  /** Version 4 or 5. null removes authored flat lighting; spatial cannot coexist. */
+  /** Version 4, 5 or 6. null removes authored flat lighting; spatial cannot coexist. */
   lighting?: LightingScene2D | null;
   operations: readonly ScenePlacementPatchOperation[];
 }
@@ -393,6 +424,8 @@ export interface ScenePlacementViewer {
   renameObjectDefinition(id: string, nextId: string): ScenePlacementViewerState;
   /** Rejected while any fragment instance in the document still names the definition. */
   removeObjectDefinition(id: string): ScenePlacementViewerState;
+  /** Keeps the definition in a prefab library file, or with null in the scene file itself. */
+  moveObjectDefinition(id: string, library: string | null): ScenePlacementViewerState;
   /** Drops the instance's own props.components so it follows its ObjectDefinition again. */
   resetInstanceComponents(instanceId: string): ScenePlacementViewerState;
   addInstance(
@@ -503,6 +536,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       definitions: [...this.draftObjectDefinitions],
       definitionComponents: [...this.draftDefinitionComponents],
       definitionRenames: [...this.draftDefinitionRenames],
+      definitionLibraries: [...this.draftDefinitionLibraries],
       removedDefinitions: [...this.draftRemovedDefinitionIds],
       clearedComponents: [...this.draftClearedComponents],
       added: this.draftAddedInstances,
@@ -529,6 +563,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     replaceDraftMap(this.draftObjectDefinitions, copy.definitions);
     replaceDraftMap(this.draftDefinitionComponents, copy.definitionComponents);
     replaceDraftMap(this.draftDefinitionRenames, copy.definitionRenames);
+    replaceDraftMap(this.draftDefinitionLibraries, copy.definitionLibraries);
     this.draftRemovedDefinitionIds.clear();
     for (const id of copy.removedDefinitions) this.draftRemovedDefinitionIds.add(id);
     this.draftClearedComponents.clear();
@@ -711,6 +746,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     SceneCompositionJsonValue
   >();
   private readonly draftDefinitionRenames = new Map<string, string>();
+  /** Where a source definition is kept after the draft: a prefab library path, or null for the scene file. */
+  private readonly draftDefinitionLibraries = new Map<string, string | null>();
   private readonly draftRemovedDefinitionIds = new Set<string>();
   /** Source instances that gave up their own components to follow their definition. */
   private readonly draftClearedComponents = new Set<string>();
@@ -848,12 +885,20 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       [...this.draftDefinitionComponents],
       [...this.draftDefinitionRenames],
       [...this.draftClearedComponents],
+      [...this.draftDefinitionLibraries],
     ]);
     if (drafts === this.appliedDefinitionDrafts) return;
     const spec = structuredClone(this.sourceCompositionSpec) as {
+      prefabLibraries?: string[];
       prefabs: Record<string, SceneCompositionPrefabSpec>;
       fragments?: Record<string, { instances?: SceneCompositionFragmentInstanceSpec[] }>;
     };
+    for (const [id, library] of this.draftDefinitionLibraries) {
+      const { library: _library, ...definition } = spec.prefabs[id];
+      spec.prefabs[id] = library === null ? definition : { ...definition, library };
+      if (library !== null && !spec.prefabLibraries?.includes(library))
+        spec.prefabLibraries = [...(spec.prefabLibraries ?? []), library];
+    }
     for (const [id, components] of this.draftDefinitionComponents)
       spec.prefabs[id] = {
         ...spec.prefabs[id],
@@ -1621,9 +1666,29 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         // A removal replaces every other pending edit of the definition.
         this.draftDefinitionComponents.delete(sourceId);
         this.draftDefinitionRenames.delete(sourceId);
+        this.draftDefinitionLibraries.delete(sourceId);
         this.draftObjectDefinitionBehaviorBindings.delete(sourceId);
         this.syncComposition();
       }
+      return this.state();
+    });
+  }
+
+  moveObjectDefinition(id: string, library: string | null): ScenePlacementViewerState {
+    return this.edit("Move Definition", () => {
+      const path = "scenePlacementViewer.moveObjectDefinition";
+      const checkedId = requiredPlacementInstanceId(id, `${path}.id`);
+      const next = library === null ? null : validateScenePrefabLibraryPath(library, `${path}.library`);
+      const draft = this.draftObjectDefinitions.get(checkedId);
+      if (draft !== undefined) {
+        const { library: _library, ...definition } = draft;
+        this.draftObjectDefinitions.set(checkedId, next === null ? definition : { ...definition, library: next });
+        return this.state();
+      }
+      const sourceId = this.knownSourceDefinitionId(checkedId, `${path}.id`);
+      if ((this.sourceCompositionSpec.prefabs[sourceId]?.library ?? null) === next) this.draftDefinitionLibraries.delete(sourceId);
+      else this.draftDefinitionLibraries.set(sourceId, next);
+      this.syncComposition();
       return this.state();
     });
   }
@@ -1852,6 +1917,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     this.draftObjectDefinitions.clear();
     this.draftDefinitionComponents.clear();
     this.draftDefinitionRenames.clear();
+    this.draftDefinitionLibraries.clear();
     this.draftRemovedDefinitionIds.clear();
     this.draftClearedComponents.clear();
     this.syncComposition();
@@ -1877,6 +1943,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   exportPatch(): ScenePlacementPatch | undefined {
     const operations: ScenePlacementPatchOperation[] = [];
     let definitionEdits = false;
+    let prefabEdits = false;
     for (const instance of this.sourceInstances) {
       if (this.draftRemovedInstanceIds.has(instance.id)) {
         operations.push({
@@ -1963,11 +2030,16 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         components: copySceneCompositionJsonValue(components),
       });
     }
+    for (const [id, library] of this.draftDefinitionLibraries) {
+      prefabEdits = true;
+      operations.push({ kind: "moveObjectDefinition", id, library });
+    }
     for (const [id, nextId] of this.draftDefinitionRenames) {
       definitionEdits = true;
       operations.push({ kind: "renameObjectDefinition", id, nextId });
     }
     for (const [id, definition] of this.draftObjectDefinitions) {
+      if (definition.library !== undefined) prefabEdits = true;
       const behaviorRecipes = behaviorBindingPatchFromProps(
         definition.props,
         this.behaviorBindingProp(),
@@ -2035,7 +2107,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     }
     return {
       format: SCENE_PLACEMENT_PATCH_FORMAT,
-      version: definitionEdits ? SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION
+      version: prefabEdits ? SCENE_PLACEMENT_PATCH_PREFAB_VERSION
+        : definitionEdits ? SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION
         : lightingChanged ? 4 : spatial ? 3 : SCENE_PLACEMENT_PATCH_VERSION,
       ...(spatial ? { spatial } : {}),
       ...(lightingChanged ? { lighting: structuredClone(this.lighting ?? null) } : {}),
@@ -2119,6 +2192,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       );
       return {
         id: prefab.id,
+        ...(prefab.library === undefined ? {} : { library: prefab.library }),
         variants: Object.keys(prefab.variants),
         instanceCount: this.definitionUsers(prefab.id).length,
         ownComponentsCount: this.definitionOwnComponentsCount(prefab.id),
@@ -3032,6 +3106,12 @@ function copyScenePlacementPatchOperation(
       return { kind: "renameObjectDefinition", id: operation.id, nextId: operation.nextId };
     case "removeObjectDefinition":
       return { kind: "removeObjectDefinition", id: operation.id };
+    case "moveObjectDefinition":
+      return { kind: "moveObjectDefinition", id: operation.id, library: operation.library };
+    case "addPrefabLibrary":
+      return { kind: "addPrefabLibrary", path: operation.path };
+    case "removePrefabLibrary":
+      return { kind: "removePrefabLibrary", path: operation.path };
     case "addInstance":
       return {
         kind: "addInstance",
@@ -3060,6 +3140,7 @@ function copySceneCompositionPrefabSpec(
     };
   }
   return {
+    ...(definition.library === undefined ? {} : { library: definition.library }),
     ...(definition.props === undefined
       ? {}
       : { props: copySceneCompositionProps(definition.props) }),
@@ -3237,6 +3318,7 @@ function validatedObjectDefinitionPatch(
   path: string,
 ): SceneCompositionPrefabSpec {
   const copy = copySceneCompositionPrefabSpec(definition);
+  if (copy.library !== undefined) validateScenePrefabLibraryPath(copy.library, `${path}.library`);
   validatePlacementDefinitionProps(copy.props, `${path}.props`);
   const variants = copy.variants ?? {};
   for (const [variantId, variant] of Object.entries(variants)) {
@@ -3291,6 +3373,7 @@ function resolvedDraftObjectDefinition(
   }
   return {
     id,
+    ...(definition.library === undefined ? {} : { library: definition.library }),
     props: copySceneCompositionProps(definition.props ?? {}),
     variants: resolvedVariants,
   };
