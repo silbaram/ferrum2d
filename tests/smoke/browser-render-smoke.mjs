@@ -2947,6 +2947,26 @@ async function smokePlacementPrefabChildrenSave(page, timeoutMs) {
   };
   if (JSON.stringify(drafted.rows) !== "[\"flag\"]" || drafted.listed !== "true" || drafted.kinds !== "addObjectDefinitionChild")
     throw new Error(`A child added and moved in the prefab strip is one patch operation: ${JSON.stringify(drafted)}`);
+  // An object placed now shows the child before it is saved; Select Objects Using It finds every
+  // object of the prefab, and an object that holds it as a child counts as the one that placed it.
+  await page.evaluate(() => globalThis.ferrumPlacementViewerAddInstance("main", { id: "crate_new", prefab: "crate", x: 40, y: 40 }));
+  const added = await page.evaluate(() => ({
+    listed: globalThis.ferrumPlacementViewerState.instances.filter((instance) => instance.instanceId.startsWith("crate_new"))
+      .map((instance) => `${instance.instanceId}${instance.prefabChild ? `<${instance.prefabChild.instanceId}` : ""}`),
+    row: document.querySelector(".placement-panel:not([hidden]) [data-instance-id='crate_new/flag']")?.closest(".placement-instance-row")?.dataset.prefabChild ?? null,
+  }));
+  if (JSON.stringify(added) !== JSON.stringify({ listed: ["crate_new", "crate_new/flag<crate_new"], row: "true" }))
+    throw new Error(`An object placed before saving lists its prefab child: ${JSON.stringify(added)}`);
+  await editCrate();
+  await page.click(`${strip} [data-placement-action=select-prefab-users]`);
+  const users = await page.evaluate(() => globalThis.ferrumPlacementViewerState.selectedInstanceIds.join(","));
+  if (users !== "crate_left,crate_right,crate_new")
+    throw new Error(`Select Objects Using It chooses every object of the prefab: ${users}`);
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect());
+  await page.click("button[data-placement-action=undo]");
+  await waitForPageFunction(page, "Undo did not take the placed object away", () =>
+    !globalThis.ferrumPlacementViewerState.instances.some((instance) => instance.instanceId.startsWith("crate_new")), timeoutMs);
+  await editCrate();
   // Choosing the child chooses the object that placed it.
   await page.click(`${strip} [data-placement-action=finish-prefab-edit]`);
   await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left/flag"));

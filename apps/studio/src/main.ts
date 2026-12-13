@@ -4609,6 +4609,16 @@ function createPlacementInspector(
 }
 
 /** A prefab Studio can edit: one the scene defines, other than the plain shape stand-in, in a flat scene. */
+/**
+ * The objects of the open fragment that use a prefab, as the ids that select them: a prefab child
+ * counts as the object that placed it, since choosing a child chooses that object.
+ */
+function placementPrefabUserIds(state: ScenePlacementViewerState, id: string): string[] {
+  return [...new Set(state.instances
+    .filter((instance) => instance.prefab === id)
+    .map((instance) => instance.prefabChild?.instanceId ?? instance.instanceId))];
+}
+
 function placementPrefabEditable(state: ScenePlacementViewerState, id: string): boolean {
   return state.spatial === undefined && id !== "object" &&
     state.objectDefinitions.some((definition) => definition.id === id);
@@ -4701,6 +4711,7 @@ function createPlacementPrefabPanel(): {
   const done = button("finish-prefab-edit", "Finish Editing");
   const revert = button("reset-to-prefab", "Revert to Prefab");
   const edit = button("edit-selected-prefab", "Edit Prefab");
+  const selectUsers = button("select-prefab-users", "Select Objects Using It");
   const copy = button("copy-prefab-reference", "Copy for AI");
   const storage = document.createElement("p");
   const libraryRow = document.createElement("div");
@@ -4848,7 +4859,7 @@ function createPlacementPrefabPanel(): {
     event.preventDefault();
     addVariant.click();
   });
-  actions.append(revert, edit, toScene, remove, copy, done);
+  actions.append(revert, edit, selectUsers, toScene, remove, copy, done);
   element.append(
     title, usage, note, fields, instanceVariantRow, variantRow, variantFields, variantIdRow,
     childrenTitle, children, childAddRow, renameRow, storage, libraryRow, actions, status,
@@ -5099,6 +5110,10 @@ function createPlacementPrefabPanel(): {
       remove.hidden = !editing;
       done.hidden = !editing;
       edit.hidden = !!editing;
+      const users = placementPrefabUserIds(state, definition.id);
+      selectUsers.dataset.prefabId = definition.id;
+      selectUsers.disabled = users.length === 0;
+      setUiText(selectUsers, uiMessage("Select Objects Using It ({0})", users.length));
       revert.hidden = prefabState !== "own" && prefabState !== "partial";
       revert.disabled = hasLockedSelection(state);
     },
@@ -5807,6 +5822,7 @@ function createPlacementEditControls(
   const addHint = document.createElement("p");
   const prefabHint = document.createElement("p");
   const prefabEditButton = document.createElement("button");
+  const prefabSelectUsersButton = document.createElement("button");
   const librarySection = document.createElement("div");
   const libraryTitle = document.createElement("strong");
   const libraryHint = document.createElement("p");
@@ -6081,6 +6097,9 @@ function createPlacementEditControls(
   prefabEditButton.type = "button";
   prefabEditButton.dataset.placementAction = "edit-prefab";
   setUiText(prefabEditButton, "Edit Prefab");
+  prefabSelectUsersButton.type = "button";
+  prefabSelectUsersButton.dataset.placementAction = "select-prefab-users";
+  setUiText(prefabSelectUsersButton, "Select Objects Using It");
   librarySection.className = "placement-prefab-libraries";
   librarySection.dataset.placementPrefabLibraries = "true";
   setUiText(libraryTitle, "Shared prefab files");
@@ -6101,7 +6120,7 @@ function createPlacementEditControls(
   libraryStatus.setAttribute("role", "status");
   libraryStatus.hidden = true;
   librarySection.append(libraryTitle, libraryList, libraryRow, libraryStatus, libraryHint);
-  prefabSection.append(prefabGrid, prefabEditButton, prefabHint, librarySection);
+  prefabSection.append(prefabGrid, prefabEditButton, prefabSelectUsersButton, prefabHint, librarySection);
   form.append(row, definitionRow);
   // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
   placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
@@ -6183,6 +6202,11 @@ function createPlacementEditControls(
         }));
       }
       prefabEditButton.disabled = !placementPrefabEditable(state, prefab.value);
+      // Where the chosen prefab is in this scene: its objects are selected on the canvas.
+      const prefabUsers = placementPrefabUserIds(state, prefab.value);
+      prefabSelectUsersButton.dataset.prefabId = prefab.value;
+      prefabSelectUsersButton.disabled = prefabUsers.length === 0;
+      setUiText(prefabSelectUsersButton, uiMessage("Select Objects Using It ({0})", prefabUsers.length));
       setUiAttribute(
         prefabEditButton,
         "title",
@@ -7242,6 +7266,19 @@ function installPlacementEditControls(
         interaction.prefabEdit = id;
         interaction.prefabVariantEdit = undefined;
         setState(viewer.state());
+        return;
+      }
+      if (target.dataset.placementAction === "select-prefab-users") {
+        const id = target.dataset.prefabId;
+        if (!id) return;
+        const ids = placementPrefabUserIds(viewer.state(), id);
+        documentSession?.finishEdit();
+        // Choosing objects ends an armed placement and a prefab edit, like a click on the canvas.
+        resetPlacementAdd(interaction);
+        interaction.prefabEdit = undefined;
+        interaction.prefabVariantEdit = undefined;
+        publishPlacementInteraction(interaction);
+        setState(viewer.selectInstances(ids));
         return;
       }
       if (target.dataset.placementAction === "finish-prefab-edit") {

@@ -1163,6 +1163,8 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "child id": "자식 id",
   "child prefab": "자식 프리팹",
   "Add Child": "자식 추가",
+  "Select Objects Using It": "사용하는 오브젝트 선택",
+  "Select Objects Using It ({0})": "사용하는 오브젝트 선택 ({0}개)",
   "Remove Child": "자식 빼기",
   "rotation °": "회전 °",
   "Variant of child {0}": "자식 {0}의 변형",
