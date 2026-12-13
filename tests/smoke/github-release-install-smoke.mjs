@@ -132,7 +132,8 @@ async function command(executable, args, cwd) {
   console.log(`Checking: ${executable} ${args.slice(0, 2).join(" ")}`);
   const env = { ...process.env, npm_config_cache: path.join(temp, "npm-cache"), npm_config_update_notifier: "false" };
   // The outer test runner is pnpm; the consumer starts with npm in a fresh shell.
-  // Do not let pnpm's inherited user agent make generated harnesses invoke pnpm.
-  for (const key of ["npm_config_user_agent", "npm_execpath", "npm_command", "npm_config_allow_builds", "npm_config_verify_deps_before_run"]) delete env[key];
+  // Do not let pnpm's inherited user agent make generated harnesses invoke pnpm, and keep pnpm's
+  // allow-scripts out of npm: npm 12 refuses it from the environment in a project install (EALLOWSCRIPTS).
+  for (const key of ["npm_config_user_agent", "npm_execpath", "npm_command", "npm_config_allow_builds", "npm_config_allow_scripts", "npm_config_verify_deps_before_run"]) delete env[key];
   return runReleaseCommand(executable, args, { cwd, env });
 }
