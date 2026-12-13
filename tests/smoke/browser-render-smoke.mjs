@@ -1195,6 +1195,102 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   if (JSON.stringify(reverted) !== JSON.stringify({ crate_left: ["box", 56, false], crate_right: ["box", 56, false] }))
     throw new Error(`A reverted object takes its prefab's values: ${JSON.stringify(reverted)}`);
 
+  // A variant keeps only the fields it changes on its prefab; an object picks it, and the variant
+  // can be renamed, given its fields back and deleted once nothing uses it.
+  const prefabPanel = ".placement-panel:not([hidden]) [data-placement-prefab-panel]";
+  const variantOf = (id) => page.evaluate((variantId) => globalThis.ferrumPlacementViewerState.objectDefinitions
+    .find((candidate) => candidate.id === "box")?.variantDetails.find((candidate) => candidate.id === variantId) ?? null, id);
+  const heights = () => page.evaluate(() => globalThis.ferrumPlacementViewerState.instances
+    .filter((instance) => instance.instanceId.startsWith("crate_"))
+    .map((instance) => `${instance.instanceId}:${instance.variant ?? "-"}:${instance.visual.height}`).join(","));
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-selected-prefab]");
+  await waitForPanel("Edit Prefab did not open the prefab for its variants", { state: "editing", id: "box" });
+  await page.fill(`${prefabPanel} input[data-placement-prefab-variant-id]`, "red");
+  await page.click(`${prefabPanel} [data-placement-action=add-prefab-variant]`);
+  await waitForPageFunction(page, "Add Variant did not open the new variant in Properties", (selector) =>
+    document.querySelector(selector)?.dataset.prefabVariant === "red", timeoutMs, prefabPanel);
+  await page.fill(".placement-panel:not([hidden]) [data-placement-component-field=visualHeight]", "60");
+  await page.click(".placement-panel:not([hidden]) button[data-placement-action=apply-components]");
+  await waitForPageFunction(page, "A variant edit did not keep only the field it changed", () =>
+    JSON.stringify(globalThis.ferrumPlacementViewerState.objectDefinitions.find((candidate) => candidate.id === "box")
+      ?.variantDetails.find((candidate) => candidate.id === "red")?.overriddenComponentPaths) === "[\"visual.height\"]", timeoutMs);
+  const variantEditing = await page.evaluate((selector) => {
+    const root = document.querySelector(".placement-panel:not([hidden])");
+    const node = document.querySelector(selector);
+    return {
+      title: node.querySelector("strong").textContent,
+      apply: root.querySelector("button[data-placement-action=apply-components]").textContent,
+      fields: Array.from(node.querySelectorAll("[data-placement-prefab-variant-overrides]:not([hidden]) [data-placement-action=follow-base-field]"), (button) => button.dataset.overridePath),
+      marked: root.querySelector("[data-placement-component-field=visualHeight]")?.closest(".placement-property-row")?.dataset.propertyOverridden,
+      target: node.querySelector("select[data-placement-prefab-variant-target]").value,
+    };
+  }, prefabPanel);
+  if (
+    !variantEditing.title.includes("red") || !variantEditing.title.includes("box") || variantEditing.target !== "red"
+    || JSON.stringify(variantEditing.fields) !== "[\"visual.height\"]" || variantEditing.marked !== "true"
+    || await heights() !== "crate_left:-:44,crate_right:-:44"
+  )
+    throw new Error(`A variant is edited as the fields it changes on its prefab: ${JSON.stringify(variantEditing)}`);
+  await page.selectOption(`${prefabPanel} select[data-placement-prefab-variant-target]`, "");
+  await waitForPageFunction(page, "Choosing the prefab itself did not show the prefab's values", () =>
+    document.querySelector(".placement-panel:not([hidden]) [data-placement-component-field=visualHeight]").value === "44", timeoutMs);
+  await page.click(`${prefabPanel} [data-placement-action=finish-prefab-edit]`);
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  await waitForPanel("The object did not show its prefab before it picked a variant", { state: "follows", id: "box" });
+  await page.selectOption(`${prefabPanel} select[data-placement-instance-variant]`, "red");
+  await waitForPageFunction(page, "Picking a variant did not reach the object", (selector) =>
+    document.querySelector(selector)?.dataset.instanceVariant === "red", timeoutMs, prefabPanel);
+  const picked = {
+    heights: await heights(),
+    patch: await page.evaluate(() => {
+      const patch = globalThis.ferrumPlacementViewerExportPatch();
+      return `${patch.version}:${patch.operations.map((operation) => operation.kind).join(",")}`;
+    }),
+  };
+  if (
+    picked.heights !== "crate_left:red:60,crate_right:-:44"
+    || !/^6:.*addObjectDefinitionVariant.*updateInstanceVariant/u.test(picked.patch)
+  )
+    throw new Error(`An object that picks a variant takes the variant's fields: ${JSON.stringify(picked)}`);
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-selected-prefab]");
+  await waitForPanel("Edit Prefab did not reopen the prefab with a variant in use", { state: "editing", id: "box" });
+  await page.selectOption(`${prefabPanel} select[data-placement-prefab-variant-target]`, "red");
+  await page.click(`${prefabPanel} [data-placement-action=remove-prefab-variant]`);
+  const variantRefused = { panel: await panel(), variant: await variantOf("red") };
+  if (!variantRefused.panel.status.includes("crate_left") || variantRefused.variant === null)
+    throw new Error(`A variant in use must stay and name its users: ${JSON.stringify(variantRefused)}`);
+  await page.fill(`${prefabPanel} input[data-placement-prefab-variant-id]`, "tall");
+  await page.click(`${prefabPanel} [data-placement-action=rename-prefab-variant]`);
+  await waitForPageFunction(page, "Rename Variant did not keep the variant open under its new name", (selector) =>
+    document.querySelector(selector)?.dataset.prefabVariant === "tall", timeoutMs, prefabPanel);
+  const variantHandoff = { ...await handoff(), reference: await copyReference(), heights: await heights() };
+  if (
+    variantHandoff.editing?.variant?.id !== "tall" || variantHandoff.editing.variant.instanceCount !== 1
+    || JSON.stringify(variantHandoff.editing.variant.overriddenComponentPaths) !== "[\"visual.height\"]"
+    || variantHandoff.heights !== "crate_left:tall:60,crate_right:-:44"
+    || !/^Variant "tall" of prefab "box" at \S+\/variants\/tall - used by 1 object\(s\); changes visual\.height on the prefab \(props\.componentOverrides\)\.$/u.test(variantHandoff.reference)
+  )
+    throw new Error(`A renamed variant keeps its objects and is what the handoff points at: ${JSON.stringify(variantHandoff)}`);
+  await page.click(`${prefabPanel} [data-placement-action=follow-base-field][data-override-path='visual.height']`);
+  await waitForPageFunction(page, "Prefab Value did not give the variant's field back", () =>
+    globalThis.ferrumPlacementViewerState.instances.find((instance) => instance.instanceId === "crate_left")?.visual.height === 44, timeoutMs);
+  await page.click(`${prefabPanel} [data-placement-action=finish-prefab-edit]`);
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  await waitForPanel("The object did not show its prefab with a variant", { state: "follows", id: "box" });
+  await page.selectOption(`${prefabPanel} select[data-placement-instance-variant]`, "");
+  await waitForPageFunction(page, "No variant did not take the variant off the object", (selector) =>
+    document.querySelector(selector)?.dataset.instanceVariant === "", timeoutMs, prefabPanel);
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-selected-prefab]");
+  await waitForPanel("Edit Prefab did not reopen the prefab to delete its variant", { state: "editing", id: "box" });
+  await page.selectOption(`${prefabPanel} select[data-placement-prefab-variant-target]`, "tall");
+  await page.click(`${prefabPanel} [data-placement-action=remove-prefab-variant]`);
+  await waitForPageFunction(page, "An unused variant was not deleted", (selector) =>
+    !globalThis.ferrumPlacementViewerState.objectDefinitions.find((candidate) => candidate.id === "box")?.variants.length
+    && document.querySelector(selector)?.dataset.prefabVariant === "", timeoutMs, prefabPanel);
+  await page.click(`${prefabPanel} [data-placement-action=finish-prefab-edit]`);
+  // Edit Prefab clears the selection; the next step makes a prefab from the chosen object.
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+
   // A prefab nothing uses is deleted from the Placement tab's Edit Prefab.
   await page.fill(".placement-panel:not([hidden]) input[data-placement-definition-id='true']", "spare");
   await page.click(".placement-panel:not([hidden]) [data-placement-action=create-object-definition]");
@@ -1212,7 +1308,7 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
     && document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]").hidden
     && !document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-option='spare']"), timeoutMs);
 
-  for (let step = 0; step < 16; step++) {
+  for (let step = 0; step < 32; step++) {
     if (await page.evaluate(() => globalThis.ferrumPlacementViewerHistory.undoCount === 0)) break;
     await page.click("button[data-placement-action=undo]");
   }

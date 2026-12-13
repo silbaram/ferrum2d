@@ -1856,6 +1856,16 @@ textarea {
   flex: 1 1 auto;
 }
 
+/* The variant id field takes the first row; Add, Rename and Delete share the next. */
+.placement-prefab-panel .placement-prefab-variant-actions {
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: start;
+}
+
+.placement-prefab-panel .placement-prefab-variant-actions > :first-child {
+  grid-column: 1 / -1;
+}
+
 /* The shared prefab files a scene is linked to, under the prefab tiles. */
 .placement-prefab-libraries {
   display: grid;
