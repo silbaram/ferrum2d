@@ -37,7 +37,7 @@ import { tileProviderAsset } from "./placementTileAssets";
 import { createPlacementTileTool } from "./placementTileTool";
 import type { tileEvidence } from "./placementTileAssets";
 import { createPlacementViewportToolbar } from "./placementViewportToolbar";
-import { createPlacementDocumentTabs } from "./placementDocumentTabs";
+import { createPlacementDocumentTabs, type PlacementWorkspaceNotice } from "./placementDocumentTabs";
 import { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } from "./placementWorkspaceDocumentLimits";
 import { assertPlacementAssetCleanupAllowed } from "./placementAssetCleanupGuard";
 import { PLACEMENT_SAMPLE_TEXTURES, placeablePlacementSpriteAssets } from "./placementSampleSprites";
@@ -1137,6 +1137,10 @@ async function bootstrap(): Promise<void> {
     let assetUsage: ReturnType<typeof createPlacementAssetUsagePanel> | undefined;
     let assetCleanup: ReturnType<typeof createPlacementAssetCleanupPanel> | undefined;
     let refreshWorkspaceAvailability: (() => void) | undefined;
+    /** Drops what the outside-change check remembers about a closed document. */
+    let forgetDiskDocument: ((key: string) => void) | undefined;
+    /** Runs after the user puts another document on screen. */
+    let documentShown: (() => void) | undefined;
     let dismissBottomDrawer: (() => void) | undefined;
     let lastWorkspaceMode: "2d" | "spatial" | "game" | undefined;
     let layerVisibilitySignature = "";
@@ -2415,7 +2419,7 @@ async function bootstrap(): Promise<void> {
         try {
           if (key === PIXEL_TAB) { pixelTool?.activate(); return; }
           pixelTool?.suspend();
-          activateDocument(key);
+          if (activateDocument(key)) documentShown?.();
         } catch (error) {
           tabs?.report(error);
         }
@@ -2438,7 +2442,8 @@ async function bootstrap(): Promise<void> {
           )
         )
           return;
-        if (entry === activeDocument) {
+        const shown = entry === activeDocument;
+        if (shown) {
           const next = [...documents.values()].find(
             (candidate) => candidate !== entry,
           );
@@ -2450,6 +2455,7 @@ async function bootstrap(): Promise<void> {
           }
         }
         documents.delete(key);
+        forgetDiskDocument?.(key);
         scenePresentation?.forget(key);
         normalTool?.close(key);
         asepriteTool?.close(key);
@@ -2460,6 +2466,7 @@ async function bootstrap(): Promise<void> {
         entry.inspector.element.remove();
         entry.registry.clear();
         syncTabs();
+        if (shown) documentShown?.();
       },
       open: async (file) => {
         if (switching || documentSession?.isSaving()) return;
@@ -2803,8 +2810,9 @@ async function bootstrap(): Promise<void> {
     };
 
     // A scene file can change while it is open here: an AI agent or another editor wrote it. Studio
-    // looks again whenever its window comes back, and reads the file again unless that would throw
-    // away unsaved work.
+    // looks at the file of the document on screen whenever its window comes back or its tab is
+    // chosen, and reads it again unless that would throw away unsaved work. A document in a
+    // background tab waits until it is shown: only then can its preview prove the file opens.
     /** Key order is not content: the desktop host and Studio may write the same scene in different orders. */
     const diskSignature = (value: unknown) => JSON.stringify(value, (_key, item: unknown) =>
       item !== null && typeof item === "object" && !Array.isArray(item)
@@ -2813,12 +2821,45 @@ async function bootstrap(): Promise<void> {
     const diskLabel = (entry: WorkspaceDocument) => entry.source.split(/[\\/]/u).pop() ?? entry.source;
     /** Disk contents the user chose to leave alone, so the same change does not ask twice. */
     const postponedDiskChanges = new Map<string, string>();
+    /** Disk states already reported as unreadable or unopenable, so each is reported once. */
+    const reportedDiskFailures = new Map<string, string>();
     let checkingDisk = false;
+    /** Looks taken while Studio was briefly busy, such as loading the images of a tab just shown. */
+    let busyDiskChecks = 0;
+    const dismissDiskNotice = { id: "dismiss", label: "Dismiss", run: () => tabs?.notice() };
+    const readDiskDocument = async (path: string): Promise<SceneAuthoringDocumentSpec> => {
+      const response = await placementDesktopInvoke()!<PlacementDesktopSceneDocumentResponse>(
+        DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND,
+        { sceneDocumentPath: path },
+      );
+      if (!isPlacementDesktopSceneDocumentResponse(response)) throw new Error("Invalid scene document response");
+      return response.document;
+    };
+    /** Reading again replaces the document, so it waits for anything the user is in the middle of. */
+    const canReloadFromDisk = () => canUseCommands() && !lightingControls?.ownsGesture() &&
+      !pixelTool?.isOpen() && spatialWorkspace?.mode() !== "game";
+    /**
+     * Work a reload would throw away: the draft, and values typed but not applied. Inputs are
+     * flushed first, as before a save, so a typed value counts.
+     */
+    const hasUnsavedWork = () => {
+      if (canReloadFromDisk()) {
+        documentSession?.finishEdit();
+        if (
+          spatialWorkspace?.flushCameraInput() === false || spatialWorkspace?.flushPropertyInput() === false ||
+          lightingControls?.flushInput() === false
+        ) return true;
+      }
+      return viewer.exportPatch() !== undefined || inspector.hasPendingEdits();
+    };
+    /** Replaces the document on screen with its file. Throws, with the open document as it was, when the file cannot be shown. */
     const reloadDocumentFromDisk = async (entry: WorkspaceDocument, value: SceneAuthoringDocumentSpec): Promise<void> => {
+      const baseline = entry.document;
       switching = true;
       root.inert = true;
       try {
-        // Everything that can reject the new file runs before the open document is touched.
+        // What can be checked without touching the open document is checked first. Applying the
+        // scene to the preview can still fail; rebaseDocument puts the open document back then.
         resolvePlacementWorkspaceDocument(value);
         await prepareFlatDocumentTextures([
           ...[...documents.values()].filter((other) => other !== entry).map((other) => {
@@ -2827,19 +2868,20 @@ async function bootstrap(): Promise<void> {
           }),
           value,
         ]);
-        const desktop = entry === activeDocument
-          ? (window as PlacementViewerWindow).ferrumPlacementViewerDesktop
-          : entry.desktop;
+        const desktop = (window as PlacementViewerWindow).ferrumPlacementViewerDesktop;
         await loadModels(value, desktop ? (desktop.assetFolderModels ?? []) : undefined);
         await spatialWorkspace?.ensureModels(value);
-        const prefab = entry === activeDocument ? interaction.prefabEdit : undefined;
+        if (entry !== activeDocument || entry.document !== baseline)
+          throw new Error("The document changed while its file was being read");
+        const prefab = interaction.prefabEdit;
         switching = false;
-        rebaseDocument(entry, value);
+        rebaseDocument(entry, value, true);
         // Someone editing a prefab asked an agent to change it; keep them on that prefab.
         if (prefab !== undefined && viewer.state().selectedInstanceIds.length === 0 && placementPrefabEditable(viewer.state(), prefab))
           interaction.prefabEdit = prefab;
         postponedDiskChanges.delete(entry.key);
-        if (entry === activeDocument) setState(viewer.state());
+        reportedDiskFailures.delete(entry.key);
+        setState(viewer.state());
       } finally {
         switching = false;
         root.inert = false;
@@ -2847,90 +2889,108 @@ async function bootstrap(): Promise<void> {
       }
     };
     const checkDocumentsOnDisk = async (): Promise<void> => {
-      const invoke = placementDesktopInvoke();
-      if (!invoke || checkingDisk) return;
+      if (!placementDesktopInvoke() || checkingDisk) return;
+      const entry = activeDocument;
+      const path = (window as PlacementViewerWindow).ferrumPlacementViewerDesktop?.sceneDocumentPath;
+      if (path === undefined || !entry.saveEnabled || documentSession?.isSaving()) return;
       checkingDisk = true;
-      try {
-        for (const entry of [...documents.values()]) {
-          const path = (entry === activeDocument
-            ? (window as PlacementViewerWindow).ferrumPlacementViewerDesktop
-            : entry.desktop)?.sceneDocumentPath;
-          if (path === undefined || !entry.saveEnabled || documentSession?.isSaving()) continue;
-          const label = diskLabel(entry);
-          let onDisk: SceneAuthoringDocumentSpec;
-          try {
-            const response = await invoke<PlacementDesktopSceneDocumentResponse>(
-              DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND,
-              { sceneDocumentPath: path },
-            );
-            if (!isPlacementDesktopSceneDocumentResponse(response)) throw new Error("Invalid scene document response");
-            onDisk = response.document;
-          } catch (error) {
-            // Half written, or no longer a scene: the open document stays, and the next look retries.
-            tabs?.notice({
-              kind: "warning",
-              text: uiMessage("{0} on disk cannot be read: {1}", label, placementErrorMessage(error)),
-              actions: [{ id: "dismiss", label: "Dismiss", run: () => tabs?.notice() }],
-            });
-            continue;
-          }
-          if (documents.get(entry.key) !== entry) continue;
-          const json = diskSignature(onDisk);
-          if (json === diskSignature(entry.document)) {
-            postponedDiskChanges.delete(entry.key);
-            continue;
-          }
-          const reload = async () => {
-            try {
-              await reloadDocumentFromDisk(entry, onDisk);
-              tabs?.notice({
-                kind: "info",
-                text: uiMessage("{0} changed outside Studio and was read again.", label),
-                actions: [{ id: "dismiss", label: "Dismiss", run: () => tabs?.notice() }],
-              });
-            } catch (error) {
-              tabs?.notice({
-                kind: "warning",
-                text: uiMessage("{0} changed outside Studio but cannot be opened: {1}", label, placementErrorMessage(error)),
-                actions: [{ id: "dismiss", label: "Dismiss", run: () => tabs?.notice() }],
-              });
-            }
-          };
-          const unsaved = entry.viewer.exportPatch() !== undefined;
-          if (!unsaved && canUseCommands()) {
-            await reload();
-            continue;
-          }
-          if (postponedDiskChanges.get(entry.key) === json) continue;
+      const label = diskLabel(entry);
+      /** Reports a failure once per disk state; the open document stays as it is. */
+      const reportFailure = (state: string, text: PlacementWorkspaceNotice["text"]) => {
+        if (reportedDiskFailures.get(entry.key) === state) return;
+        reportedDiskFailures.set(entry.key, state);
+        tabs?.notice({ kind: "warning", text, actions: [dismissDiskNotice] });
+      };
+      const reload = async (onDisk: SceneAuthoringDocumentSpec, state: string) => {
+        try {
+          await reloadDocumentFromDisk(entry, onDisk);
           tabs?.notice({
-            kind: "warning",
-            text: unsaved
-              ? uiMessage("{0} changed outside Studio. Reading it again discards your unsaved changes; until then it cannot be saved.", label)
-              : uiMessage("{0} changed outside Studio.", label),
-            actions: [
-              {
-                id: "reload",
-                label: "Read Again",
-                run: () => {
-                  if (!canUseCommands()) return;
-                  tabs?.notice();
-                  void reload();
-                },
-              },
-              {
-                id: "later",
-                label: "Later",
-                run: () => {
-                  postponedDiskChanges.set(entry.key, json);
-                  tabs?.notice();
-                },
-              },
-            ],
+            kind: "info",
+            text: uiMessage("{0} changed outside Studio and was read again.", label),
+            actions: [dismissDiskNotice],
           });
+        } catch (error) {
+          if (entry === activeDocument)
+            reportFailure(state, uiMessage("{0} changed outside Studio but cannot be opened: {1}", label, placementErrorMessage(error)));
         }
+      };
+      try {
+        const baseline = entry.document;
+        let onDisk: SceneAuthoringDocumentSpec;
+        try {
+          onDisk = await readDiskDocument(path);
+        } catch (error) {
+          // Half written, or no longer a scene: the next look retries.
+          if (entry === activeDocument)
+            reportFailure(`unreadable:${placementErrorMessage(error)}`,
+              uiMessage("{0} on disk cannot be read: {1}", label, placementErrorMessage(error)));
+          return;
+        }
+        // A save, a tab change or a close that finished during the read makes this answer stale.
+        if (entry !== activeDocument || entry.document !== baseline || documentSession?.isSaving()) return;
+        const json = diskSignature(onDisk);
+        if (json === diskSignature(entry.document)) {
+          postponedDiskChanges.delete(entry.key);
+          reportedDiskFailures.delete(entry.key);
+          return;
+        }
+        if (postponedDiskChanges.get(entry.key) === json || reportedDiskFailures.get(entry.key) === json) return;
+        const unsaved = hasUnsavedWork();
+        if (!unsaved && canReloadFromDisk()) {
+          busyDiskChecks = 0;
+          await reload(onDisk, json);
+          return;
+        }
+        // Nothing to lose, only busy: most of that passes in a moment, so look again before asking.
+        if (!unsaved && busyDiskChecks < 20) {
+          busyDiskChecks += 1;
+          window.setTimeout(() => void checkDocumentsOnDisk(), 250);
+          return;
+        }
+        busyDiskChecks = 0;
+        tabs?.notice({
+          kind: "warning",
+          text: unsaved
+            ? uiMessage("{0} changed outside Studio. Reading it again discards your unsaved changes; until then it cannot be saved.", label)
+            : uiMessage("{0} changed outside Studio.", label),
+          actions: [
+            {
+              id: "reload",
+              label: "Read Again",
+              run: () => {
+                if (entry !== activeDocument || !canReloadFromDisk()) return;
+                tabs?.notice();
+                // The file as it is now, not as it was when the notice was drawn.
+                void readDiskDocument(path).then(
+                  (current) => reload(current, diskSignature(current)),
+                  (error: unknown) => reportFailure(`unreadable:${placementErrorMessage(error)}`,
+                    uiMessage("{0} on disk cannot be read: {1}", label, placementErrorMessage(error))),
+                );
+              },
+            },
+            {
+              id: "later",
+              label: "Later",
+              run: () => {
+                postponedDiskChanges.set(entry.key, json);
+                tabs?.notice();
+              },
+            },
+          ],
+        });
       } finally {
         checkingDisk = false;
       }
+    };
+    // The notice is about the document on screen: another tab gets its own look, a closed one is forgotten.
+    documentShown = () => {
+      tabs?.notice();
+      busyDiskChecks = 0;
+      void checkDocumentsOnDisk();
+    };
+    forgetDiskDocument = (key) => {
+      postponedDiskChanges.delete(key);
+      reportedDiskFailures.delete(key);
     };
     window.addEventListener("focus", () => void checkDocumentsOnDisk());
     window.document.addEventListener("visibilitychange", () => {
@@ -3061,7 +3121,7 @@ async function bootstrap(): Promise<void> {
         },
       );
     }
-    function activateDocument(key: string, refresh = false) {
+    function activateDocument(key: string, refresh = false, revert?: () => void) {
       const next = documents.get(key);
       if (
         !next ||
@@ -3099,6 +3159,8 @@ async function bootstrap(): Promise<void> {
       try {
         applyDocumentPreview(next);
       } catch (error) {
+        // A rebase put new content on this same entry; it goes back before the old preview does.
+        revert?.();
         applyDocumentPreview(previous);
         viewportNavigation?.restore(previous.camera);
         spatialWorkspace?.activate(previous.key, previous.inspector.element);
@@ -3145,8 +3207,12 @@ async function bootstrap(): Promise<void> {
      * Puts an open document on a new saved baseline: after its own save, or after its file changed
      * outside Studio. The draft and Undo history end here; selection, locks, layer view and camera
      * carry over for whatever still exists.
+     *
+     * After a save the preview already shows this content, so the swap cannot fail. A file from
+     * outside can name a texture Studio has not loaded; `revertOnFailure` then puts the open document
+     * back as it was and throws.
      */
-    function rebaseDocument(entry: WorkspaceDocument, committedDocument: SceneAuthoringDocumentSpec) {
+    function rebaseDocument(entry: WorkspaceDocument, committedDocument: SceneAuthoringDocumentSpec, revertOnFailure = false) {
       const resolvedDocument = resolvePlacementWorkspaceDocument(committedDocument);
       const editState = entry.viewer.state();
       const nextViewer = createScenePlacementViewer({
@@ -3167,15 +3233,52 @@ async function bootstrap(): Promise<void> {
         true,
       );
       if (editState.layerEditing) nextViewer.setLayerEditing(editState.layerEditing);
+      const previous = {
+        document: entry.document,
+        resolved: entry.resolved,
+        viewer: entry.viewer,
+        inspector: entry.inspector,
+        lifetime: entry.lifetime,
+      };
+      const retire = () => {
+        previous.lifetime.abort();
+        previous.inspector.element.remove();
+      };
+      const keepPrevious = revertOnFailure && entry === activeDocument;
       entry.document = committedDocument;
       entry.resolved = resolvedDocument;
-      entry.lifetime.abort();
-      entry.inspector.element.remove();
+      if (!keepPrevious) retire();
       entry.lifetime = new AbortController();
       entry.viewer = nextViewer;
-      entry.inspector = createDocumentInspector(entry, entry.inspector.layerView());
-      if (entry === activeDocument) activateDocument(entry.key, true);
-      else syncTabs();
+      entry.inspector = createDocumentInspector(entry, previous.inspector.layerView());
+      if (entry !== activeDocument) {
+        syncTabs();
+        return;
+      }
+      if (!keepPrevious) {
+        activateDocument(entry.key, true);
+        return;
+      }
+      let reverted = false;
+      const revert = () => {
+        if (reverted) return;
+        reverted = true;
+        entry.lifetime.abort();
+        entry.inspector.element.remove();
+        Object.assign(entry, previous);
+      };
+      let activated = false;
+      try {
+        activated = activateDocument(entry.key, true, revert);
+      } catch (error) {
+        revert();
+        throw error;
+      }
+      if (!activated) {
+        revert();
+        throw new Error("Finish or cancel the current edit before reading the file again");
+      }
+      retire();
     }
     async function openDocument(
       key: string,

@@ -3327,7 +3327,9 @@ async function smokePlacementViewerDesktopAssets(page, timeoutMs) {
 
 /**
  * A scene file changed outside Studio, as an AI agent would: a clean document is read again by
- * itself, one with unsaved edits asks first, and an unchanged file is left alone.
+ * itself, one with unsaved edits or a typed value asks first, an unchanged file is left alone, a
+ * file that cannot be shown leaves the open document working, and a background tab is read when
+ * it is shown.
  */
 async function smokePlacementDesktopExternalChange(page, timeoutMs) {
   for (let step = 0; step < 64; step++) {
@@ -3348,8 +3350,8 @@ async function smokePlacementDesktopExternalChange(page, timeoutMs) {
     };
   });
   // Moves the first authored object in the file on disk and returns its id and new x.
-  const changeOnDisk = () => page.evaluate(() => {
-    const path = globalThis.ferrumPlacementViewerDesktop.sceneDocumentPath;
+  const changeOnDisk = (file) => page.evaluate((file) => {
+    const path = file ?? globalThis.ferrumPlacementViewerDesktop.sceneDocumentPath;
     const next = structuredClone(globalThis.__placementDesktopDocuments.get(path));
     const composition = next.sceneComposition;
     const instance = composition.fragments[composition.initialFragment ?? Object.keys(composition.fragments)[0]].instances
@@ -3357,7 +3359,7 @@ async function smokePlacementDesktopExternalChange(page, timeoutMs) {
     instance.x = (instance.x ?? 0) + 48;
     globalThis.__placementDesktopDocuments.set(path, next);
     return { id: instance.id, x: instance.x };
-  });
+  }, file);
   const check = () => page.evaluate(() => globalThis.ferrumPlacementViewerCheckDisk());
   const clickNotice = (action) => page.click(`[data-placement-workspace-notice] button[data-placement-notice-action=${action}]`);
   const waitFor = (description, expected) => waitForPageFunction(page, description, ({ id, x, draft, notice }) => {
@@ -3424,7 +3426,74 @@ async function smokePlacementDesktopExternalChange(page, timeoutMs) {
   await clickNotice("reload");
   await waitFor("Read Again did not replace the unsaved edits with the file", { ...third, draft: false, notice: "info" });
   await clickNotice("dismiss");
-  return { first, second, third };
+
+  // A value typed into Properties but not applied is unsaved work too.
+  const widthField = ".placement-panel:not([hidden]) [data-placement-component-field=visualWidth]";
+  await page.fill(widthField, "77");
+  const fourth = await changeOnDisk();
+  await check();
+  await waitFor("A typed but unapplied value must ask before its document is read again", { ...third, draft: false, notice: "warning" });
+  if (await page.inputValue(widthField) !== "77") throw new Error("Asking about an external change must keep the typed value");
+  await clickNotice("reload");
+  await waitFor("Read Again did not replace the typed value with the file", { ...fourth, draft: false, notice: "info" });
+  await clickNotice("dismiss");
+
+  // A file Studio cannot show leaves the open document as it was, and still editable.
+  const valid = await page.evaluate(() => {
+    const path = globalThis.ferrumPlacementViewerDesktop.sceneDocumentPath;
+    const saved = globalThis.__placementDesktopDocuments.get(path);
+    const next = structuredClone(saved);
+    let renamed = false;
+    const visit = (value) => {
+      if (renamed || value === null || typeof value !== "object") return;
+      for (const [key, item] of Object.entries(value)) {
+        if ((key === "texture" || key === "asset") && typeof item === "string") { value[key] = "image_studio_never_loaded"; renamed = true; return; }
+        visit(item);
+      }
+    };
+    visit(next.sceneComposition);
+    if (!renamed) throw new Error(`external change smoke needs a texture in its scene: ${JSON.stringify(saved.sceneComposition).slice(0, 600)}`);
+    globalThis.__placementDesktopDocuments.set(path, next);
+    return saved;
+  });
+  await check();
+  await waitFor("A file that cannot be shown must leave the open document in place", { ...fourth, draft: false, notice: "warning" });
+  const refused = await page.evaluate(() => ({
+    actions: Array.from(document.querySelectorAll("[data-placement-workspace-notice] button"), (button) => button.dataset.placementNoticeAction),
+    panels: document.querySelectorAll(".placement-panel:not([hidden])").length,
+    text: document.querySelector("[data-placement-workspace-notice]").textContent,
+    saved: JSON.stringify(globalThis.ferrumPlacementViewerSavedDocument),
+  }));
+  if (JSON.stringify(refused.actions) !== JSON.stringify(["dismiss"]) || refused.panels !== 1 || refused.saved !== JSON.stringify(valid))
+    throw new Error(`A refused external change keeps the open document and its Properties panel: ${JSON.stringify({ ...refused, saved: refused.saved === JSON.stringify(valid) })}`);
+  await clickNotice("dismiss");
+  await page.evaluate(() => globalThis.ferrumPlacementViewerNudgeSelected({ x: 8 }));
+  await waitFor("The open document must stay editable after a refused external change", { id: fourth.id, x: fourth.x + 8, draft: true, notice: null });
+  await page.click("button[data-placement-action=undo]");
+  await check();
+  await waitFor("The same unopenable file must not be reported twice", { ...fourth, draft: false, notice: null });
+  await page.evaluate((saved) => {
+    globalThis.__placementDesktopDocuments.set(globalThis.ferrumPlacementViewerDesktop.sceneDocumentPath, saved);
+  }, valid);
+  const fifth = await changeOnDisk();
+  await check();
+  await waitFor("A repaired file must be read again", { ...fifth, draft: false, notice: "info" });
+  await clickNotice("dismiss");
+
+  // A background tab is left alone until it is shown.
+  const tabsState = await page.evaluate(() => ({
+    active: globalThis.ferrumPlacementWorkspaceActiveDocument,
+    other: globalThis.ferrumPlacementWorkspaceDocuments.find((entry) => entry.key !== globalThis.ferrumPlacementWorkspaceActiveDocument && !entry.dirty)?.key,
+  }));
+  if (tabsState.other === undefined) throw new Error("external change smoke needs a second clean document");
+  const background = await changeOnDisk(tabsState.other);
+  await check();
+  await waitFor("A background document's file must not touch the document on screen", { ...fifth, draft: false, notice: null });
+  await page.click(`button[data-placement-document-key="${tabsState.other}"]`);
+  await waitFor("A background document must read its changed file when shown", { ...background, draft: false, notice: "info" });
+  await page.click(`button[data-placement-document-key="${tabsState.active}"]`);
+  await waitFor("Choosing another tab must clear the notice about the last one", { ...fifth, draft: false, notice: null });
+  return { first, second, third, fourth, fifth, background };
 }
 
 async function smokePlacementViewerDesktopSameNameAssets(page, timeoutMs) {
