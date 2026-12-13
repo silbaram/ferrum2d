@@ -699,15 +699,15 @@ try {
   assert.equal(await page.locator('.anim-cell').nth(2).getAttribute('data-current'), 'true');
   await page.waitForTimeout(400);
   await statusShows(/프레임 3 \/ 8.*상태 멈춤/);
-  // Speed rewrites the cat's frame times in the scene and keeps the paused frame.
+  // Speed is the cat's playback rate: the strip shows halved frame times, the scene file keeps the clip as
+  // authored, and the paused frame stays.
   const animationSpeed = page.locator('.field', {hasText: '빠르기'}).locator('input[type=number]');
   await animationSpeed.fill('2'); await animationSpeed.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.anim-cell b')].map(b => b.textContent).join() === '800,35,45,35,130,90,130,90');
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  await page.waitForFunction(() => {
-    const source = document.querySelector('.dock-scene pre')?.textContent;
-    return source && JSON.parse(source).sceneComposition.prefabs.cat.props.components.visual.animationSet.clips[0].frameDurationsMs.join() === '800,35,45,35,130,90,130,90';
-  });
-  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  const animationScene = await page.locator('.dock-scene pre').textContent();
+  assert.deepEqual(JSON.parse(animationScene).sceneComposition.prefabs.cat.props.components.visual.animationSet.clips[0].frameDurationsMs, [1600, 70, 90, 70, 260, 180, 260, 180]);
+  assertSceneFit(animationScene);
   await page.getByRole('tab', {name: '설명'}).click();
   await statusShows(/고른 것 고양이.*프레임 3 \/ 8.*상태 멈춤/);
   assert.equal(await page.locator('.anim-label[data-selected=true]').textContent(), '고양이 · 앞으로 · 칸마다 시간 ×2');
@@ -1151,7 +1151,8 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving pixel post-processing releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '입력']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['입력 받기', '화면 조작', '속도']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(),
+    ['입력 받기', '화면 조작', '속도', '이동 키', '대시 키', '게임패드 데드존', '조이스틱 데드존', '조이스틱 거리']);
   // The yard, 16 parked stamps, the parked flag and the robot.
   await statusShows(/오브젝트 19.*축 0, 0.*누른 액션 —.*도장 0.*대시 0.*신호 0/);
   const live = await page.locator('.ex-canvas').boundingBox();
@@ -1213,12 +1214,39 @@ try {
   await statusShows(/축 0, 0/);
   await page.locator('.input-virtual').getByRole('button', {name: 'B', exact: true}).click();
   await statusShows(/대시 2/);
+  // Keys rebind on the running input manager: dash moves from Shift to Q, and movement from WASD and the arrows
+  // to IJKL. Each change is logged.
+  await page.getByRole('group', {name: '대시 키'}).getByRole('button', {name: 'Q', exact: true}).click();
+  await page.getByRole('group', {name: '이동 키'}).getByRole('button', {name: 'IJKL', exact: true}).click();
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll('.event-log tbody tr')].map(row => row.textContent.replace(/^[\d.]+/, ''));
+    return lines.includes('키 다시 지정actionProfile') && lines.includes('키 다시 지정keyBindings');
+  });
+  await focusGame();
+  await page.keyboard.down('ShiftLeft'); await page.waitForTimeout(250); await page.keyboard.up('ShiftLeft');
+  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(250);
+  assert.match(await page.locator('.sb').textContent(), /축 0, 0.*대시 2(?!\d)/, 'Shift and the arrows are unbound');
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('KeyQ');
+  await statusShows(/대시 3(?!\d)/);
+  await page.keyboard.down('KeyL');
+  await statusShows(/축 1, 0.*누른 액션 moveRight/);
+  assert.deepEqual(await heldChips(), ['d']);
+  await page.keyboard.up('KeyL');
+  await statusShows(/축 0, 0/);
   await page.screenshot({path: resolve(run, 'input-1440.png')});
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/도장 0.*대시 0.*신호 0/);
   assert.equal(await page.getByRole('switch', {name: '화면 조작'}).getAttribute('aria-checked'), 'false');
   assert.equal(await page.locator('[data-ferrum-virtual-joystick]').isHidden(), true);
   assert.equal(await page.locator('.input-flow').getAttribute('data-place'), 'bottom');
+  // Reset puts the first bindings back.
+  assert.equal(await page.getByRole('group', {name: '이동 키'}).getByRole('button', {name: 'WASD·방향키', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('group', {name: '대시 키'}).getByRole('button', {name: 'Shift', exact: true}).getAttribute('aria-pressed'), 'true');
+  await focusGame();
+  await page.keyboard.down('ArrowRight');
+  await statusShows(/축 1, 0/);
+  await page.keyboard.up('ArrowRight');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
 
