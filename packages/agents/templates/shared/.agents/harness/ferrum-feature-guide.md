@@ -97,8 +97,8 @@
 | 효과음·배경음·음량 | `/core` `AudioAssetLoader`, `AudioManager`, `SoundRegistry` | sound manifest/ID, audio bus 설정. 브라우저 오디오는 사용자 조작 후 재생 가능 여부 확인 | [사용자 설명서][user] |
 | 소리의 방향과 거리 | `AudioManager.playSpatial`, `createSpatialAudioScene` | 청취자와 음원의 위치를 연결하고 재생 전 사용자 입력을 받는다 | [Core][core] |
 | 다국어·대화 선택·퀘스트·컷신 | `/authoring` `LocalizationBundle`, `DialogueSession`, `resolveDialogueGraph`, `resolveQuestDocument`, `resolveCutsceneSequenceSpec` | 콘텐츠 데이터와 presentation 구성. Shooter의 `content`는 `/starter-scenes` `createShooterContentRuntimeOptions`로 연결 | [Authoring][authoring], [사용자 설명서][user] |
-| 씬 변수·세이브/로드 | Scene Authoring `variables`; `/core` `captureGameStateSnapshot`, `restoreGameStateSnapshot`, `saveGameStateSnapshotToStorage` | snapshot 지원 상태와 앱 소유 UI/외부 상태 구분. arbitrary JS object나 네트워크 저장이 자동 포함되지 않음 | [Authoring][authoring], [Core][core] |
-| 물리·시간·자원을 파일로 복원 | `createNativeGameFileSession`의 `capture`, `prepare`, `commit` | 같은 Rust·SDK 빌드에서만 복원한다. 준비가 성공한 뒤 현재 엔진을 교체한다 | [Native 게임 파일][files] |
+| 씬 변수·세이브/로드 | Scene Authoring `variables`; `/core` `captureGameStateSnapshot`, `restoreGameStateSnapshot`, `saveGameStateSnapshotToStorage` | snapshot 지원 상태와 앱 소유 UI/외부 상태 구분. arbitrary JS object나 네트워크 저장이 자동 포함되지 않음. 엔진을 올린 뒤에도 읽히는 세이브는 이 JSON 형식이며, Data Scene 진행은 `physics`를 생략한 문서를 호환 물리 Engine에서 실행할 때만 담는다 | [Authoring][authoring], [Core][core] |
+| 물리·시간·자원을 파일로 복원 | `createNativeGameFileSession`의 `capture`, `prepare`, `commit` | 같은 Rust·SDK 빌드에서만 복원한다. 다른 빌드가 쓴 파일은 `prepare`가 `VERSION` code로 거절하므로 "이전 버전의 세이브"로 안내한다(1.0부터, 이전에는 `DATA`). 준비가 성공한 뒤 현재 엔진을 교체한다 | [Native 게임 파일][files] |
 | 빌드와 무관하게 게임 상태 비교 | `createNativeGameFileSession`의 `captureForComparison` | 빌드 식별값을 뺀 비교용 바이트다. 저장 파일이 아니며 `prepare`가 거부한다. native 상태 형식이 바뀌는 릴리스에서는 해시도 바뀐다 | [Native 게임 파일][files] |
 | 넓은 맵의 구역별 로딩 | `/authoring` `LevelChunkStreamer`, `createRuntimeLevelStreaming` | opt-in manifest/chunk와 load/unload 수명 정책 구성. 무제한 오픈월드 성능을 보장하지 않음 | [Authoring][authoring], [사용자 설명서][user] |
 | 픽셀 지형 일부 지우기 | `/labs` `createPixelMaskTerrain`, `createPixelMaskTerrainRuntime` | alpha patch와 collider 갱신 보조 기능. 대규모 파괴 지형은 별도 범위/성능 검증 필요 | [Labs][labs] |

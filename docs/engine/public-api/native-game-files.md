@@ -52,7 +52,7 @@ initial.destroy(); // 초기 Engine은 기본적으로 호출자 소유다.
 snapshot 머리의 빌드값을 모두 0으로 쓴다. 각 checksum은 그 바이트로 다시 계산한다. 게임 상태가 같으면 Rust/SDK 빌드가 달라도
 바이트가 같으므로 replay 기준값의 해시에 쓴다(create-game 템플릿의 runtime replay). 같은 빌드끼리 비교하면 길이가 같고
 식별값과 그 checksum만 다르다. 이 바이트는 저장 파일이 아니다. 모든 읽기 경로가 실제 빌드값을 요구하므로 `prepare`가
-`DATA`로 거부한다. 일반 저장에는 항상 `capture()`를 쓴다.
+다른 빌드의 파일처럼 `VERSION`으로 거부한다. 일반 저장에는 항상 `capture()`를 쓴다.
 
 ## 실행 전환
 
@@ -185,5 +185,8 @@ Font adapter는 필요한 필드를 own data property로 가진 `Object.freeze`�
 SDK budget은 논리 작업·복사·GPU 요청량이고, Wasm memory 한도도 JS/GPU/driver/process RSS 한도가 아니다.
 
 공개 오류는 `NativeGameFileError`이며 `phase`, `code`, 원래 `cause`를 제공한다. 오류 code는
-`LIMITS`, `LIMIT`, `DATA`, `STALE`, `BUSY`, `CAPABILITY`, `ALLOCATION`, `GPU`, `IO`, `NATIVE`다.
+`LIMITS`, `LIMIT`, `DATA`, `VERSION`, `STALE`, `BUSY`, `CAPABILITY`, `ALLOCATION`, `GPU`, `IO`, `NATIVE`다.
+`VERSION`은 다른 Engine·SDK 빌드나 다른 파일 형식 버전이 쓴 파일이다. 손상된 파일(`DATA`)과 달리 그 빌드에서는 열린다.
+게임을 업데이트한 뒤 이전 세이브를 열면 이 code가 나오므로 "이전 버전의 세이브"라고 안내할 수 있다.
+버전 사이의 규칙은 [저장과 문서 형식의 버전](format-versions.md)을 따른다.
 지원하지 않는 외부 resource/backend를 조용히 빼거나 초기화해 복원하지 않는다.

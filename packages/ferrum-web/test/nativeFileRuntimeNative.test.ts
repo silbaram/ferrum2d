@@ -64,7 +64,8 @@ test("native prepare compatibility/capacity failures leave source memory, held v
   const wrong = src.native.capture_native_file(utf8.encode("{}{}{}{}{}{}"), new Uint32Array([2, 2, 2, 2, 2, 2]), (NATIVE_FILE_SDK_BUILD[0] ^ 1) >>> 0, NATIVE_FILE_SDK_BUILD[1], new Uint32Array());
   const memory = wasm_memory(), buffer = memory.buffer, before = new Uint8Array(buffer).slice(), held = new Uint8Array(buffer, 0, 32);
   try {
-    await rejects(NativeFileUnpublishedTarget.prepare(data, wrong, new ResourceBudget()), /native-file.prepare:3/);
+    // Another SDK build wrote it (VERSION); a damaged byte stays an admission failure (DATA).
+    await rejects(NativeFileUnpublishedTarget.prepare(data, wrong, new ResourceBudget()), /native-file.prepare:17/);
     const corrupt = file.slice(); corrupt[corrupt.length - 1] ^= 1;
     await rejects(NativeFileUnpublishedTarget.prepare(data, corrupt, new ResourceBudget()), /native-file.prepare:3/);
     await rejects(NativeFileUnpublishedTarget.prepare(new Uint8Array(), file, new ResourceBudget({ maxSourceBytes: 0 })), /LIMIT/);

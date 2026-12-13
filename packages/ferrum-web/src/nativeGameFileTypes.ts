@@ -6,7 +6,8 @@ import type { GameplayEntityHandle } from "./gameplayAuthoringTypes.js";
 import type { DialogueSession, QuestLog } from "./dialogueQuest.js";
 import type { ResolvedWebFontPolicy, FontFaceSetLike } from "./localization.js";
 
-export type NativeGameFileErrorCode = "LIMITS" | "LIMIT" | "DATA" | "STALE" | "BUSY" | "CAPABILITY" | "ALLOCATION" | "GPU" | "IO" | "NATIVE";
+/** VERSION: another Engine/SDK build or file version wrote the file; only that build reads it. */
+export type NativeGameFileErrorCode = "LIMITS" | "LIMIT" | "DATA" | "VERSION" | "STALE" | "BUSY" | "CAPABILITY" | "ALLOCATION" | "GPU" | "IO" | "NATIVE";
 export type NativeGameFilePhase = "create" | "capture" | "prepare" | "commit" | "discard" | "dispose" | "binding";
 /** Every public operation preserves its original rejection in cause. */
 export class NativeGameFileError extends Error {
