@@ -1513,7 +1513,8 @@ import {
 
 // Headless hosts supply the installed package's bytes through the public API.
 const { readFile: readWasmBytes } = await import("node:fs/promises");
-await initializeFerrumWasm(await readWasmBytes(new URL("../pkg/ferrum_core_bg.wasm", import.meta.resolve("@ferrum2d/ferrum-web"))));
+// The package has no root entry since 1.0, so resolve the Wasm file next to the /core entry's folder.
+await initializeFerrumWasm(await readWasmBytes(new URL("../pkg/ferrum_core_bg.wasm", import.meta.resolve("@ferrum2d/ferrum-web/core"))));
 
 const coreEntrypoint = await import("@ferrum2d/ferrum-web/core");
 const authoringEntrypoint = await import("@ferrum2d/ferrum-web/authoring");
