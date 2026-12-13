@@ -89,7 +89,8 @@ Use detailed commands as needed:
 | --- | --- |
 | `ferrum:validate` | Game Spec and basic generated inputs |
 | `ferrum:asset-report`, `ferrum:asset-validate` | Assets, atlas, audio, localization inputs and references |
-| `ferrum:authoring-report` | Scene Authoring and Behavior Recipe bindings |
+| `ferrum:authoring-report` | Scene Authoring and Behavior Recipe bindings, prefab and instance components |
+| `ferrum:apply-placement-patch -- <patch.json> [--dry-run]` | Merges a `ScenePlacementPatch` into the scene file; writes only when it validates |
 | `ferrum:replay-report` | Authoring/gameplay replay fixture |
 | `ferrum:runtime-replay-report` | Actual runtime replay and expected state |
 | `ferrum:smoke` | Generated project validation/build |
