@@ -347,6 +347,8 @@ let server;
 let browser;
 const browserErrors = [];
 let expectedSaveConflictErrors = 0;
+/** URLs whose 404 a step asks for on purpose, such as linking a shared prefab file that is missing. */
+const expectedMissingResources = new Set();
 
 try {
   await assertDirectory(distDir);
@@ -390,6 +392,7 @@ try {
         expectedSaveConflictErrors--;
         return;
       }
+      if (message.text().includes("status of 404") && expectedMissingResources.delete(message.location().url)) return;
       browserErrors.push(message.text());
     }
   });
@@ -804,7 +807,7 @@ async function handlePlacementSave(root, request, response) {
   let result;
   try {
     const payload = JSON.parse(body);
-    result = await savePlacementDocument(join(root, "placement.scene-authoring.json"), payload.document, payload.expectedDocument);
+    result = await savePlacementDocument(join(root, "placement.scene-authoring.json"), payload.document, payload.expectedDocument, payload.libraries ?? []);
   } catch (error) {
     throw new HttpError(error.code === "PLACEMENT_DOCUMENT_CONFLICT" ? 409 : 400, error.message);
   }
@@ -2514,6 +2517,7 @@ async function smokePlacementViewerSave(page, timeoutMs) {
     timeoutMs,
   );
 
+  await smokePlacementPrefabLibrarySave(page, timeoutMs);
   const pointerSaveBoundary = await smokePlacementSavePointerBoundary(page, timeoutMs);
   await preparePlacementWorkspaceSave(page, timeoutMs);
   const suffix = Date.now().toString(36);
@@ -2749,6 +2753,202 @@ async function smokePlacementViewerSave(page, timeoutMs) {
     objectDefinitionInstanceId: definitionInstanceId,
   });
   return { ...report, placementSavePointerBoundary: pointerSaveBoundary, placementSaveConflict: conflict };
+}
+
+/**
+ * A prefab moved to a shared file is saved in that file, a scene links and unlinks such a file,
+ * and a prefab another scene places from the file keeps its name and place. Starts on a clean
+ * document and ends with the scene file as it was.
+ */
+async function smokePlacementPrefabLibrarySave(page, timeoutMs) {
+  const LIBRARY = "prefabs/smoke.prefab-library.json";
+  const PREFAB = "shared_spare";
+  const panel = ".placement-panel:not([hidden])";
+  const readJson = async (path) => {
+    const response = await page.request.get(new URL(path, page.url()).href, { headers: { "cache-control": "no-cache" } });
+    return response.ok() ? response.json() : undefined;
+  };
+  const canonical = (value) => JSON.stringify(value, (_key, item) =>
+    item !== null && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
+      : item);
+  const disk = async () => ({ scene: await readJson("placement.scene-authoring.json"), library: await readJson(LIBRARY) });
+  const save = async () => {
+    const result = await page.evaluate(() => globalThis.ferrumPlacementViewerSaveDraft());
+    if (result?.saved !== true)
+      throw new Error(`a scene with a shared prefab file did not save: ${JSON.stringify({ result, error: await page.evaluate(() => globalThis.ferrumPlacementViewerLastSaveError) })}`);
+  };
+  const view = () => page.evaluate((id) => {
+    const state = globalThis.ferrumPlacementViewerState;
+    const node = document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]");
+    const status = node?.querySelector("[data-placement-prefab-status]");
+    const definition = state.objectDefinitions.find((candidate) => candidate.id === id);
+    return {
+      dirty: state.draftPatch !== undefined,
+      listed: state.prefabLibraries ?? null,
+      definition: definition ? { library: definition.library ?? null, width: definition.visual?.width ?? null } : null,
+      panelLibrary: node?.dataset.prefabLibrary ?? null,
+      status: status && !status.hidden ? status.textContent : "",
+      linked: Array.from(document.querySelectorAll("[data-placement-prefab-libraries] li"), (item) => item.dataset.placementPrefabLibrary),
+      libraryStatus: Array.from(document.querySelectorAll("[data-placement-library-status]"), (item) => (item.hidden ? "" : item.textContent)).join(""),
+    };
+  }, PREFAB);
+  const waitFor = (description, check) => waitForPageFunction(page, description, check, timeoutMs, { id: PREFAB, library: LIBRARY });
+  const openPrefab = async () => {
+    await showPlacementInspector(page, "placement");
+    await page.click(`${panel} button[data-placement-add-kind='prefab']`, { timeout: timeoutMs });
+    await page.click(`${panel} [data-placement-prefab-option='${PREFAB}']`, { timeout: timeoutMs });
+    await page.click(`${panel} [data-placement-action=edit-prefab]`, { timeout: timeoutMs });
+    await waitFor("Edit Prefab did not open the shared prefab", ({ id }) => {
+      const node = document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]");
+      return node?.dataset.prefabState === "editing" && node.dataset.prefabId === id;
+    });
+  };
+  const showLinkedFiles = async () => {
+    await showPlacementInspector(page, "placement");
+    await page.click(`${panel} button[data-placement-add-kind='prefab']`, { timeout: timeoutMs });
+  };
+  const original = (await disk()).scene;
+  if (await page.evaluate(() => globalThis.ferrumPlacementViewerState.draftPatch !== undefined) || original?.sceneComposition?.prefabLibraries !== undefined)
+    throw new Error("shared prefab file smoke must start on a clean scene without shared files");
+
+  // A new prefab is moved to a shared file before its first save.
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  await showPlacementInspector(page, "properties");
+  await page.fill(`${panel} input[data-placement-definition-id='true']`, PREFAB);
+  await page.click(`${panel} [data-placement-action=create-object-definition]`);
+  await openPrefab();
+  await page.fill(`${panel} input[data-placement-prefab-library-path]`, LIBRARY);
+  await page.click(`${panel} [data-placement-action=move-prefab-to-library]`);
+  await waitFor("Move to Shared File did not move the prefab", ({ library }) =>
+    document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]").dataset.prefabLibrary === library);
+  const moved = { view: await view(), patch: await page.evaluate(() => globalThis.ferrumPlacementViewerExportPatch()) };
+  const added = moved.patch.operations.find((operation) => operation.kind === "addObjectDefinition");
+  if (
+    moved.patch.version !== 6 || added?.id !== PREFAB || added.definition.library !== LIBRARY
+    || moved.view.definition?.library !== LIBRARY || JSON.stringify(moved.view.listed) !== JSON.stringify([LIBRARY])
+  )
+    throw new Error(`A prefab moved to a shared file is drafted there: ${JSON.stringify(moved)}`);
+  await page.click(`${panel} [data-placement-action=finish-prefab-edit]`);
+  await save();
+  const created = { ...await disk(), view: await view() };
+  if (
+    created.library?.format !== "ferrum2d.consumer.prefab-library" || created.library.version !== 1
+    || Object.keys(created.library).length !== 3 || Object.keys(created.library.prefabs).join(",") !== PREFAB
+    || created.library.prefabs[PREFAB].library !== undefined
+    || JSON.stringify(created.scene.sceneComposition.prefabLibraries) !== JSON.stringify([LIBRARY])
+    || created.scene.sceneComposition.prefabs[PREFAB] !== undefined
+    || created.view.dirty || created.view.definition?.library !== LIBRARY || created.view.linked.join(",") !== LIBRARY
+  )
+    throw new Error(`The save writes the prefab to its shared file and the scene lists the file: ${JSON.stringify(created)}`);
+
+  // Unlinking saves at once; the file stays for the scenes that still use it.
+  await showLinkedFiles();
+  await page.click(`${panel} [data-placement-action=unlink-prefab-library][data-library-path='${LIBRARY}']`);
+  await waitFor("Unlink did not take the shared file off the scene", ({ id }) => {
+    const state = globalThis.ferrumPlacementViewerState;
+    return state.prefabLibraries === undefined && state.draftPatch === undefined
+      && !state.objectDefinitions.some((definition) => definition.id === id);
+  });
+  const unlinked = await disk();
+  if (canonical(unlinked.scene) !== canonical(original) || canonical(unlinked.library) !== canonical(created.library))
+    throw new Error(`Unlinking returns the scene file and leaves the shared file: ${JSON.stringify(unlinked)}`);
+
+  // Linking an existing file brings its prefabs into the scene, and saves at once too.
+  await showLinkedFiles();
+  expectedMissingResources.add(new URL("prefabs/missing.prefab-library.json", page.url()).href);
+  await page.fill(`${panel} input[data-placement-link-library-path]`, "prefabs/missing.prefab-library.json");
+  await page.click(`${panel} [data-placement-action=link-prefab-library]`);
+  await waitFor("A missing shared file did not report why it cannot be linked", () =>
+    Array.from(document.querySelectorAll("[data-placement-library-status]")).some((item) => !item.hidden && item.textContent.includes("missing.prefab-library.json")));
+  if ((await view()).listed !== null || canonical((await disk()).scene) !== canonical(original))
+    throw new Error("A shared file that cannot be read must not be linked");
+  await showLinkedFiles();
+  await page.fill(`${panel} input[data-placement-link-library-path]`, LIBRARY);
+  await page.click(`${panel} [data-placement-action=link-prefab-library]`);
+  await waitFor("Link Shared File did not bring the file's prefab into the scene", ({ id, library }) => {
+    const state = globalThis.ferrumPlacementViewerState;
+    return state.draftPatch === undefined && state.objectDefinitions.some((definition) => definition.id === id && definition.library === library);
+  });
+  const linked = await disk();
+  if (canonical(linked.scene) !== canonical(created.scene) || canonical(linked.library) !== canonical(created.library))
+    throw new Error(`Linking lists the file in the scene and leaves the file alone: ${JSON.stringify(linked)}`);
+
+  // Another scene of the project places the prefab from the same file: its values may change
+  // here, its name and place may not.
+  const catalogRoute = "**/placement-scenes.json";
+  const otherRoute = "**/other.scene-authoring.json";
+  await page.route(catalogRoute, (route) => route.fulfill({ json: { version: 1, scenes: [
+    { relativePath: "placement.scene-authoring.json", mode: "2d" }, { relativePath: "other.scene-authoring.json", mode: "2d" },
+  ] } }));
+  await page.route(otherRoute, (route) => route.fulfill({ json: {
+    format: "ferrum2d.consumer.scene-authoring", version: 1,
+    sceneComposition: { prefabLibraries: [LIBRARY], prefabs: {}, initialFragment: "main", fragments: { main: { instances: [{ id: "far_spare", prefab: PREFAB, x: 0, y: 0 }] } } },
+  } }));
+  await openPrefab();
+  const kept = (await view()).definition;
+  for (const attempt of ["rename-prefab", "move-prefab-to-scene", "remove-prefab"]) {
+    await page.fill(`${panel} input[data-placement-prefab-rename-id]`, attempt === "rename-prefab" ? "renamed_spare" : PREFAB);
+    await page.click(`${panel} [data-placement-action=${attempt}]`);
+    await waitFor(`${attempt} on a prefab another scene uses did not say which scene uses it`, () => {
+      const status = document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-status]");
+      return !status.hidden && status.textContent.includes("other.scene-authoring.json");
+    });
+    const after = await view();
+    if (after.dirty || canonical(after.definition) !== canonical(kept))
+      throw new Error(`${attempt} must leave a prefab another scene uses as it is: ${JSON.stringify(after)}`);
+    // Clear the report so the next attempt is seen to make its own.
+    await page.evaluate(() => { document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-status]").hidden = true; });
+  }
+  await page.unroute(catalogRoute);
+  await page.unroute(otherRoute);
+  await page.fill(`${panel} [data-placement-component-field=visualWidth]`, "52");
+  await page.click(`${panel} button[data-placement-action=apply-components]`);
+  await waitFor("A value edit on a shared prefab was not drafted", () =>
+    globalThis.ferrumPlacementViewerExportPatch()?.operations.some((operation) => operation.kind === "updateObjectDefinition"));
+  // The handoff names the shared file, where the prefab is written.
+  const handoff = await page.evaluate(() => {
+    globalThis.ferrumPlacementViewerRefreshHandoff();
+    return globalThis.ferrumPlacementViewerAgentHandoff.editingObjectDefinition?.sourcePath;
+  });
+  if (!handoff?.endsWith(`${LIBRARY}#/prefabs/${PREFAB}`))
+    throw new Error(`A shared prefab is handed over by its place in the shared file: ${handoff}`);
+  await save();
+  const edited = await disk();
+  if (
+    edited.library.prefabs[PREFAB].props.components.visual.width !== 52
+    || canonical(edited.scene) !== canonical(created.scene)
+  )
+    throw new Error(`A value edit on a shared prefab changes only the shared file: ${JSON.stringify(edited)}`);
+
+  // Brought back into the scene and deleted, the prefab leaves the file; unlinking restores the scene.
+  await openPrefab();
+  await page.click(`${panel} [data-placement-action=move-prefab-to-scene]`);
+  await waitFor("Bring into This Scene did not move the prefab back", ({ id }) =>
+    globalThis.ferrumPlacementViewerState.objectDefinitions.some((definition) => definition.id === id && definition.library === undefined));
+  await page.click(`${panel} [data-placement-action=remove-prefab]`);
+  await waitFor("The prefab brought back was not deleted", ({ id }) =>
+    !globalThis.ferrumPlacementViewerState.objectDefinitions.some((definition) => definition.id === id));
+  await save();
+  const emptied = await disk();
+  if (Object.keys(emptied.library.prefabs).length !== 0 || canonical(emptied.scene) !== canonical(created.scene))
+    throw new Error(`A prefab that left its shared file is gone from the file: ${JSON.stringify(emptied)}`);
+  await showLinkedFiles();
+  await page.click(`${panel} [data-placement-action=unlink-prefab-library][data-library-path='${LIBRARY}']`);
+  await waitFor("The last unlink did not save", () => {
+    const state = globalThis.ferrumPlacementViewerState;
+    return state.prefabLibraries === undefined && state.draftPatch === undefined;
+  });
+  if (canonical((await disk()).scene) !== canonical(original))
+    throw new Error("The scene file must end as it started");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    const picker = document.querySelector(".placement-panel:not([hidden]) select[data-placement-add-prefab='true']");
+    picker.value = "crate";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    globalThis.ferrumPlacementViewerSelect();
+  });
+  await showPlacementInspector(page, "properties");
 }
 
 async function smokePlacementSaveConflict(page, timeoutMs) {

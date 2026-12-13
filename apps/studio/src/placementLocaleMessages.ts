@@ -1090,6 +1090,31 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Read Again": "다시 읽기",
   Later: "나중에",
   Dismiss: "닫기",
+  "shared file": "공유 파일",
+  "Move to Shared File": "공유 파일로 옮기기",
+  "Bring into This Scene": "이 씬으로 가져오기",
+  "Kept in this scene's file. Move it to a shared file to use the same prefab in other scenes.":
+    "이 씬 파일에 들어 있습니다. 공유 파일로 옮기면 다른 씬에서도 같은 프리팹을 쓸 수 있습니다.",
+  "Kept in shared file {0}. Every scene linked to that file uses this prefab.":
+    "공유 파일 {0}에 들어 있습니다. 이 파일을 연결한 모든 씬이 이 프리팹을 함께 씁니다.",
+  "Shared prefab files": "공유 프리팹 파일",
+  "A shared file holds prefabs that several scenes use. Linking or unlinking one saves this scene right away.":
+    "공유 파일에는 여러 씬이 함께 쓰는 프리팹이 들어 있습니다. 연결하거나 연결을 끊으면 이 씬이 바로 저장됩니다.",
+  "Link Shared File": "공유 파일 연결",
+  Unlink: "연결 끊기",
+  "{0} · {1} prefabs": "{0} · 프리팹 {1}개",
+  "Linked {0}": "{0}을(를) 연결했습니다",
+  "Unlinked {0}": "{0}의 연결을 끊었습니다",
+  "Scene {0} places this prefab from the shared file, so it cannot be renamed, deleted or moved here.":
+    "씬 {0}이(가) 공유 파일의 이 프리팹을 쓰고 있어 여기서 이름을 바꾸거나 지우거나 옮길 수 없습니다.",
+  "Scenes {0} and {1} more place this prefab from the shared file, so it cannot be renamed, deleted or moved here.":
+    "씬 {0} 외 {1}개가 공유 파일의 이 프리팹을 쓰고 있어 여기서 이름을 바꾸거나 지우거나 옮길 수 없습니다.",
+  "This scene cannot be saved here, so its shared prefab files cannot change.":
+    "이 씬은 여기서 저장할 수 없어 공유 프리팹 파일을 바꿀 수 없습니다.",
+  "Finish the current edit first.": "하던 편집을 먼저 끝내세요.",
+  "Save your changes first. Linking or unlinking a shared prefab file saves the scene right away.":
+    "변경 내용을 먼저 저장하세요. 공유 프리팹 파일을 연결하거나 끊으면 씬이 바로 저장됩니다.",
+  "Open a scene file before linking a shared prefab file.": "공유 프리팹 파일을 연결하려면 먼저 씬 파일을 여세요.",
   "Copy for AI": "AI 요청용 복사",
   "Copy a one-line reference to this prefab or object, to paste into a request to an AI agent":
     "이 프리팹이나 오브젝트를 가리키는 한 줄을 복사합니다. AI에게 보내는 요청에 붙여 넣으세요",

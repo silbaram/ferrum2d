@@ -1856,6 +1856,51 @@ textarea {
   flex: 1 1 auto;
 }
 
+/* The shared prefab files a scene is linked to, under the prefab tiles. */
+.placement-prefab-libraries {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.placement-prefab-libraries[hidden],
+.placement-prefab-libraries [hidden] {
+  display: none;
+}
+
+.placement-prefab-libraries strong {
+  font-size: 11px;
+  color: var(--fg-2);
+}
+
+.placement-prefab-libraries ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.placement-prefab-libraries li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.placement-prefab-libraries li span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.placement-prefab-libraries output {
+  font-size: 11px;
+  color: var(--fg-2);
+}
+
 /* A prefab has no place, id or behavior of its own: only what it draws and collides with. */
 [data-prefab-edit="true"] > .placement-inspector-context,
 [data-prefab-edit="true"] > [data-section="transform"],
