@@ -135,7 +135,7 @@ Rust·Wasm·SDK·TypeScript·패키지 검사와 짧은 브라우저 검사 여�
 | --- | --- |
 | `validate-rust` | Core Rust 형식·Clippy·전체 테스트, vendor 물리 회귀, Rust test harness guard, 물리·runtime budget·대량 객체 smoke |
 | `validate-wasi` | WASI 실행기 계약과 Rust-only WASI 전체 테스트 |
-| `validate-studio-desktop` | Studio desktop Rust 형식·Clippy·저장 계약 테스트·tile map 저장 빌드 |
+| `validate-studio-desktop` | Studio desktop Rust 형식·Clippy·저장 계약 테스트·tile map 저장 빌드. Windows 전용 코드는 desktop feature 없이 `x86_64-pc-windows-msvc` target으로 Clippy를 돌려 확인한다(rustup target 필요) |
 | `validate` | Wasm 빌드, SDK·TypeScript·Studio·예제·패키지 검사, 문서·agent 지침 링크, 짧은 브라우저 검사 |
 
 각 job은 `Swatinem/rust-cache@v2`(`cache-on-failure: true`)로 자기가 쓰는 Rust `target` 폴더를 캐시한다.
