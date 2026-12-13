@@ -165,12 +165,32 @@ export interface ScenePlacementViewerInstance {
   transform: ScenePlacementTransform;
 }
 
+/** A variant of an ObjectDefinition, as it resolves with the draft applied. */
+export interface ScenePlacementObjectDefinitionVariantSummary {
+  id: string;
+  /** Another variant of the same definition this one builds on; absent when it builds on the definition. */
+  extends?: string;
+  /** Fragment instances in the whole document that use this variant, counting the draft. */
+  instanceCount: number;
+  /** True when the variant carries a whole props.components set instead of changing fields of what it inherits. */
+  ownsComponents: boolean;
+  /** The fields the variant changes on what it inherits, as dotted paths; absent when it changes none. */
+  overriddenComponentPaths?: readonly string[];
+  hasDataSceneComponents: boolean;
+  visual?: ResolvedDataSceneObjectVisual;
+  collider?: ResolvedDataSceneColliderComponent;
+  componentLayer?: ResolvedDataSceneCollisionLayer;
+  body?: DataSceneBodySpec;
+}
+
 export interface ScenePlacementObjectDefinitionSummary {
   componentTemplate?: string;
   id: string;
   /** The prefab library file that keeps this definition; absent when the scene file does. */
   library?: string;
   variants: readonly string[];
+  /** The variants in the same order, with what each one sets and who uses it. */
+  variantDetails: readonly ScenePlacementObjectDefinitionVariantSummary[];
   /** Fragment instances in the whole document that name this definition, counting the draft. */
   instanceCount: number;
   /** How many of those carry their own props.components, so a definition edit does not reach them. */
@@ -221,6 +241,11 @@ export type ScenePlacementPatchOperation =
   | ScenePlacementRenameObjectDefinitionOperation
   | ScenePlacementRemoveObjectDefinitionOperation
   | ScenePlacementMoveObjectDefinitionOperation
+  | ScenePlacementAddObjectDefinitionVariantOperation
+  | ScenePlacementUpdateObjectDefinitionVariantOperation
+  | ScenePlacementRenameObjectDefinitionVariantOperation
+  | ScenePlacementRemoveObjectDefinitionVariantOperation
+  | ScenePlacementUpdateInstanceVariantOperation
   | ScenePlacementAddPrefabLibraryOperation
   | ScenePlacementRemovePrefabLibraryOperation
   | ScenePlacementAddInstanceOperation
@@ -327,6 +352,54 @@ export interface ScenePlacementMoveObjectDefinitionOperation {
   kind: "moveObjectDefinition";
   id: string;
   library: string | null;
+}
+
+/**
+ * Version 6. Adds a variant to an ObjectDefinition. `extends` names another variant of the same
+ * definition; props carry either a whole components set or componentOverrides on what it inherits.
+ */
+export interface ScenePlacementAddObjectDefinitionVariantOperation {
+  kind: "addObjectDefinitionVariant";
+  id: string;
+  variantId: string;
+  variant: SceneCompositionPrefabVariantSpec;
+}
+
+/**
+ * Version 6. Changes what a variant sets: `components` replaces or (null) drops its whole set,
+ * `componentOverrides` replaces or (null) drops the fields it changes. Other props stay.
+ */
+export interface ScenePlacementUpdateObjectDefinitionVariantOperation {
+  kind: "updateObjectDefinitionVariant";
+  id: string;
+  variantId: string;
+  components?: SceneCompositionProps | null;
+  componentOverrides?: SceneCompositionProps | null;
+}
+
+/** Version 6. Renames a variant, together with the instances that use it and the variants that extend it. */
+export interface ScenePlacementRenameObjectDefinitionVariantOperation {
+  kind: "renameObjectDefinitionVariant";
+  id: string;
+  variantId: string;
+  nextVariantId: string;
+}
+
+/** Version 6. Removes a variant that no instance uses and no variant extends. */
+export interface ScenePlacementRemoveObjectDefinitionVariantOperation {
+  kind: "removeObjectDefinitionVariant";
+  id: string;
+  variantId: string;
+}
+
+/**
+ * Version 6. Makes an instance use another variant of its ObjectDefinition, or (null) the definition
+ * itself. Fields the instance changes itself stay.
+ */
+export interface ScenePlacementUpdateInstanceVariantOperation {
+  kind: "updateInstanceVariant";
+  instanceId: string;
+  variant: string | null;
 }
 
 /** Version 6. Lists a prefab library file, so the scene can use its prefabs. */
@@ -458,6 +531,21 @@ export interface ScenePlacementViewer {
   resetInstanceComponents(instanceId: string): ScenePlacementViewerState;
   /** Gives one overridden field, named as in overriddenComponentPaths, back to the ObjectDefinition. */
   resetInstanceComponentOverride(instanceId: string, path: string): ScenePlacementViewerState;
+  /** Adds a variant that starts out the same as the definition, or as the variant it extends. */
+  addObjectDefinitionVariant(id: string, variantId: string, variant?: { extends?: string }): ScenePlacementViewerState;
+  /**
+   * Sets what a variant looks like. A variant with a whole props.components set keeps replacing it;
+   * otherwise only the fields that differ from what it inherits are kept.
+   */
+  updateObjectDefinitionVariant(id: string, variantId: string, components: SceneCompositionJsonValue): ScenePlacementViewerState;
+  /** Gives one field the variant changes, or with no path all of them, back to what it inherits. */
+  resetObjectDefinitionVariantOverride(id: string, variantId: string, path?: string): ScenePlacementViewerState;
+  /** Renames a variant together with the instances that use it and the variants that extend it. */
+  renameObjectDefinitionVariant(id: string, variantId: string, nextVariantId: string): ScenePlacementViewerState;
+  /** Rejected while an instance uses the variant or another variant extends it. */
+  removeObjectDefinitionVariant(id: string, variantId: string): ScenePlacementViewerState;
+  /** Makes an instance use another variant of its definition, or with null the definition itself. */
+  updateInstanceVariant(instanceId: string, variant: string | null): ScenePlacementViewerState;
   addInstance(
     fragment: string,
     instance: SceneCompositionFragmentInstanceSpec,
@@ -570,6 +658,9 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       removedDefinitions: [...this.draftRemovedDefinitionIds],
       clearedComponents: [...this.draftClearedComponents],
       componentOverrides: [...this.draftComponentOverrides],
+      definitionVariants: [...this.draftDefinitionVariants],
+      variantRenames: [...this.draftVariantRenames],
+      instanceVariants: [...this.draftInstanceVariants],
       added: this.draftAddedInstances,
       selected: [...this.selectedInstanceIds],
       hovered: this.hoveredInstanceId,
@@ -600,6 +691,9 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     this.draftClearedComponents.clear();
     for (const id of copy.clearedComponents) this.draftClearedComponents.add(id);
     replaceDraftMap(this.draftComponentOverrides, copy.componentOverrides);
+    replaceDraftMap(this.draftDefinitionVariants, copy.definitionVariants);
+    replaceDraftMap(this.draftVariantRenames, copy.variantRenames);
+    replaceDraftMap(this.draftInstanceVariants, copy.instanceVariants);
     this.syncComposition();
     this.draftRemovedInstanceIds.clear();
     for (const id of copy.removed) this.draftRemovedInstanceIds.add(id);
@@ -789,6 +883,12 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   private readonly sourceComponentOverrides = new Map<string, SceneCompositionProps>();
   /** Authored ids of the edited fragment's own instances: the ones a field override can be written to. */
   private readonly authoredInstanceIds = new Set<string>();
+  /** The variants of a source definition after the draft, keyed by the ids they have now. */
+  private readonly draftDefinitionVariants = new Map<string, Record<string, SceneCompositionPrefabVariantSpec>>();
+  /** Per source definition, the source variant ids renamed in the draft and the ids they have now. */
+  private readonly draftVariantRenames = new Map<string, Record<string, string>>();
+  /** The variant a source instance of the edited fragment uses after the draft; null for the definition itself. */
+  private readonly draftInstanceVariants = new Map<string, string | null>();
   private readonly draftAddedInstances: ScenePlacementDraftAddedInstance[] = [];
   private readonly instanceHandleRegistry?: SceneInstanceHandleRegistry;
   private readonly validateLiveHandles: boolean;
@@ -935,6 +1035,9 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       [...this.draftClearedComponents],
       [...this.draftDefinitionLibraries],
       [...this.draftComponentOverrides],
+      [...this.draftDefinitionVariants],
+      [...this.draftVariantRenames],
+      [...this.draftInstanceVariants],
     ]);
     if (drafts === this.appliedDefinitionDrafts) return;
     const spec = structuredClone(this.sourceCompositionSpec) as {
@@ -968,6 +1071,23 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         if (overrides === null) delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
         else props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] = overrides;
         instance.props = props;
+      }
+    for (const [id, variants] of this.draftDefinitionVariants) {
+      const { variants: _variants, ...definition } = spec.prefabs[id];
+      spec.prefabs[id] = Object.keys(variants).length === 0 ? definition : { ...definition, variants };
+    }
+    if (this.draftVariantRenames.size > 0)
+      for (const fragment of Object.values(spec.fragments ?? {}))
+        for (const instance of fragment.instances ?? []) {
+          const renamed = instance.variant === undefined ? undefined : this.draftVariantRenames.get(instance.prefab)?.[instance.variant];
+          if (renamed !== undefined) instance.variant = renamed;
+        }
+    if (this.draftInstanceVariants.size > 0)
+      for (const instance of spec.fragments?.[this.fragment]?.instances ?? []) {
+        if (instance.id === undefined || !this.draftInstanceVariants.has(instance.id)) continue;
+        const variant = this.draftInstanceVariants.get(instance.id) as string | null;
+        if (variant === null) delete instance.variant;
+        else instance.variant = variant;
       }
     if (this.draftDefinitionRenames.size > 0) {
       spec.prefabs = Object.fromEntries(Object.entries(spec.prefabs)
@@ -1815,6 +1935,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         this.draftDefinitionComponents.delete(sourceId);
         this.draftDefinitionRenames.delete(sourceId);
         this.draftDefinitionLibraries.delete(sourceId);
+        this.draftDefinitionVariants.delete(sourceId);
+        this.draftVariantRenames.delete(sourceId);
         this.draftObjectDefinitionBehaviorBindings.delete(sourceId);
         this.syncComposition();
       }
@@ -1907,6 +2029,299 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       this.pickBounds = this.createPickBounds(this.path);
       return this.state();
     });
+  }
+
+  addObjectDefinitionVariant(id: string, variantId: string, variant: { extends?: string } = {}): ScenePlacementViewerState {
+    return this.edit("Add Variant", () => {
+      const path = "scenePlacementViewer.addObjectDefinitionVariant";
+      const checkedId = this.knownDefinitionId(id, path);
+      const checkedVariant = requiredPlacementInstanceId(variantId, `${path}.variantId`);
+      if (this.variantIdTaken(checkedId, checkedVariant))
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.variantId`,
+          `object definition '${checkedId}' already has variant '${checkedVariant}', or it is reserved until save`,
+        );
+      const variants = this.variantsOf(checkedId);
+      const base = variant.extends;
+      if (base !== undefined && !Object.prototype.hasOwnProperty.call(variants, base))
+        throw gameplayAuthoringDiagnosticError(`${path}.extends`, `object definition '${checkedId}' has no variant '${base}'`);
+      this.setVariants(checkedId, { ...variants, [checkedVariant]: base === undefined ? {} : { extends: base } });
+      return this.state();
+    });
+  }
+
+  updateObjectDefinitionVariant(id: string, variantId: string, components: SceneCompositionJsonValue): ScenePlacementViewerState {
+    return this.edit("Edit Variant", () => {
+      const path = "scenePlacementViewer.updateObjectDefinitionVariant";
+      const checkedId = this.knownDefinitionId(id, path);
+      const variants = this.variantsOf(checkedId);
+      const checkedVariant = knownVariantId(checkedId, variants, variantId, path);
+      const patch = validatedComponentsPatch(components, `${path}.components`) as SceneCompositionProps;
+      const variant = variants[checkedVariant];
+      const props: Record<string, SceneCompositionJsonValue> = { ...variant.props };
+      if (props[DATA_SCENE_COMPONENTS_PROP] !== undefined) {
+        props[DATA_SCENE_COMPONENTS_PROP] = patch;
+      } else {
+        // It builds on what it inherits: keep only the fields that differ, so the rest goes on following.
+        const inherited = this.variantInheritedComponents(checkedId, checkedVariant);
+        if (!isScenePlacementJsonObject(inherited) || inherited.template !== undefined)
+          throw gameplayAuthoringDiagnosticError(
+            `${path}.components`,
+            `variant '${checkedVariant}' of object definition '${checkedId}' has no inherited components to change`,
+          );
+        const overrides = diffDataSceneComponents(inherited, patch);
+        if (Object.keys(overrides).length === 0) delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+        else props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] = overrides;
+      }
+      this.setVariants(checkedId, { ...variants, [checkedVariant]: variantWithProps(variant, props) });
+      this.pickBounds = this.createPickBounds(this.path);
+      return this.state();
+    });
+  }
+
+  resetObjectDefinitionVariantOverride(id: string, variantId: string, overridePath?: string): ScenePlacementViewerState {
+    return this.edit("Follow Definition", () => {
+      const path = "scenePlacementViewer.resetObjectDefinitionVariantOverride";
+      const checkedId = this.knownDefinitionId(id, path);
+      const variants = this.variantsOf(checkedId);
+      const checkedVariant = knownVariantId(checkedId, variants, variantId, path);
+      const variant = variants[checkedVariant];
+      const props: Record<string, SceneCompositionJsonValue> = { ...variant.props };
+      const overrides = props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+      if (overridePath === undefined && props[DATA_SCENE_COMPONENTS_PROP] !== undefined) {
+        delete props[DATA_SCENE_COMPONENTS_PROP];
+      } else if (overridePath === undefined && isScenePlacementJsonObject(overrides)) {
+        delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+      } else {
+        const inherited = this.variantInheritedComponents(checkedId, checkedVariant);
+        if (
+          overridePath === undefined || !isScenePlacementJsonObject(overrides) ||
+          !dataSceneComponentOverridePaths(overrides, isScenePlacementJsonObject(inherited) ? inherited : undefined).includes(overridePath)
+        )
+          throw gameplayAuthoringDiagnosticError(
+            `${path}.path`,
+            overridePath === undefined
+              ? `variant '${checkedVariant}' of object definition '${checkedId}' sets nothing of its own`
+              : `variant '${checkedVariant}' of object definition '${checkedId}' does not override '${overridePath}'`,
+          );
+        const next = removeDataSceneComponentOverride(overrides, overridePath);
+        if (next === undefined) delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+        else props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] = next;
+      }
+      this.setVariants(checkedId, { ...variants, [checkedVariant]: variantWithProps(variant, props) });
+      this.pickBounds = this.createPickBounds(this.path);
+      return this.state();
+    });
+  }
+
+  renameObjectDefinitionVariant(id: string, variantId: string, nextVariantId: string): ScenePlacementViewerState {
+    return this.edit("Rename Variant", () => {
+      const path = "scenePlacementViewer.renameObjectDefinitionVariant";
+      const checkedId = this.knownDefinitionId(id, path);
+      const variants = this.variantsOf(checkedId);
+      const from = knownVariantId(checkedId, variants, variantId, path);
+      const to = requiredPlacementInstanceId(nextVariantId, `${path}.nextVariantId`);
+      if (to === from) return this.state();
+      const sourceVariant = this.sourceVariantId(checkedId, from);
+      if (to !== sourceVariant && this.variantIdTaken(checkedId, to))
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.nextVariantId`,
+          `object definition '${checkedId}' already has variant '${to}', or it is reserved until save`,
+        );
+      if (sourceVariant !== undefined) {
+        const sourceId = this.sourceDefinitionId(checkedId);
+        const renames = { ...this.draftVariantRenames.get(sourceId) };
+        if (to === sourceVariant) delete renames[sourceVariant];
+        else renames[sourceVariant] = to;
+        if (Object.keys(renames).length === 0) this.draftVariantRenames.delete(sourceId);
+        else this.draftVariantRenames.set(sourceId, renames);
+      }
+      // Instances and variants that name it follow the new name, like the patch merge does.
+      const sourcePrefab = this.draftObjectDefinitions.has(checkedId) ? undefined : this.sourceDefinitionId(checkedId);
+      for (const [instanceId, variant] of this.draftInstanceVariants)
+        if (variant === from && this.sourceInstances.find((instance) => instance.id === instanceId)?.prefab === sourcePrefab)
+          this.draftInstanceVariants.set(instanceId, to);
+      for (const added of this.draftAddedInstances)
+        if (added.instance.prefab === checkedId && added.instance.variant === from) added.instance = { ...added.instance, variant: to };
+      this.setVariants(checkedId, Object.fromEntries(Object.entries(variants).map(([key, variant]) => [
+        key === from ? to : key,
+        variant.extends === from ? { ...variant, extends: to } : variant,
+      ])));
+      return this.state();
+    });
+  }
+
+  removeObjectDefinitionVariant(id: string, variantId: string): ScenePlacementViewerState {
+    return this.edit("Remove Variant", () => {
+      const path = "scenePlacementViewer.removeObjectDefinitionVariant";
+      const checkedId = this.knownDefinitionId(id, path);
+      const variants = this.variantsOf(checkedId);
+      const checkedVariant = knownVariantId(checkedId, variants, variantId, path);
+      const users = this.variantUsers(checkedId, checkedVariant);
+      if (users.length > 0) {
+        const shown = users.slice(0, 5).map((user) => `'${user}'`).join(", ");
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.variantId`,
+          `variant '${checkedVariant}' of object definition '${checkedId}' is used by ${users.length} scene instance(s): ${users.length > 5 ? `${shown} and ${users.length - 5} more` : shown}`,
+        );
+      }
+      const heirs = Object.entries(variants).filter(([, variant]) => variant.extends === checkedVariant).map(([key]) => `'${key}'`);
+      if (heirs.length > 0)
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.variantId`,
+          `variant '${checkedVariant}' of object definition '${checkedId}' is extended by ${heirs.join(", ")}`,
+        );
+      const sourceVariant = this.sourceVariantId(checkedId, checkedVariant);
+      if (sourceVariant !== undefined) {
+        // Removed under its saved name, which stays reserved until save.
+        const sourceId = this.sourceDefinitionId(checkedId);
+        const { [sourceVariant]: _renamed, ...renames } = this.draftVariantRenames.get(sourceId) ?? {};
+        if (Object.keys(renames).length === 0) this.draftVariantRenames.delete(sourceId);
+        else this.draftVariantRenames.set(sourceId, renames);
+      }
+      const { [checkedVariant]: _removed, ...rest } = variants;
+      this.setVariants(checkedId, rest);
+      return this.state();
+    });
+  }
+
+  updateInstanceVariant(instanceId: string, variant: string | null): ScenePlacementViewerState {
+    return this.edit("Change Variant", () => {
+      const path = "scenePlacementViewer.updateInstanceVariant";
+      const ref = this.knownInstanceRef(instanceId, `${path}.instanceId`);
+      this.assertUnlocked(ref);
+      const prefab = this.resolvedInstanceForRef(ref).prefab;
+      const next = variant === null ? null : requiredPlacementInstanceId(variant, `${path}.variant`);
+      if (next !== null && !Object.prototype.hasOwnProperty.call(this.variantsOf(prefab), next))
+        throw gameplayAuthoringDiagnosticError(`${path}.variant`, `object definition '${prefab}' has no variant '${next}'`);
+      if (ref.kind === "added") {
+        const { variant: _variant, ...rest } = ref.draft.instance;
+        ref.draft.instance = next === null ? rest : { ...rest, variant: next };
+      } else {
+        if (!this.authoredInstanceIds.has(ref.instance.id))
+          throw gameplayAuthoringDiagnosticError(
+            `${path}.instanceId`,
+            `scene instance '${instanceId}' is not written in fragment '${this.fragment}'; change its variant where it is written`,
+          );
+        this.assertFlatInstancePatch(ref.instance, `${path}.instanceId`);
+        const raw = this.sourceCompositionSpec.fragments?.[this.fragment]?.instances?.find((candidate) => candidate.id === ref.instance.id);
+        const saved = raw?.variant === undefined ? null : (this.draftVariantRenames.get(raw.prefab)?.[raw.variant] ?? raw.variant);
+        if (next === saved) this.draftInstanceVariants.delete(ref.instance.id);
+        else this.draftInstanceVariants.set(ref.instance.id, next);
+        this.syncComposition();
+      }
+      this.pickBounds = this.createPickBounds(this.path);
+      return this.state();
+    });
+  }
+
+  /** A definition that exists now, drafted or saved. */
+  private knownDefinitionId(id: string, path: string): string {
+    const checkedId = requiredPlacementInstanceId(id, `${path}.id`);
+    if (!this.draftObjectDefinitions.has(checkedId)) this.knownSourceDefinitionId(checkedId, `${path}.id`);
+    return checkedId;
+  }
+
+  /** The variants a definition has now, keyed by the ids they have now. A shallow copy. */
+  private variantsOf(id: string): Record<string, SceneCompositionPrefabVariantSpec> {
+    const draft = this.draftObjectDefinitions.get(id);
+    if (draft !== undefined) return { ...draft.variants };
+    const sourceId = this.sourceDefinitionId(id);
+    return { ...(this.draftDefinitionVariants.get(sourceId) ?? this.sourceCompositionSpec.prefabs[sourceId]?.variants) };
+  }
+
+  /** Stores the variants a definition ends up with. */
+  private setVariants(id: string, variants: Record<string, SceneCompositionPrefabVariantSpec>): void {
+    const draft = this.draftObjectDefinitions.get(id);
+    if (draft !== undefined) {
+      const { variants: _variants, ...definition } = draft;
+      this.draftObjectDefinitions.set(id, Object.keys(variants).length === 0 ? definition : { ...definition, variants });
+      return;
+    }
+    const sourceId = this.sourceDefinitionId(id);
+    const source = this.sourceCompositionSpec.prefabs[sourceId]?.variants ?? {};
+    if (!this.draftVariantRenames.has(sourceId) && sameSceneCompositionJsonValue(
+      variants as unknown as SceneCompositionJsonValue,
+      source as unknown as SceneCompositionJsonValue,
+    ))
+      this.draftDefinitionVariants.delete(sourceId);
+    else this.draftDefinitionVariants.set(sourceId, variants);
+    this.syncComposition();
+  }
+
+  /**
+   * Taken by a variant the definition has now, or reserved: a variant id the saved definition has
+   * stays reserved until save, and names read through the prototype are refused like definition ids.
+   */
+  private variantIdTaken(id: string, variantId: string): boolean {
+    if ((this.variantsOf(id) as Record<string, unknown>)[variantId] !== undefined) return true;
+    if (this.draftObjectDefinitions.has(id)) return false;
+    const source = this.sourceCompositionSpec.prefabs[this.sourceDefinitionId(id)]?.variants;
+    return source !== undefined && Object.prototype.hasOwnProperty.call(source, variantId);
+  }
+
+  /** The saved id of a variant the definition has now; undefined for one added in the draft. */
+  private sourceVariantId(id: string, variantId: string): string | undefined {
+    if (this.draftObjectDefinitions.has(id)) return undefined;
+    const sourceId = this.sourceDefinitionId(id);
+    const renames = this.draftVariantRenames.get(sourceId) ?? {};
+    return Object.keys(this.sourceCompositionSpec.prefabs[sourceId]?.variants ?? {})
+      .find((key) => (renames[key] ?? key) === variantId);
+  }
+
+  /** What a variant builds on: the components of the variant it extends, or of the definition. */
+  private variantInheritedComponents(id: string, variantId: string): SceneCompositionJsonValue | undefined {
+    const prefab = this.prefabForId(id);
+    const base = this.variantsOf(id)[variantId]?.extends;
+    return (base === undefined ? prefab?.props : prefab?.variants[base]?.props)?.[DATA_SCENE_COMPONENTS_PROP];
+  }
+
+  /** Current ids of the instances that use a variant; unnamed ones are counted by position. */
+  private variantUsers(id: string, variantId: string): string[] {
+    const users: string[] = [];
+    if (!this.draftObjectDefinitions.has(id))
+      for (const [fragmentId, fragment] of Object.entries(this.composition.fragments))
+        fragment.instances.forEach((instance, index) => {
+          if (instance.prefab !== id || instance.variant !== variantId) return;
+          if (instance.id === undefined) { users.push(`${fragmentId}#${index}`); return; }
+          if (fragmentId !== this.fragment) { users.push(instance.id); return; }
+          if (!this.draftRemovedInstanceIds.has(instance.id)) users.push(this.currentInstanceId(instance.id));
+        });
+    for (const draft of this.draftAddedInstances)
+      if (draft.instance.prefab === id && draft.instance.variant === variantId) users.push(String(draft.instance.id));
+    return users;
+  }
+
+  private variantSummary(
+    prefab: ResolvedSceneCompositionPrefab,
+    variantId: string,
+    raw: SceneCompositionPrefabVariantSpec | undefined,
+  ): ScenePlacementObjectDefinitionVariantSummary {
+    const variant = prefab.variants[variantId];
+    const components = this.inlineComponentsForProps(
+      variant.props,
+      `scenePlacementViewer.objectDefinitions.${prefab.id}.variants.${variantId}`,
+    );
+    const overrides = raw?.props?.[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+    const inherited = (variant.extends === undefined ? prefab.props : prefab.variants[variant.extends]?.props)?.[DATA_SCENE_COMPONENTS_PROP];
+    return {
+      id: variantId,
+      ...(variant.extends === undefined ? {} : { extends: variant.extends }),
+      instanceCount: this.variantUsers(prefab.id, variantId).length,
+      ownsComponents: raw?.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined,
+      ...(isScenePlacementJsonObject(overrides)
+        ? { overriddenComponentPaths: dataSceneComponentOverridePaths(overrides, isScenePlacementJsonObject(inherited) ? inherited : undefined) }
+        : {}),
+      hasDataSceneComponents: components !== undefined,
+      ...(components === undefined
+        ? {}
+        : {
+            visual: copyResolvedDataSceneObjectVisual(components.visual),
+            collider: copyResolvedDataSceneCollider(components.collider),
+            componentLayer: { ...components.layer },
+            ...copyDataSceneBody(components.body),
+          }),
+    };
   }
 
   /** The source id of a definition that is in the document and not removed in the draft. */
@@ -2074,6 +2489,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         this.draftComponents.delete(ref.instance.id);
         this.draftInstanceBehaviorBindings.delete(ref.instance.id);
         this.draftRenames.delete(ref.instance.id);
+        this.draftInstanceVariants.delete(ref.instance.id);
       }
       this.pruneSelectionAndLocks();
       this.pickBounds = this.createPickBounds(this.path);
@@ -2102,6 +2518,9 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     this.draftRemovedDefinitionIds.clear();
     this.draftClearedComponents.clear();
     this.draftComponentOverrides.clear();
+    this.draftDefinitionVariants.clear();
+    this.draftVariantRenames.clear();
+    this.draftInstanceVariants.clear();
     this.syncComposition();
     this.draftAddedInstances.splice(0);
     this.pruneSelectionAndLocks();
@@ -2225,12 +2644,45 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       prefabEdits = true;
       operations.push({ kind: "moveObjectDefinition", id, library });
     }
+    // Variants change under the saved definition id; an instance takes a variant once it exists, and a
+    // variant goes once no instance uses it.
+    const variantRemovals: ScenePlacementPatchOperation[] = [];
+    for (const [id, variants] of this.draftDefinitionVariants) {
+      const source = this.sourceCompositionSpec.prefabs[id]?.variants ?? {};
+      const renames = this.draftVariantRenames.get(id) ?? {};
+      const fromSource = new Set<string>();
+      for (const [sourceVariant, saved] of Object.entries(source)) {
+        const current = renames[sourceVariant] ?? sourceVariant;
+        const next = variants[current];
+        if (next === undefined) {
+          variantRemovals.push({ kind: "removeObjectDefinitionVariant", id, variantId: sourceVariant });
+          continue;
+        }
+        fromSource.add(current);
+        if (current !== sourceVariant)
+          operations.push({ kind: "renameObjectDefinitionVariant", id, variantId: sourceVariant, nextVariantId: current });
+        const change = variantPropsChange(saved.props, next.props);
+        if (change !== undefined) operations.push({ kind: "updateObjectDefinitionVariant", id, variantId: current, ...change });
+      }
+      for (const [current, variant] of Object.entries(variants))
+        if (!fromSource.has(current))
+          operations.push({ kind: "addObjectDefinitionVariant", id, variantId: current, variant: copySceneCompositionPrefabVariant(variant) });
+      prefabEdits = true;
+    }
+    for (const [instanceId, variant] of this.draftInstanceVariants) {
+      if (this.draftRemovedInstanceIds.has(instanceId)) continue;
+      prefabEdits = true;
+      operations.push({ kind: "updateInstanceVariant", instanceId: this.currentInstanceId(instanceId), variant });
+    }
+    operations.push(...variantRemovals);
     for (const [id, nextId] of this.draftDefinitionRenames) {
       definitionEdits = true;
       operations.push({ kind: "renameObjectDefinition", id, nextId });
     }
     for (const [id, definition] of this.draftObjectDefinitions) {
       if (definition.library !== undefined) prefabEdits = true;
+      if (Object.values(definition.variants ?? {}).some((variant) => variant.props?.[DATA_SCENE_COMPONENT_OVERRIDES_PROP] !== undefined))
+        prefabEdits = true;
       const behaviorRecipes = behaviorBindingPatchFromProps(
         definition.props,
         this.behaviorBindingProp(),
@@ -2394,6 +2846,8 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         id: prefab.id,
         ...(prefab.library === undefined ? {} : { library: prefab.library }),
         variants: Object.keys(prefab.variants),
+        variantDetails: Object.keys(prefab.variants).map((variantId) =>
+          this.variantSummary(prefab, variantId, this.variantsOf(prefab.id)[variantId])),
         instanceCount: this.definitionUsers(prefab.id).length,
         ownComponentsCount: this.definitionOwnComponentsCount(prefab.id),
         overriddenComponentsCount: this.definitionOverriddenComponentsCount(prefab.id),
@@ -3327,6 +3781,34 @@ function copyScenePlacementPatchOperation(
       return { kind: "removeObjectDefinition", id: operation.id };
     case "moveObjectDefinition":
       return { kind: "moveObjectDefinition", id: operation.id, library: operation.library };
+    case "addObjectDefinitionVariant":
+      return {
+        kind: "addObjectDefinitionVariant",
+        id: operation.id,
+        variantId: operation.variantId,
+        variant: {
+          ...(operation.variant.extends === undefined ? {} : { extends: operation.variant.extends }),
+          ...(operation.variant.props === undefined ? {} : { props: copySceneCompositionProps(operation.variant.props) }),
+        },
+      };
+    case "updateObjectDefinitionVariant":
+      return {
+        kind: "updateObjectDefinitionVariant",
+        id: operation.id,
+        variantId: operation.variantId,
+        ...(operation.components === undefined ? {} : {
+          components: operation.components === null ? null : copySceneCompositionProps(operation.components),
+        }),
+        ...(operation.componentOverrides === undefined ? {} : {
+          componentOverrides: operation.componentOverrides === null ? null : copySceneCompositionProps(operation.componentOverrides),
+        }),
+      };
+    case "renameObjectDefinitionVariant":
+      return { kind: "renameObjectDefinitionVariant", id: operation.id, variantId: operation.variantId, nextVariantId: operation.nextVariantId };
+    case "removeObjectDefinitionVariant":
+      return { kind: "removeObjectDefinitionVariant", id: operation.id, variantId: operation.variantId };
+    case "updateInstanceVariant":
+      return { kind: "updateInstanceVariant", instanceId: operation.instanceId, variant: operation.variant };
     case "addPrefabLibrary":
       return { kind: "addPrefabLibrary", path: operation.path };
     case "removePrefabLibrary":
@@ -3548,12 +4030,25 @@ function validatedObjectDefinitionPatch(
         `${path}.variants.${variantId}.extends`,
       );
     }
-    validatePlacementDefinitionProps(
+    validatePlacementVariantProps(
       variant.props,
       `${path}.variants.${variantId}.props`,
     );
   }
   return copy;
+}
+
+/** A variant carries a whole components set, or the fields it changes on what it inherits, never both. */
+function validatePlacementVariantProps(props: SceneCompositionProps | undefined, path: string): void {
+  if (props === undefined) return;
+  const { [DATA_SCENE_COMPONENT_OVERRIDES_PROP]: overrides, ...rest } = props;
+  validatePlacementDefinitionProps(rest, path);
+  if (overrides === undefined) return;
+  if (!isScenePlacementJsonObject(overrides) || Object.keys(overrides).length === 0 || rest[DATA_SCENE_COMPONENTS_PROP] !== undefined)
+    throw gameplayAuthoringDiagnosticError(
+      `${path}.${DATA_SCENE_COMPONENT_OVERRIDES_PROP}`,
+      "must be a non-empty object of changed fields, on a variant without props.components of its own",
+    );
 }
 
 function validatePlacementDefinitionProps(
@@ -3578,29 +4073,60 @@ function validatePlacementDefinitionProps(
   }
 }
 
+/** Resolved the way the composition resolver resolves a saved one, variants built on what they extend. */
 function resolvedDraftObjectDefinition(
   id: string,
   definition: SceneCompositionPrefabSpec,
   path: string,
 ): ResolvedSceneCompositionPrefab {
-  const variants = definition.variants ?? {};
-  const resolvedVariants: Record<
-    string,
-    ResolvedSceneCompositionPrefab["variants"][string]
-  > = {};
-  for (const [variantId, variant] of Object.entries(variants)) {
-    resolvedVariants[variantId] = {
-      id: variantId,
-      ...(variant.extends === undefined ? {} : { extends: variant.extends }),
-      props: copySceneCompositionProps(variant.props ?? {}),
-    };
-  }
+  const spec = {
+    ...(definition.library === undefined ? {} : { prefabLibraries: [definition.library] }),
+    prefabs: { [id]: definition },
+  } as SceneCompositionSpec;
+  return resolveSceneCompositionSpec(spec, { path }).prefabs[id];
+}
+
+function knownVariantId(
+  id: string,
+  variants: Readonly<Record<string, SceneCompositionPrefabVariantSpec>>,
+  variantId: string,
+  path: string,
+): string {
+  const checked = requiredPlacementInstanceId(variantId, `${path}.variantId`);
+  if (!Object.prototype.hasOwnProperty.call(variants, checked))
+    throw gameplayAuthoringDiagnosticError(`${path}.variantId`, `object definition '${id}' has no variant '${checked}'`);
+  return checked;
+}
+
+function variantWithProps(
+  variant: SceneCompositionPrefabVariantSpec,
+  props: SceneCompositionProps,
+): SceneCompositionPrefabVariantSpec {
   return {
-    id,
-    ...(definition.library === undefined ? {} : { library: definition.library }),
-    props: copySceneCompositionProps(definition.props ?? {}),
-    variants: resolvedVariants,
+    ...(variant.extends === undefined ? {} : { extends: variant.extends }),
+    ...(Object.keys(props).length === 0 ? {} : { props }),
   };
+}
+
+function copySceneCompositionPrefabVariant(variant: SceneCompositionPrefabVariantSpec): SceneCompositionPrefabVariantSpec {
+  return {
+    ...(variant.extends === undefined ? {} : { extends: variant.extends }),
+    ...(variant.props === undefined ? {} : { props: copySceneCompositionProps(variant.props) }),
+  };
+}
+
+/** What a variant's UI-owned props changed from saved to now, as updateObjectDefinitionVariant fields. */
+function variantPropsChange(
+  saved: SceneCompositionProps | undefined,
+  next: SceneCompositionProps | undefined,
+): Pick<ScenePlacementUpdateObjectDefinitionVariantOperation, "components" | "componentOverrides"> | undefined {
+  const change: Pick<ScenePlacementUpdateObjectDefinitionVariantOperation, "components" | "componentOverrides"> = {};
+  for (const key of [DATA_SCENE_COMPONENTS_PROP, DATA_SCENE_COMPONENT_OVERRIDES_PROP] as const) {
+    const before = saved?.[key], after = next?.[key];
+    if (sameSceneCompositionJsonValue(before ?? null, after ?? null)) continue;
+    change[key] = after === undefined ? null : copySceneCompositionProps(after as SceneCompositionProps);
+  }
+  return Object.keys(change).length === 0 ? undefined : change;
 }
 
 function instanceWithBehaviorBinding(

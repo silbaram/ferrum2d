@@ -17,10 +17,12 @@ import type {
   SceneCompositionInstancePlacement,
   SceneCompositionJsonValue,
   SceneCompositionPrefabSpec,
+  SceneCompositionPrefabVariantSpec,
+  SceneCompositionProps,
   SceneCompositionSpec,
   SceneCompositionTransformSpec,
 } from "./sceneComposition.js";
-import { instantiateSceneFragmentPlacements } from "./sceneComposition.js";
+import { instantiateSceneFragmentPlacements, resolveSceneCompositionSpec } from "./sceneComposition.js";
 import { mergeScenePrefabLibraries, validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
 import {
   SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
@@ -60,6 +62,11 @@ const SCENE_PLACEMENT_PATCH_OPERATION_KINDS = Object.keys({
   renameObjectDefinition: true,
   removeObjectDefinition: true,
   moveObjectDefinition: true,
+  addObjectDefinitionVariant: true,
+  updateObjectDefinitionVariant: true,
+  renameObjectDefinitionVariant: true,
+  removeObjectDefinitionVariant: true,
+  updateInstanceVariant: true,
   addPrefabLibrary: true,
   removePrefabLibrary: true,
   addInstance: true,
@@ -478,6 +485,9 @@ export function mergeScenePlacementPatch(
           requirePrefabVersion(patch, `${operationPath}.definition.library`);
           ensurePrefabLibrary(composition, definition.library, options, `${operationPath}.definition.library`);
         }
+        for (const [variantId, variant] of Object.entries(definition.variants ?? {}))
+          if (variant.props?.componentOverrides !== undefined)
+            requirePrefabVersion(patch, `${operationPath}.definition.variants.${variantId}.props.componentOverrides`);
         composition.prefabs[id] = definition;
         break;
       }
@@ -597,6 +607,113 @@ export function mergeScenePlacementPatch(
         const library = validateScenePrefabLibraryPath(operation.library, `${operationPath}.library`);
         ensurePrefabLibrary(composition, library, options, `${operationPath}.library`);
         composition.prefabs[id] = { ...definition, library };
+        break;
+      }
+      case "addObjectDefinitionVariant": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const definition = composition.prefabs[id] as SceneCompositionPrefabSpec;
+        const variantId = requiredPlacementId(operation.variantId, `${operationPath}.variantId`);
+        if (definition.variants !== undefined && Object.prototype.hasOwnProperty.call(definition.variants, variantId))
+          throw gameplayAuthoringDiagnosticError(`${operationPath}.variantId`, `object definition '${id}' already has variant '${variantId}'`);
+        const variant = validateVariantSpec(operation.variant, `${operationPath}.variant`);
+        if (variant.extends !== undefined && !hasVariant(definition, variant.extends))
+          throw gameplayAuthoringDiagnosticError(`${operationPath}.variant.extends`, `object definition '${id}' has no variant '${variant.extends}'`);
+        composition.prefabs[id] = { ...definition, variants: { ...definition.variants, [variantId]: variant } };
+        break;
+      }
+      case "updateObjectDefinitionVariant": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const definition = composition.prefabs[id] as SceneCompositionPrefabSpec;
+        const variantId = existingVariantId(definition, id, operation.variantId, operationPath);
+        if (operation.components === undefined && operation.componentOverrides === undefined)
+          throw gameplayAuthoringDiagnosticError(operationPath, "must set components or componentOverrides");
+        const props: Record<string, SceneCompositionJsonValue> = { ...definition.variants?.[variantId]?.props };
+        if (operation.components !== undefined) {
+          if (operation.components === null) delete props.components;
+          else {
+            props.components = validatedComponentsPatch(operation.components, `${operationPath}.components`);
+            delete props.componentOverrides;
+          }
+        }
+        if (operation.componentOverrides !== undefined) {
+          if (operation.componentOverrides === null) delete props.componentOverrides;
+          else props.componentOverrides = changedFields(operation.componentOverrides, `${operationPath}.componentOverrides`);
+        }
+        validatePlacementVariantProps(props, `${operationPath}.props`);
+        const { props: _props, ...rest } = definition.variants?.[variantId] ?? {};
+        const variant = Object.keys(props).length === 0 ? rest : { ...rest, props };
+        composition.prefabs[id] = { ...definition, variants: { ...definition.variants, [variantId]: variant } };
+        for (const user of variantUsers(fragments, id, variantsExtending(definition, variantId)))
+          if (user.named) pushUnique(changedInstanceIds, user.instanceId);
+        break;
+      }
+      case "renameObjectDefinitionVariant": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const definition = composition.prefabs[id] as SceneCompositionPrefabSpec;
+        const variantId = existingVariantId(definition, id, operation.variantId, operationPath);
+        const nextVariantId = requiredPlacementId(operation.nextVariantId, `${operationPath}.nextVariantId`);
+        if (nextVariantId === variantId) break;
+        if (hasVariant(definition, nextVariantId))
+          throw gameplayAuthoringDiagnosticError(`${operationPath}.nextVariantId`, `object definition '${id}' already has variant '${nextVariantId}'`);
+        // Rebuilt in order, so the variant keeps its place; variants that extend it follow the new name.
+        composition.prefabs[id] = {
+          ...definition,
+          variants: Object.fromEntries(Object.entries(definition.variants ?? {}).map(([key, variant]) => [
+            key === variantId ? nextVariantId : key,
+            variant.extends === variantId ? { ...variant, extends: nextVariantId } : variant,
+          ])),
+        };
+        for (const fragment of Object.values(fragments))
+          fragment.instances?.forEach((instance, instanceIndex, instances) => {
+            if (instance.prefab !== id || instance.variant !== variantId) return;
+            instances[instanceIndex] = { ...instance, variant: nextVariantId };
+            if (instance.id !== undefined) pushUnique(changedInstanceIds, instance.id);
+          });
+        break;
+      }
+      case "removeObjectDefinitionVariant": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const id = editableObjectDefinitionId(composition, patch, operation.id, options.allowedFragments, operationPath);
+        const definition = composition.prefabs[id] as SceneCompositionPrefabSpec;
+        const variantId = existingVariantId(definition, id, operation.variantId, operationPath);
+        const users = variantUsers(fragments, id, [variantId]);
+        if (users.length > 0)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.variantId`,
+            `variant '${variantId}' of object definition '${id}' is used by ${users.length} scene instance(s): ${describeObjectDefinitionUsers(users)}`,
+          );
+        const heirs = Object.entries(definition.variants ?? {}).filter(([, variant]) => variant.extends === variantId).map(([key]) => key);
+        if (heirs.length > 0)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.variantId`,
+            `variant '${variantId}' of object definition '${id}' is extended by ${heirs.map((key) => `'${key}'`).join(", ")}`,
+          );
+        const { [variantId]: _removed, ...variants } = definition.variants ?? {};
+        const { variants: _variants, ...rest } = definition;
+        composition.prefabs[id] = Object.keys(variants).length === 0 ? rest : { ...rest, variants };
+        break;
+      }
+      case "updateInstanceVariant": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const ref = findUniqueInstanceRef(fragments, operation.instanceId, operationPath);
+        assertAllowedFragment(ref.fragmentId, options.allowedFragments, `${operationPath}.fragment`);
+        const { variant: _variant, ...instance } = ref.instance;
+        if (operation.variant === null) {
+          ref.instances[ref.index] = instance;
+        } else {
+          const variant = requiredPlacementId(operation.variant, `${operationPath}.variant`);
+          const definition = composition.prefabs[ref.instance.prefab];
+          if (definition === undefined || !hasVariant(definition, variant))
+            throw gameplayAuthoringDiagnosticError(
+              `${operationPath}.variant`,
+              `object definition '${ref.instance.prefab}' has no variant '${variant}'`,
+            );
+          ref.instances[ref.index] = { ...instance, variant };
+        }
+        pushUnique(changedInstanceIds, operation.instanceId);
         break;
       }
       case "addPrefabLibrary": {
@@ -1196,6 +1313,62 @@ function objectDefinitionUsers(
         : []));
 }
 
+function hasVariant(definition: SceneCompositionPrefabSpec, variantId: string): boolean {
+  return definition.variants !== undefined && Object.prototype.hasOwnProperty.call(definition.variants, variantId);
+}
+
+function existingVariantId(definition: SceneCompositionPrefabSpec, id: string, value: unknown, operationPath: string): string {
+  const variantId = requiredPlacementId(value, `${operationPath}.variantId`);
+  if (!hasVariant(definition, variantId))
+    throw gameplayAuthoringDiagnosticError(`${operationPath}.variantId`, `object definition '${id}' has no variant '${variantId}'`);
+  return variantId;
+}
+
+/** The variant and every variant that extends it, directly or through another. */
+function variantsExtending(definition: SceneCompositionPrefabSpec, variantId: string): string[] {
+  const found = [variantId];
+  for (let index = 0; index < found.length; index++)
+    for (const [key, variant] of Object.entries(definition.variants ?? {}))
+      if (variant.extends === found[index] && !found.includes(key)) found.push(key);
+  return found;
+}
+
+function variantUsers(
+  fragments: Record<string, MutableSceneCompositionFragmentSpec>,
+  id: string,
+  variantIds: readonly string[],
+): ObjectDefinitionUser[] {
+  return Object.entries(fragments).flatMap(([fragment, spec]) =>
+    (spec.instances ?? []).flatMap((instance, index) =>
+      instance.prefab === id && instance.variant !== undefined && variantIds.includes(instance.variant)
+        ? [{ fragment, instanceId: instance.id ?? `${fragment}#${index}`, named: instance.id !== undefined }]
+        : []));
+}
+
+function validateVariantSpec(value: unknown, path: string): SceneCompositionPrefabVariantSpec {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw gameplayAuthoringDiagnosticError(path, "must be an object with optional extends and props");
+  const { extends: base, props, ...rest } = value as Record<string, unknown>;
+  const extra = Object.keys(rest);
+  if (extra.length > 0) throw gameplayAuthoringDiagnosticError(`${path}.${extra[0]}`, "is not a variant field; use extends and props");
+  const variant: SceneCompositionPrefabVariantSpec = {
+    ...(base === undefined ? {} : { extends: requiredPlacementId(base, `${path}.extends`) }),
+    ...(props === undefined ? {} : { props: cloneValue(props) as SceneCompositionProps }),
+  };
+  validatePlacementVariantProps(variant.props, `${path}.props`);
+  return variant;
+}
+
+/** A non-empty object of changed fields. */
+function changedFields(value: unknown, path: string): SceneCompositionProps {
+  if (typeof value !== "object" || value === null || Array.isArray(value) || Object.keys(value).length === 0)
+    throw gameplayAuthoringDiagnosticError(
+      path,
+      "must be an object with the changed fields, such as { visual: { color } }, or null to drop them",
+    );
+  return cloneValue(value) as SceneCompositionProps;
+}
+
 function describeObjectDefinitionUsers(users: readonly ObjectDefinitionUser[]): string {
   const shown = users.slice(0, 5).map((user) => `'${user.instanceId}'`).join(", ");
   return users.length > 5 ? `${shown} and ${users.length - 5} more` : shown;
@@ -1217,7 +1390,7 @@ function validateAddObjectDefinition(
         `${path}.variants.${variantId}.extends`,
       );
     }
-    validatePlacementDefinitionProps(
+    validatePlacementVariantProps(
       variant.props,
       `${path}.variants.${variantId}.props`,
     );
@@ -1272,10 +1445,49 @@ function validatePlacementDefinitionProps(
 }
 
 /**
+ * A variant sets props of its own the way an instance does: a whole components set, or the fields
+ * it changes on what it inherits, never both.
+ */
+function validatePlacementVariantProps(props: SceneCompositionProps | undefined, path: string): void {
+  if (props === undefined) return;
+  const { componentOverrides, ...rest } = props;
+  validatePlacementDefinitionProps(rest, path);
+  if (componentOverrides === undefined) return;
+  if (rest.components !== undefined)
+    throw gameplayAuthoringDiagnosticError(
+      `${path}.componentOverrides`,
+      "cannot be combined with components in the same props: components replaces the whole set, componentOverrides changes fields of the inherited one",
+    );
+  changedFields(componentOverrides, `${path}.componentOverrides`);
+}
+
+/**
  * Every instance that changes fields of what it inherits must still resolve to valid components.
  * A fragment without such an instance is not resolved at all.
  */
 function assertComponentOverridesResolve(composition: MutableSceneCompositionSpec, path: string): void {
+  const variantsWithOverrides = Object.entries(composition.prefabs).flatMap(([id, definition]) =>
+    Object.entries(definition.variants ?? {}).flatMap(([variantId, variant]) =>
+      variant.props?.componentOverrides === undefined ? [] : [[id, variantId] as const]));
+  if (variantsWithOverrides.length > 0) {
+    let resolved: ReturnType<typeof resolveSceneCompositionSpec>;
+    try {
+      resolved = resolveSceneCompositionSpec(composition as SceneCompositionSpec, { path });
+    } catch (error) {
+      throw gameplayAuthoringDiagnosticError(path, error instanceof Error ? error.message : String(error));
+    }
+    for (const [id, variantId] of variantsWithOverrides) {
+      const overridesPath = `${path}.prefabs.${id}.variants.${variantId}.props.componentOverrides`;
+      try {
+        resolveDataSceneComponentsSpec(resolved.prefabs[id].variants[variantId].props.components, { allowTemplate: false, path: overridesPath });
+      } catch (error) {
+        throw gameplayAuthoringDiagnosticError(
+          overridesPath,
+          `leaves variant '${variantId}' of object definition '${id}' with components that are not valid: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+  }
   for (const [fragmentId, fragment] of Object.entries(composition.fragments ?? {})) {
     if (!(fragment.instances ?? []).some((instance) => instance.props?.componentOverrides !== undefined)) continue;
     let placements: ReturnType<typeof instantiateSceneFragmentPlacements>;
