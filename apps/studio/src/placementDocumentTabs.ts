@@ -8,6 +8,15 @@ export interface PlacementDocumentTab {
   closable?: boolean;
 }
 
+type UiContent = Parameters<typeof setUiText>[1];
+
+/** A line under the tabs about the open documents, with the choices it offers. */
+export interface PlacementWorkspaceNotice {
+  kind: "info" | "warning";
+  text: UiContent;
+  actions?: readonly { id: string; label: UiContent; run(): void }[];
+}
+
 /** Tab chrome only; document ownership and runtime activation live in the host. */
 export function createPlacementDocumentTabs(options: {
   activate(key: string): void;
@@ -64,7 +73,29 @@ export function createPlacementDocumentTabs(options: {
     // Activation refreshes the tab nodes.
     tabs.querySelector<HTMLButtonElement>("[aria-selected=true]")?.focus();
   });
-  element.append(tabs, open, input, message);
+  const notice = document.createElement("div");
+  notice.className = "placement-workspace-notice";
+  notice.dataset.placementWorkspaceNotice = "true";
+  notice.setAttribute("role", "status");
+  notice.hidden = true;
+  element.append(tabs, open, input, notice, message);
+  function setNotice(next?: PlacementWorkspaceNotice) {
+    notice.hidden = next === undefined;
+    notice.dataset.kind = next?.kind ?? "";
+    const text = document.createElement("span");
+    if (next) setUiText(text, next.text);
+    notice.replaceChildren(
+      text,
+      ...(next?.actions ?? []).map((action) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.placementNoticeAction = action.id;
+        setUiText(button, action.label);
+        button.addEventListener("click", () => action.run());
+        return button;
+      }),
+    );
+  }
   function report(error?: unknown) {
     setUiText(
       message,
@@ -80,6 +111,7 @@ export function createPlacementDocumentTabs(options: {
   return {
     element,
     report,
+    notice: setNotice,
     setState(documents: PlacementDocumentTab[], active: string) {
       const signature = JSON.stringify([documents, active]);
       if (signature === tabSignature) return;

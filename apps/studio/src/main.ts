@@ -361,6 +361,8 @@ interface PlacementViewerWindow extends Window {
   ferrumPlacementViewerBrowseAssetFolder?: () => Promise<string | undefined>;
   ferrumPlacementViewerSaveHandoff?: () => Promise<string | undefined>;
   ferrumPlacementViewerRefreshHandoff?: () => void;
+  /** Looks for scene files changed outside Studio, as the window does when it regains focus. */
+  ferrumPlacementViewerCheckDisk?: () => Promise<void>;
   ferrumPlacementViewerSaveEnabled?: boolean;
   ferrumPlacementViewerSavedDocument?: SceneAuthoringDocumentSpec;
   ferrumPlacementViewerLastSave?: ScenePlacementPatchSaveResult;
@@ -1465,31 +1467,7 @@ async function bootstrap(): Promise<void> {
           publishPlacementSaveResult(result);
           appChrome.setSaveResult(result);
           if (result.saved) {
-            const entry = activeDocument;
-            const committedDocument = acknowledgedDocument ?? result.document;
-            entry.document = committedDocument;
-            entry.resolved = resolvePlacementWorkspaceDocument(committedDocument);
-            entry.lifetime.abort();
-            entry.inspector.element.remove();
-            entry.lifetime = new AbortController();
-            const editState = viewer.state();
-            entry.viewer = createScenePlacementViewer({
-              document: committedDocument,
-              viewport: viewer.state().viewport,
-              selectedInstanceId: viewer.state().selectedInstanceId,
-              instanceHandleRegistry: entry.registry,
-              validateDraft: (state) => {
-                if (!assetBatchEditing) {
-                  spatialWorkspace?.sync(state);
-                  lightingControls?.sync(state);
-                }
-              },
-            });
-            entry.viewer.selectInstances(editState.selectedInstanceIds);
-            entry.viewer.setInstancesLocked(editState.individuallyLockedInstanceIds ?? editState.lockedInstanceIds, true);
-            if (editState.layerEditing) entry.viewer.setLayerEditing(editState.layerEditing);
-            entry.inspector = createDocumentInspector(entry, entry.inspector.layerView());
-            activateDocument(entry.key, true);
+            rebaseDocument(activeDocument, acknowledgedDocument ?? result.document);
           }
           return result;
         } catch (error) {
@@ -2824,6 +2802,142 @@ async function bootstrap(): Promise<void> {
       }
     };
 
+    // A scene file can change while it is open here: an AI agent or another editor wrote it. Studio
+    // looks again whenever its window comes back, and reads the file again unless that would throw
+    // away unsaved work.
+    /** Key order is not content: the desktop host and Studio may write the same scene in different orders. */
+    const diskSignature = (value: unknown) => JSON.stringify(value, (_key, item: unknown) =>
+      item !== null && typeof item === "object" && !Array.isArray(item)
+        ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
+        : item);
+    const diskLabel = (entry: WorkspaceDocument) => entry.source.split(/[\\/]/u).pop() ?? entry.source;
+    /** Disk contents the user chose to leave alone, so the same change does not ask twice. */
+    const postponedDiskChanges = new Map<string, string>();
+    let checkingDisk = false;
+    const reloadDocumentFromDisk = async (entry: WorkspaceDocument, value: SceneAuthoringDocumentSpec): Promise<void> => {
+      switching = true;
+      root.inert = true;
+      try {
+        // Everything that can reject the new file runs before the open document is touched.
+        resolvePlacementWorkspaceDocument(value);
+        await prepareFlatDocumentTextures([
+          ...[...documents.values()].filter((other) => other !== entry).map((other) => {
+            const patch = other.viewer.exportPatch();
+            return patch ? mergeScenePlacementPatch(other.document, patch).document : other.document;
+          }),
+          value,
+        ]);
+        const desktop = entry === activeDocument
+          ? (window as PlacementViewerWindow).ferrumPlacementViewerDesktop
+          : entry.desktop;
+        await loadModels(value, desktop ? (desktop.assetFolderModels ?? []) : undefined);
+        await spatialWorkspace?.ensureModels(value);
+        const prefab = entry === activeDocument ? interaction.prefabEdit : undefined;
+        switching = false;
+        rebaseDocument(entry, value);
+        // Someone editing a prefab asked an agent to change it; keep them on that prefab.
+        if (prefab !== undefined && viewer.state().selectedInstanceIds.length === 0 && placementPrefabEditable(viewer.state(), prefab))
+          interaction.prefabEdit = prefab;
+        postponedDiskChanges.delete(entry.key);
+        if (entry === activeDocument) setState(viewer.state());
+      } finally {
+        switching = false;
+        root.inert = false;
+        refreshWorkspaceAvailability?.();
+      }
+    };
+    const checkDocumentsOnDisk = async (): Promise<void> => {
+      const invoke = placementDesktopInvoke();
+      if (!invoke || checkingDisk) return;
+      checkingDisk = true;
+      try {
+        for (const entry of [...documents.values()]) {
+          const path = (entry === activeDocument
+            ? (window as PlacementViewerWindow).ferrumPlacementViewerDesktop
+            : entry.desktop)?.sceneDocumentPath;
+          if (path === undefined || !entry.saveEnabled || documentSession?.isSaving()) continue;
+          const label = diskLabel(entry);
+          let onDisk: SceneAuthoringDocumentSpec;
+          try {
+            const response = await invoke<PlacementDesktopSceneDocumentResponse>(
+              DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND,
+              { sceneDocumentPath: path },
+            );
+            if (!isPlacementDesktopSceneDocumentResponse(response)) throw new Error("Invalid scene document response");
+            onDisk = response.document;
+          } catch (error) {
+            // Half written, or no longer a scene: the open document stays, and the next look retries.
+            tabs?.notice({
+              kind: "warning",
+              text: uiMessage("{0} on disk cannot be read: {1}", label, placementErrorMessage(error)),
+              actions: [{ id: "dismiss", label: "Dismiss", run: () => tabs?.notice() }],
+            });
+            continue;
+          }
+          if (documents.get(entry.key) !== entry) continue;
+          const json = diskSignature(onDisk);
+          if (json === diskSignature(entry.document)) {
+            postponedDiskChanges.delete(entry.key);
+            continue;
+          }
+          const reload = async () => {
+            try {
+              await reloadDocumentFromDisk(entry, onDisk);
+              tabs?.notice({
+                kind: "info",
+                text: uiMessage("{0} changed outside Studio and was read again.", label),
+                actions: [{ id: "dismiss", label: "Dismiss", run: () => tabs?.notice() }],
+              });
+            } catch (error) {
+              tabs?.notice({
+                kind: "warning",
+                text: uiMessage("{0} changed outside Studio but cannot be opened: {1}", label, placementErrorMessage(error)),
+                actions: [{ id: "dismiss", label: "Dismiss", run: () => tabs?.notice() }],
+              });
+            }
+          };
+          const unsaved = entry.viewer.exportPatch() !== undefined;
+          if (!unsaved && canUseCommands()) {
+            await reload();
+            continue;
+          }
+          if (postponedDiskChanges.get(entry.key) === json) continue;
+          tabs?.notice({
+            kind: "warning",
+            text: unsaved
+              ? uiMessage("{0} changed outside Studio. Reading it again discards your unsaved changes; until then it cannot be saved.", label)
+              : uiMessage("{0} changed outside Studio.", label),
+            actions: [
+              {
+                id: "reload",
+                label: "Read Again",
+                run: () => {
+                  if (!canUseCommands()) return;
+                  tabs?.notice();
+                  void reload();
+                },
+              },
+              {
+                id: "later",
+                label: "Later",
+                run: () => {
+                  postponedDiskChanges.set(entry.key, json);
+                  tabs?.notice();
+                },
+              },
+            ],
+          });
+        }
+      } finally {
+        checkingDisk = false;
+      }
+    };
+    window.addEventListener("focus", () => void checkDocumentsOnDisk());
+    window.document.addEventListener("visibilitychange", () => {
+      if (window.document.visibilityState === "visible") void checkDocumentsOnDisk();
+    });
+    (window as PlacementViewerWindow).ferrumPlacementViewerCheckDisk = checkDocumentsOnDisk;
+
     function restoreInspectorProperty(control: InspectorPropertyControl, prepare: () => InspectorResetPlan) {
       if (!root || root.inert || switching || documentSession?.isSaving() || pixelTool?.isOpen() || spatialWorkspace?.mode() === "game" || spatialWorkspace?.ownsGesture() || lightingControls?.ownsGesture() || currentPlacementTool()?.dragging || viewer.historyState().transactionLabel !== undefined || control.disabled || !inspector.element.contains(control))
         throw new Error("Finish the current edit before restoring properties");
@@ -3026,6 +3140,42 @@ async function bootstrap(): Promise<void> {
       spatialWorkspace?.activate(next.key, inspector.element);
       if (isGardenScene(next.document) && !next.camera) viewportNavigation?.fitScene();
       return true;
+    }
+    /**
+     * Puts an open document on a new saved baseline: after its own save, or after its file changed
+     * outside Studio. The draft and Undo history end here; selection, locks, layer view and camera
+     * carry over for whatever still exists.
+     */
+    function rebaseDocument(entry: WorkspaceDocument, committedDocument: SceneAuthoringDocumentSpec) {
+      const resolvedDocument = resolvePlacementWorkspaceDocument(committedDocument);
+      const editState = entry.viewer.state();
+      const nextViewer = createScenePlacementViewer({
+        document: committedDocument,
+        viewport: editState.viewport,
+        instanceHandleRegistry: entry.registry,
+        validateDraft: (state) => {
+          if (!assetBatchEditing) {
+            spatialWorkspace?.sync(state);
+            lightingControls?.sync(state);
+          }
+        },
+      });
+      const present = new Set(nextViewer.state().instances.map((instance) => instance.instanceId));
+      nextViewer.selectInstances(editState.selectedInstanceIds.filter((id) => present.has(id)));
+      nextViewer.setInstancesLocked(
+        (editState.individuallyLockedInstanceIds ?? editState.lockedInstanceIds).filter((id) => present.has(id)),
+        true,
+      );
+      if (editState.layerEditing) nextViewer.setLayerEditing(editState.layerEditing);
+      entry.document = committedDocument;
+      entry.resolved = resolvedDocument;
+      entry.lifetime.abort();
+      entry.inspector.element.remove();
+      entry.lifetime = new AbortController();
+      entry.viewer = nextViewer;
+      entry.inspector = createDocumentInspector(entry, entry.inspector.layerView());
+      if (entry === activeDocument) activateDocument(entry.key, true);
+      else syncTabs();
     }
     async function openDocument(
       key: string,
