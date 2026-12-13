@@ -226,21 +226,22 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | --- | --- | --- |
 | 대상 기기·브라우저 | 1.0은 WebGL2 브라우저를 대상으로 한다. 데스크톱 Chrome·Edge 최신 버전을 자동 검사로 보고, Firefox·Safari 최신 버전과 모바일 Chrome(Android)·Safari(iOS) 각 한 대를 공개 전에 직접 확인한다. WebGPU는 `/labs` preview로 남는다(V1-2) | 자동 검사는 Chromium만 돌린다. 직접 확인하지 않은 브라우저는 약속하지 않는다. |
 | Firefox 엔진 확인 | Firefox 150(Playwright, software WebGL)에서 Lantern Keep 18단계(`PLAYTEST_BROWSER=firefox`)와 예제 사이트 52개(실행 상태, 페이지 오류 없음, 그림 있음)가 모두 통과했다. 처음에는 SDK 문제 두 개로 멈췄다(고침): 오디오를 시작하지 못하는 브라우저에서 `AudioManager.unlock()`이 끝나지 않았고, Firefox의 `document.fonts.values()` 반복자를 펼칠 수 없어 Native game file 저장이 모두 `CAPABILITY`로 실패했다 | Chromium만 보던 검사로는 둘 다 보이지 않았다. 실물 Firefox의 확인은 남지만 엔진 쪽 차이는 여기서 먼저 걸렀다. |
-| WebKit·모바일 | WebKit(Safari 엔진)은 돌리지 못했다: Playwright가 이 OS(Ubuntu 26.04)용 빌드를 내지 않고, 24.04용 빌드는 GTK 4·GStreamer 라이브러리가 없어 실행되지 않는다(설치 권한 없음). 모바일은 예제 사이트 smoke가 Chromium 터치 에뮬레이션(390·320 폭)으로 platformer 점프, HD-2D 이동 stick, shooter 발사를 확인한다(PR 때 실행). Lantern Keep은 키보드 게임이라 모바일 조작을 약속하지 않는다 | Safari·iOS·Android 실기기 확인은 사람이 해야 한다. |
+| WebKit·모바일 | WebKit(Safari 엔진)은 돌리지 못했다: Playwright가 이 OS(Ubuntu 26.04)용 빌드를 내지 않고, 24.04용 빌드는 GTK 4·GStreamer 라이브러리가 없어 실행되지 않는다(설치 권한 없음). 24.04 패키지를 받아 따로 풀어 쓰는 방법은 내려받은 라이브러리를 실행하는 일이라 승인 없이 하지 않았다. 모바일은 예제 사이트 smoke가 Chromium 터치 에뮬레이션(390·320 폭)으로 platformer 점프, HD-2D 이동 stick, shooter 발사를 확인한다(PR 때 실행). Lantern Keep은 키보드 게임이라 모바일 조작을 약속하지 않는다 | Safari·iOS·Android 실기기 확인은 사람이 해야 한다. |
 | 실물 GPU·장시간 기록 | 하지 못했다. 위 기기에서 Lantern Keep, 예제 사이트의 게임 데모, `smoke:hd2d-combat`·`smoke:spatial-webgpu`를 돌려 프레임 분포와 메모리를 남긴다 | 이 환경은 GPU 없는 WSL이다. software WebGL 결과로 실물 기록을 대신하지 않는다. |
-| 설치판 | Windows 설치판은 사용자가 시험 설치 파일로 확인해 왔다(2026-12-08부터, PR #143·#144·#146). macOS·Linux 설치판과 이전 설치판에서의 업데이트는 확인하지 못했다 | 이 환경에 macOS가 없고, Linux 설치판의 창은 WSL에서 확인할 수 없다. |
+| 설치판 | Windows 설치판은 사용자가 시험 설치 파일로 확인해 왔다(2026-12-08부터, PR #143·#144·#146). macOS·Linux 설치판과 이전 설치판에서의 업데이트는 확인하지 못했다. 이 환경에서는 Linux 설치판도 만들 수 없다: `release:distribution:prepare --plan`이 요구하는 GTK 3·WebKitGTK 4.1·dbus 개발 라이브러리가 없다 | 이 환경에 macOS가 없고, Linux 설치판의 창은 WSL에서 확인할 수 없다. |
 | 서명·공증 | 1.0 후보와 정식 1.0.0 모두 OS 코드 서명 없이 내고 Tauri updater 서명은 유지한다. README에 Windows SmartScreen과 macOS "그래도 열기" 안내를 넣었다. 인증서를 마련하면 1.x에서 붙인다 | 인증서에는 비용과 신원 확인이 들고 사람이 마련해야 한다. 서명은 설치 파일만 바꾸고 게임·API·저장 형식에는 영향이 없어 나중에 붙여도 호환성을 깨지 않는다. 쓰는 사람이 없는 지금은 설치 안내로 충분하다. |
 | Windows 전용 코드 | Windows runner를 더하지 않고, Linux의 `validate-studio-desktop` job이 desktop feature 없이 `x86_64-pc-windows-msvc` target으로 Clippy를 돌린다 | feature를 끄면 순수 Rust 의존성만 남아 Linux에서 몇 초에 끝난다. 처음 돌리자 Windows에서만 나는 `unused_mut`를 찾았다(고침). `#[cfg(windows)]` 코드는 이 범위에만 있다. |
 | 알려진 실패 검사 | `smoke:topdown-save-load`는 호환 물리로 실행하게 고쳐 통과했다. Aseprite HD-2D 이어하기는 두 번 실행해 모두 통과해 재현되지 않는다. catapult 간헐 실패는 원인을 찾아 고쳤다. `smoke:hd2d-combat`·`smoke:spatial-webgpu`는 실물 GPU에서 다시 기록한다 | catapult: 다음 돌이 탑이 자리 잡기 전에 장전돼, 두 번째 던지기가 smoke의 타이밍에 따라 다른 더미에 맞았다(최대 충격이 지연마다 달랐다). 남은 탑 몸체 13개가 모두 잠든 뒤 던지면 세 번 모두 같은 결과였다. |
-| 그 밖에 찾은 것 | 태그·수동 실행에서만 도는 소비자 smoke가 V1-2 뒤 root entry로 Wasm 위치를 찾다 실패했다(고침, minimal 템플릿 브라우저 검사까지 통과). 공개 API 문서 여섯 곳에 root entry 언급이 남아 있었다(고침). 프로젝트 엔진 업데이트가 npm 12에서 `EALLOWSCRIPTS`로 실패했다: 상위 `pnpm run`이 넘긴 `npm_config_allow_scripts`를 npm이 거부했다(고침, Studio의 프로젝트 갱신도 같은 파일을 쓴다) | PR CI 밖의 검사는 큰 변경 뒤 한 번씩 직접 돌린다. CI는 아직 npm 11이라 npm 12 문제는 로컬에서만 보였다. |
+| 그 밖에 찾은 것 | 태그·수동 실행에서만 도는 소비자 smoke가 V1-2 뒤 root entry로 Wasm 위치를 찾다 실패했다(고침, minimal 템플릿 브라우저 검사까지 통과). 공개 API 문서 여섯 곳에 root entry 언급이 남아 있었다(고침). 프로젝트 엔진 업데이트가 npm 12에서 `EALLOWSCRIPTS`로 실패했다: 상위 `pnpm run`이 넘긴 `npm_config_allow_scripts`를 npm이 거부했다(고침, Studio의 프로젝트 갱신도 같은 파일을 쓴다). 같은 이유로 `pnpm smoke:github-release-install`도 npm 12에서 실패했다(고침) | PR CI 밖의 검사는 큰 변경 뒤 한 번씩 직접 돌린다. CI는 아직 npm 11이라 npm 12 문제는 로컬에서만 보였다. |
 | 1.0 후보 공개 | 후보는 `1.0.0-beta.1`로 GitHub pre-release에 낸다. 정식 `1.0.0`은 위 직접 확인을 마친 뒤 일반 GitHub release로 낸다 | 직접 확인을 마칠 때까지 정식 버전을 약속하지 않는다. |
+| `1.0.0-beta.1` 준비 | 로컬 브랜치 `release/1.0.0-beta.1`(이 브랜치 위)에 릴리스 준비만 커밋했다: base 버전 1.0.0(네 설치 package, root, Studio desktop의 package·Tauri·Cargo), 소비자 안내서 세 곳의 기준과 tag 고정, CHANGELOG 버전 절, 바뀐 SDK 빌드 식별값. 그 commit(깨끗한 소스)에서 후보 검사, `pnpm test`(SDK 2176개, Core Rust 3281개), lint, 로컬 SDK 묶음 준비, 설치 smoke(로컬 mirror), 네 템플릿 소비자 smoke와 report 검증, Lantern Keep 검사가 통과했다. `smoke:browser-local`은 GPU 없는 WSL에서 몇 시간 걸려 돌리지 않았다 | 릴리스 절차는 릴리스 준비를 기능 변경과 섞지 않는다. 이 브랜치가 main에 들어간 뒤 main 위로 옮겨 따로 PR로 낸다. 공개 workflow는 묶음과 설치판을 다시 만든다. |
 | 정식 버전 정책과 도구 | 릴리스 버전은 beta `x.y.z-beta.N`이거나 1.0.0부터 정식 `x.y.z`다(`rc` 등은 받지 않는다). 생성기 `--github-release`, `ferrum-update-game`, Studio 버전 확인·앱 업데이트, 후보 검사, 설치판 수집, draft 생성이 정식 버전을 받고, 정식은 같은 base의 beta보다 새 버전이다. 정식 tag는 pre-release가 아닌 release로 만든다. npm은 계속 beta만 다루고 `latest`는 별도 승인 범위로 둔다. 정책은 [GitHub Release 문서](../development/operations/github-release.md#버전-형식)에 있다 | 이전에는 도구와 이미 배포한 앱 모두 beta만 받아, 정식 1.0.0을 내도 아무 도구도 보지 못했다. 정식 버전을 이해하는 도구를 `1.0.0-beta.1`에 먼저 실어 보내면 beta.10·11 사용자는 beta.1로 한 번 업데이트한 뒤 정식으로 간다. npm은 공개 경로로 쓰지 않으므로 지금 정책을 늘리지 않는다. |
 
 남은 일(사람의 확인이나 승인이 필요하다):
 
 - Safari·iOS·Android 실기기와 실물 Firefox 확인, 실물 GPU에서 `smoke:hd2d-combat`·`smoke:spatial-webgpu`와 프레임·메모리 기록
 - macOS·Linux 설치판과 이전 설치판에서의 업데이트 확인
-- `1.0.0-beta.1` 준비: package 버전을 1.0.0으로 올리고(후보 검사가 base 버전 일치를 본다) CHANGELOG 버전 절과 안내 문서의 tag 고정을 바꾸는 릴리스 준비 변경. 공개 workflow, tag, GitHub Release는 실행 직전에 승인을 받는다
+- `release/1.0.0-beta.1`을 main 위로 옮긴 PR과 공개. 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다
 - 코드 서명 인증서(선택, 1.x)
 
 ## 1.0 범위에서 빼는 것
@@ -262,4 +263,4 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-4 저장·문서 형식의 버전 정책 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
 | V1-5 실제 게임 한 편 | 게임과 기록 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사, Firefox 엔진 확인, 정식 버전 도구와 결정 완료(브랜치 `feat/v1-defaults`, 아직 PR 전). 실기기·실물 GPU·macOS·Linux 확인과 공개가 남음 | 없음(공개 승인만 남음) |
+| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사, Firefox 엔진 확인, 정식 버전 도구와 결정 완료(브랜치 `feat/v1-defaults`, 아직 PR 전). `1.0.0-beta.1` 준비는 로컬 브랜치 `release/1.0.0-beta.1`에 완료. 실기기·실물 GPU·macOS·Linux 확인과 공개가 남음 | 없음(공개 승인만 남음) |
