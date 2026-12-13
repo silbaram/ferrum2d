@@ -35,6 +35,19 @@ export interface SceneCompositionPrefabSpec {
   library?: string;
   props?: SceneCompositionProps;
   variants?: Readonly<Record<string, SceneCompositionPrefabVariantSpec>>;
+  /** Other prefabs placed with this one, relative to it. Placing this prefab places them too. */
+  children?: readonly SceneCompositionPrefabChildSpec[];
+}
+
+/**
+ * A prefab placed inside another prefab. Its transform is relative to the prefab that lists it, and
+ * the instance it becomes is named `<placed instance id>/<child id>`.
+ */
+export interface SceneCompositionPrefabChildSpec extends SceneCompositionTransformSpec {
+  id: string;
+  prefab: string;
+  variant?: string;
+  props?: SceneCompositionProps;
 }
 
 export interface SceneCompositionPrefabVariantSpec {
@@ -95,6 +108,15 @@ export interface ResolvedSceneCompositionPrefab {
   library?: string;
   props: SceneCompositionProps;
   variants: Readonly<Record<string, ResolvedSceneCompositionPrefabVariant>>;
+  /** Present when the prefab places other prefabs with it. */
+  children?: readonly ResolvedSceneCompositionPrefabChild[];
+}
+
+export interface ResolvedSceneCompositionPrefabChild extends ResolvedSceneCompositionTransform {
+  id: string;
+  prefab: string;
+  variant?: string;
+  props: SceneCompositionProps;
 }
 
 export interface ResolvedSceneCompositionFragmentInstance extends ResolvedSceneCompositionTransform {
@@ -140,7 +162,8 @@ export interface ResolvedSceneCompositionInstance extends ResolvedSceneCompositi
 
 export type SceneCompositionInstancePlacement =
   | SceneCompositionDirectInstancePlacement
-  | SceneCompositionIncludedInstancePlacement;
+  | SceneCompositionIncludedInstancePlacement
+  | SceneCompositionPrefabChildPlacement;
 
 export interface SceneCompositionDirectInstancePlacement {
   kind: "fragmentInstance";
@@ -155,6 +178,24 @@ export interface SceneCompositionIncludedInstancePlacement {
   includeIndex: number;
   includedFragment: string;
   instanceId: string;
+  parentTransform: ResolvedSceneCompositionTransform;
+}
+
+/**
+ * An instance a prefab child became. It is written in the prefab, not in the scene: it moves with the
+ * instance that placed the prefab and changes only where the prefab lists it.
+ */
+export interface SceneCompositionPrefabChildPlacement {
+  kind: "prefabChildInstance";
+  /** The fragment and authored id of the scene instance that placed the outermost prefab. */
+  fragment: string;
+  instanceId: string;
+  /** The resolved id of that scene instance. */
+  rootInstanceId: string;
+  /** The prefab that lists this child, and the child's id in its children. */
+  prefab: string;
+  childId: string;
+  /** The world transform of the instance the child's own transform is relative to. */
   parentTransform: ResolvedSceneCompositionTransform;
 }
 
@@ -192,6 +233,7 @@ export function resolveSceneCompositionSpec(
 
   const prefabLibraries = resolvePrefabLibraryList(spec.prefabLibraries, `${path}.prefabLibraries`);
   const prefabs = resolvePrefabs(requiredRecord(spec.prefabs, `${path}.prefabs`), `${path}.prefabs`, prefabLibraries);
+  validatePrefabChildren(prefabs, `${path}.prefabs`);
   const fragmentSource = spec.fragments ?? { main: {} };
   const fragments = resolveFragments(
     requiredRecord(fragmentSource, `${path}.fragments`),
@@ -337,14 +379,74 @@ function resolvePrefabs(
         `${prefabPath}.library`,
         `names prefab library '${library}', which prefabLibraries does not list`,
       );
+    const children = resolvePrefabChildList(prefabSpec.children, `${prefabPath}.children`);
     prefabs[prefabId] = {
       id: prefabId,
       ...(library === undefined ? {} : { library }),
       props,
       variants: resolvePrefabVariants(prefabId, props, requiredRecord(prefabSpec.variants ?? {}, `${prefabPath}.variants`), prefabPath),
+      ...(children.length === 0 ? {} : { children }),
     };
   }
   return prefabs;
+}
+
+/** The deepest a prefab may sit inside other prefabs, the same as nested fragment includes. */
+export const SCENE_COMPOSITION_MAX_PREFAB_DEPTH = 16;
+const PREFAB_CHILD_KEYS = new Set(["id", "prefab", "variant", "x", "y", "rotationRadians", "scale", "layer", "props"]);
+
+function resolvePrefabChildList(value: unknown, path: string): ResolvedSceneCompositionPrefabChild[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw sceneCompositionDiagnosticError(path, "must be an array");
+  const seen = new Set<string>();
+  return value.map((child, index) => {
+    const childPath = `${path}.${index}`;
+    if (!isRecord(child)) throw sceneCompositionDiagnosticError(childPath, "must be an object");
+    for (const key of Object.keys(child))
+      if (!PREFAB_CHILD_KEYS.has(key)) throw sceneCompositionDiagnosticError(`${childPath}.${key}`, "is not a prefab child field");
+    const id = requiredString(child.id, `${childPath}.id`);
+    if (id.includes("/"))
+      throw sceneCompositionDiagnosticError(`${childPath}.id`, "must not contain '/', which separates a child from the instance that places it");
+    if (seen.has(id)) throw sceneCompositionDiagnosticError(`${childPath}.id`, `repeats child id '${id}'`);
+    seen.add(id);
+    const variant = optionalString(child.variant, `${childPath}.variant`, undefined);
+    return {
+      id,
+      prefab: requiredString(child.prefab, `${childPath}.prefab`),
+      ...(variant === undefined ? {} : { variant }),
+      ...resolveTransform(child, childPath),
+      props: instanceProps(child.props, `${childPath}.props`),
+    };
+  });
+}
+
+/** Every child names a prefab and variant that exist, and no prefab contains itself or nests too deep. */
+function validatePrefabChildren(prefabs: Readonly<Record<string, ResolvedSceneCompositionPrefab>>, path: string): void {
+  for (const prefab of Object.values(prefabs))
+    prefab.children?.forEach((child, index) => {
+      const childPath = `${path}.${prefab.id}.children.${index}`;
+      const target = prefabs[child.prefab];
+      if (target === undefined) throw sceneCompositionDiagnosticError(`${childPath}.prefab`, `references unknown prefab '${child.prefab}'`);
+      if (child.variant !== undefined && target.variants[child.variant] === undefined)
+        throw sceneCompositionDiagnosticError(`${childPath}.variant`, `references unknown variant '${child.variant}' for prefab '${child.prefab}'`);
+    });
+  const depths = new Map<string, number>();
+  const visit = (id: string, stack: readonly string[]): number => {
+    const known = depths.get(id);
+    if (known !== undefined) return known;
+    let depth = 0;
+    prefabs[id].children?.forEach((child, index) => {
+      const childPath = `${path}.${id}.children.${index}.prefab`;
+      if (child.prefab === id || stack.includes(child.prefab))
+        throw sceneCompositionDiagnosticError(childPath, `prefab '${child.prefab}' would contain itself: ${[...stack, id, child.prefab].join(" > ")}`);
+      depth = Math.max(depth, 1 + visit(child.prefab, [...stack, id]));
+      if (depth > SCENE_COMPOSITION_MAX_PREFAB_DEPTH)
+        throw sceneCompositionDiagnosticError(childPath, `prefabs nest more than ${SCENE_COMPOSITION_MAX_PREFAB_DEPTH} levels deep`);
+    });
+    depths.set(id, depth);
+    return depth;
+  };
+  for (const id of Object.keys(prefabs)) visit(id, []);
 }
 
 function resolvePrefabVariants(
@@ -513,6 +615,8 @@ function collectFragmentInstances(
       stack: nextStack,
     });
     const unmatchedOverrides = new Set(Object.keys(include.instanceTransforms));
+    // A prefab child moves with the instance that placed it; it has no transform of its own here.
+    const moved = new Map<string, { from: ResolvedSceneCompositionTransform; to: ResolvedSceneCompositionTransform }>();
     for (const included of includedInstances) {
       if (!included.instance.id.startsWith(includePrefix)) {
         throw sceneCompositionDiagnosticError(
@@ -521,6 +625,22 @@ function collectFragmentInstances(
         );
       }
       const relativeInstanceId = included.instance.id.slice(includePrefix.length);
+      if (included.placement.kind === "prefabChildInstance") {
+        if (include.instanceTransforms[relativeInstanceId] !== undefined)
+          throw sceneCompositionDiagnosticError(
+            `${context.path}.fragments.${fragmentId}.include.${includeIndex}.instanceTransforms.${relativeInstanceId}`,
+            "names a prefab child, which moves with the instance that places its prefab",
+          );
+        const owner = moved.get(included.placement.rootInstanceId);
+        instances.push(owner === undefined ? included : {
+          instance: { ...included.instance, ...composeTransform(owner.to, inverseComposeTransform(owner.from, included.instance)) },
+          placement: {
+            ...included.placement,
+            parentTransform: composeTransform(owner.to, inverseComposeTransform(owner.from, included.placement.parentTransform)),
+          },
+        });
+        continue;
+      }
       const override = include.instanceTransforms[relativeInstanceId];
       unmatchedOverrides.delete(relativeInstanceId);
       const instance = override === undefined
@@ -532,6 +652,7 @@ function collectFragmentInstances(
             applyTransformPatch(inverseComposeTransform(parentTransform, included.instance), override),
           ),
         };
+      if (override !== undefined) moved.set(included.instance.id, { from: included.instance, to: instance });
       instances.push({
         instance,
         placement: {
@@ -582,8 +703,52 @@ function collectFragmentInstances(
         parentTransform: { ...context.transform },
       },
     });
+    if (prefab.children !== undefined) {
+      const placed = instances[instances.length - 1].instance;
+      collectPrefabChildren(composition, prefab, placed, { fragment: fragmentId, instanceId: sourceId, rootInstanceId: placed.id }, context, instances, 1);
+    }
   });
   return instances;
+}
+
+/** The instances a placed prefab's children become, each followed by its own children. */
+function collectPrefabChildren(
+  composition: ResolvedSceneCompositionSpec,
+  prefab: ResolvedSceneCompositionPrefab,
+  parent: ResolvedSceneCompositionInstance,
+  root: { fragment: string; instanceId: string; rootInstanceId: string },
+  context: CollectFragmentContext,
+  instances: ResolvedSceneCompositionPlacementInstance[],
+  depth: number,
+): void {
+  if (depth > SCENE_COMPOSITION_MAX_PREFAB_DEPTH)
+    throw sceneCompositionDiagnosticError(`${context.path}.prefabs.${prefab.id}.children`, `prefabs nest more than ${SCENE_COMPOSITION_MAX_PREFAB_DEPTH} levels deep`);
+  prefab.children?.forEach((child, index) => {
+    const childPath = `${context.path}.prefabs.${prefab.id}.children.${index}`;
+    const childPrefab = composition.prefabs[child.prefab];
+    if (childPrefab === undefined) throw sceneCompositionDiagnosticError(`${childPath}.prefab`, `references unknown prefab '${child.prefab}'`);
+    const variant = child.variant === undefined ? undefined : childPrefab.variants[child.variant];
+    const parentTransform = sourceTransformOf(parent);
+    const layered = mergePropsLayer(mergeProps(variant?.props ?? childPrefab.props, context.props), child.props, `${childPath}.props`);
+    const instance: ResolvedSceneCompositionInstance = {
+      id: `${parent.id}/${child.id}`,
+      sourceId: `${parent.sourceId}/${child.id}`,
+      prefab: child.prefab,
+      ...(child.variant === undefined ? {} : { variant: child.variant }),
+      ...composeTransform(parentTransform, child),
+      props: layered.props,
+      ...(layered.overrides === undefined ? {} : { componentOverrides: layered.overrides, inheritedComponents: layered.inherited }),
+    };
+    instances.push({
+      instance,
+      placement: { kind: "prefabChildInstance", ...root, prefab: prefab.id, childId: child.id, parentTransform },
+    });
+    collectPrefabChildren(composition, childPrefab, instance, root, context, instances, depth + 1);
+  });
+}
+
+function sourceTransformOf(instance: ResolvedSceneCompositionTransform): ResolvedSceneCompositionTransform {
+  return { x: instance.x, y: instance.y, rotationRadians: instance.rotationRadians, scale: instance.scale, layer: instance.layer };
 }
 
 function resolveFragmentInstanceTransforms(
