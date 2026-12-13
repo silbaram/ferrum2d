@@ -98,3 +98,67 @@ export type {
 } from "./public/workflowExports.js";
 
 export type { RuntimeFrameTraceOptions, RuntimeFrameTraceSample, RuntimeFrameTraceCapture, RuntimeFrameTraceSnapshot } from "./runtimeFrameTrace.js";
+
+// Names that were reachable only through the root aggregate before 1.0.
+export type {
+  DebugGizmoBoundsSpec,
+  DebugGizmoCategory,
+  DebugGizmoColor,
+  DebugGizmoOptions,
+  DebugGizmoPathSpec,
+  DebugGizmoPoint,
+  DebugGizmoSpawnSpec,
+  ResolvedDebugGizmoColor,
+} from "./debugGizmos.js";
+export type {
+  DebugOverlayMetrics,
+  DebugOverlayOptions,
+} from "./debugOverlay.js";
+export type {
+  GameplayActionDiagnosticCode,
+  GameplayActionDiagnosticReportOptions,
+  GameplayActionDiagnosticValue,
+} from "./gameplayActionDiagnostics.js";
+export type {
+  GameplaySpawnDiagnosticCode,
+  GameplaySpawnDiagnosticExpectation,
+  GameplaySpawnDiagnosticMetric,
+  GameplaySpawnDiagnosticReportOptions,
+  GameplaySpawnDiagnosticValue,
+} from "./gameplaySpawnDiagnostics.js";
+export type {
+  CreatePhysicsReplayWorkerClientOptions,
+  PhysicsReplayWorkerError,
+  PhysicsReplayWorkerPort,
+  PhysicsReplayWorkerRequest,
+  PhysicsReplayWorkerResponse,
+  PhysicsReplayWorkerRunOptions,
+  PhysicsReplayWorkerTransferBenchmarkOptions,
+  PhysicsReplayWorkerTransferBenchmarkResult,
+  PhysicsReplayWorkerTransferBenchmarkSample,
+} from "./physicsReplayWorker.js";
+export type {
+  CapturePhysicsWorldSnapshotOptions,
+  PhysicsReplayApplyForceEvent,
+  PhysicsReplayApplyImpulseEvent,
+  PhysicsReplayFrameSnapshot,
+  PhysicsReplayInputEvent,
+  PhysicsReplayInputEventBase,
+  PhysicsReplayInputRollbackOptions,
+  PhysicsReplayInputRollbackResult,
+  PhysicsReplayInputRunOptions,
+  PhysicsReplayRollbackOptions,
+  PhysicsReplaySetEnabledEvent,
+  PhysicsReplaySetPositionEvent,
+  PhysicsReplaySetVelocityEvent,
+  PhysicsWorldRestoreResult,
+  PhysicsWorldSnapshotBody,
+  PhysicsWorldSnapshotCollider,
+  PhysicsWorldSnapshotHashOptions,
+  PhysicsWorldSnapshotJoint,
+  RestorePhysicsWorldSnapshotOptions,
+} from "./physicsSnapshotTypes.js";
+export type {
+  RuntimeAssetLoadSample,
+  RuntimeDiagnosticsUnit,
+} from "./runtimeProfiler.js";

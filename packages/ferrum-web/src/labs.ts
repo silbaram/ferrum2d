@@ -78,3 +78,40 @@ export type {
   ResolvedParticleVfxEmitterConfig,
   ResolvedParticleVfxPresetConfig,
 } from "./public/physicsAuthoringExports.js";
+
+// Names that were reachable only through the root aggregate before 1.0.
+export type {
+  LightingColor3,
+  LightingColor4,
+  LightingDebugOptions,
+  LightingShadowOptions,
+  ResolvedLightingDebugOptions,
+  ResolvedLightingShadowOptions,
+  ResolvedPointLight2D,
+  ShadowClipRect,
+  TileOccluderGridInput,
+} from "./lightingTypes.js";
+export type {
+  ParticleVfxEmitterMode,
+} from "./particleVfx.js";
+export type {
+  PixelMaskTerrainRuntimePhysicsOptions,
+  PixelMaskTerrainRuntimeSyncOptions,
+  PixelMaskTerrainRuntimeTextureOptions,
+} from "./pixelMaskTerrainRuntime.js";
+export {
+  DEFAULT_SPRITE_MATERIAL_PRESET,
+} from "./spriteMaterial.js";
+export type {
+  ResolvedSpriteMaterialColorMix,
+  ResolvedSpriteMaterialOutline,
+  SpriteMaterialBlendMode,
+  SpriteMaterialColor,
+  SpriteMaterialColorMix,
+  SpriteMaterialOutlineDirections,
+  SpriteMaterialOutlineOptions,
+} from "./spriteMaterial.js";
+export type {
+  AtlasSpriteInput,
+  AtlasSpritePlacement,
+} from "./textureAtlas.js";
