@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Plays Lantern Keep's built dist in Chromium from the title to the ending: talk to the keeper, pull the lever,
+// Plays Lantern Keep's built dist from the title to the ending (Chromium, or PLAYTEST_BROWSER=firefox|webkit): talk to the keeper, pull the lever,
 // take the three shards across the three rooms, get hit by a wisp, save, open the save, refuse a damaged save,
 // light the beacon, then lose every heart in a new game and open the save from the game-over panel.
 // Screenshots go to the folder given as the first argument (default: tests/playtest/out). Run after `npm run build`.
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 
 const dist = resolve(new URL("../../dist/", import.meta.url).pathname);
 const out = resolve(process.argv[2] ?? new URL("out/", import.meta.url).pathname);
@@ -24,7 +24,9 @@ const server = createServer(async (request, response) => {
 await new Promise(done => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/?playtest`;
 
-const browser = await chromium.launch();
+const engines = { chromium, firefox, webkit }, engineName = process.env.PLAYTEST_BROWSER ?? "chromium";
+if (!Object.hasOwn(engines, engineName)) throw new Error(`PLAYTEST_BROWSER must be chromium, firefox or webkit, not ${engineName}`);
+const browser = await engines[engineName].launch();
 const steps = [];
 const errors = [];
 try {
@@ -211,7 +213,7 @@ try {
   await page.waitForTimeout(300);
   await shot("13-narrow");
   if (errors.length) throw new Error(`Page errors:\n${errors.join("\n")}`);
-  console.log(JSON.stringify({ format: "lantern-keep.playtest", ok: true, steps: steps.length, screenshots: out }));
+  console.log(JSON.stringify({ format: "lantern-keep.playtest", ok: true, browser: `${engineName} ${browser.version()}`, steps: steps.length, screenshots: out }));
 } catch (error) {
   console.error(error);
   if (errors.length) console.error(errors.join("\n"));

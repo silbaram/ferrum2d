@@ -71,9 +71,11 @@ AI 개발 지침은 `npx ferrum2d-agents init --tools claude`로 설치한다. �
 ```bash
 npm run build
 node tests/playtest/playtest.mjs <스크린샷 폴더>
+PLAYTEST_BROWSER=firefox node tests/playtest/playtest.mjs <스크린샷 폴더>
 ```
 
 Chromium으로 `dist/`를 열어 타이틀부터 엔딩까지 한 번 플레이한다(18단계, 시작을 다시 시도하면 그 기록이 하나 더 붙는다).
+`PLAYTEST_BROWSER`로 `firefox`나 `webkit`을 고를 수 있다. Playwright가 그 브라우저를 설치할 수 있는 OS여야 한다.
 
 1. 문지기와 대화(선택지 두 번), 레버로 쇠창살 열기, 첫 조각
 2. 전당으로 이동, 도깨비불에 닿아 하트 감소와 입구 복귀
@@ -93,3 +95,8 @@ mode만 알려 준다. `getPhysicsEntity()` 같은 조회도 Engine의 출력 bu
 - 이 환경에는 한글 글꼴이 없어 스크린샷의 한글이 네모로 보인다. 게임은 시스템 글꼴을 쓰므로 한글 글꼴이
   있는 브라우저에서는 정상으로 보인다. 배치·겹침만 스크린샷으로 확인했다.
 - 좁은 화면(560×420)에서 상태 줄의 조작 안내를 숨기고 나머지가 겹치지 않는 것을 확인했다.
+- Firefox 150(Playwright, software WebGL)에서도 18단계 모두 통과했다. 처음에는 두 군데서 멈췄고 둘 다 SDK 문제였다(고침).
+  "새로 시작" 뒤 멈춤: 오디오를 시작하지 못하는 브라우저에서 `AudioManager.unlock()`이 끝나지 않았다.
+  저장 실패(`CAPABILITY`): Firefox의 `document.fonts.values()`가 돌려주는 반복자를 펼칠 수 없었다.
+- WebKit은 이 OS(Ubuntu 26.04)용 Playwright 빌드가 없고, 24.04용 빌드에 필요한 시스템 라이브러리(GTK 4,
+  GStreamer)를 설치할 권한이 없어 돌리지 못했다.
