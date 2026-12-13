@@ -1228,9 +1228,16 @@ async function bootstrap(): Promise<void> {
       state: ScenePlacementViewerState,
       migrationPreview: ScenePlacementBindingMigrationPreview | undefined,
     ): void => {
-      const currentDocument = state.draftPatch
-        ? mergeScenePlacementPatch(savedDocument, state.draftPatch).document
-        : savedDocument;
+      let currentDocument = savedDocument;
+      if (state.draftPatch) {
+        try {
+          currentDocument = mergeScenePlacementPatch(savedDocument, state.draftPatch).document;
+        } catch (error) {
+          // A draft that cannot be written is reported, not left to break every panel update after
+          // it; the handoff describes the saved document until it is undone, and Save refuses it.
+          window.dispatchEvent(new CustomEvent("ferrum-placement-document-error", { detail: placementErrorMessage(error) }));
+        }
+      }
       publishPlacementAgentHandoff(
         savedDocument,
         state,
@@ -1601,11 +1608,18 @@ async function bootstrap(): Promise<void> {
       async otherScenesUsing(id) {
         const shared = savedSharedPrefab(id);
         if (shared === undefined) return [];
+        // Unchecked, a rename, move or delete could leave another scene naming a prefab that is gone,
+        // so a scene list that cannot be read, or that does not hold this scene, stops the change.
         let catalog: PlacementSceneCatalog | undefined;
-        // Without an open project there is no list of other scenes to ask.
-        try { catalog = await loadProjectSceneCatalog(); } catch { return []; }
+        try {
+          catalog = await loadProjectSceneCatalog();
+        } catch (error) {
+          console.warn("[ferrum-placement] scene list for a shared prefab check failed", error);
+          throw new PlacementUiError("Studio could not read the project's scene list, so it cannot check which scenes use this shared prefab.");
+        }
         const scene = catalog?.scenes.find((entry) => sceneMatches(entry, activeDocument));
-        if (!catalog || !scene) return [];
+        if (!catalog || !scene)
+          throw new PlacementUiError("This scene is not in the project's scene list, so Studio cannot check which scenes use this shared prefab. Open the project that holds it.");
         return scenesUsingSharedPrefab({ catalog, scene: scene.relativePath, library: shared.library, prefab: shared.id });
       },
       link: (path) => changePrefabLibraryList("addPrefabLibrary", path),
@@ -7283,7 +7297,7 @@ function installPlacementEditControls(
         };
         const fail = (error: unknown) => {
           setState(viewer.state());
-          report(uiMessage("{0}", placementErrorMessage(error)));
+          report(error instanceof PlacementUiError ? error.message : uiMessage("{0}", placementErrorMessage(error)));
         };
         if (status) status.hidden = true;
         try {

@@ -1168,6 +1168,8 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Variant of child {0}": "자식 {0}의 변형",
   "Enter a number.": "숫자를 입력하세요.",
   "Placed inside prefab {0}. Take it out of that prefab first.": "프리팹 {0} 안에 놓여 있습니다. 먼저 그 프리팹에서 빼세요.",
+  "Studio could not read the project's scene list, so it cannot check which scenes use this shared prefab.": "프로젝트의 씬 목록을 읽지 못해 이 공유 프리팹을 쓰는 씬을 확인할 수 없습니다.",
+  "This scene is not in the project's scene list, so Studio cannot check which scenes use this shared prefab. Open the project that holds it.": "이 씬이 프로젝트 씬 목록에 없어 이 공유 프리팹을 쓰는 씬을 확인할 수 없습니다. 이 씬이 든 프로젝트를 여세요.",
   "Add Rect": "사각형 추가",
   "Add Circle": "원 추가",
   "Add Point": "점 추가",
