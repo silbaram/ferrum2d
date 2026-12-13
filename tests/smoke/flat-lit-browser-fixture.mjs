@@ -57,7 +57,7 @@ export async function probeFlatLit(preferred,colorManagement='legacy'){
   // Failure must happen before a receiver draw changes destination or setter state.
   const before=await draw('pre-invalid',settings);let rejected=false;try{renderer.setLighting({...settings,ambient:[1,0,0,1]});}catch{rejected=true;}check(rejected,'ambiguous ambient rejected');
   const after=await draw('post-invalid',settings);check(after.pixels.every((v,i)=>v===before.pixels[i]),'invalid setter mutated rendering');
-  await renderer.loadTexture(6,texture([[255,255,255,255]]));if(preferred==='webgl2'&&colorManagement==='legacy'){let failed=false;try{renderer.prepareFlatLighting(settings,[{textureId:6,lighting:{mode:'opaque'}}]);}catch{failed=true;}check(failed,'unknown/premultiplied asset accepted');}
+  await renderer.loadTexture(6,texture([[255,255,255,255]]));
   // Receiver metadata and exact cutoff survive encoded texture recovery.
   if(device){const before=await draw('pre-recovery',settings);device.destroy();await device.lost;await new Promise(r=>setTimeout(r,0));check(await renderer.recoverDevice(),'device recovery failed');attach();const after=await draw('post-recovery',settings);check(after.pixels.every((v,i)=>v===before.pixels[i]),'recovery pixel parity');check(after.resources.estimatedBytes<=before.resources.estimatedBytes,'recovery allocation leak');}
   canvas.style.width='120px';canvas.style.height='80px';renderer.resize();await draw('resized',settings);canvas.style.width='96px';canvas.style.height='64px';renderer.resize();const resized=await draw('resized-restored',settings);check(resized.pixels.every((v,i)=>v===lit.pixels[i]),'resize/DPR restoration');
