@@ -201,6 +201,7 @@ instance와 variant의 `props`에 `componentOverrides`를 더한다. 물려받�
 - 자식 id는 한 프리팹 안에서 고유해야 하고 `/`를 쓸 수 없다. 장면의 instance id도 `/`를 포함한 새 id는 받지 않는다(추가와 이름 바꾸기).
 - 자식 항목은 `id`, `prefab`, `variant`, `x`, `y`, `rotationRadians`, `scale`, `layer`, `props`만 받는다. `props`는 instance와 같은 규칙(통째 `components` 또는 `componentOverrides`)을 따른다.
 - include가 옮긴 instance의 자식은 함께 옮겨진다. include의 `instanceTransforms`로 자식을 따로 옮길 수 없다.
+- 공유 파일에 든 프리팹의 자식은 같은 파일의 프리팹만 가리킨다(리뷰에서 나온 규칙: 다른 장면이 그 파일만 연결해도 자식을 놓을 수 있게). 파일 읽기, patch 병합, viewer 편집이 모두 검사한다.
 - 자식을 더하거나 고칠 수 있는 프리팹과 자식이 가리키는 프리팹은 저장된 것이어야 한다. 이번 draft에서 만든 프리팹은 저장한 뒤에 쓴다(viewer가 draft 프리팹을 합성에 넣지 않기 때문).
 - viewer에서 draft로 추가한 오브젝트는 저장 전까지 자식이 보이지 않는다. 캔버스는 합친 문서를 다시 적용하므로 자식을 그린다.
 - 자식으로 쓰이는 프리팹은 지울 수 없고, 이름을 바꾸면 자식 참조도 함께 바뀐다. 사용 수에 자식으로 쓰인 횟수를 포함한다.
