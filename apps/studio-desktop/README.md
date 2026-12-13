@@ -126,6 +126,15 @@ Browse/Open Path는 페이지를 reload하지 않고 새 문서 탭을 열거나
 JSON 내용이 바뀌면 저장을 거부하고 UI 초안과 이력을 보존한다. 공백·key 순서만 바뀐 경우는 허용한다.
 host 내 scene 저장은 직렬화하며 기존 권한을 유지한 같은 디렉터리 임시 파일을 sync하고 재확인한 뒤 교체한다.
 독립 외부 writer와 비교/교체 사이의 경쟁을 완전히 잠그는 transaction은 아니다.
+
+장면이 `sceneComposition.prefabLibraries`에 공유 프리팹 파일을 적으면 `load_placement_scene_document`와 프로젝트 열기 응답이
+그 파일들을 `prefabLibraries`(장면에 적힌 경로 → JSON)로 함께 돌려준다. 합치기는 frontend의 SDK가 한다. 목록은 최대 32개,
+파일마다 2 MiB이며, 프로젝트 폴더 밖을 가리키는 경로나 읽을 수 없거나 형식이 틀린 파일이 있으면 장면 열기를 거절한다. `read_placement_prefab_library`는 연
+장면 옆의 공유 파일 하나를 목록에 더하기 전에 읽는다. `save_placement_scene_document`의 선택 `libraries`는 프리팹이 바뀐 공유
+파일을 `{ path, document, expectedDocument }`로 싣는다. 저장하는 장면이 적지 않은 경로는 거절하며, `expectedDocument`가 없으면
+그 파일이 아직 없어야 한다. 모든 파일을 비교·검증하고 임시 파일에 쓴 뒤 공유 파일을 먼저, 장면을 마지막에 교체한다.
+형식과 규칙은 [공유 프리팹 파일](../../docs/engine/data-scene-authoring.md#공유-프리팹-파일)과
+[Studio 저장 host 계약](../studio/README.md#저장-host-계약)을 따른다.
 Undo/Redo·gesture 취소·저장 중 UI 잠금은 재사용하는 frontend가 담당한다.
 
 ## 현재 제품 후보 범위

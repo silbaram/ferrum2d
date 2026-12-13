@@ -41,6 +41,7 @@ pub fn run() {
             placement_document::inspect_placement_asset_folder,
             placement_document::load_placement_project_folder,
             placement_document::load_placement_scene_document,
+            placement_document::read_placement_prefab_library,
             placement_document::list_placement_project_scenes,
             placement_document::inspect_placement_project_scene,
             placement_document::inspect_placement_asset_cleanup,

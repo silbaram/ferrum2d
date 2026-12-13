@@ -344,6 +344,13 @@ pub(super) mod tests {
                     )?)
                     .map_err(|_| invalid("bridge scene serialization"))
                 }
+                "read_placement_prefab_library" => {
+                    super::super::read_placement_prefab_library_inner(
+                        text(args, "sceneDocumentPath")?,
+                        text(args, "libraryPath")?,
+                        &writes,
+                    )
+                }
                 "list_placement_project_scenes" => {
                     serde_json::to_value(super::super::scene_catalog::list_project_scenes(
                         Path::new(text(args, "projectPath")?),
@@ -438,6 +445,13 @@ pub(super) mod tests {
                         Some(text(args, "sceneDocumentPath")?.to_owned()),
                         args["document"].clone(),
                         args["expectedDocument"].clone(),
+                        match args.get("libraries") {
+                            Some(libraries) if !libraries.is_null() => {
+                                serde_json::from_value(libraries.clone())
+                                    .map_err(|_| invalid("bridge prefab libraries"))?
+                            }
+                            _ => Vec::new(),
+                        },
                         &writes,
                     )?)
                     .map_err(|_| invalid("bridge scene serialization"))

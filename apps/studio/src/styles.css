@@ -1856,6 +1856,71 @@ textarea {
   flex: 1 1 auto;
 }
 
+/* Children of the prefab being edited: a label, five numbers, a variant and Remove per child. */
+.placement-prefab-children { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.placement-prefab-children li { display: grid; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-1); }
+.placement-prefab-children code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placement-prefab-child-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.placement-prefab-child-fields label { display: grid; gap: 2px; min-width: 0; color: var(--fg-3); }
+.placement-prefab-child-fields input { width: 100%; min-width: 0; }
+.placement-prefab-panel .placement-prefab-child-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+.placement-instance-row[data-prefab-child="true"] { padding-left: 12px; opacity: 0.75; }
+
+/* The variant id field takes the first row; Add, Rename and Delete share the next. */
+.placement-prefab-panel .placement-prefab-variant-actions {
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: start;
+}
+
+.placement-prefab-panel .placement-prefab-variant-actions > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* The shared prefab files a scene is linked to, under the prefab tiles. */
+.placement-prefab-libraries {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.placement-prefab-libraries[hidden],
+.placement-prefab-libraries [hidden] {
+  display: none;
+}
+
+.placement-prefab-libraries strong {
+  font-size: 11px;
+  color: var(--fg-2);
+}
+
+.placement-prefab-libraries ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.placement-prefab-libraries li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.placement-prefab-libraries li span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.placement-prefab-libraries output {
+  font-size: 11px;
+  color: var(--fg-2);
+}
+
 /* A prefab has no place, id or behavior of its own: only what it draws and collides with. */
 [data-prefab-edit="true"] > .placement-inspector-context,
 [data-prefab-edit="true"] > [data-section="transform"],
@@ -4559,3 +4624,8 @@ html[data-placement-transforming="rotate"] * {
   padding: 8px;
   color: var(--fg-3);
 }
+.placement-prefab-overrides { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.placement-prefab-overrides[hidden] { display: none; }
+.placement-prefab-overrides li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.placement-prefab-overrides code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placement-property-row[data-property-overridden="true"] > label > span:first-child { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; }

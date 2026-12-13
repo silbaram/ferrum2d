@@ -17,6 +17,8 @@ export function createPlacementInspectorProperties(options: {
     root: HTMLElement;
     original(control: InspectorPropertyControl): InspectorPropertyOriginal | undefined;
     restore(control: InspectorPropertyControl): void;
+    /** The fields of its prefab this control shows as the object's own, if any. */
+    overridden?(control: InspectorPropertyControl): readonly string[];
 }) {
     const element = document.createElement('div');
     element.className = 'placement-inspector-search';
@@ -138,6 +140,10 @@ export function createPlacementInspectorProperties(options: {
             const text = (formatUi(item.label, 'en') + ' ' + formatUi(item.label, 'ko') + ' ' + item.key).toLocaleLowerCase();
             item.row.hidden = ownerHidden || !!query && !text.includes(query) || changed.checked && !diff;
             item.row.dataset.propertyModified = String(diff);
+            const own = options.overridden?.(control) ?? [];
+            item.row.dataset.propertyOverridden = String(own.length > 0);
+            // Kept as a bound attribute either way, so a language switch cannot bring back a stale title.
+            setUiAttribute(item.row, 'title', own.length > 0 ? uiMessage('This object changes {0} itself; the prefab no longer sets it', own.join(', ')) : '');
             item.restore.hidden = !original?.canRestore || !diff;
             item.restore.disabled = control.disabled || !original?.canRestore;
             if (!item.row.hidden)

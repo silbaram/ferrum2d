@@ -37,12 +37,20 @@ npm run ferrum:apply-placement-patch -- placement.patch.json
 검사를 통과할 때만 파일을 쓴다. `--dry-run`은 쓰지 않고 결과만 알려준다. 결과는
 `ferrum2d.consumer.placement-patch.report` JSON이며, 실패하면 `reports[0].path`가 틀린 operation이나
 장면 위치를 가리킨다. Prefab(ObjectDefinition)을 고치고 이름을 바꾸고 지우는 operation은 patch version 5가
-필요하다. 데스크톱 Studio에서 같은 장면을 열어 두었다면 Studio 창으로 돌아갈 때 Studio가 파일을 다시 읽는다.
+필요하다. 공유 프리팹 파일, 항목 단위 덮기(`updateComponentOverrides`), 변형, 프리팹 자식을 다루는 operation은
+version 6이 필요하다. 데스크톱 Studio에서 같은 장면을 열어 두었다면 Studio 창으로 돌아갈 때 Studio가 파일을 다시 읽는다.
 저장하지 않은 변경이 있으면 먼저 묻는다. 웹 Studio는 다시 읽지 않으므로 장면을 다시 연다.
+
+장면이 `sceneComposition.prefabLibraries`에 적은 공유 프리팹 파일(`ferrum2d.consumer.prefab-library`)은 게임,
+`ferrum:studio`, harness 명령이 장면과 함께 읽는다. 경로는 장면 파일이 있는 폴더 기준이다.
+`ferrum:apply-placement-patch`는 바뀐 공유 파일을 먼저, 장면 파일을 마지막에 쓰고 쓴 파일을 report의 `files`에 알린다.
+`public/` 아래 다른 장면이 쓰는 공유 프리팹이나 그 변형을 파일에서 빼는 patch(이름 바꾸기, 지우기, 장면으로 옮기기)는 거절한다.
 
 `ferrum:authoring-report`의 component 검사는 `ferrum:validate`와 `ferrum:smoke`에도 들어 있다. `physics`,
 `spatial`, `componentTemplates`가 있는 장면은 모든 instance에 components가 있어야 하고, 그 밖의 장면은
-components 없는 위치 표시용 instance를 둘 수 있다.
+components 없는 위치 표시용 instance를 둘 수 있다. variant와 instance의 `props.componentOverrides`는 덮은 결과가
+유효한지 검사하며, 틀리면 그 `componentOverrides` 위치를 알린다. report의 `placementAuthoring.objectDefinitions[]`는
+프리팹마다 항목을 덮은 instance, 변형, 자식, 다른 프리팹의 자식으로 쓰인 수를 싣는다.
 
 네 템플릿의 headless runtime replay도 브라우저 게임과 같은 기본 Native backend를 사용한다.
 지정 frame마다 잠시 멈춰 공개 Native 파일 API로 전체 실행 상태를 저장하고,

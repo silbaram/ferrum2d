@@ -14,7 +14,7 @@ async function loadStudioModule(name) {
   });
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
-const { folderSceneCatalog, safeSceneRelativePath, hostedSceneCatalog } = await loadStudioModule("placementSceneCatalog");
+const { folderSceneCatalog, safeSceneRelativePath, hostedSceneCatalog, scenesUsingSharedPrefab, listedPrefabLibraryPaths, prefabLibraryRelativePath, PlacementSceneReadLimitError } = await loadStudioModule("placementSceneCatalog");
 const { assertPlacementWorkspaceFileSize, assertPlacementWorkspaceCanOpen } = await loadStudioModule("placementWorkspaceDocumentLimits");
 
 test("workspace document admission keeps the file and tab boundaries", () => {
@@ -104,4 +104,80 @@ test("hosted manifest resolves relative to deployment base and refuses duplicate
     globalThis.fetch = async () => new Response(JSON.stringify({ version: 1, scenes: [{ relativePath: "../bad.json", mode: "2d" }] }));
     await assert.rejects(hostedSceneCatalog(new URL("https://example.test/editor/")), /Invalid scene catalog entry/);
   } finally { globalThis.fetch = original; }
+});
+
+// The catalog module finds the library files; the SDK merges them. This stands in for the SDK.
+const mergeLibraries = (document, libraries) => {
+  const prefabs = { ...document.sceneComposition.prefabs };
+  for (const path of document.sceneComposition.prefabLibraries) {
+    if (!Object.hasOwn(libraries, path)) throw new Error(`prefab library '${path}' was not read`);
+    for (const [id, prefab] of Object.entries(libraries[path].prefabs)) prefabs[id] = { ...prefab, library: path };
+  }
+  return { ...document, sceneComposition: { ...document.sceneComposition, prefabs } };
+};
+const libraryFile = (...ids) => ({ format: "ferrum2d.consumer.prefab-library", version: 1, prefabs: Object.fromEntries(ids.map(id => [id, { props: {} }])) });
+const sceneFile = (libraries, prefabs = []) => ({
+  format: "ferrum2d.consumer.scene-authoring", version: 1,
+  sceneComposition: { ...(libraries ? { prefabLibraries: libraries } : {}), prefabs: {}, fragments: { main: { instances: prefabs.map((prefab, index) => ({ id: `i${index}`, prefab })) } } },
+});
+
+test("library paths are read only when they stay relative to the scene", () => {
+  assert.deepEqual(listedPrefabLibraryPaths(sceneFile(["a.json", "../b.json", "/abs.json", "https://x/y.json", "c\\d.json", "e.txt", "f//g.json", 7])), ["a.json", "../b.json"]);
+  assert.deepEqual(listedPrefabLibraryPaths({}), []);
+  assert.equal(prefabLibraryRelativePath("levels/cave.json", "../prefabs/common.json"), "prefabs/common.json");
+  assert.equal(prefabLibraryRelativePath("cave.json", "../outside.json"), undefined);
+});
+
+test("folder snapshots and hosted catalogs read a scene with the prefab libraries it lists", async () => {
+  const file = (path, value) => Object.assign(new File([JSON.stringify(value)], path.split("/").pop()), { webkitRelativePath: path });
+  const files = [
+    file("game/levels/cave.scene-authoring.json", sceneFile(["../prefabs/common.prefab-library.json"], ["crate"])),
+    file("game/prefabs/common.prefab-library.json", libraryFile("crate")),
+    file("game/lost.scene-authoring.json", sceneFile(["missing.prefab-library.json"])),
+  ];
+  const folder = await folderSceneCatalog(files, "pick", mergeLibraries);
+  assert.deepEqual(folder.scenes.map(scene => scene.relativePath), ["game/levels/cave.scene-authoring.json", "game/lost.scene-authoring.json"]);
+  const cave = await folder.scenes[0].inspect();
+  assert.equal(cave.document.sceneComposition.prefabs.crate.library, "../prefabs/common.prefab-library.json");
+  assert.equal(cave.bytes, files[0].size + files[1].size);
+  await assert.rejects(folder.scenes[0].inspect(files[0].size), PlacementSceneReadLimitError);
+  await assert.rejects(folder.scenes[1].read(), /was not read/);
+  // Without the merge the scene is the file as read, as before prefab libraries existed.
+  assert.equal((await (await folderSceneCatalog(files, "pick")).scenes[0].read()).sceneComposition.prefabs.crate, undefined);
+
+  const served = {
+    "/editor/placement-scenes.json": { version: 1, scenes: [{ relativePath: "levels/cave.json", mode: "2d" }, { relativePath: "top.json", mode: "2d" }] },
+    "/editor/levels/cave.json": sceneFile(["../prefabs/common.json"], ["crate"]),
+    "/editor/prefabs/common.json": libraryFile("crate"),
+    "/editor/top.json": sceneFile(["../outside.json"]),
+  };
+  const original = globalThis.fetch, asked = [];
+  try {
+    globalThis.fetch = async url => {
+      asked.push(new URL(url).pathname);
+      return Object.hasOwn(served, new URL(url).pathname) ? new Response(JSON.stringify(served[new URL(url).pathname])) : new Response("", { status: 404 });
+    };
+    const hosted = await hostedSceneCatalog(new URL("https://example.test/editor/"), undefined, mergeLibraries);
+    assert.equal((await hosted.scenes[0].read()).sceneComposition.prefabs.crate.library, "../prefabs/common.json");
+    // A library above the catalog root is never fetched; the merge reports it as not read.
+    await assert.rejects(hosted.scenes[1].read(), /was not read/);
+    assert.equal(asked.includes("/outside.json"), false);
+  } finally { globalThis.fetch = original; }
+});
+
+test("a shared prefab is found in the other scenes that place it from the same file", async () => {
+  const merged = (libraries, placed, ids = ["crate", "lamp"]) => mergeLibraries(sceneFile(libraries, placed), Object.fromEntries(libraries.map(path => [path, libraryFile(...ids)])));
+  const entry = (relativePath, document, mode = "2d") => ({ id: relativePath, source: relativePath, relativePath, mode, read: async () => document, inspect: async () => ({ document, bytes: 1 }) });
+  const catalog = { label: "game", truncated: false, scenes: [
+    entry("town.json", merged(["prefabs/common.json"], ["crate"])),
+    entry("levels/cave.json", merged(["../prefabs/common.json"], ["crate"])),
+    entry("levels/lamp-only.json", merged(["../prefabs/common.json"], ["lamp"])),
+    entry("levels/other-file.json", merged(["prefabs/common.json"], ["crate"])),
+    entry("own.json", { ...sceneFile(undefined, ["crate"]), sceneComposition: { prefabs: { crate: {} }, fragments: { main: { instances: [{ id: "a", prefab: "crate" }] } } } }),
+    entry("broken.json", {}, "invalid"),
+    { ...entry("unreadable.json", {}), inspect: async () => { throw new Error("gone"); } },
+  ] };
+  assert.deepEqual(await scenesUsingSharedPrefab({ catalog, scene: "town.json", library: "prefabs/common.json", prefab: "crate" }), ["levels/cave.json"]);
+  assert.deepEqual(await scenesUsingSharedPrefab({ catalog, scene: "levels/cave.json", library: "../prefabs/common.json", prefab: "crate" }), ["town.json"]);
+  assert.deepEqual(await scenesUsingSharedPrefab({ catalog, scene: "town.json", library: "prefabs/common.json", prefab: "ghost" }), []);
 });

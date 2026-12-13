@@ -1,11 +1,30 @@
 # 게임 개발 편의성 후보
 
-에셋을 가져오고 게임을 반복 실행할 때의 미착수 후보다. 각 표의 조건에 맞는 제작 사례를 확보하면 범위를 정한다. Agent Workflow를 별도 예제로 공개할지는 제품 결정 대기다.
+Studio에서 장면을 만들고, 에셋을 가져오고, 게임을 반복 실행할 때의 미착수 후보다. 각 표의 조건에 맞는 제작 사례를 확보하면 범위를 정한다. Agent Workflow를 별도 예제로 공개할지는 제품 결정 대기다.
 
 현재 제작 흐름은 [개발자 퀵스타트](../engine/developer-quickstart.md),
 [Scene Authoring](../engine/data-scene-authoring.md), [Authoring API](../engine/public-api/authoring.md),
 [Smoke Check](../development/quality/smoke-check.md)가 기준이다.
 프로젝트별 runtime 입력과 `ferrum:check`/report 계약도 해당 문서를 따른다.
+
+## Studio 작성 흐름 후보
+
+프리팹(ObjectDefinition) 편집과, 사용자가 Studio에서 보고 AI agent에게 고쳐 달라고 요청하는 흐름의 남은 일이다(2026-12-13).
+현재 동작은 [Authoring API](../engine/public-api/authoring.md)와
+[Studio 안내](https://github.com/silbaram/ferrum2d/blob/main/apps/studio/README.md)를 따른다.
+
+| 후보 | 지금 동작 | 착수 시 완료 조건 |
+| --- | --- | --- |
+| HD-2D 장면의 프리팹 편집 | Studio 앱은 평면 2D 장면에서만 프리팹을 고치고 이름을 바꾸고 지운다. HD-2D 장면에서는 만들 수만 있고, 고치려면 patch를 쓴다. | 공간 장면에서 고칠 항목(모델·빌보드·충돌체)과 공간 미리보기 갱신을 정하고, 평면과 같은 patch로 저장·되돌리기를 확인 |
+| 템플릿 뷰어의 프리팹 편집 | 생성 프로젝트의 `npm run ferrum:studio` 뷰어는 프리팹을 더하기만 한다. 편집은 `ferrum:apply-placement-patch`로 한다. | 편집 UI를 `@ferrum2d/studio-kit`으로 옮길지, Studio 앱 사용을 안내할지 결정. 옮기면 생성 뷰어 smoke에 편집·이름 변경·삭제를 더함 |
+| AI가 고친 내용 비교 | 데스크톱 Studio는 밖에서 바뀐 장면 파일을 다시 읽고 읽었다고만 알린다. 무엇이 바뀌었는지는 보여 주지 않는다. 내 초안의 변경은 **내 변경** 목록이 보여 준다. | 다시 읽기 전후 문서의 차이를 같은 목록 형식으로 보여 주고, 바뀐 오브젝트를 캔버스에서 고를 수 있게 함. 되돌리기를 Studio가 맡을지는 따로 결정 |
+| 장면 파일 변경 감지 | 창이 다시 활성화되거나 탭을 고를 때만 장면 파일을 확인한다. Studio 창을 앞에 둔 채로는 바뀐 것을 모른다. | 파일 감시가 필요한 사례를 확인. 필요하면 데스크톱 host의 감시 권한·쓰는 중인 파일·잦은 변경 묶기를 정함 |
+| 다시 읽을 때 새 이미지 | 바뀐 장면이 Studio가 불러오지 않은 이미지를 가리키면 다시 읽기를 거절하고 열려 있던 장면을 유지한다. 프로젝트를 다시 열어야 한다. | 다시 읽기 전에 프로젝트 이미지 목록을 새로 고칠지 결정하고, 실패 시 기존 장면 유지를 검사로 고정 |
+| id 없는 instance의 patch | patch는 instance를 `id`로 가리킨다. id 없는 instance를 Studio에서 고치면 내보낸 patch가 `unknown scene instance`로 병합되지 않는다. | 편집 전에 id를 붙이는 operation을 둘지, id 없는 instance의 편집을 미리 막고 이유를 알릴지 결정 |
+
+설치판의 새 장면 저장은 [검사·배포 후속 후보](feature-candidates.md#검사배포-후속-후보)에 둔다.
+프리팹 variant 편집, 장면 사이의 프리팹 파일 공유, 항목 단위 override, 중첩 프리팹은 [프리팹 고도화 계획](prefab-depth-plan.md)에서 진행한다(2026-12-13 승인).
+Behavior Recipe 본문·FSM/action graph 편집으로 확대하지 않는다는 [실행 진단](#읽기-전용-실행-진단)의 경계는 여기에도 적용한다.
 
 ## Asset 반복 작업
 

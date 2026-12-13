@@ -1,6 +1,6 @@
 import { deepEqual, equal, throws } from "node:assert/strict";
 import { test } from "node:test";
-import { createScenePlacementViewer, mergeScenePlacementPatch, resolveSceneAuthoringDocument } from "../src/authoring.js";
+import { createScenePlacementViewer, instantiateSceneFragment, mergeScenePlacementPatch, resolveSceneAuthoringDocument } from "../src/authoring.js";
 import type { SceneAuthoringDocumentSpec } from "../src/authoring.js";
 
 function document(): SceneAuthoringDocumentSpec {
@@ -46,6 +46,7 @@ test("layer unlock preserves individual locks and newly added objects inherit la
 
 test("layer swaps and sprite sorting form one undoable patch and preserve unrelated components", () => {
   const source = document(), viewer = create();
+  const merged = (patch: Parameters<typeof mergeScenePlacementPatch>[1]) => mergeScenePlacementPatch(source, patch).document;
   viewer.updateInstanceRenderLayers([{ instanceId: "front", layer: 0, sortOrder: 7, depthSort: "hd2d" }, { instanceId: "back", layer: 5 }]);
   equal(viewer.historyState().undoCount, 1);
   let front = viewer.state().instances.find(i => i.instanceId === "front")!;
@@ -54,9 +55,10 @@ test("layer swaps and sprite sorting form one undoable patch and preserve unrela
   equal(front.visual?.kind === "sprite" && front.visual.depthSort, "hd2d");
   equal(front.componentLayer?.name, "pickup"); equal(front.body?.type, "kinematic");
   const patch = viewer.exportPatch()!;
-  const merged = mergeScenePlacementPatch(source, patch).document;
-  resolveSceneAuthoringDocument(merged, { validateComponents: true });
-  const props = merged.sceneComposition.fragments!.main.instances![0].props?.components as Record<string, unknown>;
+  // Both objects follow their prefabs, so only the sorting fields are written; the rest keeps following.
+  deepEqual(merged(patch).sceneComposition.fragments!.main.instances![0].props, { componentOverrides: { visual: { layer: 0, sortOrder: 7, depthSort: "hd2d" } } });
+  const resolved = resolveSceneAuthoringDocument(merged(patch), { validateComponents: true });
+  const props = instantiateSceneFragment(resolved.sceneComposition).find((instance) => instance.id === "front")!.props.components as Record<string, unknown>;
   const visual = props.visual as Record<string, unknown>;
   deepEqual(visual.shadow, { shape: "ellipse", width: 20, height: 8 });
   equal((visual.animationSet as { clips: unknown[] }).clips.length, 1);
@@ -85,8 +87,9 @@ test("sorting-only edits preserve the instance layer beneath an explicit visual 
   const front = viewer.state().instances.find(i => i.instanceId === "front")!;
   equal(front.transform.layer, -10);
   equal(front.visual?.kind === "sprite" && front.visual.layer, 5);
-  equal(viewer.exportPatch()!.operations.length, 1);
-  equal(viewer.exportPatch()!.operations[0].kind, "updateComponents");
+  deepEqual(viewer.exportPatch()!.operations, [
+    { kind: "updateComponentOverrides", instanceId: "front", overrides: { visual: { sortOrder: 9, depthSort: "hd2d" } } },
+  ]);
 });
 
 test("layer policies stay outside history and apply after undo, rename and draft clear", () => {

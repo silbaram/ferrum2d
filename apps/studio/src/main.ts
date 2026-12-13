@@ -2,6 +2,7 @@ import { validatePlacementAssetPatch } from "./placementAssetPatch";
 import { pixelNormalFrames } from "./placementPixelNormals";
 import type { UiContent } from "./placementLocale";
 import {
+  formatUi,
   installPlacementLanguage,
   registerUiRoot,
   setUiAttribute,
@@ -48,6 +49,7 @@ import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBla
 import { installPlacementWorkspaceLayout } from "./placementWorkspaceLayout";
 import { createPlacementInspectorContext } from "./placementInspectorContext";
 import { createPlacementInspectorProperties, inspectorPropertyKey, type InspectorPropertyControl } from "./placementInspectorProperties";
+import { placementComponentOverridePaths } from "./placementComponentOverrideFields";
 import { createPlacementInspectorOriginals, type InspectorResetPlan } from "./placementInspectorOriginals";
 import { readPlacementAuthoredComponents, readPlacementAuthoredDefinitionComponents, preservePlacementComponentMetadata } from "./placementComponentEdits";
 import { installPlacementWorkspaceChrome } from "./placementWorkspaceChrome";
@@ -69,7 +71,7 @@ import { createPlacementPerformance } from "./placementPerformance";
 import { createPlacementSceneNavigator } from "./placementSceneNavigator";
 import { createPlacementSceneExplorer } from "./placementSceneExplorer";
 import { canUsePlacementAsset } from "./placementAssetScope";
-import { folderSceneCatalog, hostedSceneCatalog, safeSceneRelativePath, fetchSceneJson, readSceneScanDiagnostics, type PlacementSceneCatalog, type PlacementSceneEntry } from "./placementSceneCatalog";
+import { folderSceneCatalog, hostedSceneCatalog, safeSceneRelativePath, fetchSceneJson, readSceneScanDiagnostics, scenesUsingSharedPrefab, type PlacementSceneCatalog, type PlacementSceneEntry } from "./placementSceneCatalog";
 import { createPlacementLayers, type PlacementLayerAction } from "./placementLayers";
 import { placementRenderLayer, placementSoloPolicy, type PlacementLayerViewState } from "./placementLayerState";
 import { installPlacementDocumentSession } from "./placementDocumentSession";
@@ -157,6 +159,14 @@ import {
   resolveSceneAuthoringDocument,
   saveScenePlacementPatch,
   mergeScenePlacementPatch,
+  mergeScenePrefabLibraries,
+  splitScenePrefabLibraries,
+  loadSceneAuthoringDocument as loadSceneAuthoringDocumentWithLibraries,
+  resolveScenePrefabLibraryUrl,
+  validateScenePrefabLibraryPath,
+  SCENE_PLACEMENT_PATCH_FORMAT,
+  SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
+  type ScenePrefabLibrarySpec,
   scenePlacementVisualGeometry,
   snapSceneWorldPoint,
   worldToSceneScreen,
@@ -208,6 +218,9 @@ const SCENE_DOCUMENT_SAVE_ENDPOINT = "/__ferrum-placement-save";
 const DESKTOP_INSPECT_ASSET_FOLDER_COMMAND = "inspect_placement_asset_folder";
 const DESKTOP_LOAD_PROJECT_FOLDER_COMMAND = "load_placement_project_folder";
 const DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND = "load_placement_scene_document";
+const DESKTOP_READ_PREFAB_LIBRARY_COMMAND = "read_placement_prefab_library";
+/** Offered when a scene has no shared prefab file yet. */
+const PLACEMENT_DEFAULT_PREFAB_LIBRARY = "prefabs/shared.prefab-library.json";
 const PLACEMENT_POSITION_MARKER_PICK_RADIUS = 10;
 const DESKTOP_SAVE_AGENT_HANDOFF_COMMAND = "save_placement_agent_handoff";
 const DESKTOP_SAVE_SCENE_DOCUMENT_COMMAND = "save_placement_scene_document";
@@ -417,6 +430,8 @@ interface PlacementViewerDesktopState {
 interface PlacementDesktopSceneDocumentResponse {
   path: string;
   document: SceneAuthoringDocumentSpec;
+  /** The prefab library files the scene lists, keyed by the path it lists them under. */
+  prefabLibraries?: Readonly<Record<string, unknown>>;
 }
 
 interface PlacementDesktopProjectDocumentResponse {
@@ -425,6 +440,7 @@ interface PlacementDesktopProjectDocumentResponse {
   handoffPath: string;
   assetFolder: PlacementDesktopAssetFolderResponse;
   document: SceneAuthoringDocumentSpec;
+  prefabLibraries?: Readonly<Record<string, unknown>>;
 }
 
 interface PlacementDesktopAssetFolderResponse {
@@ -474,6 +490,8 @@ interface PlacementInteractionState extends PlacementSnapOptions {
   pendingAddPreview?: PlacementPendingAddPreview;
   /** The prefab Properties edits instead of an object. See placementPrefabEditDefinition. */
   prefabEdit?: string;
+  /** With prefabEdit: the variant of that prefab Properties edits; absent for the prefab itself. */
+  prefabVariantEdit?: string;
 }
 
 interface PlacementPendingAddPreview extends PlacementInstanceBounds {
@@ -498,6 +516,16 @@ interface PlacementEditingObjectDefinition {
   componentTemplate?: string;
   instanceCount: number;
   ownComponentsCount: number;
+  overriddenComponentsCount: number;
+  /** The variant of the prefab being edited, when Properties edits a variant rather than the prefab. */
+  variant?: {
+    id: string;
+    sourcePath: string;
+    extends?: string;
+    instanceCount: number;
+    ownsComponents: boolean;
+    overriddenComponentPaths?: readonly string[];
+  };
 }
 
 type PlacementViewerAgentHandoff = ScenePlacementAgentHandoff & {
@@ -561,14 +589,35 @@ interface PlacementInspectorOptions {
   baselineDocument: SceneAuthoringDocumentSpec;
   document(): SceneAuthoringDocumentSpec;
   restoreProperty(control: InspectorPropertyControl, prepare: () => InspectorResetPlan): void;
-  interaction(): Pick<PlacementInteractionState, "prefabEdit">;
+  interaction(): Pick<PlacementInteractionState, "prefabEdit" | "prefabVariantEdit">;
 }
 
 type PlacementObjectDefinition = ScenePlacementViewerState["objectDefinitions"][number];
+type PlacementObjectDefinitionVariant = PlacementObjectDefinition["variantDetails"][number];
+/** What Properties edits while a prefab is edited: the prefab, or one of its variants as it resolves. */
+type PlacementPrefabEditTarget = PlacementObjectDefinition & { editVariant?: PlacementObjectDefinitionVariant };
+/** An error whose message is a Studio UI string, so it is shown in the user's language. */
+/** An error the user can act on: its content is shown in the user's language. */
+class PlacementUiError extends Error {
+  constructor(readonly content: UiContent) {
+    super(formatUi(content, "en"));
+  }
+}
+/** What the prefab controls need from the open document to work with shared prefab files. */
+interface PlacementPrefabLibraryHooks {
+  /** The shared file a prefab is saved in; a move made in this draft has not reached the disk yet. */
+  sharedFile(prefabId: string): string | undefined;
+  /** Other scenes of the project that place this prefab from its shared file. */
+  otherScenesUsing(prefabId: string): Promise<string[]>;
+  /** Linking and unlinking a shared file save the scene right away. */
+  link(path: string): Promise<void>;
+  unlink(path: string): Promise<void>;
+}
 /** What the Visual and Collider controls read: a selected object or the prefab being edited. */
 type PlacementComponentTarget = Pick<ScenePlacementViewerInstance, "visual" | "collider" | "componentLayer" | "body">;
 type PlacementAssetProviderGetter = () => ScenePlacementAssetProvider;
 type PlacementComponentSource = (id: string) => ReturnType<typeof readPlacementAuthoredComponents>;
+type PlacementVariantComponentSource = (id: string, variantId: string) => ReturnType<typeof readPlacementAuthoredComponents>;
 
 type PlacementAddAction =
   | "add-rect"
@@ -806,13 +855,24 @@ async function bootstrap(): Promise<void> {
         id,
       );
     };
+    const currentVariantSource: PlacementVariantComponentSource = (id, variantId) => {
+      const patch = viewer.exportPatch();
+      return readPlacementAuthoredDefinitionComponents(
+        patch ? mergeScenePlacementPatch(savedDocument, patch).document : savedDocument,
+        id,
+        variantId,
+      );
+    };
     let acknowledgedDocument: SceneAuthoringDocumentSpec | undefined;
+    /** Shared prefab files the save in progress links: on disk already, not yet in the saved scene. */
+    let attachedPrefabLibraries: Record<string, ScenePrefabLibrarySpec> | undefined;
     const saveAdapter: ScenePlacementSaveAdapter = {
       id: "studio-memory",
       async saveScenePlacementPatch(request) {
         const result = await savePlacementSceneDocument(
           request.mergedDocument,
           request.sourceDocument,
+          attachedPrefabLibraries,
         );
         if (result.document !== undefined) {
           // Publish the new baseline together with its clean viewer in activateDocument.
@@ -1071,13 +1131,25 @@ async function bootstrap(): Promise<void> {
       addInstance: (fragment, instance, spatial) =>
         currentViewer.addInstance(fragment, instance, spatial),
       addInstances: (fragment, instances) => currentViewer.addInstances(fragment, instances),
-      addObjectDefinition: (id, definition) =>
-        currentViewer.addObjectDefinition(id, definition),
+      addObjectDefinition: (id, definition, options) =>
+        currentViewer.addObjectDefinition(id, definition, options),
       updateObjectDefinition: (id, components) =>
         currentViewer.updateObjectDefinition(id, components),
       renameObjectDefinition: (id, next) => currentViewer.renameObjectDefinition(id, next),
+      moveObjectDefinition: (id, library) => currentViewer.moveObjectDefinition(id, library),
       removeObjectDefinition: (id) => currentViewer.removeObjectDefinition(id),
       resetInstanceComponents: (id) => currentViewer.resetInstanceComponents(id),
+      resetInstanceComponentOverride: (id, path) => currentViewer.resetInstanceComponentOverride(id, path),
+      addObjectDefinitionVariant: (id, variantId, variant) => currentViewer.addObjectDefinitionVariant(id, variantId, variant),
+      updateObjectDefinitionVariant: (id, variantId, components) => currentViewer.updateObjectDefinitionVariant(id, variantId, components),
+      resetObjectDefinitionVariantOverride: (id, variantId, path) => currentViewer.resetObjectDefinitionVariantOverride(id, variantId, path),
+      renameObjectDefinitionVariant: (id, variantId, next) => currentViewer.renameObjectDefinitionVariant(id, variantId, next),
+      removeObjectDefinitionVariant: (id, variantId) => currentViewer.removeObjectDefinitionVariant(id, variantId),
+      updateInstanceVariant: (id, variant) => currentViewer.updateInstanceVariant(id, variant),
+      updateInstancePrefab: (id, prefab) => currentViewer.updateInstancePrefab(id, prefab),
+      addObjectDefinitionChild: (id, child) => currentViewer.addObjectDefinitionChild(id, child),
+      updateObjectDefinitionChild: (id, childId, changes) => currentViewer.updateObjectDefinitionChild(id, childId, changes),
+      removeObjectDefinitionChild: (id, childId) => currentViewer.removeObjectDefinitionChild(id, childId),
       removeInstance: (id) => currentViewer.removeInstance(id),
       removeInstances: (ids) => currentViewer.removeInstances(ids),
       duplicateInstances: (ids, offset) =>
@@ -1163,9 +1235,16 @@ async function bootstrap(): Promise<void> {
       state: ScenePlacementViewerState,
       migrationPreview: ScenePlacementBindingMigrationPreview | undefined,
     ): void => {
-      const currentDocument = state.draftPatch
-        ? mergeScenePlacementPatch(savedDocument, state.draftPatch).document
-        : savedDocument;
+      let currentDocument = savedDocument;
+      if (state.draftPatch) {
+        try {
+          currentDocument = mergeScenePlacementPatch(savedDocument, state.draftPatch).document;
+        } catch (error) {
+          // A draft that cannot be written is reported, not left to break every panel update after
+          // it; the handoff describes the saved document until it is undone, and Save refuses it.
+          window.dispatchEvent(new CustomEvent("ferrum-placement-document-error", { detail: placementErrorMessage(error) }));
+        }
+      }
       publishPlacementAgentHandoff(
         savedDocument,
         state,
@@ -1185,7 +1264,7 @@ async function bootstrap(): Promise<void> {
         ],
         asepriteTool?.evidence(currentDocument),
         tileTool?.evidence(currentDocument),
-        placementPrefabEditDefinition(interaction, state),
+        placementPrefabEditTarget(interaction, state),
       );
     };
     // Manual visibility actions replace Solo; the panel updates its view state
@@ -1485,6 +1564,74 @@ async function bootstrap(): Promise<void> {
         }
       },
     });
+    /** Where a prefab is on disk: a rename or move made in this draft has not been saved yet. */
+    const savedSharedPrefab = (id: string): { id: string; library: string } | undefined => {
+      const renamed = viewer.exportPatch()?.operations.find(
+        (operation) => operation.kind === "renameObjectDefinition" && operation.nextId === id,
+      );
+      const savedId = renamed?.kind === "renameObjectDefinition" ? renamed.id : id;
+      const library = savedDocument.sceneComposition.prefabs?.[savedId]?.library;
+      return library === undefined ? undefined : { id: savedId, library };
+    };
+    const changePrefabLibraryList = async (kind: "addPrefabLibrary" | "removePrefabLibrary", path: string) => {
+      const clean = () => {
+        if (!saveEnabled) throw new PlacementUiError("This scene cannot be saved here, so its shared prefab files cannot change.");
+        if (switching || documentSession?.isSaving() || documentSession?.hasPointerGesture())
+          throw new PlacementUiError("Finish the current edit first.");
+        documentSession?.finishEdit();
+        if (viewer.exportPatch() !== undefined)
+          throw new PlacementUiError("Save your changes first. Linking or unlinking a shared prefab file saves the scene right away.");
+      };
+      clean();
+      const library = kind === "addPrefabLibrary" ? await readPlacementPrefabLibrary(path) : undefined;
+      clean();
+      documentSession?.setSaving(true);
+      acknowledgedDocument = undefined;
+      attachedPrefabLibraries = library === undefined ? undefined : { [path]: library };
+      try {
+        const result = await saveScenePlacementPatch(
+          savedDocument,
+          { format: SCENE_PLACEMENT_PATCH_FORMAT, version: SCENE_PLACEMENT_PATCH_PREFAB_VERSION, operations: [{ kind, path }] },
+          {
+            allowSave: saveEnabled,
+            adapter: saveAdapter,
+            allowedAdapterIds: ["studio-memory"],
+            path: "placementViewer.save",
+            prefabLibraries: attachedPrefabLibraries,
+          },
+        );
+        publishPlacementSaveResult(result);
+        appChrome.setSaveResult(result);
+        if (result.saved) rebaseDocument(activeDocument, acknowledgedDocument ?? result.document);
+      } finally {
+        attachedPrefabLibraries = undefined;
+        documentSession?.setSaving(false);
+        refreshWorkspaceAvailability?.();
+        lightingControls?.sync(viewer.state());
+      }
+    };
+    const prefabLibraryHooks: PlacementPrefabLibraryHooks = {
+      sharedFile: (id) => savedSharedPrefab(id)?.library,
+      async otherScenesUsing(id) {
+        const shared = savedSharedPrefab(id);
+        if (shared === undefined) return [];
+        // Unchecked, a rename, move or delete could leave another scene naming a prefab that is gone,
+        // so a scene list that cannot be read, or that does not hold this scene, stops the change.
+        let catalog: PlacementSceneCatalog | undefined;
+        try {
+          catalog = await loadProjectSceneCatalog();
+        } catch (error) {
+          console.warn("[ferrum-placement] scene list for a shared prefab check failed", error);
+          throw new PlacementUiError("Studio could not read the project's scene list, so it cannot check which scenes use this shared prefab.");
+        }
+        const scene = catalog?.scenes.find((entry) => sceneMatches(entry, activeDocument));
+        if (!catalog || !scene)
+          throw new PlacementUiError("This scene is not in the project's scene list, so Studio cannot check which scenes use this shared prefab. Open the project that holds it.");
+        return scenesUsingSharedPrefab({ catalog, scene: scene.relativePath, library: shared.library, prefab: shared.id });
+      },
+      link: (path) => changePrefabLibraryList("addPrefabLibrary", path),
+      unlink: (path) => changePrefabLibraryList("removePrefabLibrary", path),
+    };
     installPlacementSelection(inspector.element, viewer, setState);
     installPlacementTransformControls(
       inspector.element,
@@ -1506,8 +1653,9 @@ async function bootstrap(): Promise<void> {
       currentAssetProvider,
       setState,
       currentComponentSource,
+      prefabLibraryHooks,
     );
-    installPlacementComponentControls(inspector.element, viewer, interaction, setState, currentComponentSource, currentDefinitionSource, currentAssetProvider);
+    installPlacementComponentControls(inspector.element, viewer, interaction, setState, currentComponentSource, currentDefinitionSource, currentVariantSource, currentAssetProvider);
     const cancelPlacementTool = () => {
       if (spatialWorkspace?.mode() === "spatial")
         spatialWorkspace.assetPalette.cancel();
@@ -2536,7 +2684,7 @@ async function bootstrap(): Promise<void> {
           input.click();
         });
         if (!files) return undefined;
-        const catalog = await folderSceneCatalog(files, crypto.randomUUID());
+        const catalog = await folderSceneCatalog(files, crypto.randomUUID(), mergeListedPrefabLibraries);
         selectedFolder = true;
         selectedFolderCatalog = catalog;
         sceneCatalogRevision++;
@@ -2554,7 +2702,7 @@ async function bootstrap(): Promise<void> {
     async function loadProjectSceneCatalog(refreshFolder = false, signal?: AbortSignal): Promise<PlacementSceneCatalog | undefined> {
       if (selectedFolder) return refreshFolder ? chooseSceneFolder() : selectedFolderCatalog;
       const invoke = placementDesktopInvoke();
-      if (!invoke) return hostedSceneCatalog(new URL("./", window.document.baseURI), signal);
+      if (!invoke) return hostedSceneCatalog(new URL("./", window.document.baseURI), signal, mergeListedPrefabLibraries);
       if (!sceneProject?.projectPath) throw new Error("Open Project using File before browsing project scenes");
       const projectPath = sceneProject.projectPath;
       const response = await invoke<{ scenes: { path: string; relativePath: string; mode: PlacementSceneEntry["mode"]; diagnostic?: string }[]; truncated: boolean; diagnostics?: unknown }>("list_placement_project_scenes", { projectPath });
@@ -2565,12 +2713,12 @@ async function bootstrap(): Promise<void> {
           inspect: async (maxBytes?: number) => {
             const result = await invoke<PlacementDesktopSceneDocumentResponse & { bytes: number }>("inspect_placement_project_scene", { projectPath, sceneDocumentPath: item.path, maxBytes });
             if (!isPlacementDesktopSceneDocumentResponse(result) || result.path !== item.path) throw new Error("Invalid scene document response");
-            return { document: result.document, bytes: result.bytes };
+            return { document: sceneWithPrefabLibraries(result), bytes: result.bytes };
           },
           read: async () => {
             const result = await invoke<PlacementDesktopSceneDocumentResponse>(DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND, { sceneDocumentPath: item.path });
             if (!isPlacementDesktopSceneDocumentResponse(result) || result.path !== item.path) throw new Error("Invalid scene document response");
-            return result.document;
+            return sceneWithPrefabLibraries(result);
           },
         };
         nativeSceneEntries.add(entry);
@@ -2795,7 +2943,7 @@ async function bootstrap(): Promise<void> {
         await openDocument(
           response.path,
           response.path,
-          response.document,
+          sceneWithPrefabLibraries(response),
           true,
           {
             enabled: true,
@@ -2814,10 +2962,7 @@ async function bootstrap(): Promise<void> {
     // chosen, and reads it again unless that would throw away unsaved work. A document in a
     // background tab waits until it is shown: only then can its preview prove the file opens.
     /** Key order is not content: the desktop host and Studio may write the same scene in different orders. */
-    const diskSignature = (value: unknown) => JSON.stringify(value, (_key, item: unknown) =>
-      item !== null && typeof item === "object" && !Array.isArray(item)
-        ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
-        : item);
+    const diskSignature = placementJsonSignature;
     const diskLabel = (entry: WorkspaceDocument) => entry.source.split(/[\\/]/u).pop() ?? entry.source;
     /** Disk contents the user chose to leave alone, so the same change does not ask twice. */
     const postponedDiskChanges = new Map<string, string>();
@@ -2833,7 +2978,7 @@ async function bootstrap(): Promise<void> {
         { sceneDocumentPath: path },
       );
       if (!isPlacementDesktopSceneDocumentResponse(response)) throw new Error("Invalid scene document response");
-      return response.document;
+      return sceneWithPrefabLibraries(response);
     };
     /** Reading again replaces the document, so it waits for anything the user is in the middle of. */
     const canReloadFromDisk = () => canUseCommands() && !lightingControls?.ownsGesture() &&
@@ -2874,11 +3019,14 @@ async function bootstrap(): Promise<void> {
         if (entry !== activeDocument || entry.document !== baseline)
           throw new Error("The document changed while its file was being read");
         const prefab = interaction.prefabEdit;
+        const prefabVariant = interaction.prefabVariantEdit;
         switching = false;
         rebaseDocument(entry, value, true);
-        // Someone editing a prefab asked an agent to change it; keep them on that prefab.
-        if (prefab !== undefined && viewer.state().selectedInstanceIds.length === 0 && placementPrefabEditable(viewer.state(), prefab))
+        // Someone editing a prefab asked an agent to change it; keep them on that prefab and variant.
+        if (prefab !== undefined && viewer.state().selectedInstanceIds.length === 0 && placementPrefabEditable(viewer.state(), prefab)) {
           interaction.prefabEdit = prefab;
+          interaction.prefabVariantEdit = prefabVariant;
+        }
         postponedDiskChanges.delete(entry.key);
         reportedDiskFailures.delete(entry.key);
         setState(viewer.state());
@@ -3046,8 +3194,9 @@ async function bootstrap(): Promise<void> {
         currentAssetProvider,
         setState,
         currentComponentSource,
+        prefabLibraryHooks,
       );
-      installPlacementComponentControls(next.element, viewer, interaction, setState, currentComponentSource, currentDefinitionSource, currentAssetProvider);
+      installPlacementComponentControls(next.element, viewer, interaction, setState, currentComponentSource, currentDefinitionSource, currentVariantSource, currentAssetProvider);
       return next;
     }
     function applyDocumentPreview(entry: WorkspaceDocument) {
@@ -3884,8 +4033,24 @@ function placementDraftVisibleInstanceIds(
         result.add(operation.instance.id ?? "");
         break;
       case "updateComponents":
+      case "updateComponentOverrides":
+      case "updateInstanceVariant":
         result.add(operation.instanceId);
         break;
+      case "updateObjectDefinitionVariant": {
+        // The operation names saved ids; the objects name the ids they have now.
+        const renamed = state.draftPatch?.operations.find(
+          (candidate) => candidate.kind === "renameObjectDefinition" && candidate.id === operation.id,
+        );
+        const id = renamed?.kind === "renameObjectDefinition" ? renamed.nextId : operation.id;
+        const renamedVariant = state.draftPatch?.operations.find(
+          (candidate) => candidate.kind === "renameObjectDefinitionVariant" && candidate.id === operation.id && candidate.variantId === operation.variantId,
+        );
+        const variantId = renamedVariant?.kind === "renameObjectDefinitionVariant" ? renamedVariant.nextVariantId : operation.variantId;
+        for (const instance of state.instances)
+          if (instance.prefab === id && instance.variant === variantId && !instance.ownsComponents) result.add(instance.instanceId);
+        break;
+      }
       case "updateObjectDefinition": {
         // The operation names the saved id; the objects name the id it has now.
         const renamed = state.draftPatch?.operations.find(
@@ -4097,7 +4262,7 @@ function createPlacementInspector(
     options.signal,
   );
   const behaviorControls = createPlacementBehaviorBindingControls(resolved);
-  let prefabDefinition: PlacementObjectDefinition | undefined;
+  let prefabDefinition: PlacementPrefabEditTarget | undefined;
   let shownPrefabEdit: string | undefined;
   const prefabPanel = createPlacementPrefabPanel();
   const componentControls = createPlacementComponentControls({
@@ -4243,6 +4408,12 @@ function createPlacementInspector(
     root: inspectorTabs.panels.get("properties")!,
     // A prefab has no saved-value markers yet; the object originals would compare against nothing.
     original: control => propertyState && !prefabDefinition ? originals.read(inspectorPropertyKey(control), propertyState, propertyTarget) : undefined,
+    // Fields the object, or the variant being edited, changes on top of what it inherits.
+    overridden: control => prefabDefinition?.editVariant
+      ? placementComponentOverridePaths(inspectorPropertyKey(control), prefabDefinition.editVariant.overriddenComponentPaths)
+      : propertyState && !prefabDefinition && propertyState.selectedInstanceIds.length === 1
+        ? placementComponentOverridePaths(inspectorPropertyKey(control), propertyState.selected?.overriddenComponentPaths)
+        : [],
     restore: control => options.restoreProperty(control, () => {
       if (!propertyState) throw new Error("Choose an object before restoring properties");
       return originals.plan(inspectorPropertyKey(control),propertyState,propertyTarget,options.document());
@@ -4284,7 +4455,7 @@ function createPlacementInspector(
     },
     setState(state, migrationPreview, context) {
       propertyState = state; propertyTarget = context?.mode === "spatial" ? context.target : undefined;
-      prefabDefinition = placementPrefabEditDefinition(options.interaction(), state);
+      prefabDefinition = placementPrefabEditTarget(options.interaction(), state);
       inspectorTabs.panels.get("properties")!.dataset.prefabEdit = String(prefabDefinition !== undefined);
       if (prefabDefinition !== undefined && shownPrefabEdit === undefined) {
         inspectorTabs.select("properties");
@@ -4328,6 +4499,8 @@ function createPlacementInspector(
                   ? uiMessage("Model")
                   : uiMessage("Sprite"),
             )
+          : prefabDefinition?.editVariant
+            ? uiMessage("{0} · {1}", `${prefabDefinition.id}:${prefabDefinition.editVariant.id}`, uiMessage("Variant"))
           : prefabDefinition
             ? uiMessage("{0} · {1}", prefabDefinition.id, uiMessage("Prefab"))
           : selected
@@ -4443,6 +4616,16 @@ function createPlacementInspector(
 }
 
 /** A prefab Studio can edit: one the scene defines, other than the plain shape stand-in, in a flat scene. */
+/**
+ * The objects of the open fragment that use a prefab, as the ids that select them: a prefab child
+ * counts as the object that placed it, since choosing a child chooses that object.
+ */
+function placementPrefabUserIds(state: ScenePlacementViewerState, id: string): string[] {
+  return [...new Set(state.instances
+    .filter((instance) => instance.prefab === id)
+    .map((instance) => instance.prefabChild?.instanceId ?? instance.instanceId))];
+}
+
 function placementPrefabEditable(state: ScenePlacementViewerState, id: string): boolean {
   return state.spatial === undefined && id !== "object" &&
     state.objectDefinitions.some((definition) => definition.id === id);
@@ -4453,16 +4636,49 @@ function placementPrefabEditable(state: ScenePlacementViewerState, id: string): 
  * or another scene, ends the edit, so this also clears the stale id.
  */
 function placementPrefabEditDefinition(
-  interaction: Pick<PlacementInteractionState, "prefabEdit">,
+  interaction: Pick<PlacementInteractionState, "prefabEdit" | "prefabVariantEdit">,
   state: ScenePlacementViewerState,
 ): PlacementObjectDefinition | undefined {
   const id = interaction.prefabEdit;
-  if (id === undefined) return undefined;
+  if (id === undefined) {
+    interaction.prefabVariantEdit = undefined;
+    return undefined;
+  }
   const definition = state.selectedInstanceIds.length === 0 && placementPrefabEditable(state, id)
     ? state.objectDefinitions.find((candidate) => candidate.id === id)
     : undefined;
-  if (definition === undefined) interaction.prefabEdit = undefined;
+  if (definition === undefined) {
+    interaction.prefabEdit = undefined;
+    interaction.prefabVariantEdit = undefined;
+  }
   return definition;
+}
+
+/**
+ * The prefab, or the variant of it picked in the prefab strip, that Properties is editing. A variant
+ * shows the components it resolves to; a variant lost to Undo or a delete falls back to the prefab.
+ */
+function placementPrefabEditTarget(
+  interaction: Pick<PlacementInteractionState, "prefabEdit" | "prefabVariantEdit">,
+  state: ScenePlacementViewerState,
+): PlacementPrefabEditTarget | undefined {
+  const definition = placementPrefabEditDefinition(interaction, state);
+  if (definition === undefined) return undefined;
+  const id = interaction.prefabVariantEdit;
+  const variant = id === undefined ? undefined : definition.variantDetails.find((candidate) => candidate.id === id);
+  if (variant === undefined) {
+    interaction.prefabVariantEdit = undefined;
+    return definition;
+  }
+  return {
+    ...definition,
+    hasDataSceneComponents: variant.hasDataSceneComponents,
+    visual: variant.visual,
+    collider: variant.collider,
+    componentLayer: variant.componentLayer,
+    body: variant.body,
+    editVariant: variant,
+  };
 }
 
 /**
@@ -4472,7 +4688,7 @@ function placementPrefabEditDefinition(
  */
 function createPlacementPrefabPanel(): {
   element: HTMLElement;
-  setState(state: ScenePlacementViewerState, editing: PlacementObjectDefinition | undefined): void;
+  setState(state: ScenePlacementViewerState, editing: PlacementPrefabEditTarget | undefined): void;
 } {
   const element = document.createElement("section");
   const title = document.createElement("strong");
@@ -4502,7 +4718,90 @@ function createPlacementPrefabPanel(): {
   const done = button("finish-prefab-edit", "Finish Editing");
   const revert = button("reset-to-prefab", "Revert to Prefab");
   const edit = button("edit-selected-prefab", "Edit Prefab");
+  const selectUsers = button("select-prefab-users", "Select Objects Using It");
   const copy = button("copy-prefab-reference", "Copy for AI");
+  const storage = document.createElement("p");
+  const libraryRow = document.createElement("div");
+  const libraryPath = bindUiControl(
+    appendStudioKitTextControl(libraryRow, {
+      label: "shared file",
+      className: "placement-control",
+      dataset: { placementPrefabLibraryPath: "true" },
+    }),
+    "shared file",
+    false,
+  );
+  const toLibrary = button("move-prefab-to-library", "Move to Shared File");
+  const toScene = button("move-prefab-to-scene", "Bring into This Scene");
+  const fields = document.createElement("ul");
+  // Variants. While the prefab is edited: which of it Properties edits, and adding, renaming and
+  // deleting a variant. For one selected object: the variant it uses.
+  const variantRow = document.createElement("div");
+  const variantTarget = bindUiControl(
+    appendStudioKitSelectControl(variantRow, {
+      label: "edits",
+      className: "placement-control",
+      options: [],
+      dataset: { placementPrefabVariantTarget: "true" },
+    }),
+    "edits",
+    false,
+  );
+  const variantIdRow = document.createElement("div");
+  const variantName = bindUiControl(
+    appendStudioKitTextControl(variantIdRow, {
+      label: "variant id",
+      className: "placement-control",
+      dataset: { placementPrefabVariantId: "true" },
+    }),
+    "variant id",
+    false,
+  );
+  const addVariant = button("add-prefab-variant", "Add Variant");
+  const renameVariant = button("rename-prefab-variant", "Rename Variant");
+  const removeVariant = button("remove-prefab-variant", "Delete Variant");
+  const variantFields = document.createElement("ul");
+  const instanceVariantRow = document.createElement("div");
+  const instanceVariant = bindUiControl(
+    appendStudioKitSelectControl(instanceVariantRow, {
+      label: "variant",
+      className: "placement-control",
+      options: [],
+      dataset: { placementInstanceVariant: "true" },
+    }),
+    "variant",
+    false,
+  );
+  // Children: other prefabs placed with this one. Each row moves, turns, scales, layers or changes
+  // the variant of one child; the row under the list adds one.
+  const children = document.createElement("ul");
+  const childAddRow = document.createElement("div");
+  const childName = bindUiControl(
+    appendStudioKitTextControl(childAddRow, {
+      label: "child id",
+      className: "placement-control",
+      dataset: { placementPrefabChildId: "true" },
+    }),
+    "child id",
+    false,
+  );
+  const childPrefab = bindUiControl(
+    appendStudioKitSelectControl(childAddRow, {
+      label: "child prefab",
+      className: "placement-control",
+      options: [],
+      dataset: { placementPrefabChildPrefab: "true" },
+    }),
+    "child prefab",
+    false,
+  );
+  const addChild = button("add-prefab-child", "Add Child");
+  const childrenTitle = document.createElement("p");
+  let shownChildren = "";
+  let shownChildPrefabs = "";
+  let shownVariants = "";
+  let shownVariantFields = "";
+  let shownFields = "";
   let shown = "";
   let reference: (() => string) | undefined;
 
@@ -4530,9 +4829,119 @@ function createPlacementPrefabPanel(): {
       (error: unknown) => setUiText(status, uiMessage("{0}", placementErrorMessage(error))),
     ).then(() => { status.hidden = false; });
   });
+  storage.dataset.placementPrefabStorage = "true";
+  fields.className = "placement-prefab-overrides";
+  fields.dataset.placementPrefabOverrides = "true";
+  fields.hidden = true;
+  libraryRow.className = "placement-control-grid placement-control-grid-definition";
+  libraryPath.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    toLibrary.click();
+  });
   renameRow.append(rename);
-  actions.append(revert, edit, remove, copy, done);
-  element.append(title, usage, note, renameRow, actions, status);
+  libraryRow.append(toLibrary);
+  variantRow.className = "placement-control-grid placement-control-grid-definition";
+  variantRow.dataset.placementPrefabVariants = "true";
+  variantIdRow.className = "placement-control-grid placement-control-grid-definition placement-prefab-variant-actions";
+  variantIdRow.append(addVariant, renameVariant, removeVariant);
+  variantFields.className = "placement-prefab-overrides";
+  variantFields.dataset.placementPrefabVariantOverrides = "true";
+  variantFields.hidden = true;
+  instanceVariantRow.className = "placement-control-grid placement-control-grid-definition";
+  instanceVariantRow.dataset.placementInstanceVariantRow = "true";
+  children.className = "placement-prefab-children";
+  children.dataset.placementPrefabChildren = "true";
+  childAddRow.className = "placement-control-grid placement-prefab-child-add";
+  childAddRow.append(addChild);
+  childrenTitle.className = "placement-prefab-children-title";
+  setUiText(childrenTitle, "Children: prefabs placed with this one");
+  childName.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addChild.click();
+  });
+  variantName.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addVariant.click();
+  });
+  actions.append(revert, edit, selectUsers, toScene, remove, copy, done);
+  element.append(
+    title, usage, note, fields, instanceVariantRow, variantRow, variantFields, variantIdRow,
+    childrenTitle, children, childAddRow, renameRow, storage, libraryRow, actions, status,
+  );
+  /** One row per child: its place relative to the prefab, its variant, and a way to take it out. */
+  const childRow = (child: PlacementObjectDefinition["children"][number], variants: readonly string[]): HTMLLIElement => {
+    const item = document.createElement("li");
+    item.dataset.placementPrefabChild = child.id;
+    const label = document.createElement("code");
+    label.textContent = `${child.id} · ${child.prefab}`;
+    const grid = document.createElement("div");
+    grid.className = "placement-prefab-child-fields";
+    const degrees = (child.transform.rotationRadians * 180) / Math.PI;
+    for (const [field, caption, value] of [
+      ["x", "x", child.transform.x],
+      ["y", "y", child.transform.y],
+      ["rotation", "rotation °", Number(degrees.toFixed(4))],
+      ["scale", "scale", child.transform.scale],
+      ["layer", "layer", child.transform.layer],
+    ] as const) {
+      const wrapper = document.createElement("label");
+      const text = document.createElement("span");
+      setUiText(text, caption);
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.value = String(value);
+      input.dataset.placementPrefabChildField = field;
+      input.dataset.childId = child.id;
+      wrapper.append(text, input);
+      grid.append(wrapper);
+    }
+    const variant = document.createElement("select");
+    variant.dataset.placementPrefabChildField = "variant";
+    variant.dataset.childId = child.id;
+    const none = document.createElement("option");
+    none.value = "";
+    setUiText(none, "No variant");
+    variant.append(none, ...variants.map((id) => {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = id;
+      return option;
+    }));
+    variant.value = child.variant ?? "";
+    variant.hidden = variants.length === 0;
+    setUiAttribute(variant, "aria-label", uiMessage("Variant of child {0}", child.id));
+    const remove = button("remove-prefab-child", "Remove Child");
+    remove.dataset.childId = child.id;
+    item.append(label, grid, variant, remove);
+    return item;
+  };
+  /** Rebuilds a select's options only when they changed, so an open list is not reset by a redraw. */
+  const syncOptions = (
+    select: HTMLSelectElement,
+    first: string,
+    variants: readonly PlacementObjectDefinitionVariant[],
+    value: string,
+    key: string,
+    previous: string,
+  ): string => {
+    if (key !== previous) {
+      const none = document.createElement("option");
+      none.value = "";
+      setUiText(none, first);
+      select.replaceChildren(none, ...variants.map((variant) => {
+        const option = document.createElement("option");
+        option.value = variant.id;
+        option.textContent = variant.extends === undefined ? variant.id : `${variant.id} ← ${variant.extends}`;
+        return option;
+      }));
+    }
+    select.value = value;
+    return key;
+  };
 
   return {
     element,
@@ -4548,14 +4957,19 @@ function createPlacementPrefabPanel(): {
         reference = undefined;
         return;
       }
-      reference = () => placementPrefabReferenceText(definition, selected);
+      const variant = editing?.editVariant;
+      reference = () => placementPrefabReferenceText(definition, selected, variant);
       const editable = definition.hasDataSceneComponents && definition.componentTemplate === undefined;
-      const prefabState = editing ? "editing" : !editable ? "fixed" : selected?.ownsComponents ? "own" : "follows";
-      const key = `${prefabState}:${definition.id}:${selected?.instanceId ?? ""}`;
+      const overridden = selected?.overriddenComponentPaths ?? [];
+      const prefabState = editing ? "editing" : !editable ? "fixed" : selected?.ownsComponents ? "own"
+        : overridden.length > 0 ? "partial" : "follows";
+      const key = `${prefabState}:${definition.id}:${selected?.instanceId ?? ""}:${definition.library ?? ""}`;
       if (key !== shown) {
+        // A rename or a move redraws the panel; what it just reported stays unless the prefab changed.
+        if (!shown.startsWith(`${prefabState}:`) || !editing) status.hidden = true;
         shown = key;
-        status.hidden = true;
         name.value = definition.id;
+        libraryPath.value = definition.library ?? state.prefabLibraries?.[0] ?? PLACEMENT_DEFAULT_PREFAB_LIBRARY;
       } else if (document.activeElement !== name && !editing) {
         name.value = definition.id;
       }
@@ -4564,43 +4978,150 @@ function createPlacementPrefabPanel(): {
       element.dataset.prefabId = definition.id;
       setUiText(
         title,
-        uiMessage(
+        variant ? uiMessage("Editing variant {0} of prefab {1}", variant.id, definition.id) : uiMessage(
           prefabState === "editing" ? "Editing prefab {0}"
             : prefabState === "own" ? "Own settings · prefab {0}"
-              : prefabState === "follows" ? "Follows prefab {0}"
-                : "Prefab {0}",
+              : prefabState === "partial" ? "Follows prefab {0} · {1} own fields"
+                : prefabState === "follows" ? "Follows prefab {0}"
+                  : "Prefab {0}",
           definition.id,
+          overridden.length,
         ),
       );
+      // One row per field the object changes itself, each with a way back to the prefab's value.
+      const fieldsKey = prefabState === "partial" ? `${selected?.instanceId}:${overridden.join(",")}` : "";
+      if (fieldsKey !== shownFields) {
+        shownFields = fieldsKey;
+        fields.replaceChildren(...(prefabState === "partial" ? overridden : []).map((path) => {
+          const item = document.createElement("li");
+          const label = document.createElement("code");
+          label.textContent = path;
+          const back = button("follow-prefab-field", "Prefab Value");
+          back.dataset.overridePath = path;
+          setUiAttribute(back, "aria-label", uiMessage("Give {0} back to the prefab", path));
+          setUiAttribute(back, "title", uiMessage("Give {0} back to the prefab", path));
+          item.append(label, back);
+          return item;
+        }));
+      }
+      fields.hidden = prefabState !== "partial";
+      for (const back of fields.querySelectorAll<HTMLButtonElement>("button"))
+        back.disabled = hasLockedSelection(state);
+      // Variants: names and use counts redraw the options only when they change.
+      const variants = definition.variantDetails;
+      const variantsKey = `${definition.id}:${variants.map((candidate) => `${candidate.id}<${candidate.extends ?? ""}`).join(",")}`;
+      element.dataset.prefabVariant = variant?.id ?? "";
+      variantRow.hidden = !editing || !editable;
+      variantIdRow.hidden = !editing || !editable;
+      renameVariant.hidden = variant === undefined;
+      removeVariant.hidden = variant === undefined;
+      if (editing) shownVariants = syncOptions(variantTarget, "Prefab itself", variants, variant?.id ?? "", `edit:${variantsKey}`, shownVariants);
+      instanceVariantRow.hidden = editing !== undefined || selected === undefined || variants.length === 0;
+      if (!instanceVariantRow.hidden && selected)
+        shownVariants = syncOptions(instanceVariant, "No variant", variants, selected.variant ?? "", `use:${variantsKey}`, shownVariants);
+      instanceVariant.disabled = hasLockedSelection(state);
+      element.dataset.instanceVariant = selected?.variant ?? "";
+      // One row per field the variant changes on the prefab, each with a way back to the prefab's value.
+      const variantOverrides = variant?.overriddenComponentPaths ?? [];
+      const variantFieldsKey = variant === undefined ? "" : `${variant.id}:${variantOverrides.join(",")}`;
+      if (variantFieldsKey !== shownVariantFields) {
+        shownVariantFields = variantFieldsKey;
+        variantFields.replaceChildren(...variantOverrides.map((path) => {
+          const item = document.createElement("li");
+          const label = document.createElement("code");
+          label.textContent = path;
+          const back = button("follow-base-field", "Prefab Value");
+          back.dataset.overridePath = path;
+          setUiAttribute(back, "aria-label", uiMessage("Give {0} back to the prefab", path));
+          setUiAttribute(back, "title", uiMessage("Give {0} back to the prefab", path));
+          item.append(label, back);
+          return item;
+        }));
+      }
+      variantFields.hidden = variantOverrides.length === 0;
+      // Children belong to the prefab itself, so they show while the prefab, not a variant, is edited.
+      const showChildren = editing !== undefined && variant === undefined;
+      childrenTitle.hidden = !showChildren;
+      children.hidden = !showChildren;
+      childAddRow.hidden = !showChildren;
+      if (showChildren) {
+        const variantsOf = (id: string) => state.objectDefinitions.find((candidate) => candidate.id === id)?.variants ?? [];
+        const childrenKey = JSON.stringify([definition.id, definition.children, definition.children.map((child) => variantsOf(child.prefab))]);
+        // A redraw while a child field has focus would drop what is being typed.
+        if (childrenKey !== shownChildren && !children.contains(document.activeElement)) {
+          shownChildren = childrenKey;
+          children.replaceChildren(...definition.children.map((child) => childRow(child, variantsOf(child.prefab))));
+        }
+        // A child names a prefab the scene has saved, other than this one.
+        const unsaved = new Set((state.draftPatch?.operations ?? []).flatMap((operation) =>
+          operation.kind === "addObjectDefinition" ? [operation.id] : []));
+        const choices = state.objectDefinitions
+          .map((candidate) => candidate.id)
+          .filter((id) => id !== definition.id && id !== "object" && !unsaved.has(id));
+        const choicesKey = `${definition.id}:${choices.join(",")}`;
+        if (choicesKey !== shownChildPrefabs) {
+          shownChildPrefabs = choicesKey;
+          const picked = childPrefab.value;
+          childPrefab.replaceChildren(...choices.map((id) => {
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = id;
+            return option;
+          }));
+          if (choices.includes(picked)) childPrefab.value = picked;
+        }
+        addChild.disabled = choices.length === 0;
+      }
       usage.hidden = !editing;
       setUiText(
         usage,
-        uiMessage(
-          "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)",
+        variant ? uiMessage("Objects using this variant: {0}", variant.instanceCount) : uiMessage(
+          "Objects using this prefab: {0} ({1} follow it, {2} change some fields, {3} have their own settings)",
           definition.instanceCount,
-          definition.instanceCount - definition.ownComponentsCount,
+          definition.instanceCount - definition.ownComponentsCount - definition.overriddenComponentsCount,
+          definition.overriddenComponentsCount,
           definition.ownComponentsCount,
         ),
       );
       setUiText(
         note,
-        prefabState === "editing"
+        variant
+          ? variant.ownsComponents
+            ? "This variant has its own Visual and Collider, so prefab changes do not reach it. Changes below reach every object that uses it."
+            : "Changes below reach every object that uses this variant. Fields it does not change follow the prefab; Prefab Value gives a field back."
+          : prefabState === "editing"
           ? editable
-            ? "Visual and Collider changes below reach every object that follows this prefab. Objects with their own settings keep them."
+            ? "Visual and Collider changes below reach every object that follows this prefab. Fields an object changed itself stay as they are, and objects with their own settings keep them."
             : definition.componentTemplate !== undefined
               ? "This prefab uses a shared component template, so only its name can change here."
               : "Game code decides how this prefab looks, so only its name can change here."
           : prefabState === "own"
             ? "This object no longer changes with its prefab. Revert to Prefab discards its own Visual and Collider."
-            : prefabState === "follows"
-              ? "This object changes with its prefab. Editing its Visual or Collider here gives it its own settings."
-              : "Game code decides how this prefab looks.",
+            : prefabState === "partial"
+              ? "This object changes with its prefab except for the fields below. Prefab Value gives one field back; Revert to Prefab gives back all of them."
+              : prefabState === "follows"
+                ? "This object changes with its prefab. A Visual or Collider field you edit here stays this object's own; the rest still follows the prefab."
+                : "Game code decides how this prefab looks.",
       );
+      element.dataset.prefabLibrary = definition.library ?? "";
+      storage.hidden = !editing && definition.library === undefined;
+      setUiText(
+        storage,
+        definition.library === undefined
+          ? "Kept in this scene's file. Move it to a shared file to use the same prefab in other scenes."
+          : uiMessage("Kept in shared file {0}. Every scene linked to that file uses this prefab.", definition.library),
+      );
+      libraryRow.hidden = !editing;
+      toScene.hidden = !editing || definition.library === undefined;
       renameRow.hidden = !editing;
       remove.hidden = !editing;
       done.hidden = !editing;
       edit.hidden = !!editing;
-      revert.hidden = prefabState !== "own";
+      const users = placementPrefabUserIds(state, definition.id);
+      selectUsers.dataset.prefabId = definition.id;
+      selectUsers.disabled = users.length === 0;
+      setUiText(selectUsers, uiMessage("Select Objects Using It ({0})", users.length));
+      revert.hidden = prefabState !== "own" && prefabState !== "partial";
       revert.disabled = hasLockedSelection(state);
     },
   };
@@ -4977,6 +5498,7 @@ function syncPlacementInstanceList(
   ).map((button) => button.dataset.instanceId ?? "");
   const nextIds = state.instances.map((instance) => instance.instanceId);
   const nextIdSet = new Set(nextIds);
+  const childIds = new Set(state.instances.flatMap((instance) => instance.prefabChild ? [instance.instanceId] : []));
   const same =
     currentIds.length === nextIds.length &&
     currentIds.every((id) => nextIdSet.has(id));
@@ -4993,6 +5515,11 @@ function syncPlacementInstanceList(
         lock.type = "button";
         lock.dataset.placementLockInstance = instanceId;
         row.append(button, lock);
+        // A prefab child moves with the object that placed its prefab; choosing it chooses that object.
+        if (childIds.has(instanceId)) {
+          row.dataset.prefabChild = "true";
+          lock.hidden = true;
+        }
         return row;
       }),
     );
@@ -5290,6 +5817,7 @@ function createPlacementEditControls(
   placementForm.addEventListener("submit", (event) => event.preventDefault());
   const row = document.createElement("div");
   const definitionRow = document.createElement("div");
+  const definitionStatus = document.createElement("p");
   // Pick a kind from the tiles first; only that kind's options show below them.
   const palette = document.createElement("div");
   const imageSection = document.createElement("div");
@@ -5302,6 +5830,24 @@ function createPlacementEditControls(
   const addHint = document.createElement("p");
   const prefabHint = document.createElement("p");
   const prefabEditButton = document.createElement("button");
+  const prefabSelectUsersButton = document.createElement("button");
+  const librarySection = document.createElement("div");
+  const libraryTitle = document.createElement("strong");
+  const libraryHint = document.createElement("p");
+  const libraryList = document.createElement("ul");
+  const libraryRow = document.createElement("div");
+  const libraryStatus = document.createElement("output");
+  const libraryLink = document.createElement("button");
+  const libraryPath = bindUiControl(
+    appendStudioKitTextControl(libraryRow, {
+      label: "shared file",
+      className: "placement-control",
+      dataset: { placementLinkLibraryPath: "true" },
+    }),
+    "shared file",
+    false,
+  );
+  let shownLibraries: string | undefined;
   const rename = appendTextControl(row, "id", "rename");
   const definitionId = appendTextControl(
     definitionRow,
@@ -5550,6 +6096,10 @@ function createPlacementEditControls(
   };
   row.append(renameButton, removeButton, duplicateButton);
   definitionRow.append(definitionButton);
+  definitionStatus.className = "placement-add-hint";
+  definitionStatus.dataset.placementDefinitionStatus = "true";
+  definitionStatus.setAttribute("role", "status");
+  definitionStatus.hidden = true;
   imageCard.append(spritePreview, pickImage);
   imageSection.append(
     sprite.closest(".placement-control") ?? sprite,
@@ -5559,8 +6109,31 @@ function createPlacementEditControls(
   prefabEditButton.type = "button";
   prefabEditButton.dataset.placementAction = "edit-prefab";
   setUiText(prefabEditButton, "Edit Prefab");
-  prefabSection.append(prefabGrid, prefabEditButton, prefabHint);
-  form.append(row, definitionRow);
+  prefabSelectUsersButton.type = "button";
+  prefabSelectUsersButton.dataset.placementAction = "select-prefab-users";
+  setUiText(prefabSelectUsersButton, "Select Objects Using It");
+  librarySection.className = "placement-prefab-libraries";
+  librarySection.dataset.placementPrefabLibraries = "true";
+  setUiText(libraryTitle, "Shared prefab files");
+  libraryHint.className = "placement-add-hint";
+  setUiText(libraryHint, "A shared file holds prefabs that several scenes use. Linking or unlinking one saves this scene right away.");
+  libraryRow.className = "placement-control-grid placement-control-grid-definition";
+  libraryPath.placeholder = PLACEMENT_DEFAULT_PREFAB_LIBRARY;
+  libraryPath.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    libraryLink.click();
+  });
+  libraryLink.type = "button";
+  libraryLink.dataset.placementAction = "link-prefab-library";
+  setUiText(libraryLink, "Link Shared File");
+  libraryRow.append(libraryLink);
+  libraryStatus.dataset.placementLibraryStatus = "true";
+  libraryStatus.setAttribute("role", "status");
+  libraryStatus.hidden = true;
+  librarySection.append(libraryTitle, libraryList, libraryRow, libraryStatus, libraryHint);
+  prefabSection.append(prefabGrid, prefabEditButton, prefabSelectUsersButton, prefabHint, librarySection);
+  form.append(row, definitionRow, definitionStatus);
   // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
   placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
   showAddKind(addKind);
@@ -5617,7 +6190,35 @@ function createPlacementEditControls(
       const disabled = selected === undefined;
       syncPlacementPrefabOptions(prefab, state);
       syncPrefabGrid(state, currentAssetProvider);
+      // HD-2D scenes read shared prefab files, but prefabs are not edited there yet.
+      librarySection.hidden = state.spatial !== undefined;
+      const linked = (state.prefabLibraries ?? []).map((path): [string, number] => [
+        path,
+        state.objectDefinitions.filter((definition) => definition.library === path).length,
+      ]);
+      if (JSON.stringify(linked) !== shownLibraries) {
+        shownLibraries = JSON.stringify(linked);
+        libraryList.hidden = linked.length === 0;
+        libraryList.replaceChildren(...linked.map(([path, count]) => {
+          const item = document.createElement("li");
+          const label = document.createElement("span");
+          const unlink = document.createElement("button");
+          item.dataset.placementPrefabLibrary = path;
+          setUiText(label, uiMessage("{0} · {1} prefabs", path, count));
+          unlink.type = "button";
+          unlink.dataset.placementAction = "unlink-prefab-library";
+          unlink.dataset.libraryPath = path;
+          setUiText(unlink, "Unlink");
+          item.append(label, unlink);
+          return item;
+        }));
+      }
       prefabEditButton.disabled = !placementPrefabEditable(state, prefab.value);
+      // Where the chosen prefab is in this scene: its objects are selected on the canvas.
+      const prefabUsers = placementPrefabUserIds(state, prefab.value);
+      prefabSelectUsersButton.dataset.prefabId = prefab.value;
+      prefabSelectUsersButton.disabled = prefabUsers.length === 0;
+      setUiText(prefabSelectUsersButton, uiMessage("Select Objects Using It ({0})", prefabUsers.length));
       setUiAttribute(
         prefabEditButton,
         "title",
@@ -5626,7 +6227,17 @@ function createPlacementEditControls(
       rename.disabled = disabled;
       definitionId.disabled = disabled;
       renameButton.disabled = disabled;
-      definitionButton.disabled = disabled || selected?.visual === undefined;
+      // The object becomes the new prefab's first user, which a locked object cannot.
+      definitionButton.disabled = disabled || selected?.visual === undefined || hasLockedSelection(state);
+      setUiAttribute(
+        definitionButton,
+        "title",
+        hasLockedSelection(state)
+          ? "Unlock this object to make a prefab from it"
+          : "Make a prefab that looks like this object; the object then uses it",
+      );
+      // What Create Prefab reported belongs to the object it was made from.
+      if (!definitionStatus.hidden && selected?.instanceId !== definitionStatus.dataset.instanceId) definitionStatus.hidden = true;
       removeButton.disabled = disabled || hasLockedSelection(state);
       duplicateButton.disabled = disabled || hasLockedSelection(state);
       addId.disabled = false;
@@ -5886,7 +6497,7 @@ function createPlacementComponentControls(summaries: {
   visualDetails: HTMLDListElement;
   colliderDetails: HTMLDListElement;
   placeableImage(): string;
-  prefabEdit(): PlacementObjectDefinition | undefined;
+  prefabEdit(): PlacementPrefabEditTarget | undefined;
 }): {
   element: HTMLFormElement;
   setState(state: ScenePlacementViewerState): void;
@@ -6122,9 +6733,9 @@ function createPlacementComponentControls(summaries: {
       // A prefab drawn by game code has no components for these controls to change.
       const disabled = selected === undefined || selected.componentTemplate !== undefined ||
         (definition !== undefined && !definition.hasDataSceneComponents);
-      const key = definition ? `prefab:${definition.id}` : state.selected?.instanceId;
+      const key = definition ? `prefab:${definition.id}:${definition.editVariant?.id ?? ""}` : state.selected?.instanceId;
       form.dataset.componentTemplate = selected?.componentTemplate ?? "";
-      setUiText(apply, definition ? "Apply to Prefab" : "Apply Components");
+      setUiText(apply, definition?.editVariant ? "Apply to Variant" : definition ? "Apply to Prefab" : "Apply Components");
       apply.disabled = disabled;
       for (const field of Object.values(fields)) {
         field.disabled = disabled;
@@ -6548,6 +7159,7 @@ function installPlacementEditControls(
   assetProvider: PlacementAssetProviderGetter,
   setState: (state: ScenePlacementViewerState) => ScenePlacementViewerState,
   componentSource: PlacementComponentSource,
+  libraries: PlacementPrefabLibraryHooks,
 ): void {
   const invalidatePlacementTool = (event: Event) => {
     if (
@@ -6565,6 +7177,55 @@ function installPlacementEditControls(
   };
   root.addEventListener("input", invalidatePlacementTool);
   root.addEventListener("change", invalidatePlacementTool);
+  // The prefab strip's fields: which variant Properties edits, which variant an object uses, and
+  // the place and variant of a child of the prefab being edited.
+  root.addEventListener("change", (event) => {
+    const target = event.target;
+    const report = (error: unknown) => {
+      setState(viewer.state());
+      const status = root.querySelector<HTMLElement>("[data-placement-prefab-status]");
+      if (status) {
+        setUiText(status, uiMessage("{0}", placementErrorMessage(error)));
+        status.hidden = false;
+      }
+    };
+    const childField = target instanceof HTMLInputElement || target instanceof HTMLSelectElement
+      ? target.dataset.placementPrefabChildField
+      : undefined;
+    if (childField !== undefined) {
+      const field = target as HTMLInputElement | HTMLSelectElement;
+      const definition = placementPrefabEditDefinition(interaction, viewer.state());
+      const childId = field.dataset.childId;
+      if (definition === undefined || childId === undefined) return;
+      try {
+        if (childField === "variant") {
+          setState(viewer.updateObjectDefinitionChild(definition.id, childId, { variant: field.value === "" ? null : field.value }));
+          return;
+        }
+        const value = Number(field.value);
+        if (field.value.trim() === "" || !Number.isFinite(value)) throw new PlacementUiError("Enter a number.");
+        setState(viewer.updateObjectDefinitionChild(definition.id, childId,
+          childField === "rotation" ? { rotationRadians: (value * Math.PI) / 180 } : { [childField]: value }));
+      } catch (error) {
+        report(error);
+      }
+      return;
+    }
+    if (!(target instanceof HTMLSelectElement)) return;
+    if (target.dataset.placementPrefabVariantTarget === "true") {
+      interaction.prefabVariantEdit = target.value === "" ? undefined : target.value;
+      setState(viewer.state());
+      return;
+    }
+    if (target.dataset.placementInstanceVariant !== "true") return;
+    const state = viewer.state();
+    if (state.selected === undefined || hasLockedSelection(state)) return;
+    try {
+      setState(viewer.updateInstanceVariant(state.selected.instanceId, target.value === "" ? null : target.value));
+    } catch (error) {
+      report(error);
+    }
+  });
   root.addEventListener("click", (event) => {
     try {
       const target = event.target;
@@ -6599,13 +7260,29 @@ function installPlacementEditControls(
         ) {
           return;
         }
+        const status = root.querySelector<HTMLElement>("[data-placement-definition-status]");
+        if (status) status.hidden = true;
         try {
           clearPlacementDefinitionError(root);
-          const state = viewer.addObjectDefinition(
-            definitionId,
-            placementObjectDefinitionFromSelected(selected, componentSource(selected.instanceId)),
-          );
+          const definition = placementObjectDefinitionFromSelected(selected, componentSource(selected.instanceId));
+          // The object becomes the new prefab's first user. One that would lose what its prefab gives
+          // it keeps that prefab, and the new one is made all the same.
+          let kept: unknown;
+          let state: ScenePlacementViewerState;
+          try {
+            state = viewer.addObjectDefinition(definitionId, definition, { instanceId: selected.instanceId });
+          } catch (error) {
+            state = viewer.addObjectDefinition(definitionId, definition);
+            kept = error;
+          }
           setState(state);
+          if (status) {
+            status.dataset.instanceId = selected.instanceId;
+            setUiText(status, kept === undefined
+              ? uiMessage("{0} now uses prefab {1}.", selected.instanceId, definitionId)
+              : placementKeptPrefabMessage(selected.instanceId, selected.prefab, definitionId, kept));
+            status.hidden = false;
+          }
         } catch (error) {
           reportPlacementDefinitionError(root, error);
         }
@@ -6625,18 +7302,77 @@ function installPlacementEditControls(
         publishPlacementInteraction(interaction);
         if (viewer.state().selectedInstanceIds.length > 0) viewer.selectInstances([]);
         interaction.prefabEdit = id;
+        interaction.prefabVariantEdit = undefined;
         setState(viewer.state());
+        // Properties opens by itself only when no prefab was being edited; asked again, for this
+        // prefab or another one, it must open too, or the click looks like it did nothing.
+        root.querySelector<HTMLElement>(".placement-inspector-header [role=tablist] [data-placement-panel-tab='properties']:not([aria-selected='true'])")?.click();
+        return;
+      }
+      if (target.dataset.placementAction === "select-prefab-users") {
+        const id = target.dataset.prefabId;
+        if (!id) return;
+        const ids = placementPrefabUserIds(viewer.state(), id);
+        documentSession?.finishEdit();
+        // Choosing objects ends an armed placement and a prefab edit, like a click on the canvas.
+        resetPlacementAdd(interaction);
+        interaction.prefabEdit = undefined;
+        interaction.prefabVariantEdit = undefined;
+        publishPlacementInteraction(interaction);
+        setState(viewer.selectInstances(ids));
         return;
       }
       if (target.dataset.placementAction === "finish-prefab-edit") {
         interaction.prefabEdit = undefined;
+        interaction.prefabVariantEdit = undefined;
         setState(viewer.state());
         return;
       }
       if (
-        target.dataset.placementAction === "rename-prefab" ||
-        target.dataset.placementAction === "remove-prefab" ||
-        target.dataset.placementAction === "reset-to-prefab"
+        target.dataset.placementAction === "link-prefab-library" ||
+        target.dataset.placementAction === "unlink-prefab-library"
+      ) {
+        const link = target.dataset.placementAction === "link-prefab-library";
+        const status = root.querySelector<HTMLElement>("[data-placement-library-status]");
+        const input = root.querySelector<HTMLInputElement>("input[data-placement-link-library-path='true']");
+        const path = link ? input?.value.trim() : target.dataset.libraryPath;
+        const report = (content: Parameters<typeof setUiText>[1]) => {
+          if (status === null) return;
+          setUiText(status, content);
+          status.hidden = false;
+        };
+        if (path === undefined || path.length === 0) {
+          // The grey path in the empty field is only an example, so say what to type.
+          if (link) {
+            report(uiMessage("Type the path of a shared prefab file that exists, such as {0}. To make a new one, edit a prefab and use Move to Shared File.", PLACEMENT_DEFAULT_PREFAB_LIBRARY));
+            input?.focus();
+          }
+          return;
+        }
+        if (status) status.hidden = true;
+        void (link ? libraries.link(path) : libraries.unlink(path)).then(
+          () => {
+            if (link && input) input.value = "";
+            report(uiMessage(link ? "Linked {0}" : "Unlinked {0}", path));
+          },
+          (error: unknown) => report(error instanceof PlacementUiError ? error.content : uiMessage("{0}", placementErrorMessage(error))),
+        );
+        return;
+      }
+      const prefabAction = target.dataset.placementAction;
+      if (
+        prefabAction === "rename-prefab" ||
+        prefabAction === "remove-prefab" ||
+        prefabAction === "reset-to-prefab" ||
+        prefabAction === "follow-prefab-field" ||
+        prefabAction === "move-prefab-to-library" ||
+        prefabAction === "move-prefab-to-scene" ||
+        prefabAction === "add-prefab-variant" ||
+        prefabAction === "rename-prefab-variant" ||
+        prefabAction === "remove-prefab-variant" ||
+        prefabAction === "follow-base-field" ||
+        prefabAction === "add-prefab-child" ||
+        prefabAction === "remove-prefab-child"
       ) {
         const status = root.querySelector<HTMLElement>("[data-placement-prefab-status]");
         const report = (content: Parameters<typeof setUiText>[1]) => {
@@ -6644,34 +7380,128 @@ function installPlacementEditControls(
           setUiText(status, content);
           status.hidden = false;
         };
+        const fail = (error: unknown) => {
+          setState(viewer.state());
+          report(error instanceof PlacementUiError ? error.content : uiMessage("{0}", placementErrorMessage(error)));
+        };
         if (status) status.hidden = true;
         try {
           const state = viewer.state();
-          if (target.dataset.placementAction === "reset-to-prefab") {
+          if (prefabAction === "reset-to-prefab") {
             if (state.selected !== undefined && !hasLockedSelection(state))
               setState(viewer.resetInstanceComponents(state.selected.instanceId));
             return;
           }
-          const definition = placementPrefabEditDefinition(interaction, state);
-          if (definition === undefined) return;
-          if (target.dataset.placementAction === "rename-prefab") {
-            const next = root
-              .querySelector<HTMLInputElement>("input[data-placement-prefab-rename-id='true']")
-              ?.value.trim();
-            if (next === undefined || next.length === 0 || next === definition.id) return;
-            const picker = root.querySelector<HTMLSelectElement>("select[data-placement-add-prefab='true']");
-            const picked = picker?.value === definition.id;
-            const renamed = viewer.renameObjectDefinition(definition.id, next);
-            interaction.prefabEdit = next;
-            setState(renamed);
-            if (picker && picked) {
-              // The picker rebuilt its options under the new id; keep it on the same prefab.
-              picker.value = next;
-              setState(viewer.state());
-            }
+          if (prefabAction === "follow-prefab-field") {
+            const path = target.dataset.overridePath;
+            if (state.selected !== undefined && path !== undefined && !hasLockedSelection(state))
+              setState(viewer.resetInstanceComponentOverride(state.selected.instanceId, path));
             return;
           }
-          if (definition.instanceCount > 0) {
+          const definition = placementPrefabEditDefinition(interaction, state);
+          if (definition === undefined) return;
+          if (prefabAction === "add-prefab-child") {
+            const input = root.querySelector<HTMLInputElement>("input[data-placement-prefab-child-id='true']");
+            const prefab = root.querySelector<HTMLSelectElement>("select[data-placement-prefab-child-prefab='true']")?.value;
+            const childId = input?.value.trim();
+            if (!childId || !prefab) return;
+            setState(viewer.addObjectDefinitionChild(definition.id, { id: childId, prefab }));
+            if (input) input.value = "";
+            return;
+          }
+          if (prefabAction === "remove-prefab-child") {
+            const childId = target.dataset.childId;
+            if (childId !== undefined) setState(viewer.removeObjectDefinitionChild(definition.id, childId));
+            return;
+          }
+          if (prefabAction === "follow-base-field") {
+            const path = target.dataset.overridePath;
+            const variantId = interaction.prefabVariantEdit;
+            if (path !== undefined && variantId !== undefined)
+              setState(viewer.resetObjectDefinitionVariantOverride(definition.id, variantId, path));
+            return;
+          }
+          if (prefabAction === "add-prefab-variant" || prefabAction === "rename-prefab-variant" || prefabAction === "remove-prefab-variant") {
+            const input = root.querySelector<HTMLInputElement>("input[data-placement-prefab-variant-id='true']");
+            const nextVariant = input?.value.trim();
+            if (prefabAction === "add-prefab-variant") {
+              if (!nextVariant) return;
+              // A new variant starts as the prefab itself; Properties then edits it.
+              const added = viewer.addObjectDefinitionVariant(definition.id, nextVariant);
+              interaction.prefabVariantEdit = nextVariant;
+              if (input) input.value = "";
+              setState(added);
+              return;
+            }
+            const variant = definition.variantDetails.find((candidate) => candidate.id === interaction.prefabVariantEdit);
+            if (variant === undefined) return;
+            if (prefabAction === "rename-prefab-variant" && (!nextVariant || nextVariant === variant.id)) return;
+            if (prefabAction === "remove-prefab-variant" && variant.instanceCount > 0) {
+              const users = state.instances
+                .filter((instance) => instance.prefab === definition.id && instance.variant === variant.id)
+                .map((instance) => instance.instanceId);
+              const shown = users.slice(0, 5).join(", ");
+              const more = variant.instanceCount - Math.min(users.length, 5);
+              report(
+                users.length === 0
+                  ? uiMessage("Used by {0} objects outside this scene. Give those objects another variant first.", variant.instanceCount)
+                  : more > 0
+                    ? uiMessage("Used by {0} and {1} more. Give those objects another variant first.", shown, more)
+                    : uiMessage("Used by {0}. Give those objects another variant first.", shown),
+              );
+              return;
+            }
+            const applyVariant = () => {
+              if (prefabAction === "rename-prefab-variant") {
+                const renamed = viewer.renameObjectDefinitionVariant(definition.id, variant.id, nextVariant!);
+                interaction.prefabVariantEdit = nextVariant;
+                if (input) input.value = "";
+                setState(renamed);
+                return;
+              }
+              const removed = viewer.removeObjectDefinitionVariant(definition.id, variant.id);
+              interaction.prefabVariantEdit = undefined;
+              setState(removed);
+            };
+            // Other scenes may name the variant of a shared prefab, so its name stays while they place it.
+            if (libraries.sharedFile(definition.id) === undefined) {
+              applyVariant();
+              return;
+            }
+            void libraries.otherScenesUsing(definition.id).then((scenes) => {
+              if (scenes.length > 0) {
+                const shown = scenes.slice(0, 3).join(", ");
+                report(
+                  scenes.length > 3
+                    ? uiMessage("Scenes {0} and {1} more place this prefab from the shared file, so its variants cannot be renamed or deleted here.", shown, scenes.length - 3)
+                    : uiMessage("Scene {0} places this prefab from the shared file, so its variants cannot be renamed or deleted here.", shown),
+                );
+                return;
+              }
+              if (
+                placementPrefabEditDefinition(interaction, viewer.state())?.id === definition.id &&
+                interaction.prefabVariantEdit === variant.id
+              ) applyVariant();
+            }).catch(fail);
+            return;
+          }
+          const next = root
+            .querySelector<HTMLInputElement>("input[data-placement-prefab-rename-id='true']")
+            ?.value.trim();
+          const library = root
+            .querySelector<HTMLInputElement>("input[data-placement-prefab-library-path='true']")
+            ?.value.trim();
+          if (prefabAction === "rename-prefab" && (next === undefined || next.length === 0 || next === definition.id)) return;
+          if (prefabAction === "move-prefab-to-library" && (library === undefined || library.length === 0 || library === definition.library)) return;
+          if (prefabAction === "move-prefab-to-scene" && definition.library === undefined) return;
+          if (prefabAction === "remove-prefab" && definition.instanceCount === 0 && definition.childUseCount > 0) {
+            const parents = state.objectDefinitions
+              .filter((candidate) => candidate.children.some((child) => child.prefab === definition.id))
+              .map((candidate) => candidate.id);
+            report(uiMessage("Placed inside prefab {0}. Take it out of that prefab first.", parents.join(", ")));
+            return;
+          }
+          if (prefabAction === "remove-prefab" && definition.instanceCount > 0) {
             const users = state.instances
               .filter((instance) => instance.prefab === definition.id)
               .map((instance) => instance.instanceId);
@@ -6686,12 +7516,49 @@ function installPlacementEditControls(
             );
             return;
           }
-          const removed = viewer.removeObjectDefinition(definition.id);
-          interaction.prefabEdit = undefined;
-          setState(removed);
+          const apply = () => {
+            if (prefabAction === "rename-prefab") {
+              const picker = root.querySelector<HTMLSelectElement>("select[data-placement-add-prefab='true']");
+              const picked = picker?.value === definition.id;
+              const renamed = viewer.renameObjectDefinition(definition.id, next!);
+              interaction.prefabEdit = next;
+              setState(renamed);
+              if (picker && picked) {
+                // The picker rebuilt its options under the new id; keep it on the same prefab.
+                picker.value = next!;
+                setState(viewer.state());
+              }
+              return;
+            }
+            if (prefabAction === "remove-prefab") {
+              const removed = viewer.removeObjectDefinition(definition.id);
+              interaction.prefabEdit = undefined;
+              setState(removed);
+              return;
+            }
+            setState(viewer.moveObjectDefinition(definition.id, prefabAction === "move-prefab-to-library" ? library! : null));
+          };
+          // A prefab saved in a shared file may be placed by other scenes. Its values can change;
+          // its name and place cannot while they use it, or they would name a prefab that is gone.
+          if (libraries.sharedFile(definition.id) === undefined) {
+            apply();
+            return;
+          }
+          void libraries.otherScenesUsing(definition.id).then((scenes) => {
+            if (scenes.length > 0) {
+              const shown = scenes.slice(0, 3).join(", ");
+              report(
+                scenes.length > 3
+                  ? uiMessage("Scenes {0} and {1} more place this prefab from the shared file, so it cannot be renamed, deleted or moved here.", shown, scenes.length - 3)
+                  : uiMessage("Scene {0} places this prefab from the shared file, so it cannot be renamed, deleted or moved here.", shown),
+              );
+              return;
+            }
+            // The answer took a moment; act only if the same prefab is still being edited.
+            if (placementPrefabEditDefinition(interaction, viewer.state())?.id === definition.id) apply();
+          }).catch(fail);
         } catch (error) {
-          setState(viewer.state());
-          report(uiMessage("{0}", placementErrorMessage(error)));
+          fail(error);
         }
         return;
       }
@@ -6784,13 +7651,24 @@ function installPlacementComponentControls(
   setState: (state: ScenePlacementViewerState) => ScenePlacementViewerState,
   componentSource: PlacementComponentSource,
   definitionSource: PlacementComponentSource,
+  variantSource: PlacementVariantComponentSource,
   assetProvider: PlacementAssetProviderGetter,
 ): void {
   const applyComponents = () => {
     const state = viewer.state();
-    const definition = placementPrefabEditDefinition(interaction, state);
+    const definition = placementPrefabEditTarget(interaction, state);
     const selected = state.selected;
     try {
+      if (definition?.editVariant !== undefined) {
+        const variantId = definition.editVariant.id;
+        const components = placementComponentsPatchFromControls(root, definition, assetProvider());
+        setState(viewer.updateObjectDefinitionVariant(
+          definition.id,
+          variantId,
+          preservePlacementComponentMetadata(variantSource(definition.id, variantId), components),
+        ));
+        return;
+      }
       if (definition !== undefined) {
         const components = placementComponentsPatchFromControls(root, definition, assetProvider());
         setState(
@@ -8794,6 +9672,16 @@ function reportPlacementDefinitionError(
   input.reportValidity();
 }
 
+/** Why an object Create Prefab was used on keeps its prefab: the new one could not take all it gives. */
+function placementKeptPrefabMessage(instanceId: string, prefab: string, created: string, error: unknown): UiContent {
+  const detail = placementErrorMessage(error);
+  if (detail.includes("which has children"))
+    return uiMessage("Made prefab {0}. {1} keeps prefab {2}: a new prefab starts without the children {2} places with it.", created, instanceId, prefab);
+  if (detail.includes("a placement patch cannot write"))
+    return uiMessage("Made prefab {0}. {1} keeps prefab {2}: {2} gives it game props that Studio cannot copy into a new prefab.", created, instanceId, prefab);
+  return uiMessage("Made prefab {0}. {1} keeps prefab {2}: {3}", created, instanceId, prefab, detail);
+}
+
 function clearPlacementDefinitionError(root: HTMLElement): void {
   const input = root.querySelector<HTMLInputElement>(
     "input[data-placement-definition-id='true']",
@@ -9042,7 +9930,7 @@ function publishPlacementAgentHandoff(
   normalBindings: readonly SceneSpriteNormalBindingEvidence[] = [],
   asepriteImports: readonly PlacementAsepriteImportEvidence[] = [],
   tileImports: readonly ReturnType<typeof tileEvidence>[] = [],
-  editing?: PlacementObjectDefinition,
+  editing?: PlacementPrefabEditTarget,
 ): void {
   const handoffOptions = {
     document,
@@ -9105,13 +9993,16 @@ function publishPlacementAgentHandoff(
  * selection or prefab edit. It owns the path form and says when a prefab exists only in the draft.
  */
 function placementPrefabSourcePath(id: string): string | undefined {
-  const saved = "#/sceneComposition/prefabs/" + id.replaceAll("~", "~0").replaceAll("/", "~1");
+  const pointer = id.replaceAll("~", "~0").replaceAll("/", "~1");
+  const saved = "#/sceneComposition/prefabs/" + pointer;
+  // A prefab of a shared file is written in that file, under its prefabs.
+  const shared = "#/prefabs/" + pointer;
   const draft = "#draft.objectDefinitions[" + id + "]";
   const paths = placementWorkspaceEvidence?.selectedSourcePaths ?? [];
-  const named = paths.find((path) => path.endsWith(saved) || path.endsWith(draft));
+  const named = paths.find((path) => path.endsWith(saved) || path.endsWith(shared) || path.endsWith(draft));
   if (named !== undefined) return named;
   // A prefab renamed in the draft is still written under its saved id, so its path does not end in this one.
-  const prefabs = paths.filter((path) => /#\/sceneComposition\/prefabs\/[^/]+$/u.test(path));
+  const prefabs = paths.filter((path) => /#\/(?:sceneComposition\/)?prefabs\/[^/]+$/u.test(path));
   return prefabs.length === 1 ? prefabs[0] : undefined;
 }
 
@@ -9122,13 +10013,27 @@ function placementPrefabSourcePath(id: string): string | undefined {
 function placementPrefabReferenceText(
   definition: PlacementObjectDefinition,
   selected: ScenePlacementViewerInstance | undefined,
+  variant?: PlacementObjectDefinitionVariant,
 ): string {
   const prefabPath = placementPrefabSourcePath(definition.id);
-  const prefab = `prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` (${prefabPath})`);
+  const prefab = `prefab "${definition.id}"` + (selected?.variant === undefined ? "" : ` variant "${selected.variant}"`) +
+    (prefabPath === undefined ? "" : ` (${prefabPath})`);
+  if (variant !== undefined) {
+    const base = variant.extends === undefined ? "the prefab" : `variant "${variant.extends}"`;
+    return `Variant "${variant.id}" of prefab "${definition.id}"` +
+      (prefabPath === undefined ? "" : ` at ${prefabPath}/variants/${variant.id}`) +
+      ` - used by ${variant.instanceCount} object(s); ` +
+      (variant.ownsComponents
+        ? "keeps its own Visual and Collider (props.components)."
+        : variant.overriddenComponentPaths?.length
+          ? `changes ${variant.overriddenComponentPaths.join(", ")} on ${base} (props.componentOverrides).`
+          : `changes nothing on ${base} yet.`);
+  }
   if (selected === undefined) {
-    const own = definition.ownComponentsCount;
+    const own = definition.ownComponentsCount, partial = definition.overriddenComponentsCount;
     return `Prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` at ${prefabPath}`) +
-      ` - used by ${definition.instanceCount} object(s): ${definition.instanceCount - own} follow it, ${own} keep their own Visual and Collider.`;
+      ` - used by ${definition.instanceCount} object(s): ${definition.instanceCount - own - partial} follow it, ` +
+      `${partial} follow it with some fields of their own, ${own} keep their own Visual and Collider.`;
   }
   const objectPath = placementWorkspaceEvidence?.selectedSourcePaths.find(
     (path) => /\/instances\/\d+$/u.test(path) || path.includes("#draft.instances["),
@@ -9136,20 +10041,35 @@ function placementPrefabReferenceText(
   return `Object "${selected.instanceId}"` + (objectPath === undefined ? "" : ` at ${objectPath}`) +
     (selected.ownsComponents
       ? ` - keeps its own Visual and Collider instead of following ${prefab}.`
-      : ` - follows ${prefab}.`);
+      : selected.overriddenComponentPaths?.length
+        ? ` - follows ${prefab} except for its own ${selected.overriddenComponentPaths.join(", ")} (props.componentOverrides).`
+        : ` - follows ${prefab}.`);
 }
 
 function placementEditingObjectDefinition(
-  definition: PlacementObjectDefinition,
+  definition: PlacementPrefabEditTarget,
   sourceDocument: string,
 ): PlacementEditingObjectDefinition {
+  const sourcePath = placementPrefabSourcePath(definition.id) ?? sourceDocument + "#draft.objectDefinitions[" + definition.id + "]";
+  const variant = definition.editVariant;
   return {
     id: definition.id,
-    sourcePath: placementPrefabSourcePath(definition.id) ?? sourceDocument + "#draft.objectDefinitions[" + definition.id + "]",
+    sourcePath,
+    ...(variant === undefined ? {} : {
+      variant: {
+        id: variant.id,
+        sourcePath: sourcePath.includes("#draft.") ? `${sourcePath}.variants[${variant.id}]` : `${sourcePath}/variants/${variant.id}`,
+        ...(variant.extends === undefined ? {} : { extends: variant.extends }),
+        instanceCount: variant.instanceCount,
+        ownsComponents: variant.ownsComponents,
+        ...(variant.overriddenComponentPaths === undefined ? {} : { overriddenComponentPaths: variant.overriddenComponentPaths }),
+      },
+    }),
     hasComponents: definition.hasDataSceneComponents,
     ...(definition.componentTemplate === undefined ? {} : { componentTemplate: definition.componentTemplate }),
     instanceCount: definition.instanceCount,
     ownComponentsCount: definition.ownComponentsCount,
+    overriddenComponentsCount: definition.overriddenComponentsCount,
   };
 }
 
@@ -9937,15 +10857,47 @@ async function savePlacementAgentHandoffToDesktop(): Promise<
   return result.path;
 }
 
+/** Reads a shared prefab file next to the open scene, before the scene lists it. */
+async function readPlacementPrefabLibrary(libraryPath: string): Promise<ScenePrefabLibrarySpec> {
+  validateScenePrefabLibraryPath(libraryPath, "shared file");
+  const desktopInvoke = placementDesktopInvoke();
+  if (desktopInvoke !== undefined) {
+    const sceneDocumentPath = (window as PlacementViewerWindow)
+      .ferrumPlacementViewerDesktop?.sceneDocumentPath;
+    if (sceneDocumentPath === undefined) throw new PlacementUiError("Open a scene file before linking a shared prefab file.");
+    return (await desktopInvoke<ScenePrefabLibrarySpec>(DESKTOP_READ_PREFAB_LIBRARY_COMMAND, { sceneDocumentPath, libraryPath }))!;
+  }
+  const response = await fetch(resolveScenePrefabLibraryUrl(placementSceneDocumentUrl(), libraryPath), { cache: "no-store" });
+  const missing = () => new PlacementUiError(uiMessage(
+    "Shared prefab file {0} was not found or is not JSON. Link Shared File links a file that exists; to make a new one, edit a prefab and use Move to Shared File.",
+    libraryPath,
+  ));
+  if (response.status === 404) throw missing();
+  if (!response.ok) throw new Error(`Shared prefab file ${libraryPath} could not be read: ${response.status}`);
+  try {
+    return (await response.json()) as ScenePrefabLibrarySpec;
+  } catch {
+    // A development server answers a missing file with its page instead of an error.
+    throw missing();
+  }
+}
+
 async function savePlacementSceneDocument(
-  document: SceneAuthoringDocumentSpec,
-  expectedDocument: SceneAuthoringDocumentSpec,
+  mergedDocument: SceneAuthoringDocumentSpec,
+  mergedExpectedDocument: SceneAuthoringDocumentSpec,
+  attachedLibraries?: Readonly<Record<string, ScenePrefabLibrarySpec>>,
 ): Promise<{ saved: true; document: SceneAuthoringDocumentSpec }> {
+  const { document, expectedDocument, libraries } = splitPlacementSceneSave(
+    mergedDocument,
+    mergedExpectedDocument,
+    attachedLibraries,
+  );
   const desktopInvoke = placementDesktopInvoke();
   if (desktopInvoke !== undefined) {
     const sceneDocumentPath = (window as PlacementViewerWindow)
       .ferrumPlacementViewerDesktop?.sceneDocumentPath;
     const args: Record<string, unknown> = { document, expectedDocument };
+    if (libraries.length > 0) args.libraries = libraries;
     if (sceneDocumentPath !== undefined) {
       args.sceneDocumentPath = sceneDocumentPath;
     }
@@ -9962,7 +10914,8 @@ async function savePlacementSceneDocument(
       lastSavePath: result.path,
       sceneDocumentPath: result.path,
     });
-    return { saved: true, document: result.document };
+    // The host answers with the scene file; what Studio keeps is the merged document it sent.
+    return { saved: true, document: libraries.length > 0 || result.document.sceneComposition?.prefabLibraries !== undefined ? mergedDocument : result.document };
   }
 
   if (placementSceneDocumentUrl() !== SCENE_DOCUMENT_URL) {
@@ -9973,7 +10926,7 @@ async function savePlacementSceneDocument(
   const response = await fetch(SCENE_DOCUMENT_SAVE_ENDPOINT, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ document, expectedDocument }),
+    body: JSON.stringify(libraries.length > 0 ? { document, expectedDocument, libraries } : { document, expectedDocument }),
   });
   if (!response.ok) {
     throw new Error(
@@ -9986,7 +10939,7 @@ async function savePlacementSceneDocument(
       "Failed to save placement scene document: invalid save response",
     );
   }
-  return json;
+  return json.document.sceneComposition?.prefabLibraries !== undefined ? { saved: true, document: mergedDocument } : json;
 }
 
 function isPlacementSaveResponse(
@@ -10374,7 +11327,7 @@ async function loadSceneAuthoringDocument(
         assetFolderRuntimeTextureCount: undefined,
         lastAssetFolderRuntimeError: undefined,
       });
-      return result.document;
+      return sceneWithPrefabLibraries(result);
     }
     const result = await desktopInvoke<PlacementDesktopSceneDocumentResponse>(
       DESKTOP_LOAD_SCENE_DOCUMENT_COMMAND,
@@ -10401,16 +11354,82 @@ async function loadSceneAuthoringDocument(
       assetFolderRuntimeTextureCount: undefined,
       lastAssetFolderRuntimeError: undefined,
     });
-    return result.document;
+    return sceneWithPrefabLibraries(result);
   }
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(
-      `Failed to load ${url}: ${response.status} ${response.statusText}`.trim(),
-    );
+  // The SDK loader also reads the prefab library files the scene lists, next to the scene.
+  return loadSceneAuthoringDocumentWithLibraries<SceneAuthoringDocumentSpec>(url, {
+    init: {},
+    fetch: async (input, init) => {
+      const response = await fetch(input, init);
+      if (!response.ok) {
+        throw new Error(
+          `Failed to load ${input}: ${response.status} ${response.statusText}`.trim(),
+        );
+      }
+      return response;
+    },
+  });
+}
+
+/**
+ * The scene as Studio works on it: the prefabs of the library files it lists are part of it, each
+ * marked with its file. A scene that lists none is the file as read.
+ */
+function sceneWithPrefabLibraries(response: {
+  document: SceneAuthoringDocumentSpec;
+  prefabLibraries?: Readonly<Record<string, unknown>>;
+}): SceneAuthoringDocumentSpec {
+  return mergeListedPrefabLibraries(response.document, response.prefabLibraries ?? {}) as SceneAuthoringDocumentSpec;
+}
+
+function mergeListedPrefabLibraries(document: unknown, libraries: Readonly<Record<string, unknown>>): unknown {
+  return (document as { sceneComposition?: { prefabLibraries?: unknown } } | null)?.sceneComposition?.prefabLibraries === undefined
+    ? document
+    : mergeScenePrefabLibraries(document as SceneAuthoringDocumentSpec, libraries);
+}
+
+interface PlacementPrefabLibrarySave {
+  path: string;
+  document: ScenePrefabLibrarySpec;
+  /** The file as Studio read it; null when the save creates it. */
+  expectedDocument: ScenePrefabLibrarySpec | null;
+}
+
+/**
+ * Studio edits one merged document; on disk the prefabs of a library live in its own file. A save
+ * therefore sends the scene file and only the library files whose prefabs changed, each with the
+ * content Studio read, so a file changed outside refuses the whole save. `attached` holds library
+ * files being linked by this save: they are on disk already and are not part of `expected` yet.
+ */
+function splitPlacementSceneSave(
+  document: SceneAuthoringDocumentSpec,
+  expected: SceneAuthoringDocumentSpec,
+  attached: Readonly<Record<string, ScenePrefabLibrarySpec>> = {},
+): {
+  document: SceneAuthoringDocumentSpec;
+  expectedDocument: SceneAuthoringDocumentSpec;
+  libraries: PlacementPrefabLibrarySave[];
+} {
+  const lists = (value: SceneAuthoringDocumentSpec) => value.sceneComposition?.prefabLibraries !== undefined;
+  if (!lists(document) && !lists(expected)) return { document, expectedDocument: expected, libraries: [] };
+  const next = splitScenePrefabLibraries(document);
+  const previous = splitScenePrefabLibraries(expected);
+  const libraries: PlacementPrefabLibrarySave[] = [];
+  for (const [path, library] of Object.entries(next.libraries)) {
+    const known = previous.libraries[path] ?? attached[path] ?? null;
+    if (known !== null && placementJsonSignature(known) === placementJsonSignature(library)) continue;
+    libraries.push({ path, document: library, expectedDocument: known });
   }
-  return (await response.json()) as SceneAuthoringDocumentSpec;
+  return { document: next.document, expectedDocument: previous.document, libraries };
+}
+
+/** Key order is not content: two writers may put the same JSON in different orders. */
+function placementJsonSignature(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item !== null && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
+      : item);
 }
 
 function isPlacementDesktopProjectDocumentResponse(

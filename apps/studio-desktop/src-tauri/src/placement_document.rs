@@ -6,6 +6,7 @@ mod checked_save;
 mod normal_assets;
 mod pixel_assets;
 mod png_layout;
+mod prefab_libraries;
 mod scene_catalog;
 mod sprite_assets;
 mod tile_assets;
@@ -86,6 +87,9 @@ const MAX_REGISTERED_ASSET_REVISIONS: usize = 16_384;
 pub struct PlacementSceneDocumentResponse {
     path: String,
     document: Value,
+    /// The prefab library files the scene lists, keyed by the path it lists them under.
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    prefab_libraries: serde_json::Map<String, Value>,
 }
 
 #[derive(Debug, Serialize)]
@@ -96,6 +100,8 @@ pub struct PlacementProjectDocumentResponse {
     handoff_path: String,
     asset_folder: PlacementAssetFolderResponse,
     document: Value,
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    prefab_libraries: serde_json::Map<String, Value>,
 }
 
 #[derive(Debug, Serialize)]
@@ -251,6 +257,11 @@ fn load_placement_project_folder_inner(
     let project_path = canonical_write_path(&parse_project_path(&project_path)?)?;
     let scene_document_path = canonical_write_path(&project_scene_document_path(&project_path)?)?;
     let document = read_scene_document(&scene_document_path)?;
+    let prefab_libraries = prefab_libraries::read_listed(
+        &scene_document_path,
+        &document,
+        std::slice::from_ref(&project_path),
+    )?;
     let handoff_path = project_path.join(PROJECT_HANDOFF_FILE);
     let asset_folder =
         inspect_asset_folder_path(&project_asset_folder_path(&project_path), asset_registry)?;
@@ -264,6 +275,7 @@ fn load_placement_project_folder_inner(
         handoff_path: handoff_path.display().to_string(),
         asset_folder,
         document,
+        prefab_libraries,
     })
 }
 
@@ -284,6 +296,36 @@ pub fn load_placement_scene_document(
     write_registry: State<'_, PlacementWriteRegistry>,
 ) -> CommandResult<PlacementSceneDocumentResponse> {
     load_placement_scene_document_inner(scene_document_path, Some(&write_registry))
+}
+
+/// Reads a prefab library file next to an opened scene, before the scene lists it.
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub fn read_placement_prefab_library(
+    scene_document_path: String,
+    library_path: String,
+    write_registry: State<'_, PlacementWriteRegistry>,
+) -> CommandResult<Value> {
+    read_placement_prefab_library_inner(&scene_document_path, &library_path, &write_registry)
+}
+
+fn read_placement_prefab_library_inner(
+    scene_document_path: &str,
+    library_path: &str,
+    write_registry: &PlacementWriteRegistry,
+) -> CommandResult<Value> {
+    let scene = write_registry.require_scene_document(Path::new(scene_document_path))?;
+    let roots = library_roots(&scene, Some(write_registry))?;
+    let path = prefab_libraries::resolve(&scene, library_path, &roots)?;
+    // Linking reads a file that is already there; a new shared file is made by moving a prefab into it.
+    if fs::symlink_metadata(&path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    {
+        return Err(PlacementDesktopError::InvalidDocumentPath(format!(
+            "prefab library '{library_path}' does not exist; Link Shared File links a file that exists, \
+             and Move to Shared File, while editing a prefab, makes a new one"
+        )));
+    }
+    prefab_libraries::read(&path, library_path)
 }
 
 #[cfg(feature = "desktop")]
@@ -319,13 +361,40 @@ fn load_placement_scene_document_inner(
         scene_document_path.as_deref(),
     )?)?;
     let document = read_scene_document(&path)?;
+    let prefab_libraries =
+        prefab_libraries::read_listed(&path, &document, &library_roots(&path, write_registry)?)?;
     if let Some(write_registry) = write_registry {
         write_registry.authorize_scene_document(&path)?;
     }
     Ok(PlacementSceneDocumentResponse {
         path: path.display().to_string(),
         document,
+        prefab_libraries,
     })
+}
+
+/// Folders a scene's prefab libraries may be in: the folder the scene implies as its project, and
+/// every opened project that contains the scene.
+fn library_roots(
+    scene: &Path,
+    write_registry: Option<&PlacementWriteRegistry>,
+) -> CommandResult<Vec<PathBuf>> {
+    let mut roots = vec![canonical_write_path(
+        &infer_project_path_from_scene_document(scene),
+    )?];
+    if let Some(write_registry) = write_registry {
+        for project in write_registry
+            .projects
+            .lock()
+            .map_err(|_| PlacementDesktopError::WriteRegistryUnavailable)?
+            .iter()
+        {
+            if scene.starts_with(project) && !roots.contains(project) {
+                roots.push(project.clone());
+            }
+        }
+    }
+    Ok(roots)
 }
 
 #[cfg(feature = "desktop")]
@@ -359,12 +428,14 @@ pub fn save_placement_scene_document(
     scene_document_path: Option<String>,
     document: Value,
     expected_document: Value,
+    libraries: Option<Vec<prefab_libraries::PrefabLibrarySave>>,
     write_registry: State<'_, PlacementWriteRegistry>,
 ) -> CommandResult<PlacementSceneDocumentResponse> {
     save_placement_scene_document_inner(
         scene_document_path,
         document,
         expected_document,
+        libraries.unwrap_or_default(),
         &write_registry,
     )
 }
@@ -373,18 +444,56 @@ fn save_placement_scene_document_inner(
     scene_document_path: Option<String>,
     document: Value,
     expected_document: Value,
+    libraries: Vec<prefab_libraries::PrefabLibrarySave>,
     write_registry: &PlacementWriteRegistry,
 ) -> CommandResult<PlacementSceneDocumentResponse> {
     let path = resolve_scene_document_path(scene_document_path.as_deref())?;
     let path = write_registry.require_scene_document(&path)?;
+    // A library is written only if the scene being saved lists it.
+    let listed = prefab_libraries::listed(&document)?;
+    let roots = library_roots(&path, Some(write_registry))?;
+    let mut files = Vec::with_capacity(libraries.len() + 1);
+    for library in libraries {
+        if !listed.contains(&library.path) {
+            return Err(PlacementDesktopError::InvalidDocument(format!(
+                "prefab library '{}' is not listed by the scene being saved",
+                library.path
+            )));
+        }
+        if files
+            .iter()
+            .any(|file: &checked_save::CheckedFile| file.library.as_ref() == Some(&library.path))
+        {
+            return Err(PlacementDesktopError::InvalidDocument(format!(
+                "prefab library '{}' is saved twice",
+                library.path
+            )));
+        }
+        files.push(checked_save::CheckedFile {
+            path: prefab_libraries::resolve(&path, &library.path, &roots)?,
+            document: library.document,
+            expected: library.expected_document,
+            library: Some(library.path),
+        });
+    }
+    // The scene goes last, after the libraries that hold the prefabs it names.
+    files.push(checked_save::CheckedFile {
+        path: path.clone(),
+        document: document.clone(),
+        expected: Some(expected_document),
+        library: None,
+    });
     let _save = write_registry
         .scene_save_lock
         .lock()
         .map_err(|_| PlacementDesktopError::WriteRegistryUnavailable)?;
-    let document = checked_save::save_checked(&path, document, &expected_document)?;
+    checked_save::save_checked_files(files)?;
+    // The files are written. Reading the libraries back could only turn a finished save into an
+    // error, so the answer is the scene file alone; the editor keeps the libraries it sent.
     Ok(PlacementSceneDocumentResponse {
         path: path.display().to_string(),
         document,
+        prefab_libraries: serde_json::Map::new(),
     })
 }
 
@@ -1483,6 +1592,7 @@ mod tests {
             Some(path.display().to_string()),
             source.clone(),
             source.clone(),
+            Vec::new(),
             &write_registry,
         )
         .expect("explicit scene document should save");
@@ -1653,6 +1763,7 @@ mod tests {
             Some(unauthorized_path.display().to_string()),
             source.clone(),
             source,
+            Vec::new(),
             &write_registry,
         )
         .expect_err("a sibling scene document must not inherit write access");
@@ -2121,5 +2232,293 @@ mod tests {
         let _ = fs::remove_dir_all(&project_path);
 
         assert!(matches!(error, PlacementDesktopError::InvalidHandoff(_)));
+    }
+
+    const LIBRARY: &str = "prefabs/common.prefab-library.json";
+
+    fn prefab_library(prefab: &str) -> Value {
+        json!({
+            "format": "ferrum2d.consumer.prefab-library",
+            "version": 1,
+            "prefabs": { prefab: { "props": {} } }
+        })
+    }
+
+    /// A project whose scene lists one prefab library; returns the scene path and the scene.
+    fn create_library_project(name: &str) -> (PathBuf, PathBuf, Value) {
+        let (project_path, mut source) = create_project_fixture(name);
+        let scene_path = project_path.join("public/scene-authoring.json");
+        source["sceneComposition"]["prefabLibraries"] = json!([LIBRARY]);
+        write_scene_document(&scene_path, source.clone()).expect("scene fixture should save");
+        fs::create_dir_all(project_path.join("public/prefabs")).unwrap();
+        fs::write(
+            project_path.join("public").join(LIBRARY),
+            serde_json::to_string_pretty(&prefab_library("shared_crate")).unwrap(),
+        )
+        .unwrap();
+        (project_path, scene_path, source)
+    }
+
+    fn library_save(
+        path: &str,
+        document: Value,
+        expected: Option<Value>,
+    ) -> prefab_libraries::PrefabLibrarySave {
+        prefab_libraries::PrefabLibrarySave {
+            path: path.to_owned(),
+            document,
+            expected_document: expected,
+        }
+    }
+
+    #[test]
+    fn load_returns_the_prefab_libraries_a_scene_lists() {
+        let (project_path, scene_path, _) = create_library_project("library-load");
+        let write_registry = PlacementWriteRegistry::default();
+        let loaded = load_placement_scene_document_inner(
+            Some(scene_path.display().to_string()),
+            Some(&write_registry),
+        )
+        .expect("scene with a prefab library should load");
+        assert_eq!(
+            loaded.prefab_libraries.get(LIBRARY),
+            Some(&prefab_library("shared_crate"))
+        );
+        let project = load_placement_project_folder_inner(
+            project_path.display().to_string(),
+            None,
+            Some(&write_registry),
+        )
+        .expect("project with a prefab library should load");
+        assert_eq!(project.prefab_libraries.len(), 1);
+
+        // A file can be read before the scene lists it, but only next to a scene opened here.
+        let unlisted = project_path.join("public/prefabs/extra.prefab-library.json");
+        fs::write(
+            &unlisted,
+            serde_json::to_string(&prefab_library("extra")).unwrap(),
+        )
+        .unwrap();
+        let scene = scene_path.display().to_string();
+        assert_eq!(
+            read_placement_prefab_library_inner(
+                &scene,
+                "prefabs/extra.prefab-library.json",
+                &write_registry
+            )
+            .unwrap(),
+            prefab_library("extra")
+        );
+        assert!(read_placement_prefab_library_inner(
+            &scene,
+            "../../outside.prefab-library.json",
+            &write_registry
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("outside the opened project folder"));
+        assert!(read_placement_prefab_library_inner(
+            &scene,
+            "prefabs/missing.prefab-library.json",
+            &write_registry
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("'prefabs/missing.prefab-library.json' does not exist; Link Shared File links a file that exists"));
+        assert!(read_placement_prefab_library_inner(
+            &scene,
+            "prefabs/extra.prefab-library.json",
+            &PlacementWriteRegistry::default()
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("was not opened by the desktop host"));
+
+        // A library that is missing, malformed or outside the project fails the whole read.
+        fs::write(
+            project_path.join("public").join(LIBRARY),
+            "{\"format\":\"nope\"}",
+        )
+        .unwrap();
+        let error =
+            load_placement_scene_document_inner(Some(scene_path.display().to_string()), None)
+                .expect_err("a malformed prefab library must fail the read");
+        assert!(error
+            .to_string()
+            .contains("format must be ferrum2d.consumer.prefab-library"));
+        fs::remove_file(project_path.join("public").join(LIBRARY)).unwrap();
+        assert!(
+            load_placement_scene_document_inner(Some(scene_path.display().to_string()), None)
+                .is_err()
+        );
+
+        let outside = project_path.parent().unwrap().join(format!(
+            "ferrum-outside-{}.prefab-library.json",
+            std::process::id()
+        ));
+        fs::write(
+            &outside,
+            serde_json::to_string(&prefab_library("stolen")).unwrap(),
+        )
+        .unwrap();
+        let mut escaping = read_scene_document(&scene_path).unwrap();
+        escaping["sceneComposition"]["prefabLibraries"] = json!([format!(
+            "../../{}",
+            outside.file_name().unwrap().to_string_lossy()
+        )]);
+        write_scene_document(&scene_path, escaping).unwrap();
+        let error =
+            load_placement_scene_document_inner(Some(scene_path.display().to_string()), None)
+                .expect_err("a prefab library outside the project must be refused");
+        assert!(error
+            .to_string()
+            .contains("outside the opened project folder"));
+        let _ = fs::remove_file(&outside);
+        let _ = fs::remove_dir_all(&project_path);
+    }
+
+    #[test]
+    fn save_writes_the_scene_and_its_prefab_libraries_or_nothing() {
+        let (project_path, scene_path, source) = create_library_project("library-save");
+        let library_path = project_path.join("public").join(LIBRARY);
+        let scene = || Some(scene_path.display().to_string());
+        let write_registry = PlacementWriteRegistry::default();
+        load_placement_scene_document_inner(scene(), Some(&write_registry)).unwrap();
+        let mut edited = source.clone();
+        edited["sceneComposition"]["initialFragment"] = json!("main");
+
+        // Both files are replaced.
+        let saved = save_placement_scene_document_inner(
+            scene(),
+            edited.clone(),
+            source.clone(),
+            vec![library_save(
+                LIBRARY,
+                prefab_library("renamed_crate"),
+                Some(prefab_library("shared_crate")),
+            )],
+            &write_registry,
+        )
+        .expect("scene and prefab library should save together");
+        assert_eq!(saved.document, edited);
+        assert_eq!(
+            prefab_libraries::read(&library_path, LIBRARY).unwrap(),
+            prefab_library("renamed_crate")
+        );
+        assert_eq!(read_scene_document(&scene_path).unwrap(), edited);
+
+        // The library changed on disk since it was read: nothing is written, the scene included.
+        let stale = save_placement_scene_document_inner(
+            scene(),
+            source.clone(),
+            edited.clone(),
+            vec![library_save(
+                LIBRARY,
+                prefab_library("again"),
+                Some(prefab_library("shared_crate")),
+            )],
+            &write_registry,
+        )
+        .expect_err("a prefab library changed on disk must refuse the save");
+        assert!(stale
+            .to_string()
+            .contains("prefab library 'prefabs/common.prefab-library.json' changed on disk"));
+        assert_eq!(read_scene_document(&scene_path).unwrap(), edited);
+        assert_eq!(
+            prefab_libraries::read(&library_path, LIBRARY).unwrap(),
+            prefab_library("renamed_crate")
+        );
+
+        // A library the scene does not list, an invalid one and one outside the project are refused.
+        for (library, expected) in [
+            (
+                library_save(
+                    "prefabs/unlisted.prefab-library.json",
+                    prefab_library("x"),
+                    None,
+                ),
+                "is not listed by the scene",
+            ),
+            (
+                library_save(
+                    LIBRARY,
+                    json!({ "format": "nope" }),
+                    Some(prefab_library("renamed_crate")),
+                ),
+                "format must be",
+            ),
+        ] {
+            let error = save_placement_scene_document_inner(
+                scene(),
+                edited.clone(),
+                edited.clone(),
+                vec![library],
+                &write_registry,
+            )
+            .expect_err("an unusable prefab library must refuse the save");
+            assert!(error.to_string().contains(expected), "{error}");
+        }
+
+        // A new library is created with its folder; an existing file is never taken for a new one.
+        let new_library = "shared/props.prefab-library.json";
+        let mut listing = edited.clone();
+        listing["sceneComposition"]["prefabLibraries"] = json!([LIBRARY, new_library]);
+        save_placement_scene_document_inner(
+            scene(),
+            listing.clone(),
+            edited.clone(),
+            vec![library_save(new_library, prefab_library("barrel"), None)],
+            &write_registry,
+        )
+        .expect("a new prefab library should be created");
+        assert_eq!(
+            prefab_libraries::read(&project_path.join("public").join(new_library), new_library)
+                .unwrap(),
+            prefab_library("barrel")
+        );
+        let exists = save_placement_scene_document_inner(
+            scene(),
+            listing.clone(),
+            listing.clone(),
+            vec![library_save(new_library, prefab_library("other"), None)],
+            &write_registry,
+        )
+        .expect_err("an existing file must not be overwritten as a new prefab library");
+        assert!(exists.to_string().contains("already exists on disk"));
+        assert!(exists.to_string().contains("Link Shared File"));
+
+        let mut escaping = listing.clone();
+        escaping["sceneComposition"]["prefabLibraries"] =
+            json!(["../../escape.prefab-library.json"]);
+        let outside = save_placement_scene_document_inner(
+            scene(),
+            escaping,
+            listing,
+            vec![library_save(
+                "../../escape.prefab-library.json",
+                prefab_library("x"),
+                None,
+            )],
+            &write_registry,
+        )
+        .expect_err("a prefab library outside the project must be refused");
+        assert!(outside
+            .to_string()
+            .contains("outside the opened project folder"));
+        assert!(!project_path
+            .parent()
+            .unwrap()
+            .join("escape.prefab-library.json")
+            .exists());
+        for folder in ["public", "public/prefabs", "public/shared"] {
+            assert!(fs::read_dir(project_path.join(folder))
+                .unwrap()
+                .all(|entry| !entry
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".ferrum-scene-save-")));
+        }
+        let _ = fs::remove_dir_all(&project_path);
     }
 }

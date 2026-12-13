@@ -177,9 +177,13 @@ export function installPlacementDiagnostics(options: {
       (operation) => operation.kind === "renameObjectDefinition" && operation.nextId === id,
     );
     const savedId = renamed?.kind === "renameObjectDefinition" ? renamed.id : id;
-    return base && Object.hasOwn(base.sceneComposition.prefabs ?? {}, savedId)
+    if (!base || !Object.hasOwn(base.sceneComposition.prefabs ?? {}, savedId))
+      return source + "#draft.objectDefinitions[" + id + "]";
+    // A prefab of a shared file is written in that file, not in the scene.
+    const library = base.sceneComposition.prefabs?.[savedId]?.library;
+    return library === undefined
       ? source + "#/sceneComposition/prefabs/" + escapePointer(savedId)
-      : source + "#draft.objectDefinitions[" + id + "]";
+      : prefabLibraryFile(source, library) + "#/prefabs/" + escapePointer(savedId);
   }
   function sourcePaths(next: ScenePlacementViewerState) {
     const selected = new Set(next.selectedInstanceIds),
@@ -483,4 +487,15 @@ function short(value: unknown) {
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** A prefab library is named relative to the scene file, which may be a URL or a path of either kind. */
+export function prefabLibraryFile(scene: string, library: string): string {
+  const separator = scene.includes("\\") && !scene.includes("/") ? "\\" : "/";
+  const parts = scene.split(/[\\/]/u).slice(0, -1);
+  for (const part of library.split("/")) {
+    if (part !== "..") parts.push(part);
+    else if (parts.length > 1) parts.pop();
+  }
+  return parts.join(separator);
 }

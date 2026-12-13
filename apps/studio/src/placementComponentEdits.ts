@@ -25,12 +25,15 @@ export function readPlacementAuthoredComponents(
 }
 
 /** The components a prefab (ObjectDefinition) carries itself. Resolve only at an explicit action. */
+/** A definition's components, or with variantId the components that variant resolves to. */
 export function readPlacementAuthoredDefinitionComponents(
   document: SceneAuthoringDocumentSpec,
   id: string,
+  variantId?: string,
 ): Components | undefined {
   const resolved = resolveSceneAuthoringDocument(document, { missingBehavior: "ignore" });
-  const value = resolved.sceneComposition.prefabs[id]?.props?.components;
+  const prefab = resolved.sceneComposition.prefabs[id];
+  const value = (variantId === undefined ? prefab : prefab?.variants[variantId])?.props?.components;
   return record(value) ? structuredClone(value) : undefined;
 }
 

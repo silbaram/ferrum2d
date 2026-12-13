@@ -4,6 +4,7 @@ import {
 } from "@ferrum2d/ferrum-web/core";
 import {
   applyBuiltInSceneAuthoringDocument,
+  loadSceneAuthoringDocument,
   type ApplyBuiltInSceneAuthoringDocumentResult,
   type BuiltInSceneAuthoringKind,
 } from "@ferrum2d/ferrum-web/authoring";
@@ -14,14 +15,15 @@ export interface BuiltInSceneAuthoringSession {
   sync(gameState: number): ApplyBuiltInSceneAuthoringDocumentResult | undefined;
 }
 
+/** Reads public/scene-authoring.json together with the prefab library files it lists. */
 export async function loadBuiltInSceneAuthoringDocument(): Promise<unknown> {
-  const response = await fetch("./scene-authoring.json", { cache: "no-cache" });
-  if (!response.ok) {
+  try {
+    return await loadSceneAuthoringDocument("./scene-authoring.json");
+  } catch (error) {
     throw new Error(
-      `Failed to load public/scene-authoring.json: ${response.status} ${response.statusText}`,
+      `Failed to load public/scene-authoring.json: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  return await response.json() as unknown;
 }
 
 /**

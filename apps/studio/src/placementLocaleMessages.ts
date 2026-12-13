@@ -1079,8 +1079,12 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Own settings · prefab {0}": "따로 고침 · 프리팹 {0}",
   "Follows prefab {0}": "프리팹 {0}을(를) 따름",
   "Prefab {0}": "프리팹 {0}",
-  "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)":
-    "이 프리팹을 쓰는 오브젝트: {0}개 (따름 {1} · 따로 고침 {2})",
+  "Follows prefab {0} · {1} own fields": "프리팹 {0}을(를) 따름 · 따로 고친 항목 {1}개",
+  "Objects using this prefab: {0} ({1} follow it, {2} change some fields, {3} have their own settings)":
+    "이 프리팹을 쓰는 오브젝트: {0}개 (따름 {1} · 일부 항목만 고침 {2} · 따로 고침 {3})",
+  "Prefab Value": "프리팹 값으로",
+  "Give {0} back to the prefab": "{0}을(를) 프리팹 값으로 되돌리기",
+  "This object changes {0} itself; the prefab no longer sets it": "이 오브젝트가 {0}을(를) 따로 고쳤습니다. 이 값은 프리팹을 따르지 않습니다",
   "{0} on disk cannot be read: {1}": "디스크의 {0}을(를) 읽을 수 없습니다: {1}",
   "{0} changed outside Studio and was read again.": "{0}이(가) Studio 밖에서 바뀌어 다시 읽었습니다.",
   "{0} changed outside Studio but cannot be opened: {1}": "{0}이(가) Studio 밖에서 바뀌었지만 열 수 없습니다: {1}",
@@ -1090,25 +1094,88 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Read Again": "다시 읽기",
   Later: "나중에",
   Dismiss: "닫기",
+  "shared file": "공유 파일",
+  "Move to Shared File": "공유 파일로 옮기기",
+  "Bring into This Scene": "이 씬으로 가져오기",
+  "Kept in this scene's file. Move it to a shared file to use the same prefab in other scenes.":
+    "이 씬 파일에 들어 있습니다. 공유 파일로 옮기면 다른 씬에서도 같은 프리팹을 쓸 수 있습니다.",
+  "Kept in shared file {0}. Every scene linked to that file uses this prefab.":
+    "공유 파일 {0}에 들어 있습니다. 이 파일을 연결한 모든 씬이 이 프리팹을 함께 씁니다.",
+  "Shared prefab files": "공유 프리팹 파일",
+  "A shared file holds prefabs that several scenes use. Linking or unlinking one saves this scene right away.":
+    "공유 파일에는 여러 씬이 함께 쓰는 프리팹이 들어 있습니다. 연결하거나 연결을 끊으면 이 씬이 바로 저장됩니다.",
+  "Link Shared File": "공유 파일 연결",
+  Unlink: "연결 끊기",
+  "{0} · {1} prefabs": "{0} · 프리팹 {1}개",
+  "Linked {0}": "{0}을(를) 연결했습니다",
+  "Type the path of a shared prefab file that exists, such as {0}. To make a new one, edit a prefab and use Move to Shared File.":
+    "이미 있는 공유 프리팹 파일의 경로를 적어 주세요(예: {0}). 새 공유 파일은 프리팹 편집에서 '공유 파일로 옮기기'로 만듭니다.",
+  "Shared prefab file {0} was not found or is not JSON. Link Shared File links a file that exists; to make a new one, edit a prefab and use Move to Shared File.":
+    "공유 프리팹 파일 {0}이(가) 없거나 JSON이 아닙니다. '공유 파일 연결'은 이미 있는 파일을 연결합니다. 새 공유 파일은 프리팹 편집에서 '공유 파일로 옮기기'로 만듭니다.",
+  "Unlinked {0}": "{0}의 연결을 끊었습니다",
+  "Scene {0} places this prefab from the shared file, so it cannot be renamed, deleted or moved here.":
+    "씬 {0}이(가) 공유 파일의 이 프리팹을 쓰고 있어 여기서 이름을 바꾸거나 지우거나 옮길 수 없습니다.",
+  "Scenes {0} and {1} more place this prefab from the shared file, so it cannot be renamed, deleted or moved here.":
+    "씬 {0} 외 {1}개가 공유 파일의 이 프리팹을 쓰고 있어 여기서 이름을 바꾸거나 지우거나 옮길 수 없습니다.",
+  "This scene cannot be saved here, so its shared prefab files cannot change.":
+    "이 씬은 여기서 저장할 수 없어 공유 프리팹 파일을 바꿀 수 없습니다.",
+  "Finish the current edit first.": "하던 편집을 먼저 끝내세요.",
+  "Save your changes first. Linking or unlinking a shared prefab file saves the scene right away.":
+    "변경 내용을 먼저 저장하세요. 공유 프리팹 파일을 연결하거나 끊으면 씬이 바로 저장됩니다.",
+  "Open a scene file before linking a shared prefab file.": "공유 프리팹 파일을 연결하려면 먼저 씬 파일을 여세요.",
   "Copy for AI": "AI 요청용 복사",
   "Copy a one-line reference to this prefab or object, to paste into a request to an AI agent":
     "이 프리팹이나 오브젝트를 가리키는 한 줄을 복사합니다. AI에게 보내는 요청에 붙여 넣으세요",
   "Reference copied": "복사했습니다",
-  "Visual and Collider changes below reach every object that follows this prefab. Objects with their own settings keep them.":
-    "아래에서 모양과 충돌을 바꾸면 이 프리팹을 따르는 모든 오브젝트가 바뀝니다. 따로 고친 오브젝트는 그대로입니다.",
+  "Visual and Collider changes below reach every object that follows this prefab. Fields an object changed itself stay as they are, and objects with their own settings keep them.":
+    "아래에서 모양과 충돌을 바꾸면 이 프리팹을 따르는 모든 오브젝트가 바뀝니다. 오브젝트가 따로 고친 항목과 따로 고친 오브젝트는 그대로입니다.",
   "This prefab uses a shared component template, so only its name can change here.":
     "이 프리팹은 공유 컴포넌트 템플릿을 쓰므로 여기서는 이름만 바꿀 수 있습니다.",
   "Game code decides how this prefab looks, so only its name can change here.":
     "이 프리팹의 모양은 게임 코드가 정하므로 여기서는 이름만 바꿀 수 있습니다.",
   "This object no longer changes with its prefab. Revert to Prefab discards its own Visual and Collider.":
     "이 오브젝트는 프리팹이 바뀌어도 따라 바뀌지 않습니다. '프리팹 설정으로 되돌리기'를 누르면 따로 고친 모양과 충돌을 버립니다.",
-  "This object changes with its prefab. Editing its Visual or Collider here gives it its own settings.":
-    "이 오브젝트는 프리팹이 바뀌면 함께 바뀝니다. 여기서 모양이나 충돌을 고치면 이 오브젝트만 따로 바뀝니다.",
+  "This object changes with its prefab. A Visual or Collider field you edit here stays this object's own; the rest still follows the prefab.":
+    "이 오브젝트는 프리팹이 바뀌면 함께 바뀝니다. 여기서 모양이나 충돌의 항목을 고치면 그 항목만 이 오브젝트 것이 되고, 나머지는 계속 프리팹을 따릅니다.",
+  "This object changes with its prefab except for the fields below. Prefab Value gives one field back; Revert to Prefab gives back all of them.":
+    "이 오브젝트는 아래 항목만 빼고 프리팹을 따릅니다. '프리팹 값으로'는 그 항목 하나를, '프리팹 설정으로 되돌리기'는 모두를 프리팹 값으로 돌립니다.",
   "Game code decides how this prefab looks.": "이 프리팹의 모양은 게임 코드가 정합니다.",
   "In use by {0} objects outside this scene. Delete those objects first.":
     "이 씬 밖의 오브젝트 {0}개가 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",
   "In use by {0} and {1} more. Delete those objects first.": "{0} 외 {1}개가 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",
   "In use by {0}. Delete those objects first.": "{0}이(가) 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",
+  "Used by {0} objects outside this scene. Give those objects another variant first.": "이 씬 밖의 오브젝트 {0}개가 쓰고 있습니다. 그 오브젝트의 변형을 먼저 바꾸세요.",
+  "Used by {0} and {1} more. Give those objects another variant first.": "{0} 외 {1}개가 쓰고 있습니다. 그 오브젝트의 변형을 먼저 바꾸세요.",
+  "Used by {0}. Give those objects another variant first.": "{0}이(가) 쓰고 있습니다. 그 오브젝트의 변형을 먼저 바꾸세요.",
+  "Scenes {0} and {1} more place this prefab from the shared file, so its variants cannot be renamed or deleted here.": "{0} 외 {1}개 씬이 공유 파일의 이 프리팹을 배치하고 있어 여기서는 변형의 이름을 바꾸거나 지울 수 없습니다.",
+  "Scene {0} places this prefab from the shared file, so its variants cannot be renamed or deleted here.": "{0} 씬이 공유 파일의 이 프리팹을 배치하고 있어 여기서는 변형의 이름을 바꾸거나 지울 수 없습니다.",
+  "Editing variant {0} of prefab {1}": "프리팹 {1}의 변형 {0} 편집 중",
+  "Objects using this variant: {0}": "이 변형을 쓰는 오브젝트: {0}",
+  "This variant has its own Visual and Collider, so prefab changes do not reach it. Changes below reach every object that uses it.": "이 변형은 자기 Visual과 Collider를 가지고 있어 프리팹을 바꿔도 따라가지 않습니다. 아래에서 바꾸면 이 변형을 쓰는 모든 오브젝트에 반영됩니다.",
+  "Changes below reach every object that uses this variant. Fields it does not change follow the prefab; Prefab Value gives a field back.": "아래에서 바꾸면 이 변형을 쓰는 모든 오브젝트에 반영됩니다. 변형이 바꾸지 않은 필드는 프리팹을 따르고, 프리팹 값을 누르면 그 필드를 프리팹에 돌려줍니다.",
+  "Prefab itself": "프리팹 자체",
+  "No variant": "변형 없음",
+  "edits": "편집 대상",
+  "variant id": "변형 id",
+  "variant": "변형",
+  "Variant": "변형",
+  "Add Variant": "변형 추가",
+  "Rename Variant": "변형 이름 바꾸기",
+  "Delete Variant": "변형 삭제",
+  "Apply to Variant": "변형에 적용",
+  "Children: prefabs placed with this one": "자식: 이 프리팹과 함께 놓이는 프리팹",
+  "child id": "자식 id",
+  "child prefab": "자식 프리팹",
+  "Add Child": "자식 추가",
+  "Select Objects Using It": "사용하는 오브젝트 선택",
+  "Select Objects Using It ({0})": "사용하는 오브젝트 선택 ({0}개)",
+  "Remove Child": "자식 빼기",
+  "rotation °": "회전 °",
+  "Variant of child {0}": "자식 {0}의 변형",
+  "Enter a number.": "숫자를 입력하세요.",
+  "Placed inside prefab {0}. Take it out of that prefab first.": "프리팹 {0} 안에 놓여 있습니다. 먼저 그 프리팹에서 빼세요.",
+  "Studio could not read the project's scene list, so it cannot check which scenes use this shared prefab.": "프로젝트의 씬 목록을 읽지 못해 이 공유 프리팹을 쓰는 씬을 확인할 수 없습니다.",
+  "This scene is not in the project's scene list, so Studio cannot check which scenes use this shared prefab. Open the project that holds it.": "이 씬이 프로젝트 씬 목록에 없어 이 공유 프리팹을 쓰는 씬을 확인할 수 없습니다. 이 씬이 든 프로젝트를 여세요.",
   "Add Rect": "사각형 추가",
   "Add Circle": "원 추가",
   "Add Point": "점 추가",
@@ -1173,6 +1240,14 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   Rename: "이름 변경",
   Remove: "삭제",
   "Create Prefab": "프리팹으로 만들기",
+  "Unlock this object to make a prefab from it": "잠금을 풀어야 이 오브젝트로 프리팹을 만들 수 있습니다",
+  "Make a prefab that looks like this object; the object then uses it": "이 오브젝트와 같은 모습의 프리팹을 만들고, 이 오브젝트가 그 프리팹을 쓰게 합니다",
+  "{0} now uses prefab {1}.": "{0}이(가) 이제 프리팹 {1}을(를) 씁니다.",
+  "Made prefab {0}. {1} keeps prefab {2}: a new prefab starts without the children {2} places with it.":
+    "프리팹 {0}을(를) 만들었습니다. {1}은(는) 프리팹 {2}을(를) 그대로 씁니다. 새 프리팹은 {2}이(가) 함께 놓는 자식 없이 시작하기 때문입니다.",
+  "Made prefab {0}. {1} keeps prefab {2}: {2} gives it game props that Studio cannot copy into a new prefab.":
+    "프리팹 {0}을(를) 만들었습니다. {1}은(는) 프리팹 {2}을(를) 그대로 씁니다. {2}이(가) 주는 게임 속성을 Studio가 새 프리팹에 옮길 수 없기 때문입니다.",
+  "Made prefab {0}. {1} keeps prefab {2}: {3}": "프리팹 {0}을(를) 만들었습니다. {1}은(는) 프리팹 {2}을(를) 그대로 씁니다: {3}",
   "Apply Components": "구성요소 적용",
   Lock: "잠금",
   Unlock: "잠금 해제",

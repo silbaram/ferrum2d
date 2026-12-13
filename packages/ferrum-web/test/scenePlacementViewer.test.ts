@@ -9,6 +9,7 @@ import {
   createScenePlacementViewer,
   mergeScenePlacementPatch,
   SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION,
+  SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
   scenePlacementVisualGeometry,
 } from "../src/authoring.js";
 import type { SceneAuthoringDocumentSpec, SceneCompositionSpec, ScenePlacementPatch } from "../src/authoring.js";
@@ -231,14 +232,18 @@ test("ScenePlacementViewer drafts component patches and updates visual picking b
   equal(updated.selected.componentLayer?.name, "enemy");
   equal(viewer.pickInstanceAtScreen({ x: 98, y: 90 })?.instanceId, "rect_1");
   equal(viewer.pickInstanceAtScreen({ x: 99, y: 90 })?.instanceId, undefined);
+  // rect_1 follows its definition, so only what changed is kept. A circle shares no field with a
+  // rect, so the visual and the collider are replaced whole rather than merged.
+  equal(updated.selected.ownsComponents, false);
+  deepEqual(updated.selected.overriddenComponentPaths, ["visual", "collider", "layer"]);
   deepEqual(viewer.exportPatch(), {
     format: "ferrum2d.scene-placement.patch",
-    version: 2,
+    version: SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
     operations: [
       {
-        kind: "updateComponents",
+        kind: "updateComponentOverrides",
         instanceId: "rect_1",
-        components: {
+        overrides: {
           visual: {
             kind: "primitive",
             shape: "circle",
@@ -620,9 +625,10 @@ test("ScenePlacementViewer folds component edits for added instances into add pa
 
   equal(updated.selected?.instanceId, "rect_2");
   equal(updated.selected?.visual?.bounds.width, 64);
+  // The new instance follows its definition: the add operation carries only the fields it changes.
   deepEqual(viewer.exportPatch(), {
     format: "ferrum2d.scene-placement.patch",
-    version: 2,
+    version: SCENE_PLACEMENT_PATCH_PREFAB_VERSION,
     operations: [
       {
         kind: "addInstance",
@@ -633,26 +639,26 @@ test("ScenePlacementViewer folds component edits for added instances into add pa
           x: 120,
           y: 90,
           props: {
-            components: {
-              visual: {
-                kind: "primitive",
-                shape: "rect",
-                width: 64,
-                height: 28,
-                color: "#facc15",
-              },
-              collider: {
-                type: "aabb",
-                halfWidth: 32,
-                halfHeight: 14,
-              },
-              layer: "wall",
+            componentOverrides: {
+              visual: { width: 64, height: 28, color: "#facc15" },
+              collider: { halfWidth: 32, halfHeight: 14 },
             },
           },
         },
       },
     ],
   });
+  // An add with its own whole set still writes that set, as before field overrides existed.
+  viewer.addInstance("main", {
+    id: "rect_3",
+    prefab: "primitive",
+    x: 160,
+    y: 90,
+    props: { components: { visual: { kind: "primitive", shape: "circle", radius: 8, color: "#ffffff" }, collider: "none", layer: "wall" } },
+  });
+  viewer.updateInstanceComponents("rect_3", { visual: { kind: "primitive", shape: "circle", radius: 12, color: "#ffffff" }, collider: "none", layer: "wall" });
+  const own = viewer.exportPatch()?.operations.find((operation) => operation.kind === "addInstance" && operation.instance.id === "rect_3");
+  deepEqual(own?.kind === "addInstance" && Object.keys(own.instance.props ?? {}), ["components"]);
 });
 
 test("ScenePlacementViewer drafts object definitions and allows draft prefab placement", () => {
@@ -1007,24 +1013,33 @@ test("ScenePlacementViewer keeps an instance's own components until it is reset 
   const crate = () => viewer.state().instances.find((instance) => instance.instanceId === "crate_a");
   const width = () => { const visual = crate()?.visual; return visual?.kind === "sprite" ? visual.width : undefined; };
 
-  viewer.updateInstanceComponents("crate_a", { ...BLUE_CRATE, sprite: { ...BLUE_CRATE.sprite, width: 40 } });
-  equal(crate()?.ownsComponents, true);
+  // An instance that follows its definition keeps the field it changes and follows the rest.
+  const followed = viewer.state().instances.find((instance) => instance.instanceId === "crate_a")?.visual;
+  viewer.updateInstanceComponents("crate_a", {
+    ...(scenePlacementDocument().sceneComposition.prefabs.crate.props?.components as typeof BLUE_CRATE),
+    sprite: { ...(scenePlacementDocument().sceneComposition.prefabs.crate.props?.components as typeof BLUE_CRATE).sprite, width: 40 },
+  });
+  equal(crate()?.ownsComponents, false);
+  deepEqual(crate()?.overriddenComponentPaths, ["sprite.width"]);
   viewer.updateObjectDefinition("crate", BLUE_CRATE);
   equal(width(), 40);
+  const texture = crate()?.visual;
+  equal(texture?.kind === "sprite" && followed?.kind === "sprite" && texture.texture !== followed.texture, true);
 
   const counts = () => {
     const definition = viewer.state().objectDefinitions.find((candidate) => candidate.id === "crate");
-    return [definition?.instanceCount, definition?.ownComponentsCount];
+    return [definition?.instanceCount, definition?.ownComponentsCount, definition?.overriddenComponentsCount];
   };
-  deepEqual(counts(), [1, 1]);
+  deepEqual(counts(), [1, 0, 1]);
   viewer.addInstance("main", { id: "crate_b", prefab: "crate", x: 30, y: 20 });
-  deepEqual(counts(), [2, 1]);
+  deepEqual(counts(), [2, 0, 1]);
   viewer.removeInstance("crate_b");
 
   viewer.resetInstanceComponents("crate_a");
   equal(crate()?.ownsComponents, false);
+  equal(crate()?.overriddenComponentPaths, undefined);
   equal(width(), 24);
-  deepEqual(counts(), [1, 0]);
+  deepEqual(counts(), [1, 0, 0]);
   // The instance had nothing of its own in the source, so only the definition edit remains.
   deepEqual(viewer.exportPatch()?.operations.map((operation) => operation.kind), ["updateObjectDefinition"]);
   throwsMatching(() => viewer.resetInstanceComponents("crate_a"), /no components of its own/);
@@ -1038,6 +1053,12 @@ test("ScenePlacementViewer keeps an instance's own components until it is reset 
   const second = createScenePlacementViewer({ document: owned, viewport: { cssWidth: 320, cssHeight: 180 } });
   equal(second.state().instances[0]?.ownsComponents, true);
   equal(second.state().objectDefinitions[0]?.ownComponentsCount, 1);
+  // Until it is reset it goes on replacing the whole set, as it was saved.
+  second.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
+  equal(second.state().instances[0]?.ownsComponents, true);
+  deepEqual(second.exportPatch()?.operations.map((operation) => operation.kind), ["updateComponents"]);
+  equal(second.exportPatch()?.version, 2);
+  second.undo();
   second.resetInstanceComponents("crate_a");
   equal(second.state().instances[0]?.ownsComponents, false);
   equal(second.state().objectDefinitions[0]?.ownComponentsCount, 0);
@@ -1045,12 +1066,20 @@ test("ScenePlacementViewer keeps an instance's own components until it is reset 
   deepEqual(reset.operations, [{ kind: "updateComponents", instanceId: "crate_a", components: null }]);
   equal(reset.version, SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION);
   equal(mergeScenePlacementPatch(owned, reset).document.sceneComposition.fragments?.main?.instances?.[0]?.props, undefined);
-  second.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
-  deepEqual(second.exportPatch()?.operations.map((operation) => operation.kind), ["updateComponents"]);
-  equal(second.exportPatch()?.version, 2);
+  // Edited after the reset, it gives up its whole set and keeps only the field it changes.
+  second.updateInstanceComponents("crate_a", { ...(owned.sceneComposition.prefabs.crate.props?.components as typeof BLUE_CRATE), layer: "enemy" });
+  equal(second.state().instances[0]?.ownsComponents, false);
+  deepEqual(second.state().instances[0]?.overriddenComponentPaths, ["layer"]);
+  const fieldPatch = second.exportPatch() as ScenePlacementPatch;
+  deepEqual(fieldPatch.operations, [
+    { kind: "updateComponents", instanceId: "crate_a", components: null },
+    { kind: "updateComponentOverrides", instanceId: "crate_a", overrides: { layer: "enemy" } },
+  ]);
+  equal(fieldPatch.version, SCENE_PLACEMENT_PATCH_PREFAB_VERSION);
+  deepEqual(mergeScenePlacementPatch(owned, fieldPatch).document.sceneComposition.fragments?.main?.instances?.[0]?.props, { componentOverrides: { layer: "enemy" } });
 });
 
-test("ScenePlacementViewer duplicates keep following a definition unless the original has its own components", () => {
+test("ScenePlacementViewer duplicates follow a definition with the fields the original changes, unless it has its own components", () => {
   const viewer = createScenePlacementViewer({ document: scenePlacementDocument(), viewport: { cssWidth: 320, cssHeight: 180 } });
   const added = () => viewer.exportPatch()?.operations.flatMap((operation) => operation.kind === "addInstance" ? [operation.instance] : []) ?? [];
 
@@ -1063,7 +1092,8 @@ test("ScenePlacementViewer duplicates keep following a definition unless the ori
 
   viewer.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
   viewer.duplicateInstances(["crate_a"]);
-  deepEqual(added()[1]?.props, { components: { ...BLUE_CRATE, layer: "enemy" } });
+  deepEqual(added()[1]?.props, { componentOverrides: { layer: "enemy" } });
+  equal(viewer.state().instances.find((instance) => instance.instanceId === "crate_a_copy_2")?.ownsComponents, false);
 });
 
 test("ScenePlacementViewer finds own components on unnamed instances and behind nested includes", () => {
@@ -1115,18 +1145,23 @@ test("ScenePlacementViewer keeps source asset references and a reverted instance
   equal(loose.retainsAssetReference("saved_tex"), true);
   equal(loose.retainsAssetReference("never_used_tex"), false);
 
-  // Writing back the values an instance follows after a revert must not make it own them again.
+  // Writing back the values an instance follows after a revert must not give it fields of its own again.
   const viewer = createScenePlacementViewer({ document, viewport: { cssWidth: 320, cssHeight: 180 } });
   viewer.updateInstanceComponents("crate_a", BLUE_CRATE);
-  const withOwn = mergeScenePlacementPatch(document, viewer.exportPatch() as ScenePlacementPatch).document;
-  const saved = createScenePlacementViewer({ document: withOwn, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const withOverrides = mergeScenePlacementPatch(document, viewer.exportPatch() as ScenePlacementPatch).document;
+  const saved = createScenePlacementViewer({ document: withOverrides, viewport: { cssWidth: 320, cssHeight: 180 } });
+  const crate = () => saved.state().instances.find((instance) => instance.instanceId === "crate_a");
+  equal((crate()?.overriddenComponentPaths?.length ?? 0) > 0, true);
   saved.resetInstanceComponents("crate_a");
   const following = saved.exportPatch();
+  deepEqual(following?.operations, [{ kind: "updateComponentOverrides", instanceId: "crate_a", overrides: null }]);
   saved.updateInstanceComponents("crate_a", JSON.parse(authored));
   deepEqual(saved.exportPatch(), following);
-  equal(saved.state().instances.find((instance) => instance.instanceId === "crate_a")?.ownsComponents, false);
-  saved.updateInstanceComponents("crate_a", { ...BLUE_CRATE, layer: "enemy" });
-  equal(saved.state().instances.find((instance) => instance.instanceId === "crate_a")?.ownsComponents, true);
+  equal(crate()?.ownsComponents, false);
+  equal(crate()?.overriddenComponentPaths, undefined);
+  saved.updateInstanceComponents("crate_a", { ...JSON.parse(authored), layer: "enemy" });
+  equal(crate()?.ownsComponents, false);
+  deepEqual(crate()?.overriddenComponentPaths, ["layer"]);
 });
 
 test("ScenePlacementViewer renames a definition under its instances and its pending edits", () => {

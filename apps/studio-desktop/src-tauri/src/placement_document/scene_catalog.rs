@@ -7,10 +7,14 @@ use std::{fs, io::Read, path::Path};
 const MAX_FILE: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SceneRead {
     path: String,
     document: Value,
     bytes: usize,
+    /// The prefab library files the scene lists, keyed by the path it lists them under.
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    prefab_libraries: serde_json::Map<String, Value>,
 }
 
 /// Inspect a discovered project scene without registering it for saving.
@@ -80,10 +84,13 @@ pub(super) fn inspect_project_scene(
     }
     let (document, bytes) = super::read_scene_document_snapshot(&path, max_bytes)?;
     check(&path)?;
+    let prefab_libraries =
+        super::prefab_libraries::read_listed(&path, &document, std::slice::from_ref(&project))?;
     Ok(SceneRead {
         path: path.to_string_lossy().into_owned(),
         document,
         bytes,
+        prefab_libraries,
     })
 }
 

@@ -35,6 +35,45 @@ export class PlacementSceneReadLimitError extends Error {
 export const isPlacementSceneReadLimit = (error: unknown) => error instanceof PlacementSceneReadLimitError || error === "placement scene read limit exceeded";
 const FORMAT = "ferrum2d.consumer.scene-authoring";
 
+/**
+ * Puts the prefabs of the library files a scene lists into the scene. The SDK owns the rules
+ * (`mergeScenePrefabLibraries`); this module only finds the files, so it stays free of imports.
+ */
+export type ScenePrefabLibraryMerge = (document: unknown, libraries: Record<string, unknown>) => unknown;
+/** Library paths worth reading. A path left out here is reported by the merge as not read. */
+export function listedPrefabLibraryPaths(document: unknown): string[] {
+  const list = (document as { sceneComposition?: { prefabLibraries?: unknown } } | null)?.sceneComposition?.prefabLibraries;
+  return Array.isArray(list)
+    ? list.filter((path): path is string => typeof path === "string" && path.length > 0 && path.length <= 1024 && path.endsWith(".json") &&
+      !/^\/|[\\\u0000-\u001f?#%:]/u.test(path) && path.split("/").every(part => part !== "" && part !== ".")).slice(0, 32)
+    : [];
+}
+/** A library path is relative to the scene file. Undefined when it climbs above the first folder. */
+export function prefabLibraryRelativePath(scene: string, library: string): string | undefined {
+  const parts = scene.split("/").slice(0, -1);
+  for (const part of library.split("/")) {
+    if (part !== "..") parts.push(part);
+    else if (parts.pop() === undefined) return undefined;
+  }
+  return parts.join("/");
+}
+async function withPrefabLibraries(
+  scene: PlacementSceneRead, maxBytes: number, merge: ScenePrefabLibraryMerge | undefined,
+  read: (path: string, maxBytes: number) => Promise<PlacementSceneRead | undefined>,
+): Promise<PlacementSceneRead> {
+  const paths = merge ? listedPrefabLibraryPaths(scene.document) : [];
+  if (paths.length === 0) return scene;
+  const libraries: Record<string, unknown> = {};
+  let bytes = scene.bytes;
+  for (const path of paths) {
+    if (bytes >= maxBytes) throw new PlacementSceneReadLimitError();
+    const library = await read(path, maxBytes - bytes);
+    if (!library) continue;
+    libraries[path] = library.document; bytes += library.bytes;
+  }
+  return { document: merge!(scene.document, libraries), bytes };
+}
+
 export function safeSceneRelativePath(value: unknown): value is string {
   return typeof value === "string" && value.length <= 1024 && !/[\\\u0000-\u001f?#%:]/u.test(value) &&
     value.endsWith(".json") && value.split("/").every(part => part !== "" && part !== "." && part !== "..");
@@ -77,7 +116,7 @@ export async function fetchSceneRead(url: URL, maxBytes = MAX_SCENE_BYTES, signa
   return { document: JSON.parse(new TextDecoder().decode(bytes)) as unknown, bytes: size };
 }
 
-export async function hostedSceneCatalog(base: URL, signal?: AbortSignal): Promise<PlacementSceneCatalog> {
+export async function hostedSceneCatalog(base: URL, signal?: AbortSignal, merge?: ScenePrefabLibraryMerge): Promise<PlacementSceneCatalog> {
   const value = await fetchSceneJson(new URL("placement-scenes.json", base), signal) as {
     version?: unknown; scenes?: unknown; truncated?: unknown; diagnostics?: unknown;
   };
@@ -90,20 +129,28 @@ export async function hostedSceneCatalog(base: URL, signal?: AbortSignal): Promi
       throw new Error("Invalid scene catalog entry");
     seen.add(item.relativePath);
     const url = new URL(item.relativePath.split("/").map(encodeURIComponent).join("/"), base);
+    const relativePath = item.relativePath;
+    const inspect = async (maxBytes = MAX_SCENE_BYTES, signal?: AbortSignal) =>
+      withPrefabLibraries(await fetchSceneRead(url, maxBytes, signal), maxBytes, merge, async (path, budget) => {
+        const library = prefabLibraryRelativePath(relativePath, path);
+        return library === undefined ? undefined
+          : fetchSceneRead(new URL(library.split("/").map(encodeURIComponent).join("/"), base), budget, signal);
+      });
     return {
       id: url.href, source: url.href, relativePath: item.relativePath,
       mode: item.mode as PlacementSceneEntry["mode"],
       diagnostic: typeof item.diagnostic === "string" ? item.diagnostic.slice(0, 1024) : undefined,
-      read: () => fetchSceneJson(url),
-      inspect: (maxBytes, signal) => fetchSceneRead(url, maxBytes, signal),
+      read: async () => (await inspect()).document,
+      inspect,
     };
   });
   return { label: base.pathname, scenes, truncated: value.truncated === true, hosted: true, diagnostics: readSceneScanDiagnostics(value.diagnostics) };
 }
 
 /** Files are snapshots selected by the user. No host paths or write authority are inferred. */
-export async function folderSceneCatalog(files: readonly File[], selection: string): Promise<PlacementSceneCatalog> {
+export async function folderSceneCatalog(files: readonly File[], selection: string, merge?: ScenePrefabLibraryMerge): Promise<PlacementSceneCatalog> {
   const scenes: PlacementSceneEntry[] = [];
+  const byPath = new Map(files.slice(0, 4096).map(file => [file.webkitRelativePath || file.name, file]));
   let candidates = 0, bytes = 0, truncated = files.length > 4096;
   const paths = files.slice(0, 4096).map(file => ({ file, path: file.webkitRelativePath || file.name }))
     .filter(({ path }) => {
@@ -130,14 +177,46 @@ export async function folderSceneCatalog(files: readonly File[], selection: stri
       if (!known && !recognized) continue;
       diagnostic = error instanceof Error ? error.message : String(error);
     }
+    const readFile = async (source: File, maxBytes: number): Promise<PlacementSceneRead> => {
+      if (source.size > maxBytes) throw new PlacementSceneReadLimitError();
+      return { document: JSON.parse(await source.text()) as unknown, bytes: source.size };
+    };
+    const inspect = async (maxBytes = MAX_SCENE_BYTES) =>
+      withPrefabLibraries(await readFile(file, maxBytes), maxBytes, merge, async (libraryPath, budget) => {
+        const library = byPath.get(prefabLibraryRelativePath(path, libraryPath) ?? "");
+        return library ? readFile(library, budget) : undefined;
+      });
     scenes.push({
       id: `folder:${selection}:${path}`, source: path, relativePath: path, mode, diagnostic,
-      read: async () => JSON.parse(await file.text()) as unknown,
-      inspect: async (maxBytes = MAX_SCENE_BYTES) => {
-        if (file.size > maxBytes) throw new PlacementSceneReadLimitError();
-        return { document: JSON.parse(await file.text()) as unknown, bytes: file.size };
-      },
+      read: async () => (await inspect()).document,
+      inspect,
     });
   }
   return { label: files[0]?.webkitRelativePath.split("/")[0] || "Selected folder", scenes, truncated, folderSnapshot: true };
+}
+
+/**
+ * The other scenes of a project that place a prefab kept in a shared file. Renaming, deleting or
+ * moving that prefab from one scene would leave them naming a prefab that is gone. `scene` and the
+ * entries are paths in the same catalog, so the same file is found from scenes in other folders.
+ * A scene that cannot be read is left out: it cannot be opened either.
+ */
+export async function scenesUsingSharedPrefab(options: {
+  catalog: PlacementSceneCatalog; scene: string; library: string; prefab: string; signal?: AbortSignal;
+}): Promise<string[]> {
+  const file = prefabLibraryRelativePath(options.scene, options.library);
+  if (file === undefined) return [];
+  const users: string[] = [];
+  for (const entry of options.catalog.scenes.slice(0, 256)) {
+    if (entry.relativePath === options.scene || entry.mode === "invalid") continue;
+    let document: unknown;
+    try { document = entry.inspect ? (await entry.inspect(MAX_SCENE_BYTES, options.signal)).document : await entry.read(); }
+    catch { if (options.signal?.aborted) throw options.signal.reason; continue; }
+    const composition = (document as { sceneComposition?: { prefabs?: Record<string, { library?: unknown } | undefined>; fragments?: Record<string, { instances?: { prefab?: unknown }[] } | undefined> } } | null)?.sceneComposition;
+    const library = composition?.prefabs?.[options.prefab]?.library;
+    if (typeof library !== "string" || prefabLibraryRelativePath(entry.relativePath, library) !== file) continue;
+    if (Object.values(composition?.fragments ?? {}).some(fragment => Array.isArray(fragment?.instances) && fragment.instances.some(instance => instance?.prefab === options.prefab)))
+      users.push(entry.relativePath);
+  }
+  return users;
 }

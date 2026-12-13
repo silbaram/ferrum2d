@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   FERRUM_STUDIO_KIT_OWNERSHIP,
@@ -375,20 +375,33 @@ async function applyPlacementPatch(config, rawArgs) {
   }
   const patchFile = patchArgs[0];
   let merged;
+  let before;
+  let after;
   try {
-    const document = JSON.parse(await readFile(path.join(root, sceneFile), "utf8"));
     const patch = JSON.parse(await readFile(path.resolve(root, patchFile), "utf8"));
-    const { mergeScenePlacementPatch } = await import("@ferrum2d/ferrum-web/authoring");
-    merged = mergeScenePlacementPatch(document, patch);
+    const { mergeScenePlacementPatch, splitScenePrefabLibraries } = await import("@ferrum2d/ferrum-web/authoring");
+    before = await readSceneWithPrefabLibraries(root, sceneFile);
+    // A library the patch names and the scene does not list yet is attached from its file, if there is one.
+    const attachable = {};
+    for (const libraryPath of patchPrefabLibraryPaths(patch)) {
+      if (Object.prototype.hasOwnProperty.call(before.libraries, libraryPath)) continue;
+      const file = prefabLibraryFile(root, sceneFile, libraryPath);
+      if (await exists(path.join(root, file))) attachable[libraryPath] = JSON.parse(await readFile(path.join(root, file), "utf8"));
+    }
+    merged = mergeScenePlacementPatch(before.document, patch, { prefabLibraries: attachable });
+    after = typeof splitScenePrefabLibraries === "function"
+      ? splitScenePrefabLibraries(merged.document)
+      : { document: merged.document, libraries: {} };
+    await assertOtherScenesKeepTheirPrefabs(root, sceneFile, before, after);
   } catch (error) {
     const { diagnosticReport } = await import("@ferrum2d/ferrum-web/quality").catch(() => ({ diagnosticReport: undefined }));
     const context = typeof diagnosticReport === "function" ? diagnosticReport(error)?.context : undefined;
     const message = error instanceof Error ? error.message : String(error);
     failure(
-      context?.path ?? patchFile,
+      context?.path ?? (error instanceof Error && typeof error.sharedPrefabPath === "string" ? error.sharedPrefabPath : patchFile),
       message,
       context?.detail ?? message,
-      "Fix the reported patch operation and rerun. Object definition edits need patch version 5.",
+      "Fix the reported patch operation and rerun. Object definition edits need patch version 5; prefab library operations need version 6.",
     );
     return;
   }
@@ -402,13 +415,24 @@ async function applyPlacementPatch(config, rawArgs) {
     );
     return;
   }
+  // Libraries first: the scene written last never names a prefab that is not on disk yet.
+  const changedFiles = [];
+  for (const [libraryPath, library] of Object.entries(after.libraries)) {
+    if (JSON.stringify(library) === JSON.stringify(before.libraries[libraryPath])) continue;
+    changedFiles.push({ file: prefabLibraryFile(root, sceneFile, libraryPath), content: library });
+  }
+  if (JSON.stringify(after.document) !== JSON.stringify(before.file)) changedFiles.push({ file: sceneFile, content: after.document });
   if (!dryRun) {
-    await writeFile(path.join(root, sceneFile), `${JSON.stringify(merged.document, null, 2)}\n`);
+    for (const { file, content } of changedFiles) {
+      await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+      await writeFile(path.join(root, file), `${JSON.stringify(content, null, 2)}\n`);
+    }
   }
   report({
     ok: true,
     dryRun,
     file: sceneFile,
+    files: changedFiles.map(({ file }) => file),
     patchFile,
     written: !dryRun,
     operationCount: merged.operationCount,
@@ -449,9 +473,125 @@ async function inspectProject(config) {
 
 async function inspectSceneAuthoring(config) {
   const root = config.root ?? process.cwd();
-  const file = path.join(root, sceneAuthoringPath(config));
-  if (!await exists(file)) return undefined;
-  return inspectSceneAuthoringDocument(config, async () => JSON.parse(await readFile(file, "utf8")));
+  const sceneFile = sceneAuthoringPath(config);
+  if (!await exists(path.join(root, sceneFile))) return undefined;
+  return inspectSceneAuthoringDocument(config, async () => (await readSceneWithPrefabLibraries(root, sceneFile)).document);
+}
+
+/** Root-relative file of a prefab library that the scene at `sceneFile` lists as `libraryPath`. */
+function prefabLibraryFile(root, sceneFile, libraryPath) {
+  const file = path.posix.normalize(path.posix.join(path.posix.dirname(sceneFile.split(path.sep).join("/")), libraryPath));
+  if (file.startsWith("../") || file === ".." || path.isAbsolute(file))
+    throw new Error(`prefab library '${libraryPath}' is outside the project folder`);
+  return file;
+}
+
+/**
+ * Reads a scene file and the prefab libraries it lists. `document` is the merged scene the SDK
+ * resolves; `file` and `libraries` are the files as they are on disk.
+ */
+async function readSceneWithPrefabLibraries(root, sceneFile) {
+  const file = JSON.parse(await readFile(path.join(root, sceneFile), "utf8"));
+  const list = Array.isArray(file?.sceneComposition?.prefabLibraries) ? file.sceneComposition.prefabLibraries : [];
+  if (list.length === 0) return { file, document: file, libraries: {} };
+  const { mergeScenePrefabLibraries, scenePrefabLibraryPaths } = await import("@ferrum2d/ferrum-web/authoring");
+  if (typeof mergeScenePrefabLibraries !== "function")
+    throw new Error("This @ferrum2d/ferrum-web version does not read prefab libraries; update it or remove sceneComposition.prefabLibraries");
+  const libraries = {};
+  for (const libraryPath of scenePrefabLibraryPaths(file)) {
+    const libraryFile = prefabLibraryFile(root, sceneFile, libraryPath);
+    try {
+      libraries[libraryPath] = JSON.parse(await readFile(path.join(root, libraryFile), "utf8"));
+    } catch (error) {
+      throw new Error(`prefab library ${libraryFile} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return { file, document: mergeScenePrefabLibraries(file, libraries), libraries };
+}
+
+function patchPrefabLibraryPaths(patch) {
+  const paths = new Set();
+  for (const operation of Array.isArray(patch?.operations) ? patch.operations : []) {
+    const named = operation?.kind === "moveObjectDefinition" ? operation.library
+      : operation?.kind === "addPrefabLibrary" ? operation.path
+      : operation?.kind === "addObjectDefinition" ? operation.definition?.library
+      : undefined;
+    if (typeof named === "string" && named.length > 0) paths.add(named);
+  }
+  return [...paths];
+}
+
+const OTHER_SCENE_FILE_LIMIT = 256;
+
+/** Root-relative JSON files under public/, skipping folders a scene file is never in. */
+async function listPublicJsonFiles(root, folder = "public", found = []) {
+  let entries;
+  try {
+    entries = await readdir(path.join(root, folder), { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const entry of entries) {
+    if (found.length >= OTHER_SCENE_FILE_LIMIT) break;
+    if (entry.name.startsWith(".") || entry.name === "node_modules" || entry.name === "assets") continue;
+    const file = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) await listPublicJsonFiles(root, file, found);
+    else if (entry.isFile() && entry.name.endsWith(".json")) found.push(file);
+  }
+  return found;
+}
+
+/**
+ * A prefab library is shared. Before a prefab or a variant leaves one, every other scene file under
+ * public/ that lists the same library must not use it.
+ */
+async function assertOtherScenesKeepTheirPrefabs(root, sceneFile, before, after) {
+  const removedByFile = new Map();
+  for (const [libraryPath, library] of Object.entries(before.libraries)) {
+    const next = after.libraries[libraryPath]?.prefabs;
+    // A library this scene stopped listing is not rewritten, so it keeps its prefabs.
+    if (next === undefined) continue;
+    const removed = new Map();
+    for (const [id, prefab] of Object.entries(isRecord(library?.prefabs) ? library.prefabs : {})) {
+      if (!isRecord(next[id])) { removed.set(id, undefined); continue; }
+      const goneVariants = Object.keys(isRecord(prefab?.variants) ? prefab.variants : {})
+        .filter((variant) => !isRecord(next[id].variants) || next[id].variants[variant] === undefined);
+      if (goneVariants.length > 0) removed.set(id, goneVariants);
+    }
+    if (removed.size > 0) removedByFile.set(prefabLibraryFile(root, sceneFile, libraryPath), removed);
+  }
+  if (removedByFile.size === 0) return;
+  const normalizedScene = sceneFile.split(path.sep).join("/");
+  for (const file of await listPublicJsonFiles(root)) {
+    if (file === normalizedScene) continue;
+    let other;
+    try {
+      other = JSON.parse(await readFile(path.join(root, file), "utf8"));
+    } catch {
+      continue;
+    }
+    if (other?.format !== "ferrum2d.consumer.scene-authoring") continue;
+    const list = Array.isArray(other?.sceneComposition?.prefabLibraries) ? other.sceneComposition.prefabLibraries : [];
+    for (const libraryPath of list) {
+      let removed;
+      try {
+        removed = removedByFile.get(prefabLibraryFile(root, file, libraryPath));
+      } catch {
+        continue;
+      }
+      if (removed === undefined) continue;
+      for (const { fragment, index, instance } of authoredFragmentInstances(other)) {
+        if (!removed.has(instance?.prefab)) continue;
+        const goneVariants = removed.get(instance.prefab);
+        if (goneVariants !== undefined && !goneVariants.includes(instance.variant)) continue;
+        const label = typeof instance.id === "string" ? `'${instance.id}'` : `${fragment}#${index}`;
+        const what = goneVariants === undefined ? `prefab '${instance.prefab}'` : `variant '${instance.variant}' of prefab '${instance.prefab}'`;
+        const error = new Error(`${what} is still used by ${label} in ${file}; a shared prefab cannot be renamed or removed while another scene uses it`);
+        error.sharedPrefabPath = `${file}#/sceneComposition/fragments/${fragment}/instances/${index}`;
+        throw error;
+      }
+    }
+  }
 }
 
 /** Validates one scene document the way ferrum:authoring-report does; `read` may throw. */
@@ -464,6 +604,7 @@ async function inspectSceneAuthoringDocument(config, read) {
       dryRunSceneBehaviorRecipes,
       previewScenePlacementBindingMigration,
       resolveBehaviorRecipeDocument,
+      instantiateSceneFragment,
       resolveDataSceneComponentsSpec,
       resolveSceneAuthoringDocument,
       resolveSceneCompositionSpec,
@@ -471,6 +612,8 @@ async function inspectSceneAuthoringDocument(config, read) {
     // Authored places first, so a mistake is reported where it was written, including in a prefab
     // nothing uses yet and in fragments other than the initial one.
     validateAuthoredComponents(json, resolveDataSceneComponentsSpec);
+    validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, () =>
+      resolveSceneCompositionSpec(json.sceneComposition, { path: "sceneAuthoring.sceneComposition" }), instantiateSceneFragment);
     // Physics, HD-2D and template scenes need components on every instance, as the runtime and
     // mergeScenePlacementPatch require; a plain scene may hold position markers without any.
     const componentDocument = Boolean(json?.spatial || json?.physics || json?.componentTemplates !== undefined);
@@ -514,7 +657,8 @@ async function inspectSceneAuthoringDocument(config, read) {
           .map((instance) => instance.props.runtimeEntity)
           .filter((value) => typeof value === "string"),
         runtimeEntityHandles: sceneRuntimeEntityHandles(applied),
-        placementAuthoring: scenePlacementAuthoringSummary(applied, classifySceneInstance, json),
+        placementAuthoring: scenePlacementAuthoringSummary(applied, classifySceneInstance, json, (libraryPath) =>
+          prefabLibraryFile(config.root ?? process.cwd(), sceneAuthoringPath(config), libraryPath)),
         behaviorProfiles: Object.keys(resolved.behaviorRecipes.entities),
       },
     };
@@ -771,22 +915,77 @@ function validateAuthoredComponents(json, resolveDataSceneComponentsSpec) {
   }
 }
 
+/**
+ * A variant or an instance that changes some fields of what it inherits (props.componentOverrides)
+ * must still end up with valid components. Checked in every fragment, not only the one the game
+ * starts in, and in variants nothing uses yet.
+ */
+function validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, resolveComposition, instantiateSceneFragment) {
+  let composition;
+  const resolved = () => (composition ??= resolveComposition());
+  const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
+  for (const [id, prefab] of Object.entries(prefabs))
+    for (const [variantId, variant] of Object.entries(isRecord(prefab?.variants) ? prefab.variants : {})) {
+      if (!isRecord(variant?.props) || variant.props.componentOverrides === undefined) continue;
+      resolveDataSceneComponentsSpec(resolved().prefabs[id].variants[variantId].props.components, {
+        path: `sceneAuthoring.sceneComposition.prefabs.${id}.variants.${variantId}.props.componentOverrides`,
+      });
+    }
+  const instantiate = (fragment) => instantiateSceneFragment(resolved(), { fragment });
+  const fragments = new Map();
+  for (const { fragment, index, instance } of authoredFragmentInstances(json)) {
+    if (!isRecord(instance?.props) || instance.props.componentOverrides === undefined) continue;
+    if (!fragments.has(fragment)) fragments.set(fragment, []);
+    fragments.get(fragment).push({ index, instance });
+  }
+  for (const [fragment, authored] of fragments) {
+    const resolved = instantiate(fragment);
+    for (const { index, instance } of authored) {
+      const location = `sceneAuthoring.sceneComposition.fragments.${fragment}.instances.${index}.props.componentOverrides`;
+      const match = typeof instance.id === "string"
+        ? resolved.find((candidate) => candidate.sourceId === instance.id && candidate.componentOverrides !== undefined)
+        : undefined;
+      if (match !== undefined) resolveDataSceneComponentsSpec(match.props.components, { path: location });
+    }
+  }
+}
+
+/**
+ * The fields an override changes, as dotted paths such as `visual.color`. An object that names a
+ * kind, type or shape replaces the inherited one whole, so it is one field.
+ */
+function componentOverrideFields(overrides, prefix = "") {
+  if (!isRecord(overrides)) return [];
+  // A visual that takes the place of a legacy sprite component drops it; both are one change.
+  const replacesSprite = prefix === "" && overrides.sprite === null && isRecord(overrides.visual);
+  return Object.entries(overrides).filter(([key]) => !(replacesSprite && key === "sprite")).flatMap(([key, value]) => {
+    const path = prefix === "" ? key : `${prefix}.${key}`;
+    const whole = !isRecord(value) || ["kind", "type", "shape"].some((shape) => Object.hasOwn(value, shape));
+    return whole ? [path] : componentOverrideFields(value, path);
+  });
+}
+
 const OWN_COMPONENTS_INSTANCE_LIMIT = 50;
 
 /**
- * Prefab (ObjectDefinition) catalog as authored: who uses each one, and which users carry their own
- * props.components and therefore do not follow a definition edit.
+ * Prefab (ObjectDefinition) catalog as authored: who uses each one, which users carry their own
+ * props.components and therefore do not follow a definition edit, and which follow it except for
+ * some fields of their own (props.componentOverrides; counted among the followers).
  */
-function sceneObjectDefinitionSummary(json) {
+function sceneObjectDefinitionSummary(json, libraryFile) {
   const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
   const users = authoredFragmentInstances(json);
   return Object.entries(prefabs).map(([id, prefab]) => {
     const components = isRecord(prefab?.props) ? prefab.props.components : undefined;
     const mine = users.filter(({ instance }) => instance?.prefab === id);
     const own = mine.filter(({ instance }) => isRecord(instance?.props) && instance.props.components !== undefined);
+    const overridden = mine.filter(({ instance }) => isRecord(instance?.props) && instance.props.componentOverrides !== undefined);
+    // A prefab from a library is edited in that file; the path is then inside it.
+    const library = typeof prefab?.library === "string" ? prefab.library : undefined;
     return {
       id,
-      sourcePath: `sceneComposition.prefabs.${id}`,
+      ...(library === undefined ? {} : { library, sourceFile: libraryFile(library) }),
+      sourcePath: library === undefined ? `sceneComposition.prefabs.${id}` : `prefabs.${id}`,
       hasComponents: components !== undefined,
       ...(isRecord(components) && typeof components.template === "string" ? { componentTemplate: components.template } : {}),
       instanceCount: mine.length,
@@ -798,11 +997,43 @@ function sceneObjectDefinitionSummary(json) {
         ...(typeof instance.id === "string" ? { instanceId: instance.id } : {}),
       })),
       ...(own.length > OWN_COMPONENTS_INSTANCE_LIMIT ? { ownComponentsInstancesTruncated: true } : {}),
+      overriddenComponentsCount: overridden.length,
+      overriddenComponentsInstances: overridden.slice(0, OWN_COMPONENTS_INSTANCE_LIMIT).map(({ fragment, index, instance }) => ({
+        fragment,
+        index,
+        ...(typeof instance.id === "string" ? { instanceId: instance.id } : {}),
+        sourcePath: `sceneComposition.fragments.${fragment}.instances.${index}.props.componentOverrides`,
+        fields: componentOverrideFields(instance.props.componentOverrides),
+      })),
+      ...(overridden.length > OWN_COMPONENTS_INSTANCE_LIMIT ? { overriddenComponentsInstancesTruncated: true } : {}),
+      // Each variant with what it sets and how many instances use it; a variant in use cannot be removed.
+      variants: Object.entries(isRecord(prefab?.variants) ? prefab.variants : {}).map(([variantId, variant]) => {
+        const props = isRecord(variant?.props) ? variant.props : {};
+        const fields = componentOverrideFields(props.componentOverrides);
+        return {
+          id: variantId,
+          ...(typeof variant?.extends === "string" ? { extends: variant.extends } : {}),
+          sourcePath: `${library === undefined ? `sceneComposition.prefabs.${id}` : `prefabs.${id}`}.variants.${variantId}`,
+          instanceCount: mine.filter(({ instance }) => instance?.variant === variantId).length,
+          ownsComponents: props.components !== undefined,
+          ...(fields.length === 0 ? {} : { overriddenFields: fields }),
+        };
+      }),
+      // Prefabs placed with this one; each instance of it gets them as `<instance id>/<child id>`.
+      children: (Array.isArray(prefab?.children) ? prefab.children : []).map((child, index) => ({
+        id: child?.id,
+        prefab: child?.prefab,
+        ...(typeof child?.variant === "string" ? { variant: child.variant } : {}),
+        sourcePath: `${library === undefined ? `sceneComposition.prefabs.${id}` : `prefabs.${id}`}.children.${index}`,
+      })),
+      // How many children of prefabs name this one; it cannot be removed while any do.
+      childUseCount: Object.values(prefabs).reduce((count, other) =>
+        count + (Array.isArray(other?.children) ? other.children.filter((child) => child?.prefab === id).length : 0), 0),
     };
   });
 }
 
-function scenePlacementAuthoringSummary(applied, classifySceneInstance, json) {
+function scenePlacementAuthoringSummary(applied, classifySceneInstance, json, libraryFile) {
   const bindingsByInstanceId = new Map();
   for (const binding of applied.plan.bindings) {
     const instanceBindings = bindingsByInstanceId.get(binding.instance.id);
@@ -817,7 +1048,7 @@ function scenePlacementAuthoringSummary(applied, classifySceneInstance, json) {
     ...FERRUM_STUDIO_KIT_OWNERSHIP,
     fragment: applied.plan.fragment,
     instanceCount: applied.plan.instances.length,
-    objectDefinitions: sceneObjectDefinitionSummary(json),
+    objectDefinitions: sceneObjectDefinitionSummary(json, libraryFile),
     instances: applied.plan.instances.map((instance) => {
       const classification = classifySceneInstance(instance, {
         path: `sceneAuthoring.placement.instances.${instance.id}`,
