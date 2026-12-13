@@ -73,6 +73,11 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   `childUseCount`가 생겼고, variant와 instance의 잘못된 `componentOverrides`를 그 위치로 알린다.
 - AI agent용 안내(`@ferrum2d/agents` 템플릿)가 한 항목만 바꿀 때 `updateComponentOverrides`를 쓰게 하고, 변형·자식·공유 파일 patch와
   version 6, 자식 id 규칙을 담았다.
+- create-game 템플릿의 harness 설정에 `missingSceneBehavior`를, runtime replay의 `captureDeterministicRuntimeSnapshots`에
+  `setupFiles`를 더했다. Data Scene 게임은 행동 없는 벽·마커를 허용하고, 장면을 적용할 때 쓴 texture resolver 같은 callback을
+  Native 파일 세션에 등록할 수 있다. 둘 다 생략하면 지금과 같다.
+- create-game으로 만든 Data Scene 게임 예제 [Lantern Keep](examples/lantern-keep/README.md)을 더했다(방 세 개, 대화, 저장·불러오기,
+  브라우저 플레이테스트).
 
 ### Changed
 
@@ -117,6 +122,9 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Fixed
 
+- create-game 템플릿: Studio 화면의 형 오류 2건을 고쳤다. 장면 목록이 길면 배치 화면이 함께 늘어나 장면이 보이지 않는 곳에
+  그려지던 문제를 고쳤다(화면 높이에 맞추고 스크롤해도 보이게 둔다). `ferrum:validate`가 실패의 위치(path)를 함께 출력한다.
+- Windows에서 Studio desktop의 Clippy(`-D warnings`)가 실패하던 `unused_mut`를 고쳤다. PR CI가 Windows target으로도 Clippy를 돌린다.
 - 게임패드 매핑에서 빈 버튼 목록(`actionButtons: []`, `menuButtons: []`, `pointerButtons: []`)이 기본 버튼으로 돌아가지 않고 그 역할의 버튼을 끈다.
 - 두 프레임 사이에 눌렀다 뗀 키가 사라지지 않는다. `InputManager`의 다음 snapshot이 그 키를 한 번 눌린 것으로 알려,
   짧게 두드린 점프·발사 입력이 엔진에 닿는다.
