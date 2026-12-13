@@ -1131,8 +1131,8 @@ async function bootstrap(): Promise<void> {
       addInstance: (fragment, instance, spatial) =>
         currentViewer.addInstance(fragment, instance, spatial),
       addInstances: (fragment, instances) => currentViewer.addInstances(fragment, instances),
-      addObjectDefinition: (id, definition) =>
-        currentViewer.addObjectDefinition(id, definition),
+      addObjectDefinition: (id, definition, options) =>
+        currentViewer.addObjectDefinition(id, definition, options),
       updateObjectDefinition: (id, components) =>
         currentViewer.updateObjectDefinition(id, components),
       renameObjectDefinition: (id, next) => currentViewer.renameObjectDefinition(id, next),
@@ -1146,6 +1146,7 @@ async function bootstrap(): Promise<void> {
       renameObjectDefinitionVariant: (id, variantId, next) => currentViewer.renameObjectDefinitionVariant(id, variantId, next),
       removeObjectDefinitionVariant: (id, variantId) => currentViewer.removeObjectDefinitionVariant(id, variantId),
       updateInstanceVariant: (id, variant) => currentViewer.updateInstanceVariant(id, variant),
+      updateInstancePrefab: (id, prefab) => currentViewer.updateInstancePrefab(id, prefab),
       addObjectDefinitionChild: (id, child) => currentViewer.addObjectDefinitionChild(id, child),
       updateObjectDefinitionChild: (id, childId, changes) => currentViewer.updateObjectDefinitionChild(id, childId, changes),
       removeObjectDefinitionChild: (id, childId) => currentViewer.removeObjectDefinitionChild(id, childId),
@@ -5816,6 +5817,7 @@ function createPlacementEditControls(
   placementForm.addEventListener("submit", (event) => event.preventDefault());
   const row = document.createElement("div");
   const definitionRow = document.createElement("div");
+  const definitionStatus = document.createElement("p");
   // Pick a kind from the tiles first; only that kind's options show below them.
   const palette = document.createElement("div");
   const imageSection = document.createElement("div");
@@ -6094,6 +6096,10 @@ function createPlacementEditControls(
   };
   row.append(renameButton, removeButton, duplicateButton);
   definitionRow.append(definitionButton);
+  definitionStatus.className = "placement-add-hint";
+  definitionStatus.dataset.placementDefinitionStatus = "true";
+  definitionStatus.setAttribute("role", "status");
+  definitionStatus.hidden = true;
   imageCard.append(spritePreview, pickImage);
   imageSection.append(
     sprite.closest(".placement-control") ?? sprite,
@@ -6127,7 +6133,7 @@ function createPlacementEditControls(
   libraryStatus.hidden = true;
   librarySection.append(libraryTitle, libraryList, libraryRow, libraryStatus, libraryHint);
   prefabSection.append(prefabGrid, prefabEditButton, prefabSelectUsersButton, prefabHint, librarySection);
-  form.append(row, definitionRow);
+  form.append(row, definitionRow, definitionStatus);
   // The empty note sits under the tiles: it explains the disabled Image tile for every kind.
   placementForm.append(palette, spriteEmpty, imageSection, prefabSection, addOptions, addHint);
   showAddKind(addKind);
@@ -6221,7 +6227,17 @@ function createPlacementEditControls(
       rename.disabled = disabled;
       definitionId.disabled = disabled;
       renameButton.disabled = disabled;
-      definitionButton.disabled = disabled || selected?.visual === undefined;
+      // The object becomes the new prefab's first user, which a locked object cannot.
+      definitionButton.disabled = disabled || selected?.visual === undefined || hasLockedSelection(state);
+      setUiAttribute(
+        definitionButton,
+        "title",
+        hasLockedSelection(state)
+          ? "Unlock this object to make a prefab from it"
+          : "Make a prefab that looks like this object; the object then uses it",
+      );
+      // What Create Prefab reported belongs to the object it was made from.
+      if (!definitionStatus.hidden && selected?.instanceId !== definitionStatus.dataset.instanceId) definitionStatus.hidden = true;
       removeButton.disabled = disabled || hasLockedSelection(state);
       duplicateButton.disabled = disabled || hasLockedSelection(state);
       addId.disabled = false;
@@ -7244,13 +7260,29 @@ function installPlacementEditControls(
         ) {
           return;
         }
+        const status = root.querySelector<HTMLElement>("[data-placement-definition-status]");
+        if (status) status.hidden = true;
         try {
           clearPlacementDefinitionError(root);
-          const state = viewer.addObjectDefinition(
-            definitionId,
-            placementObjectDefinitionFromSelected(selected, componentSource(selected.instanceId)),
-          );
+          const definition = placementObjectDefinitionFromSelected(selected, componentSource(selected.instanceId));
+          // The object becomes the new prefab's first user. One that would lose what its prefab gives
+          // it keeps that prefab, and the new one is made all the same.
+          let kept: unknown;
+          let state: ScenePlacementViewerState;
+          try {
+            state = viewer.addObjectDefinition(definitionId, definition, { instanceId: selected.instanceId });
+          } catch (error) {
+            state = viewer.addObjectDefinition(definitionId, definition);
+            kept = error;
+          }
           setState(state);
+          if (status) {
+            status.dataset.instanceId = selected.instanceId;
+            setUiText(status, kept === undefined
+              ? uiMessage("{0} now uses prefab {1}.", selected.instanceId, definitionId)
+              : placementKeptPrefabMessage(selected.instanceId, selected.prefab, definitionId, kept));
+            status.hidden = false;
+          }
         } catch (error) {
           reportPlacementDefinitionError(root, error);
         }
@@ -9638,6 +9670,16 @@ function reportPlacementDefinitionError(
     error instanceof Error ? error.message : String(error),
   );
   input.reportValidity();
+}
+
+/** Why an object Create Prefab was used on keeps its prefab: the new one could not take all it gives. */
+function placementKeptPrefabMessage(instanceId: string, prefab: string, created: string, error: unknown): UiContent {
+  const detail = placementErrorMessage(error);
+  if (detail.includes("which has children"))
+    return uiMessage("Made prefab {0}. {1} keeps prefab {2}: a new prefab starts without the children {2} places with it.", created, instanceId, prefab);
+  if (detail.includes("a placement patch cannot write"))
+    return uiMessage("Made prefab {0}. {1} keeps prefab {2}: {2} gives it game props that Studio cannot copy into a new prefab.", created, instanceId, prefab);
+  return uiMessage("Made prefab {0}. {1} keeps prefab {2}: {3}", created, instanceId, prefab, detail);
 }
 
 function clearPlacementDefinitionError(root: HTMLElement): void {

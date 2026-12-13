@@ -1291,9 +1291,36 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   // Edit Prefab clears the selection; the next step makes a prefab from the chosen object.
   await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
 
-  // A prefab nothing uses is deleted from the Placement tab's Edit Prefab.
+  // Create Prefab makes the chosen object use the new prefab; one Undo takes both back. The crate
+  // prefab was renamed above, so the object goes back to whatever it used before.
+  const before = await page.evaluate(() => globalThis.ferrumPlacementViewerState.selected?.prefab);
   await page.fill(".placement-panel:not([hidden]) input[data-placement-definition-id='true']", "spare");
   await page.click(".placement-panel:not([hidden]) [data-placement-action=create-object-definition]");
+  await waitForPageFunction(page, "Create Prefab did not make the object use the new prefab", () => {
+    const state = globalThis.ferrumPlacementViewerState;
+    const status = document.querySelector(".placement-panel:not([hidden]) [data-placement-definition-status]");
+    return state.selected?.instanceId === "crate_left" && state.selected.prefab === "spare" && !state.selected.ownsComponents
+      && state.draftPatch?.operations.some((operation) => operation.kind === "updateInstancePrefab" && operation.instanceId === "crate_left" && operation.prefab === "spare")
+      && !status?.hidden && status?.textContent.includes("spare");
+  }, timeoutMs);
+  await page.click("button[data-placement-action=undo]");
+  await waitForPageFunction(page, "One Undo did not take back the prefab and the switch", (prefab) => {
+    const state = globalThis.ferrumPlacementViewerState;
+    return state.instances.find((instance) => instance.instanceId === "crate_left")?.prefab === prefab
+      && !state.objectDefinitions.some((definition) => definition.id === "spare");
+  }, timeoutMs, before);
+
+  // A prefab nothing uses is deleted from the Placement tab's Edit Prefab: made from an object
+  // placed for it, which is then removed.
+  await page.evaluate((prefab) => {
+    globalThis.ferrumPlacementViewerAddInstance("main", { id: "spare_source", prefab, x: 40, y: 40 });
+    globalThis.ferrumPlacementViewerSelect("spare_source");
+  }, before);
+  await page.fill(".placement-panel:not([hidden]) input[data-placement-definition-id='true']", "spare");
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=create-object-definition]");
+  await waitForPageFunction(page, "Create Prefab did not make the placed object use it", () =>
+    globalThis.ferrumPlacementViewerState.selected?.prefab === "spare", timeoutMs);
+  await page.evaluate(() => globalThis.ferrumPlacementViewerRemoveInstance("spare_source"));
   await showPlacementInspector(page, "placement");
   await page.click(".placement-panel:not([hidden]) button[data-placement-add-kind='prefab']", { timeout: timeoutMs });
   await page.click(".placement-panel:not([hidden]) [data-placement-prefab-option='spare']", { timeout: timeoutMs });
@@ -3058,11 +3085,18 @@ async function smokePlacementPrefabLibrarySave(page, timeoutMs) {
   if (await page.evaluate(() => globalThis.ferrumPlacementViewerState.draftPatch !== undefined) || original?.sceneComposition?.prefabLibraries !== undefined)
     throw new Error("shared prefab file smoke must start on a clean scene without shared files");
 
-  // A new prefab is moved to a shared file before its first save.
-  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  // A new prefab is moved to a shared file before its first save. It is made from an object placed
+  // for it and removed again, so the scene ends up placing nothing from the file.
+  await page.evaluate(() => {
+    globalThis.ferrumPlacementViewerAddInstance("main", { id: "library_source", prefab: "crate", x: 40, y: 40 });
+    globalThis.ferrumPlacementViewerSelect("library_source");
+  });
   await showPlacementInspector(page, "properties");
   await page.fill(`${panel} input[data-placement-definition-id='true']`, PREFAB);
   await page.click(`${panel} [data-placement-action=create-object-definition]`);
+  await waitFor("Create Prefab did not make the placed object use the new prefab", ({ id }) =>
+    globalThis.ferrumPlacementViewerState.selected?.prefab === id);
+  await page.evaluate(() => globalThis.ferrumPlacementViewerRemoveInstance("library_source"));
   await openPrefab();
   await page.fill(`${panel} input[data-placement-prefab-library-path]`, LIBRARY);
   await page.click(`${panel} [data-placement-action=move-prefab-to-library]`);

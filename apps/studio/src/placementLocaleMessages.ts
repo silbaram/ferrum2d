@@ -1240,6 +1240,14 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   Rename: "이름 변경",
   Remove: "삭제",
   "Create Prefab": "프리팹으로 만들기",
+  "Unlock this object to make a prefab from it": "잠금을 풀어야 이 오브젝트로 프리팹을 만들 수 있습니다",
+  "Make a prefab that looks like this object; the object then uses it": "이 오브젝트와 같은 모습의 프리팹을 만들고, 이 오브젝트가 그 프리팹을 쓰게 합니다",
+  "{0} now uses prefab {1}.": "{0}이(가) 이제 프리팹 {1}을(를) 씁니다.",
+  "Made prefab {0}. {1} keeps prefab {2}: a new prefab starts without the children {2} places with it.":
+    "프리팹 {0}을(를) 만들었습니다. {1}은(는) 프리팹 {2}을(를) 그대로 씁니다. 새 프리팹은 {2}이(가) 함께 놓는 자식 없이 시작하기 때문입니다.",
+  "Made prefab {0}. {1} keeps prefab {2}: {2} gives it game props that Studio cannot copy into a new prefab.":
+    "프리팹 {0}을(를) 만들었습니다. {1}은(는) 프리팹 {2}을(를) 그대로 씁니다. {2}이(가) 주는 게임 속성을 Studio가 새 프리팹에 옮길 수 없기 때문입니다.",
+  "Made prefab {0}. {1} keeps prefab {2}: {3}": "프리팹 {0}을(를) 만들었습니다. {1}은(는) 프리팹 {2}을(를) 그대로 씁니다: {3}",
   "Apply Components": "구성요소 적용",
   Lock: "잠금",
   Unlock: "잠금 해제",
