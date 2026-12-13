@@ -7,11 +7,18 @@ export interface InputActionBinding {
   virtualButton?: string;
   /** Physical KeyboardEvent.code, independent of the keyboard layout. */
   code?: string;
+  /** Standard Gamepad API button index (0..63), pressed above half travel. */
+  gamepadButton?: number;
 }
 
 export interface InputAxisBinding {
   negative: string;
   positive: string;
+  /**
+   * Standard Gamepad API axis index (0..63). Outside the deadzone its value, rescaled to 0..1 past the deadzone,
+   * replaces the digital -1/0/1 value; inside it the negative/positive actions decide as before.
+   */
+  gamepadAxis?: number;
 }
 
 export interface InputActionProfile {
@@ -23,6 +30,10 @@ export interface ResolveInputActionStateOptions {
   virtualButtons?: Record<string, boolean>;
   /** Currently held physical keyboard codes, supplied by the platform. */
   keys?: ReadonlySet<string>;
+  /** Pressed state by standard gamepad button index, supplied by the platform. */
+  gamepadButtons?: readonly boolean[];
+  /** Deadzone-applied axis values by standard gamepad axis index, supplied by the platform. */
+  gamepadAxes?: readonly number[];
   path?: string;
 }
 
@@ -125,11 +136,12 @@ export function resolveInputActionProfile(
     return [action, Array.from(bindings, (binding, index) => {
       const at = `${path}.actions.${action}.${index}`;
       if (!isRecord(binding)) throw new Error(`${at} must be an object.`);
-      if ([binding.control, binding.virtualButton, binding.code].filter((value) => value !== undefined).length !== 1) {
-        throw new Error(`${at} must define exactly one of control, virtualButton or code.`);
+      if ([binding.control, binding.virtualButton, binding.code, binding.gamepadButton].filter((value) => value !== undefined).length !== 1) {
+        throw new Error(`${at} must define exactly one of control, virtualButton, code or gamepadButton.`);
       }
       if (binding.control !== undefined) return { control: digitalControl(binding.control, `${at}.control`) };
       if (binding.code !== undefined) return { code: keyboardCode(binding.code, `${at}.code`) };
+      if (binding.gamepadButton !== undefined) return { gamepadButton: gamepadIndex(binding.gamepadButton, `${at}.gamepadButton`) };
       return { virtualButton: stringId(binding.virtualButton, `${at}.virtualButton`) };
     })];
   }));
@@ -141,6 +153,7 @@ export function resolveInputActionProfile(
     return [axis, {
       negative: actionId(binding.negative, `${path}.axes.${axis}.negative`, actions),
       positive: actionId(binding.positive, `${path}.axes.${axis}.positive`, actions),
+      ...(binding.gamepadAxis === undefined ? {} : { gamepadAxis: gamepadIndex(binding.gamepadAxis, `${path}.axes.${axis}.gamepadAxis`) }),
     }];
   }));
   return { actions, axes };
@@ -156,12 +169,16 @@ export function evaluateInputActionState(
     action, bindings.some((binding) => binding.control !== undefined
       ? input[binding.control]
       : binding.code !== undefined ? options.keys?.has(binding.code) === true
-        : binding.virtualButton !== undefined && Object.prototype.hasOwnProperty.call(options.virtualButtons ?? {}, binding.virtualButton)
-          && options.virtualButtons?.[binding.virtualButton] === true),
+        : binding.gamepadButton !== undefined ? options.gamepadButtons?.[binding.gamepadButton] === true
+          : binding.virtualButton !== undefined && Object.prototype.hasOwnProperty.call(options.virtualButtons ?? {}, binding.virtualButton)
+            && options.virtualButtons?.[binding.virtualButton] === true),
   ]));
-  const axes = Object.fromEntries(Object.entries(profile.axes ?? {}).map(([axis, binding]) => [
-    axis, (actions[binding.positive] ? 1 : 0) - (actions[binding.negative] ? 1 : 0),
-  ]));
+  const axes = Object.fromEntries(Object.entries(profile.axes ?? {}).map(([axis, binding]) => {
+    const digital = (actions[binding.positive] ? 1 : 0) - (actions[binding.negative] ? 1 : 0);
+    const analog = binding.gamepadAxis === undefined ? 0 : options.gamepadAxes?.[binding.gamepadAxis] ?? 0;
+    // The default gamepad mapping also turns the stick into w/a/s/d, so a tilted stick must win over those actions.
+    return [axis, analog === 0 || !Number.isFinite(analog) ? digital : Math.max(-1, Math.min(1, analog))];
+  }));
   return {
     actions,
     axes,
@@ -176,6 +193,13 @@ function digitalControl(value: unknown, path: string): InputDigitalControl {
     throw new Error(`${path} must be one of ${INPUT_DIGITAL_CONTROLS.join(", ")}.`);
   }
   return value as InputDigitalControl;
+}
+
+function gamepadIndex(value: unknown, path: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 63) {
+    throw new Error(`${path} must be an integer in 0..63.`);
+  }
+  return value;
 }
 
 function actionId(value: unknown, path: string, actions: object): string {

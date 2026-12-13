@@ -33,7 +33,7 @@ const interactOnce = state.justPressedActions.includes("interact");
 
 `keyBindings`, `actionProfile`은 JSON에 저장할 수 있다. `code`는 문자 `e`가 아닌
 물리 키 식별자 `KeyE`이며 키보드 배열의 영향을 받지 않는다. binding 하나에는
-`control`, `code`, `virtualButton` 중 하나만 지정한다. 빈 배열은 허용하며 해당
+`control`, `code`, `virtualButton`, `gamepadButton` 중 하나만 지정한다. 빈 배열은 허용하며 해당
 control/action을 비활성화한다. 잘못된 binding과 존재하지 않는 axis action 참조는
 다른 binding의 현재 입력값과 무관하게 거절한다. 명시적인 `actionProfile: null`과
 JavaScript 배열의 빈 슬롯도 오류 경로를 포함해 거절한다. manager는 생성 시 검증하고 복사한다.
@@ -43,6 +43,38 @@ JavaScript 배열의 빈 슬롯도 오류 경로를 포함해 거절한다. mana
 같은 control에 여러 키를 연결하면 하나라도 눌린 동안 true다. 방향키나 E·Shift를
 기본 게임에 자동 추가하지 않는다. 축 값은 양수 action − 음수 action으로 -1/0/1이다.
 `control`은 키보드·게임패드·터치 등 합쳐진 legacy 입력, `code`는 키보드만 참조한다.
+
+## 게임패드 버튼과 아날로그 축
+
+`{ gamepadButton: n }`은 [standard mapping](https://w3c.github.io/gamepad/#remapping)의 버튼 번호(0..63)를
+action에 직접 묶는다. 버튼은 눌렸거나 값이 0.5를 넘으면 눌린 것이다. 일곱 control을 거치지 않으므로
+Shift 대시 같은 키보드 전용 action도 게임패드로 쓸 수 있다.
+
+축에 `gamepadAxis: n`을 더하면 그 스틱 축의 기울기를 그대로 쓴다. 값은 `gamepadDeadzone` 바깥을 0..1로
+다시 펼친 값이다. 0이 아닌 아날로그 값이 action으로 만든 -1/0/1보다 먼저다. 기본 게임패드 연결이
+스틱을 w·a·s·d에도 보내기 때문이다. 스틱을 놓으면 action 값으로 돌아간다.
+
+```ts
+actionProfile: resolveInputActionProfile({
+  actions: {
+    left: [{ control: "a" }], right: [{ control: "d" }],
+    dash: [{ code: "ShiftLeft" }, { gamepadButton: 1 }],
+  },
+  axes: { moveX: { negative: "left", positive: "right", gamepadAxis: 0 } },
+}),
+```
+
+## 실행 중 입력 설정 바꾸기
+
+`input.configure(settings)`는 manager를 다시 만들지 않고 `keyBindings`, `actionProfile`, `gamepad`,
+`gamepadIndex`, `gamepadMapping`, `gamepadDeadzone`, `pointerGestures`, `pointerGestureThreshold`를 바꾼다.
+타입은 `InputManagerConfiguration`이다. 넘긴 항목을 모두 먼저 검증하고, 하나라도 틀리면 아무것도 바꾸지 않고
+오류를 던진다. `keyBindings`는 지금 바인딩 위에 합치므로 다시 지정할 control만 넘긴다. 바꾼 뒤에는
+`clear()`처럼 눌린 키와 아직 알리지 않은 입력을 버린다. 게임패드는 다음 poll에서 스틱과 버튼이 모두 놓인
+상태를 한 번 본 뒤에 입력을 받는다.
+
+화면 조이스틱은 `virtualControls.configureJoystick({ deadzone, maxDistance })`로 바꾼다. deadzone은 [0, 1),
+maxDistance는 양수다. 조이스틱 없이 만든 `VirtualControls`에서는 오류를 던진다.
 
 ## held와 이벤트 소비
 

@@ -8,6 +8,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Added
 
+- `InputManager.configure`와 `VirtualControls.configureJoystick`으로 키 바인딩·액션 프로필·게임패드 데드존·화면 조이스틱을 실행 중에 바꾼다. action은 `{ gamepadButton }`으로 게임패드 버튼에, 축은 `gamepadAxis`로 아날로그 스틱 값에 묶는다.
 - Native 게임 파일을 연 뒤 `runtime.reconnectDataScene()`으로 저장된 변수와 물체를 다시 연결해 이어서 플레이할 수 있다.
 - Scene placement viewer와 patch가 ObjectDefinition(prefab)을 고치고 이름을 바꾸고 지운다. `updateObjectDefinition`,
   `renameObjectDefinition`, `removeObjectDefinition`과 instance를 definition 값으로 되돌리는 `resetInstanceComponents`를 더했다.
@@ -113,6 +114,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Fixed
 
+- 게임패드 매핑에서 빈 버튼 목록(`actionButtons: []`, `menuButtons: []`, `pointerButtons: []`)이 기본 버튼으로 돌아가지 않고 그 역할의 버튼을 끈다.
 - 두 프레임 사이에 눌렀다 뗀 키가 사라지지 않는다. `InputManager`의 다음 snapshot이 그 키를 한 번 눌린 것으로 알려,
   짧게 두드린 점프·발사 입력이 엔진에 닿는다.
 - 키보드로 ARIA 구분선이나 슬라이더를 조절할 때 같은 키가 게임 캐릭터도 움직이던 문제를 고쳤다.

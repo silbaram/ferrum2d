@@ -191,7 +191,7 @@ export {
   bakeAnimatedTileLayer,
   resolveAnimatedTileFrame,
 } from "../tilemapAuthoring";
-export type { GamepadInputMapping, InputActionSnapshot, InputKeyBindings, InputManagerOptions, InputSnapshot, VirtualInputState } from "../inputManager";
+export type { GamepadInputMapping, InputActionSnapshot, InputKeyBindings, InputManagerConfiguration, InputManagerOptions, InputSnapshot, VirtualInputState } from "../inputManager";
 export type {
   InputActionBinding,
   InputActionProfile,

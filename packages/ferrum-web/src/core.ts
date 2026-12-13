@@ -289,6 +289,7 @@ export type {
   InputDigitalControl,
   InputActionSnapshot,
   InputKeyBindings,
+  InputManagerConfiguration,
   InputManagerOptions,
   VirtualInputState,
   InputSnapshot,

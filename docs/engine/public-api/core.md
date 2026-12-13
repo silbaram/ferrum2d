@@ -442,6 +442,11 @@ ambience.destroy();
 core에서 import한다. `0.1.0-beta.4`부터 제공하며 [입력 계약과 기존 게임 이행](../input-actions.md)을 참고한다.
 두 snapshot 사이에 눌렀다 뗀 키는 다음 `snapshot()`·`actionSnapshot()`에서 한 번 눌린 것으로 나온다.
 snapshot이 이미 눌린 채로 본 키는 뗀 뒤 다시 알리지 않는다. `clear()`는 아직 알리지 않은 키도 버린다.
+`input.configure(settings)`는 바인딩·프로필·게임패드 설정을 실행 중에 바꾸고(`InputManagerConfiguration`),
+`virtualControls.configureJoystick({ deadzone, maxDistance })`는 화면 조이스틱을 바꾼다.
+action은 `{ gamepadButton: n }`으로 게임패드 버튼에, 축은 `gamepadAxis: n`으로 아날로그 스틱 값에 묶는다.
+자세한 규칙은 [게임패드 버튼과 아날로그 축](../input-actions.md#게임패드-버튼과-아날로그-축)과
+[실행 중 입력 설정 바꾸기](../input-actions.md#실행-중-입력-설정-바꾸기)를 따른다.
 
 ## GPU 실행 시간과 Wasm 메모리
 

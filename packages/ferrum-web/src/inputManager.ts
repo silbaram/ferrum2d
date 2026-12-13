@@ -32,6 +32,11 @@ export interface VirtualInputState {
 
 export type InputKeyBindings = Partial<Record<InputDigitalControl, readonly string[]>>;
 
+/** Settings `InputManager.configure` can replace on a live manager. */
+export type InputManagerConfiguration = Pick<InputManagerOptions,
+  "keyBindings" | "actionProfile" | "gamepad" | "gamepadIndex" | "gamepadMapping" | "gamepadDeadzone"
+  | "pointerGestures" | "pointerGestureThreshold">;
+
 export interface InputManagerOptions {
   /** Starts enabled by default. Disabled input is neutral and does not consume DOM events. */
   enabled?: boolean;
@@ -78,9 +83,9 @@ export class InputManager {
   private readonly reportedKeys = new Set<string>();
   /** Keys pressed and released before any public snapshot reported them; the next one reports them once. */
   private readonly unreportedTaps = new Set<string>();
-  private readonly keyBindings: Record<InputDigitalControl, readonly string[]>;
+  private keyBindings: Record<InputDigitalControl, readonly string[]>;
   private readonly managedCodes = new Set<string>();
-  private readonly profile: InputActionProfile;
+  private profile: InputActionProfile;
   private readonly virtualSources = new Map<string, VirtualInputState>();
   private virtualButtons: Record<string, boolean> = {};
   private readonly pendingPressed = new Set<string>();
@@ -102,8 +107,11 @@ export class InputManager {
   private activeTouchId: number | undefined;
   private activeTouchOrigin: Point | undefined;
   private gesture = { w: false, a: false, s: false, d: false };
-  private readonly gamepadMapping: Required<GamepadInputMapping>;
+  private gamepadMapping: Required<GamepadInputMapping>;
   private gamepadNeedsNeutral = false;
+  /** Raw button and deadzone-applied axis values from the last gamepad read, for action bindings. */
+  private gamepadButtons: boolean[] = [];
+  private gamepadAxes: number[] = [];
   private lastGamepad: string | undefined;
   private readonly eventWindow: Window;
   private readonly eventDocument: Document | undefined;
@@ -208,17 +216,14 @@ export class InputManager {
   private readonly onFocus = (): void => { this.focused = true; this.clear(); };
   private readonly onVisibility = (): void => { this.clear(); };
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly options: InputManagerOptions = {}) {
+  constructor(private readonly canvas: HTMLCanvasElement, private options: InputManagerOptions = {}) {
     this.options = { ...options };
     this.keyBindings = resolveKeyBindings(options.keyBindings);
     this.profile = resolveInputActionProfile(options.actionProfile === undefined ? DEFAULT_INPUT_ACTION_PROFILE : options.actionProfile);
     if (options.enabled !== undefined && typeof options.enabled !== "boolean") throw new Error("input.enabled must be a boolean.");
     this.isEnabled = options.enabled !== false;
     this.gamepadMapping = resolveGamepadMapping(options.gamepadMapping);
-    for (const codes of Object.values(this.keyBindings)) for (const code of codes) this.managedCodes.add(code);
-    for (const bindings of Object.values(this.profile.actions)) for (const binding of bindings) {
-      if (binding.code !== undefined) this.managedCodes.add(binding.code);
-    }
+    this.collectManagedCodes();
     this.actionState = evaluateInputActionState(emptyInputSnapshot(0, 0), this.profile);
     this.eventDocument = canvas.ownerDocument ?? (typeof document === "undefined" ? undefined : document);
     this.eventWindow = this.eventDocument?.defaultView ?? window;
@@ -273,6 +278,44 @@ export class InputManager {
     if (typeof enabled !== "boolean") throw new Error("input.enabled must be a boolean.");
     if (this.isEnabled === enabled) return;
     this.isEnabled = enabled;
+    this.clear();
+  }
+
+  /**
+   * Replaces input settings on a live manager, for example after a key rebind or a deadzone change. Every given field
+   * is validated before any change. `keyBindings` keeps the current binding of each omitted control; [] disables one.
+   * The other fields replace their current value. Held input is cleared without release events, as in `setEnabled`.
+   */
+  configure(settings: InputManagerConfiguration): void {
+    this.assertAlive();
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("input settings must be an object.");
+    const allowed = new Set(["keyBindings", "actionProfile", "gamepad", "gamepadIndex", "gamepadMapping", "gamepadDeadzone", "pointerGestures", "pointerGestureThreshold"]);
+    for (const key of Object.keys(settings)) if (!allowed.has(key)) throw new Error(`input settings cannot change '${key}'.`);
+    const keyBindings = settings.keyBindings === undefined ? this.keyBindings
+      : resolveKeyBindings(settings.keyBindings, this.keyBindings);
+    const profile = settings.actionProfile === undefined ? this.profile : resolveInputActionProfile(settings.actionProfile);
+    const gamepadMapping = settings.gamepadMapping === undefined ? this.gamepadMapping : resolveGamepadMapping(settings.gamepadMapping);
+    const optional = (key: "gamepad" | "pointerGestures"): void => {
+      if (settings[key] !== undefined && typeof settings[key] !== "boolean") throw new Error(`input.${key} must be a boolean.`);
+    };
+    optional("gamepad");
+    optional("pointerGestures");
+    if (settings.gamepadIndex !== undefined && (!Number.isInteger(settings.gamepadIndex) || settings.gamepadIndex < 0))
+      throw new Error("input.gamepadIndex must be a non-negative integer.");
+    if (settings.gamepadDeadzone !== undefined && (!Number.isFinite(settings.gamepadDeadzone) || settings.gamepadDeadzone < 0 || settings.gamepadDeadzone >= 1))
+      throw new Error("input.gamepadDeadzone must be a finite number in [0, 1).");
+    if (settings.pointerGestureThreshold !== undefined && (!Number.isFinite(settings.pointerGestureThreshold) || settings.pointerGestureThreshold < 0))
+      throw new Error("input.pointerGestureThreshold must be a finite non-negative number.");
+    this.keyBindings = keyBindings;
+    this.profile = profile;
+    this.gamepadMapping = gamepadMapping;
+    const next: InputManagerOptions = { ...this.options };
+    for (const key of ["gamepad", "gamepadIndex", "gamepadDeadzone", "pointerGestures", "pointerGestureThreshold"] as const) {
+      if (Object.prototype.hasOwnProperty.call(settings, key)) (next as Record<string, unknown>)[key] = settings[key];
+    }
+    this.options = next;
+    this.collectManagedCodes();
+    this.lastGamepad = undefined;
     this.clear();
   }
 
@@ -342,11 +385,21 @@ export class InputManager {
     }
   }
 
+  private collectManagedCodes(): void {
+    this.managedCodes.clear();
+    for (const codes of Object.values(this.keyBindings)) for (const code of codes) this.managedCodes.add(code);
+    for (const bindings of Object.values(this.profile.actions)) for (const binding of bindings) {
+      if (binding.code !== undefined) this.managedCodes.add(binding.code);
+    }
+  }
+
   /** `report` marks a public snapshot: it reports pending taps once. Event-driven samples only refresh action state. */
   private sample(report = false): InputSnapshot {
     const input = this.readSnapshot(true, report);
+    const active = this.active;
     const next = evaluateInputActionState(input, this.profile, {
-      keys: this.active ? this.keys : undefined, virtualButtons: this.virtualButtons,
+      keys: active ? this.keys : undefined, virtualButtons: this.virtualButtons,
+      gamepadButtons: active ? this.gamepadButtons : undefined, gamepadAxes: active ? this.gamepadAxes : undefined,
     });
     for (const [action, held] of Object.entries(next.actions)) {
       if (held && !this.actionState.actions[action]) this.pendingPressed.add(action);
@@ -416,6 +469,8 @@ export class InputManager {
 
   private readGamepad(): InputSnapshot {
     const input = emptyInputSnapshot(this.mouseX, this.mouseY);
+    this.gamepadButtons = [];
+    this.gamepadAxes = [];
     const source = this.eventWindow.navigator ?? (typeof navigator === "undefined" ? undefined : navigator);
     if (this.options.gamepad === false || typeof source?.getGamepads !== "function") return input;
     let pads: (Gamepad | null)[];
@@ -439,10 +494,17 @@ export class InputManager {
     input.s = y > deadzone; input.d = x > deadzone;
     input.space = pressed(mapping.actionButtons); input.enter = pressed(mapping.menuButtons);
     input.mouseLeft = pressed(mapping.pointerButtons);
+    const buttons = Array.from(pad.buttons, (button) => button?.pressed === true || (button?.value ?? 0) > 0.5);
+    // Past the deadzone the value is rescaled so the usable range still reaches 0..1.
+    const axes = Array.from(pad.axes, (value) => !Number.isFinite(value) || Math.abs(value) <= deadzone ? 0
+      : Math.sign(value) * Math.min(1, (Math.abs(value) - deadzone) / (1 - deadzone || 1)));
     if (this.gamepadNeedsNeutral) {
-      if (INPUT_DIGITAL_CONTROLS.every((control) => !input[control])) this.gamepadNeedsNeutral = false;
+      if (INPUT_DIGITAL_CONTROLS.every((control) => !input[control]) && !buttons.some(Boolean) && axes.every((value) => value === 0))
+        this.gamepadNeedsNeutral = false;
       return emptyInputSnapshot(this.mouseX, this.mouseY);
     }
+    this.gamepadButtons = buttons;
+    this.gamepadAxes = axes;
     return input;
   }
 
@@ -455,12 +517,14 @@ function emptyInputSnapshot(mouseX: number, mouseY: number): InputSnapshot {
   return { w: false, a: false, s: false, d: false, space: false, enter: false, mouseLeft: false, mouseX, mouseY };
 }
 
-function resolveKeyBindings(bindings: InputKeyBindings = {}): Record<InputDigitalControl, readonly string[]> {
+function resolveKeyBindings(
+  bindings: InputKeyBindings = {}, base: Record<InputDigitalControl, readonly string[]> = DEFAULT_KEYS,
+): Record<InputDigitalControl, readonly string[]> {
   if (typeof bindings !== "object" || bindings === null || Array.isArray(bindings)) throw new Error("input.keyBindings must be an object.");
   for (const name of Object.keys(bindings)) if (!INPUT_DIGITAL_CONTROLS.some((control) => control === name)) throw new Error(`input.keyBindings contains unknown control '${name}'.`);
-  const result = { ...DEFAULT_KEYS };
+  const result = { ...base };
   for (const control of INPUT_DIGITAL_CONTROLS) {
-    const codes = bindings[control] === undefined ? DEFAULT_KEYS[control] : bindings[control];
+    const codes = bindings[control] === undefined ? base[control] : bindings[control];
     if (!Array.isArray(codes)) throw new Error(`input.keyBindings.${control} must be an array.`);
     result[control] = Array.from(codes, (code, index) => keyboardCode(code, `input.keyBindings.${control}.${index}`));
   }
@@ -484,10 +548,9 @@ function resolveVirtualInput(state: VirtualInputState): VirtualInputState {
 
 function resolveGamepadMapping(mapping: GamepadInputMapping = {}): Required<GamepadInputMapping> {
   const axis = (value: number | undefined, fallback: number): number => value !== undefined && Number.isInteger(value) && value >= 0 ? value : fallback;
-  const buttons = (values: readonly number[] | undefined, fallback: readonly number[]): readonly number[] => {
-    const valid = values?.filter((value) => Number.isInteger(value) && value >= 0);
-    return valid?.length ? valid : [...fallback];
-  };
+  // An explicit list, even an empty one, replaces the default buttons for that role.
+  const buttons = (values: readonly number[] | undefined, fallback: readonly number[]): readonly number[] =>
+    values === undefined ? [...fallback] : values.filter((value) => Number.isInteger(value) && value >= 0);
   return {
     moveXAxis: axis(mapping.moveXAxis, 0), moveYAxis: axis(mapping.moveYAxis, 1),
     actionButtons: buttons(mapping.actionButtons, DEFAULT_GAMEPAD_MAPPING.actionButtons),
