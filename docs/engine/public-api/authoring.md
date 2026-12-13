@@ -582,7 +582,7 @@ Viewer는 합친 문서를 받는다. 아래 편집은 다른 draft 편집처럼
   `addObjectDefinition`에 `children`을 주면 거절한다.
 - 공유 파일에 든 definition의 자식은 같은 파일의 definition만 가리킨다. 이를 깨는 `moveObjectDefinition`과
   `addObjectDefinitionChild`는 거절하며, `mergeScenePlacementPatch`도 병합 결과에서 같은 규칙을 검사한다.
-- draft로 추가한 instance의 자식은 저장해서 다시 열 때까지 viewer state에 나오지 않는다.
+- draft로 추가한 instance의 자식도 저장된 instance의 자식처럼 state에 나오고, 고르면 그 instance가 선택되며 따로 고칠 수 없다.
 - 저장된 변형 이름은 저장할 때까지 예약된다. 지우거나 이름을 바꾼 이름을 같은 draft에서 다시 쓸 수 없다.
 - 항목 되돌리기와 변형 바꾸기는 평면 fragment instance만 받는다. include 안의 instance는 그것이 적힌 곳에서 고친다.
 - 프리팹 자식은 따로 옮기거나 고치거나 지울 수 없다. 자식을 고르면 그 자식을 놓은 장면 instance가 선택된다.

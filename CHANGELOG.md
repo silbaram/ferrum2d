@@ -57,6 +57,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   `objectDefinitions[].library`·`overriddenComponentsCount`·`variantDetails`·`children`·`childUseCount`가 생겼다.
 - Studio Properties의 프리팹 칸이 오브젝트가 따로 고친 항목을 나열하고 항목마다 **프리팹 값으로**를 둔다. 프리팹을 편집하는 동안
   **편집 대상**에서 변형을 골라 고치고, 변형을 추가·이름 변경·삭제하며, 자식 프리팹을 더하고 x·y·회전·크기·레이어·변형을 고친다.
+  **사용하는 오브젝트 선택**이 그 프리팹을 쓰는 오브젝트를 캔버스에서 한꺼번에 고른다.
   오브젝트를 고르면 그 오브젝트의 변형을 고른다. 프리팹을 공유 파일로 옮기거나 이 씬으로 가져오고, 공유 파일을 연결하거나 끊는다.
 - Studio 개발 서버와 데스크톱 host가 장면과 바뀐 공유 프리팹 파일을 함께 저장한다. 파일마다 읽은 때의 내용과 비교해 하나라도
   다르면 아무 파일도 쓰지 않는다. 데스크톱에 `read_placement_prefab_library` command와 `save_placement_scene_document`의 선택 `libraries`를 더했다.
