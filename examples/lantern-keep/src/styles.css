@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+  --ink: #f3ead2;
+  --muted: #b9b3a2;
+  --amber: #ffcf5a;
+  --night: #0d0f18;
+  --panel: rgba(18, 20, 33, 0.94);
+  --line: #3b4263;
+  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); }
+#app { height: 100%; display: grid; place-items: center; }
+.game { position: relative; width: min(100vw, calc((100vh - 48px) * 640 / 384)); aspect-ratio: 640 / 384; margin-bottom: 48px; }
+.stage { position: absolute; inset: 0; }
+.game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; outline: none; }
+.status { position: absolute; left: 0; right: 0; top: 100%; display: flex; gap: 18px; align-items: center; padding: 10px 4px; font-size: 15px; }
+.hearts { color: #ff8a8f; letter-spacing: 1px; }
+.shards { color: var(--amber); }
+.room { color: var(--ink); font-weight: 600; }
+.keys { margin-left: auto; color: var(--muted); font-size: 13px; }
+.prompt { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 6px;
+  background: rgba(13, 15, 24, 0.78); font-size: 15px; white-space: nowrap; }
+.prompt:empty { display: none; }
+.toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 6px;
+  background: rgba(13, 15, 24, 0.85); border: 1px solid var(--line); font-size: 15px; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.dialogue { position: absolute; left: 6%; right: 6%; bottom: 6%; padding: 14px 18px; border: 2px solid var(--amber); border-radius: 8px; background: var(--panel); }
+.dialogue h2 { margin: 0 0 6px; font-size: 16px; color: var(--amber); }
+.dialogue p { margin: 0 0 12px; font-size: 16px; line-height: 1.55; }
+.choices, .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 15px; color: var(--ink); background: #262b44; border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button:hover:not(:disabled), button:focus-visible { border-color: var(--amber); outline: none; background: #313757; }
+button:disabled { opacity: 0.45; cursor: default; }
+.panel { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center;
+  background: rgba(8, 9, 15, 0.72); }
+.panel[hidden], .dialogue[hidden] { display: none; }
+.panel h1 { margin: 0; font-size: clamp(24px, 4vw, 40px); color: var(--amber); letter-spacing: 1px; }
+.panel p { margin: 0; max-width: 36em; font-size: 16px; line-height: 1.6; color: var(--ink); }
+@media (max-width: 720px) {
+  .keys { display: none; }
+  .status { font-size: 13px; gap: 12px; }
+}

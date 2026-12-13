@@ -64,6 +64,13 @@ const SURFACES = [
     reason: "the site keeps navigation, inspector panels, and an example viewport in one shell as examples change",
   },
   {
+    id: "lantern-keep",
+    file: "examples/lantern-keep/src/main.ts",
+    mode: "consumer-game",
+    style: "game-owned",
+    reason: "a create-game project built only on the published package APIs, so it does not import repository demo code",
+  },
+  {
     id: "studio",
     file: "apps/studio/src/main.ts",
     mode: "shared-shell",
@@ -95,7 +102,7 @@ for (const file of exampleEntrypoints) {
   }
 }
 for (const surface of surfaces) {
-  if (surface.mode !== "editor-shell" && !surface.usesSharedHarness) {
+  if (surface.mode !== "editor-shell" && surface.mode !== "consumer-game" && !surface.usesSharedHarness) {
     errors.push(`${surface.file} must import ${SHARED_HARNESS_FILE}`);
   }
   if (surface.mode === "shared-shell" && !surface.usesSharedShell) {

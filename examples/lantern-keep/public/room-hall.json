@@ -1,0 +1,502 @@
+{
+  "format": "ferrum2d.consumer.scene-authoring",
+  "version": 1,
+  "display": {
+    "fit": {
+      "width": 640,
+      "height": 384
+    }
+  },
+  "gameplay": {
+    "primaryActor": "hero",
+    "interactionInputActionId": 91
+  },
+  "ids": {
+    "actions": {
+      "talk": 1,
+      "pull": 2,
+      "light": 3
+    },
+    "items": {
+      "shard": 1
+    }
+  },
+  "variables": [
+    {
+      "name": "hearts",
+      "scope": "global",
+      "type": "integer",
+      "default": 3
+    },
+    {
+      "name": "shards",
+      "scope": "global",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "talks",
+      "scope": "global",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "gateOpen",
+      "scope": "global",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "lit",
+      "scope": "global",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "shard.gatehouse",
+      "scope": "global",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "shard.hall",
+      "scope": "global",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "shard.vault",
+      "scope": "global",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "name": "room",
+      "scope": "global",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "behaviorRecipes": {
+    "entities": {
+      "hero": {
+        "recipes": [
+          {
+            "kind": "collisionPickup",
+            "target": "other"
+          },
+          {
+            "kind": "incrementVariable",
+            "variable": "shards",
+            "amount": 1,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "pickupCollected",
+              "item": "shard"
+            }
+          },
+          {
+            "kind": "incrementVariable",
+            "variable": "talks",
+            "amount": 1,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "talk"
+            }
+          },
+          {
+            "kind": "setVariable",
+            "variable": "gateOpen",
+            "value": true,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "pull"
+            }
+          },
+          {
+            "kind": "setVariable",
+            "variable": "lit",
+            "value": true,
+            "when": {
+              "type": "gameplayEvent",
+              "event": "interaction",
+              "action": "light"
+            }
+          }
+        ]
+      },
+      "shard": {
+        "recipes": [
+          {
+            "kind": "pickup",
+            "item": "shard",
+            "count": 1,
+            "despawn": true
+          }
+        ]
+      },
+      "light": {
+        "recipes": [
+          {
+            "kind": "interaction",
+            "action": "light",
+            "radius": 64,
+            "once": true,
+            "guard": {
+              "variable": "shards",
+              "op": ">=",
+              "value": 3
+            }
+          }
+        ]
+      }
+    }
+  },
+  "sceneComposition": {
+    "initialFragment": "hall",
+    "prefabLibraries": [
+      "lantern-prefabs.json"
+    ],
+    "prefabs": {
+      "wall": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "primitive",
+              "shape": "rect",
+              "width": 32,
+              "height": 32,
+              "color": "#00000000",
+              "layer": -50
+            },
+            "collider": {
+              "type": "aabb",
+              "halfWidth": 16,
+              "halfHeight": 16,
+              "isTrigger": false
+            },
+            "layer": "wall",
+            "body": {
+              "type": "static"
+            }
+          }
+        }
+      },
+      "door": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "primitive",
+              "shape": "rect",
+              "width": 8,
+              "height": 60,
+              "color": "#00000000",
+              "layer": -50
+            },
+            "collider": {
+              "type": "aabb",
+              "halfWidth": 4,
+              "halfHeight": 30,
+              "isTrigger": true
+            },
+            "layer": "wall",
+            "body": {
+              "type": "static"
+            }
+          }
+        }
+      },
+      "backdrop": {
+        "props": {
+          "components": {
+            "visual": {
+              "kind": "sprite",
+              "texture": "room-gatehouse",
+              "width": 640,
+              "height": 384,
+              "layer": -100
+            },
+            "collider": "none",
+            "layer": "wall"
+          }
+        }
+      }
+    },
+    "fragments": {
+      "hall": {
+        "instances": [
+          {
+            "id": "backdrop",
+            "prefab": "backdrop",
+            "x": 320,
+            "y": 192,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "texture": "room-hall"
+                }
+              }
+            }
+          },
+          {
+            "id": "hero",
+            "prefab": "hero",
+            "x": 64,
+            "y": 192,
+            "props": {
+              "behaviorRecipes": "hero"
+            }
+          },
+          {
+            "id": "beacon",
+            "prefab": "beacon",
+            "x": 320,
+            "y": 176,
+            "props": {
+              "behaviorRecipes": "light"
+            }
+          },
+          {
+            "id": "shard-hall",
+            "prefab": "shard",
+            "x": 560,
+            "y": 336,
+            "props": {
+              "behaviorRecipes": "shard"
+            }
+          },
+          {
+            "id": "wisp-north",
+            "prefab": "wisp",
+            "x": 200,
+            "y": 112
+          },
+          {
+            "id": "wisp-south",
+            "prefab": "wisp",
+            "x": 440,
+            "y": 272
+          },
+          {
+            "id": "door-west",
+            "prefab": "door",
+            "x": 4,
+            "y": 192,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 8,
+                  "height": 60
+                },
+                "collider": {
+                  "halfWidth": 4,
+                  "halfHeight": 30
+                }
+              }
+            }
+          },
+          {
+            "id": "door-north",
+            "prefab": "door",
+            "x": 320,
+            "y": 4,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 60,
+                  "height": 8
+                },
+                "collider": {
+                  "halfWidth": 30,
+                  "halfHeight": 4
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-1",
+            "prefab": "wall",
+            "x": 144,
+            "y": 16,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 288,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 144,
+                  "halfHeight": 16
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-2",
+            "prefab": "wall",
+            "x": 496,
+            "y": 16,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 288,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 144,
+                  "halfHeight": 16
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-3",
+            "prefab": "wall",
+            "x": 16,
+            "y": 96,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 128
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 64
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-4",
+            "prefab": "wall",
+            "x": 624,
+            "y": 192,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 320
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 160
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-5",
+            "prefab": "wall",
+            "x": 80,
+            "y": 80,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 16
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-6",
+            "prefab": "wall",
+            "x": 560,
+            "y": 80,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 16
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-7",
+            "prefab": "wall",
+            "x": 16,
+            "y": 288,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 128
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 64
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-8",
+            "prefab": "wall",
+            "x": 80,
+            "y": 304,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 16
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-9",
+            "prefab": "wall",
+            "x": 560,
+            "y": 304,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 32,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 16,
+                  "halfHeight": 16
+                }
+              }
+            }
+          },
+          {
+            "id": "wall-10",
+            "prefab": "wall",
+            "x": 320,
+            "y": 368,
+            "props": {
+              "componentOverrides": {
+                "visual": {
+                  "width": 640,
+                  "height": 32
+                },
+                "collider": {
+                  "halfWidth": 320,
+                  "halfHeight": 16
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -262,10 +262,12 @@ jobs:
       - name: Test Web packages
         run: pnpm test:web
 
-      # The Studio build handles Studio Kit. Reuse the SDK built by test:web.
+      # Reuse the SDK built by test:web. Studio Kit is built first: the Studio build rebuilds it,
+      # but examples/lantern-keep also imports it and may build in parallel with the Studio.
       - name: Build remaining TypeScript packages
         run: |
           pnpm pack:textures:if-present
+          pnpm --filter @ferrum2d/studio-kit build
           pnpm -r --filter './packages/*' --filter './apps/*' --filter './examples/*' \
             --filter '!@ferrum2d/ferrum-web' --filter '!@ferrum2d/studio-kit' build
 

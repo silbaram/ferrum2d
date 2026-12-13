@@ -46,6 +46,7 @@ pnpm preview:examples --host 0.0.0.0 --port 4173 --strictPort
 | 게임 응용 | [platformer](platformer/README.md) | 이동 컨트롤러 → 점프·착지·단방향/이동 발판 | `pnpm dev:platformer` |
 | 게임 응용 | [topdown-shooter](topdown-shooter/README.md) | Game Spec → 이동·사격·적 웨이브·HUD·조명·오디오 | `pnpm dev:topdown` |
 | 게임 응용 | [pixel-art](pixel-art/README.md) | 도트 원본 → 애니메이션·팔레트・노멀 조명·후처리 | `pnpm dev:pixel-art` |
+| 소비자 게임 | [lantern-keep](lantern-keep/README.md) | create-game에서 시작해 공개 패키지 API만 쓴 Data Scene 게임. 방 전환·대화·저장·플레이테스트, 1.0 준비의 실제 게임 검증(V1-5) | `pnpm --dir examples/lantern-keep dev` |
 | 제작 도구 | [Ferrum2D Studio](../apps/studio/README.md) | 씬·에셋 작성, 오브젝트 배치·카메라·도트 편집 | `pnpm dev:studio` |
 
 각 명령은 독립된 Vite 서버를 실행한다. 기능별 31개 실험은 [starter-runtime 사용법](starter-runtime/README.md), 물리 7개 장면은 [시나리오 목록](physics-sandbox/README.md#scenario-catalog)에서 설정·조작을 확인한다.

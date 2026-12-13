@@ -1,0 +1,507 @@
+{
+  "format": "ferrum2d.consumer.prefab-library",
+  "version": 1,
+  "prefabs": {
+    "hero": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "hero",
+            "width": 32,
+            "height": 32,
+            "layer": 3,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.25,
+                      "v1": 0.3333333333333333
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                },
+                {
+                  "id": 1,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.25,
+                      "v1": 0.3333333333333333
+                    },
+                    {
+                      "u0": 0.25,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 0.3333333333333333
+                    },
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 0.75,
+                      "v1": 0.3333333333333333
+                    },
+                    {
+                      "u0": 0.75,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 0.3333333333333333
+                    }
+                  ],
+                  "frameDurationsMs": [
+                    140,
+                    120,
+                    140,
+                    120
+                  ],
+                  "loop": true
+                },
+                {
+                  "id": 2,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0.3333333333333333,
+                      "u1": 0.25,
+                      "v1": 0.6666666666666666
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                },
+                {
+                  "id": 3,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0.3333333333333333,
+                      "u1": 0.25,
+                      "v1": 0.6666666666666666
+                    },
+                    {
+                      "u0": 0.25,
+                      "v0": 0.3333333333333333,
+                      "u1": 0.5,
+                      "v1": 0.6666666666666666
+                    },
+                    {
+                      "u0": 0.5,
+                      "v0": 0.3333333333333333,
+                      "u1": 0.75,
+                      "v1": 0.6666666666666666
+                    },
+                    {
+                      "u0": 0.75,
+                      "v0": 0.3333333333333333,
+                      "u1": 1,
+                      "v1": 0.6666666666666666
+                    }
+                  ],
+                  "frameDurationsMs": [
+                    140,
+                    120,
+                    140,
+                    120
+                  ],
+                  "loop": true
+                },
+                {
+                  "id": 4,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0.6666666666666666,
+                      "u1": 0.25,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                },
+                {
+                  "id": 5,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0.6666666666666666,
+                      "u1": 0.25,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.25,
+                      "v0": 0.6666666666666666,
+                      "u1": 0.5,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.5,
+                      "v0": 0.6666666666666666,
+                      "u1": 0.75,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.75,
+                      "v0": 0.6666666666666666,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "frameDurationsMs": [
+                    140,
+                    120,
+                    140,
+                    120
+                  ],
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": {
+            "type": "aabb",
+            "halfWidth": 9,
+            "halfHeight": 12,
+            "isTrigger": false
+          },
+          "layer": "player",
+          "body": {
+            "type": "kinematic"
+          }
+        }
+      }
+    },
+    "wisp": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "wisp",
+            "width": 32,
+            "height": 32,
+            "layer": 4,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.25,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.25,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 0.75,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.75,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 6,
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": {
+            "type": "circle",
+            "radius": 11,
+            "isTrigger": true
+          },
+          "layer": "enemy",
+          "body": {
+            "type": "kinematic"
+          }
+        }
+      }
+    },
+    "keeper": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "keeper",
+            "width": 32,
+            "height": 32,
+            "layer": 2,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 2,
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": {
+            "type": "aabb",
+            "halfWidth": 10,
+            "halfHeight": 12,
+            "isTrigger": false
+          },
+          "layer": "wall",
+          "body": {
+            "type": "static"
+          }
+        }
+      }
+    },
+    "shard": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "shard",
+            "width": 32,
+            "height": 32,
+            "layer": 1,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.25,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.25,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 0.75,
+                      "v1": 1
+                    },
+                    {
+                      "u0": 0.75,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 6,
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": {
+            "type": "circle",
+            "radius": 10,
+            "isTrigger": true
+          },
+          "layer": "pickup"
+        }
+      }
+    },
+    "lever": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "lever",
+            "width": 32,
+            "height": 32,
+            "layer": 1,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                },
+                {
+                  "id": 1,
+                  "frames": [
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": "none",
+          "layer": "wall"
+        }
+      }
+    },
+    "gate": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "gate",
+            "width": 32,
+            "height": 64,
+            "layer": 2,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                },
+                {
+                  "id": 1,
+                  "frames": [
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": {
+            "type": "aabb",
+            "halfWidth": 16,
+            "halfHeight": 32,
+            "isTrigger": false
+          },
+          "layer": "wall",
+          "body": {
+            "type": "static"
+          }
+        }
+      }
+    },
+    "beacon": {
+      "props": {
+        "components": {
+          "visual": {
+            "kind": "sprite",
+            "texture": "beacon",
+            "width": 32,
+            "height": 64,
+            "layer": 2,
+            "animationSet": {
+              "initialClip": 0,
+              "clips": [
+                {
+                  "id": 0,
+                  "frames": [
+                    {
+                      "u0": 0,
+                      "v0": 0,
+                      "u1": 0.5,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                },
+                {
+                  "id": 1,
+                  "frames": [
+                    {
+                      "u0": 0.5,
+                      "v0": 0,
+                      "u1": 1,
+                      "v1": 1
+                    }
+                  ],
+                  "fps": 1,
+                  "loop": true
+                }
+              ]
+            }
+          },
+          "collider": {
+            "type": "aabb",
+            "halfWidth": 12,
+            "halfHeight": 14,
+            "isTrigger": false
+          },
+          "layer": "wall",
+          "body": {
+            "type": "static"
+          }
+        }
+      }
+    }
+  }
+}

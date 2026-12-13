@@ -1,0 +1,356 @@
+{
+  "format": "ferrum2d.consumer.gameplay-replay.fixture",
+  "version": 1,
+  "scenario": "lantern-keep-surface",
+  "description": "Lantern Keep authoring surface: the first room's placements and behaviors, the public APIs src/ uses and the public assets. It is not a browser frame runner.",
+  "coverageTagDefinitionsPath": "public/gameplay-replay.coverage-tags.json",
+  "coverageTags": [
+    "lantern-keep-rooms",
+    "lantern-keep-runtime-apis"
+  ],
+  "replay": {
+    "format": "ferrum2d.gameplay-replay.run",
+    "version": 1,
+    "snapshots": [
+      {
+        "frame": 0,
+        "snapshot": {
+          "format": "ferrum2d.game-state.snapshot",
+          "version": 2,
+          "frame": 0,
+          "source": "ferrum-runtime",
+          "scene": {
+            "score": 0,
+            "gameState": 0,
+            "entityCount": 0,
+            "spriteCount": 0,
+            "cameraX": 0,
+            "cameraY": 0
+          },
+          "custom": {
+            "templateReplay": {
+              "version": 1,
+              "scenario": "lantern-keep-surface",
+              "phase": "rooms-loaded",
+              "template": {
+                "game": "lantern-keep",
+                "hasFerrumDependency": true,
+                "hasMainSource": true,
+                "authoringSurface": {
+                  "publicApis": {
+                    "createEngine": true,
+                    "createFerrumRuntime": true,
+                    "loadSceneAuthoringDocument": true,
+                    "configureDataSceneMovementAnimation": true,
+                    "setInputActionBinding": true,
+                    "setPhysicsBodyVelocity": true,
+                    "updateDataSceneSpriteAnimations": true,
+                    "setPhysicsColliderEnabled": true,
+                    "createNativeGameFileSession": true,
+                    "DialogueSession": true,
+                    "resolveDialogueGraph": true,
+                    "AudioManager": true
+                  },
+                  "rooms": [
+                    "public/scene-authoring.json",
+                    "public/room-hall.json",
+                    "public/room-vault.json"
+                  ],
+                  "sceneComposition": {
+                    "configured": true,
+                    "ok": true,
+                    "file": "public/scene-authoring.json",
+                    "instanceCount": 16,
+                    "behaviorCommandCount": 8,
+                    "appliedCommandCount": 8,
+                    "runtimeEntities": [],
+                    "runtimeEntityHandles": [
+                      {
+                        "instanceId": "backdrop",
+                        "runtimeEntity": null,
+                        "entityId": 1,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "hero",
+                        "runtimeEntity": null,
+                        "entityId": 2,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "keeper",
+                        "runtimeEntity": null,
+                        "entityId": 3,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "lever",
+                        "runtimeEntity": null,
+                        "entityId": 4,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "gate",
+                        "runtimeEntity": null,
+                        "entityId": 5,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "shard-gatehouse",
+                        "runtimeEntity": null,
+                        "entityId": 6,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "door-east",
+                        "runtimeEntity": null,
+                        "entityId": 7,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-1",
+                        "runtimeEntity": null,
+                        "entityId": 8,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-2",
+                        "runtimeEntity": null,
+                        "entityId": 9,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-3",
+                        "runtimeEntity": null,
+                        "entityId": 10,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-4",
+                        "runtimeEntity": null,
+                        "entityId": 11,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-5",
+                        "runtimeEntity": null,
+                        "entityId": 12,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-6",
+                        "runtimeEntity": null,
+                        "entityId": 13,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-7",
+                        "runtimeEntity": null,
+                        "entityId": 14,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-8",
+                        "runtimeEntity": null,
+                        "entityId": 15,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-9",
+                        "runtimeEntity": null,
+                        "entityId": 16,
+                        "entityGeneration": 0
+                      }
+                    ]
+                  }
+                },
+                "publicAssets": [
+                  "gameplay-replay.coverage-tags.json",
+                  "gameplay-replay.fixture.json",
+                  "gameplay-runtime-replay.coverage-tags.json",
+                  "gameplay-runtime-replay.fixture.json",
+                  "lantern-prefabs.json",
+                  "room-hall.json",
+                  "room-vault.json",
+                  "scene-authoring.json"
+                ]
+              }
+            }
+          },
+          "snapshotHash": "31000b24"
+        },
+        "replayHash": "31000b24"
+      },
+      {
+        "frame": 1,
+        "snapshot": {
+          "format": "ferrum2d.game-state.snapshot",
+          "version": 2,
+          "frame": 1,
+          "source": "ferrum-runtime",
+          "scene": {
+            "score": 0,
+            "gameState": 1,
+            "entityCount": 1,
+            "spriteCount": 1,
+            "cameraX": 0,
+            "cameraY": 0
+          },
+          "custom": {
+            "templateReplay": {
+              "version": 1,
+              "scenario": "lantern-keep-surface",
+              "phase": "runtime-ready",
+              "template": {
+                "game": "lantern-keep",
+                "hasFerrumDependency": true,
+                "hasMainSource": true,
+                "authoringSurface": {
+                  "publicApis": {
+                    "createEngine": true,
+                    "createFerrumRuntime": true,
+                    "loadSceneAuthoringDocument": true,
+                    "configureDataSceneMovementAnimation": true,
+                    "setInputActionBinding": true,
+                    "setPhysicsBodyVelocity": true,
+                    "updateDataSceneSpriteAnimations": true,
+                    "setPhysicsColliderEnabled": true,
+                    "createNativeGameFileSession": true,
+                    "DialogueSession": true,
+                    "resolveDialogueGraph": true,
+                    "AudioManager": true
+                  },
+                  "rooms": [
+                    "public/scene-authoring.json",
+                    "public/room-hall.json",
+                    "public/room-vault.json"
+                  ],
+                  "sceneComposition": {
+                    "configured": true,
+                    "ok": true,
+                    "file": "public/scene-authoring.json",
+                    "instanceCount": 16,
+                    "behaviorCommandCount": 8,
+                    "appliedCommandCount": 8,
+                    "runtimeEntities": [],
+                    "runtimeEntityHandles": [
+                      {
+                        "instanceId": "backdrop",
+                        "runtimeEntity": null,
+                        "entityId": 1,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "hero",
+                        "runtimeEntity": null,
+                        "entityId": 2,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "keeper",
+                        "runtimeEntity": null,
+                        "entityId": 3,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "lever",
+                        "runtimeEntity": null,
+                        "entityId": 4,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "gate",
+                        "runtimeEntity": null,
+                        "entityId": 5,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "shard-gatehouse",
+                        "runtimeEntity": null,
+                        "entityId": 6,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "door-east",
+                        "runtimeEntity": null,
+                        "entityId": 7,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-1",
+                        "runtimeEntity": null,
+                        "entityId": 8,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-2",
+                        "runtimeEntity": null,
+                        "entityId": 9,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-3",
+                        "runtimeEntity": null,
+                        "entityId": 10,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-4",
+                        "runtimeEntity": null,
+                        "entityId": 11,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-5",
+                        "runtimeEntity": null,
+                        "entityId": 12,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-6",
+                        "runtimeEntity": null,
+                        "entityId": 13,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-7",
+                        "runtimeEntity": null,
+                        "entityId": 14,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-8",
+                        "runtimeEntity": null,
+                        "entityId": 15,
+                        "entityGeneration": 0
+                      },
+                      {
+                        "instanceId": "wall-9",
+                        "runtimeEntity": null,
+                        "entityId": 16,
+                        "entityGeneration": 0
+                      }
+                    ]
+                  }
+                },
+                "publicAssets": [
+                  "gameplay-replay.coverage-tags.json",
+                  "gameplay-replay.fixture.json",
+                  "gameplay-runtime-replay.coverage-tags.json",
+                  "gameplay-runtime-replay.fixture.json",
+                  "lantern-prefabs.json",
+                  "room-hall.json",
+                  "room-vault.json",
+                  "scene-authoring.json"
+                ]
+              }
+            }
+          },
+          "snapshotHash": "02273fd0"
+        },
+        "replayHash": "02273fd0"
+      }
+    ],
+    "replayHash": "2fc140e1"
+  }
+}
