@@ -53,6 +53,13 @@ impl CheckedFile {
                 self.label()
             )))
         };
+        // A prefab moved into a shared file that is not linked yet would replace a file that is
+        // there: the way on is to link that file, not to reload.
+        let existing_library = |library: &str| {
+            Err(PlacementDesktopError::InvalidDocument(format!(
+                "prefab library '{library}' already exists on disk; undo the move, link the file with Link Shared File and move the prefab into it again"
+            )))
+        };
         match &self.expected {
             Some(expected) => {
                 if !same_json(&self.read()?, expected) {
@@ -61,7 +68,10 @@ impl CheckedFile {
             }
             None => {
                 if fs::symlink_metadata(&self.path).is_ok() {
-                    return conflict("already exists on disk");
+                    return match &self.library {
+                        Some(library) => existing_library(library),
+                        None => conflict("already exists on disk"),
+                    };
                 }
             }
         }

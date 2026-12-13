@@ -101,7 +101,7 @@ test("checked save writes nothing when a prefab library changed or already exist
   );
   await rejects(
     savePlacementDocument(file, next, listing(LIBRARY), [{ path: LIBRARY, document: library("barrel"), expectedDocument: null }]),
-    { code: "PLACEMENT_DOCUMENT_CONFLICT", message: /already exists on disk/ },
+    { code: "PLACEMENT_DOCUMENT_CONFLICT", message: /already exists on disk; undo the move, link the file with Link Shared File/ },
   );
   deepEqual(await read("scene.json"), listing(LIBRARY));
   deepEqual(await read(LIBRARY), library("crate"));

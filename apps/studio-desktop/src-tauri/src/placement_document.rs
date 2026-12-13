@@ -2469,6 +2469,7 @@ mod tests {
         )
         .expect_err("an existing file must not be overwritten as a new prefab library");
         assert!(exists.to_string().contains("already exists on disk"));
+        assert!(exists.to_string().contains("Link Shared File"));
 
         let mut escaping = listing.clone();
         escaping["sceneComposition"]["prefabLibraries"] =

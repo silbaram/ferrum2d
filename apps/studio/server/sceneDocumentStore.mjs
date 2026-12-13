@@ -57,7 +57,11 @@ export async function savePlacementDocument(file, document, expectedDocument, li
     if (!listed.includes(path)) throw new Error(`prefab library '${path}' is not listed by the scene being saved`);
     validateLibrary(library.document, path);
     if (library.expectedDocument !== null && library.expectedDocument !== undefined) validateLibrary(library.expectedDocument, path);
-    return { file: target, document: library.document, expected: library.expectedDocument ?? null, label: `Prefab library '${path}'` };
+    return {
+      file: target, document: library.document, expected: library.expectedDocument ?? null, label: `Prefab library '${path}'`,
+      // A prefab moved into a shared file that is not linked yet would replace a file that is there.
+      exists: `Prefab library '${path}' already exists on disk; undo the move, link the file with Link Shared File and move the prefab into it again.`,
+    };
   });
   if (new Set(files.map(entry => entry.file)).size !== files.length) throw new Error("a prefab library is saved twice");
   files.push({ file, document, expected: expectedDocument, label: "Scene document" });
@@ -71,7 +75,7 @@ export async function savePlacementDocument(file, document, expectedDocument, li
           if (error.code !== "ENOENT") throw error;
         }
         if (entry.expected === null) {
-          if (disk !== undefined) throw conflict(`${entry.label} already exists on disk; reload before saving.`);
+          if (disk !== undefined) throw conflict(entry.exists ?? `${entry.label} already exists on disk; reload before saving.`);
         } else if (!isDeepStrictEqual(disk, entry.expected)) {
           throw conflict(`${entry.label} changed on disk; reload before saving.`);
         }
