@@ -42,18 +42,17 @@ fn begin(state: &UpdateState) -> UpdateResult<UpdateGuard<'_>> {
         .map_err(|_| "Another update is running".to_owned())?;
     Ok(UpdateGuard(&state.busy))
 }
+/// A release is a stable x.y.z or a beta x.y.z-beta.N, as the release tags are named.
 fn target_version(value: &str) -> UpdateResult<semver::Version> {
-    let version =
-        semver::Version::parse(value).map_err(|_| "Expected an exact beta version".to_owned())?;
-    if !version.build.is_empty()
-        || version
-            .pre
-            .as_str()
-            .strip_prefix("beta.")
-            .and_then(|n| n.parse::<u64>().ok())
-            .is_none()
-    {
-        return Err("Expected an exact beta version".into());
+    let version = semver::Version::parse(value)
+        .map_err(|_| "Expected an exact release version".to_owned())?;
+    let beta = version
+        .pre
+        .as_str()
+        .strip_prefix("beta.")
+        .and_then(|n| n.parse::<u64>().ok());
+    if !version.build.is_empty() || (!version.pre.is_empty() && beta.is_none()) {
+        return Err("Expected an exact release version".into());
     }
     Ok(version)
 }
@@ -433,13 +432,20 @@ pub fn restart_studio_after_update(
 mod tests {
     use super::*;
     #[test]
-    fn update_targets_are_exact_beta_versions_and_fixed_release_urls() {
+    fn update_targets_are_exact_release_versions_and_fixed_release_urls() {
         assert!(metadata_url("0.1.0-beta.10", "windows", "x64")
             .unwrap()
             .ends_with("/ferrum-web-v0.1.0-beta.10/studio-updater-windows-x64.json"));
+        assert!(metadata_url("1.0.0", "linux", "x64")
+            .unwrap()
+            .ends_with("/ferrum-web-v1.0.0/studio-updater-linux-x64.json"));
+        // A stable release sorts above its betas, so a beta install offers it.
+        assert!(target_version("1.0.0").unwrap() > target_version("1.0.0-beta.3").unwrap());
         for invalid in [
             "latest",
-            "0.1.0",
+            "1.0",
+            "1.0.0-rc.1",
+            "1.0.0+build",
             "0.1.0-beta.01",
             "0.1.0-beta.1+other",
             "../malicious",
@@ -477,9 +483,13 @@ mod tests {
             .contains("Project does not depend"));
     }
     #[test]
-    fn release_links_allow_only_exact_github_beta_pages() {
+    fn release_links_allow_only_exact_github_release_pages() {
         assert!(release_page(
             "https://github.com/silbaram/ferrum2d/releases/tag/ferrum-web-v0.1.0-beta.10"
+        )
+        .is_ok());
+        assert!(release_page(
+            "https://github.com/silbaram/ferrum2d/releases/tag/ferrum-web-v1.0.0"
         )
         .is_ok());
         for url in [

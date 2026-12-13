@@ -13,7 +13,7 @@ export function compareUpdateVersions(a: string, b: string): number {
 export function updateReleases(value: unknown): UpdateRelease[] {
   if (!Array.isArray(value) || value.length > 100) throw Error("Invalid release list");
   return value.flatMap(row => {
-    if (!row || row.draft !== false || typeof row.tag_name !== "string" || !/^ferrum-web-v\d+\.\d+\.\d+-beta\.\d+$/u.test(row.tag_name) || !Array.isArray(row.assets)) return [];
+    if (!row || row.draft !== false || typeof row.tag_name !== "string" || !/^ferrum-web-v\d+\.\d+\.\d+(?:-beta\.\d+)?$/u.test(row.tag_name) || !Array.isArray(row.assets)) return [];
     const version = row.tag_name.slice("ferrum-web-v".length);
     try { compareUpdateVersions(version, version); } catch { return []; }
     return [{ version, tag: row.tag_name, pageUrl: `https://github.com/${UPDATE_REPOSITORY}/releases/tag/${row.tag_name}`, assets: row.assets.filter((asset: { name?: unknown; state?: unknown }) => asset?.state === "uploaded" && typeof asset.name === "string").map((asset: { name: string }) => asset.name) }];
@@ -42,6 +42,6 @@ export async function fetchUpdateReleases(signal: AbortSignal): Promise<UpdateRe
 }
 export function safeReleasePage(value: string): string {
   const url = new URL(value);
-  if (url.protocol !== "https:" || url.hostname !== "github.com" || url.port || !/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/tag\/ferrum-web-v\d+\.\d+\.\d+-beta\.\d+$/u.test(url.pathname) || url.username || url.password || url.search || url.hash) throw Error("Invalid release link");
+  if (url.protocol !== "https:" || url.hostname !== "github.com" || url.port || !/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/tag\/ferrum-web-v\d+\.\d+\.\d+(?:-beta\.\d+)?$/u.test(url.pathname) || url.username || url.password || url.search || url.hash) throw Error("Invalid release link");
   return url.href;
 }

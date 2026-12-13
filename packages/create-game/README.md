@@ -21,7 +21,7 @@ GitHub Release 전용 패키지는 `package.json.ferrumGithubRelease`에 기록�
 node packages/create-game/bin/create-game.mjs ../my-game --github-release 0.1.0-beta.0
 ```
 
-위 버전은 예시다. `--github-release`는 정확한 `x.y.z-beta.N` 또는 `ferrum-web-vx.y.z-beta.N`만 받는다. `--github-repository owner/repo`로 fork를 선택할 수 있다. 릴리스 모드와 `--ferrum-version`/`--studio-kit-version`의 혼용은 거부한다. `latest` 자동 선택은 하지 않는다.
+위 버전은 예시다. `--github-release`는 정확한 `x.y.z`(1.0.0부터의 정식 버전), `x.y.z-beta.N`이나 그 앞에 `ferrum-web-v`를 붙인 tag만 받는다. `--github-repository owner/repo`로 fork를 선택할 수 있다. 릴리스 모드와 `--ferrum-version`/`--studio-kit-version`의 혼용은 거부한다. `latest` 자동 선택은 하지 않는다.
 
 기존 source/local CLI의 `--ferrum-version` 및 `--studio-kit-version`은 유지한다. 릴리스 metadata나 옵션이 없는 source CLI는 기존 npm 범위 기본값을 사용하므로 공개 npm 패키지가 없는 동안에는 로컬 tarball 두 개를 명시해야 한다.
 
@@ -36,7 +36,7 @@ node packages/create-game/bin/create-game.mjs ../my-game --github-release 0.1.0-
 ```bash
 node packages/create-game/bin/update-game.mjs --project ../my-game
 node packages/create-game/bin/update-game.mjs --project ../my-game --apply
-# 특정 공개 beta로 고정하려면 --to x.y.z-beta.N
+# 특정 공개 릴리스로 고정하려면 --to x.y.z 또는 --to x.y.z-beta.N
 ```
 
 갱신 CLI가 포함된 릴리스에서는 `npx --yes --allow-remote=root --package="$ferrum_cli_url" ferrum-update-game --project ./my-game --apply`를 사용할 수 있다.

@@ -70,6 +70,10 @@ test("numeric beta ordering excludes incomplete/draft releases and validates mal
   const draft = { ...releaseRow(githubRelease("0.1.0-beta.99")), draft: true };
   assert.equal(selectRelease([draft, releaseRow(githubRelease("0.1.0-beta.9007199254740992")), releaseRow(old), releaseRow(latest), { tag_name: latest.tag, assets: {} }], old.repository).version, latest.version);
   assert.equal(selectRelease([{ ...releaseRow(latest), draft: undefined }], old.repository), undefined);
+  // A stable release is offered over its betas once it is published with every asset.
+  const stable = githubRelease("1.0.0"), candidate = githubRelease("1.0.0-beta.2");
+  assert.equal(selectRelease([releaseRow(candidate), releaseRow(stable), releaseRow(latest)], old.repository).version, "1.0.0");
+  assert(compareReleaseVersions("1.0.0", "1.0.0-beta.2") > 0);
 });
 test("checks scan later pages, remain read-only, and reject source/workspace/custom manager projects", async t => {
   const f = await fixture(t), before = await readFile(path.join(f.root, "package.json"));
@@ -91,6 +95,12 @@ test("manifest update keeps unrelated scripts and all Ferrum companions aligned;
   assert.notEqual(value.devDependencies["@ferrum2d/studio-kit"], old.studioKit);
   assert.equal(value.scripts.test, "custom");
   assert.throws(() => updateManifest({ scripts: { "ferrum:agents": "echo customized" } }, latest), /manual update/);
+  // The generated agents command keeps updating across the beta-to-stable step.
+  const beta = githubRelease("1.0.0-beta.2"), stable = githubRelease("1.0.0");
+  const agents = release => `npx --yes --allow-remote=root --package=${release.agents} ferrum2d-agents init --tools codex,claude,gemini`;
+  const toStable = updateManifest({ scripts: { "ferrum:agents": agents(beta) } }, stable);
+  assert.equal(toStable.scripts["ferrum:agents"], agents(stable));
+  assert.equal(updateManifest(toStable, githubRelease("1.0.1")).scripts["ferrum:agents"], agents(githubRelease("1.0.1")));
 });
 test("direct official SDK URL installs work without generator metadata; local shorthand remains untouched", async t => {
   const f = await fixture(t), source = structuredClone(f.metadata); delete source.ferrumGithubRelease;

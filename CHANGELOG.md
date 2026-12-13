@@ -76,6 +76,10 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 - create-game 템플릿의 harness 설정에 `missingSceneBehavior`를, runtime replay의 `captureDeterministicRuntimeSnapshots`에
   `setupFiles`를 더했다. Data Scene 게임은 행동 없는 벽·마커를 허용하고, 장면을 적용할 때 쓴 texture resolver 같은 callback을
   Native 파일 세션에 등록할 수 있다. 둘 다 생략하면 지금과 같다.
+- 1.0.0부터의 정식 버전(`x.y.z`, tag `ferrum-web-vx.y.z`)을 릴리스 버전으로 받는다. `create-game --github-release`, 프로젝트
+  엔진 업데이트(`ferrum-update-game`), Studio의 버전 확인·앱 업데이트가 정식 버전을 같은 base의 beta보다 새 버전으로 고른다.
+  이 도구가 들어간 release보다 이전 beta는 정식 버전을 건너뛰므로, 그 사용자는 먼저 새 beta로 업데이트한다.
+  npm 경로는 계속 beta만 다룬다.
 - create-game으로 만든 Data Scene 게임 예제 [Lantern Keep](examples/lantern-keep/README.md)을 더했다(방 세 개, 대화, 저장·불러오기,
   브라우저 플레이테스트).
 

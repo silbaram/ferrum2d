@@ -12,7 +12,7 @@ export function checkGuideVersions(root, candidate) {
   let guideVersion;
   for (const file of guideFiles) {
     const source = readFileSync(path.join(root, file), "utf8");
-    const version = source.match(/\*\*엔진 `(\d+\.\d+\.\d+-beta\.\d+)`\*\*/)?.[1];
+    const version = source.match(/\*\*엔진 `(\d+\.\d+\.\d+(?:-beta\.\d+)?)`\*\*/)?.[1];
     if (file === guideFiles[0]) guideVersion = version;
     if (!version || version !== guideVersion) errors.push(`${file}: expected consumer guide baseline ${guideVersion ?? "(missing)"}`);
     const pins = [...source.matchAll(/github\.com\/silbaram\/ferrum2d\/(?:blob|tree|releases\/download)\/([^/\s)]+)\//g)];

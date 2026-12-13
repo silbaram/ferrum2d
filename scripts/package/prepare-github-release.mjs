@@ -135,7 +135,7 @@ function parseArgs(args) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--help")) {
-    console.log("Usage: pnpm release:github:prepare -- --version x.y.z-beta.N [--repository owner/repo] [--output directory] [--skip-build] [--skip-package-check]\nCreates local assets only; does not publish, tag, or modify source package versions.");
+    console.log("Usage: pnpm release:github:prepare -- --version x.y.z|x.y.z-beta.N [--repository owner/repo] [--output directory] [--skip-build] [--skip-package-check]\nCreates local assets only; does not publish, tag, or modify source package versions.");
   } else {
     try {
       const result = await prepareGithubRelease(parseArgs(process.argv.slice(2)));

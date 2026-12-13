@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Exact beta version (for example 0.1.0-beta.0)'
+        description: 'Exact release version: a beta (for example 1.0.0-beta.1) or a stable version (for example 1.0.0)'
         required: true
         type: string
       include_studio:
@@ -13,7 +13,7 @@ on:
         default: false
         type: boolean
       attach_to_draft:
-        description: 'Build all Studio installers and attach the verified SDK and installers to a draft prerelease'
+        description: 'Build all Studio installers and attach the verified SDK and installers to a draft release (a pre-release for a beta)'
         required: false
         default: false
         type: boolean
@@ -50,7 +50,7 @@ jobs:
           const release = githubRelease(process.env.RELEASE_VERSION, process.env.GITHUB_REPOSITORY);
           if (release.version !== process.env.RELEASE_VERSION ||
               (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== release.tag)) {
-            throw new Error('Enter an exact beta version and select its source branch or matching tag');
+            throw new Error('Enter an exact release version and select its source branch or matching tag');
           }
           JS
       - name: Check Studio release identity before release builds
@@ -220,7 +220,7 @@ jobs:
         with:
           name: distribution-candidate
           path: artifacts/distribution-candidate
-      - name: Attach verified files to the draft prerelease
+      - name: Attach verified files to the draft release
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           RELEASE_VERSION: ${{ inputs.version }}

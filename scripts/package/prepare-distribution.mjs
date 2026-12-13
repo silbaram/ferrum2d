@@ -30,7 +30,7 @@ export function parseDistributionArgs(argv) {
     if (key === "studio") (options.studios ??= []).push(value); else options[name] = value;
   }
   if (command === "prepare") {
-    if (!options.version) throw new Error("--version x.y.z-beta.N is required");
+    if (!options.version) throw new Error("--version x.y.z or x.y.z-beta.N is required");
     githubRelease(options.version, options.repository);
     options.component ??= "all";
     if (!["engine", "studio", "all"].includes(options.component)) throw new Error("--component must be engine, studio or all");
@@ -74,7 +74,7 @@ export async function prepareDistribution(options, context = {}) {
 
 export const distributionHelp = `Ferrum2D engine SDK / Studio release preparation (no publishing)
 
-prepare --version x.y.z-beta.N [--component engine|studio|all] [--repository owner/repo]
+prepare --version x.y.z|x.y.z-beta.N [--component engine|studio|all] [--repository owner/repo]
         [--output NEW_DIR] [--plan] [--no-sign] [--with-updater] [--engine-bundle ENGINE_DIR]
         [--skip-engine-build] [--skip-engine-package-check]
 assemble --engine ENGINE_DIR --studio STUDIO_DIR [--studio OTHER_OS_DIR] --output NEW_DIR

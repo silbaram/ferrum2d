@@ -2,6 +2,15 @@
 
 Ferrum2D는 npm 레지스트리에 공개하지 않고 GitHub Releases의 설치용 `.tgz` 파일을 `npx`/`npm install`로 사용하는 배포 경로를 제공한다. **로컬 묶음 준비와 원격 Release 공개는 별개다.** 아래 명령의 버전은 설치할 공개 릴리스 또는 준비할 새 후보에 맞춰 지정한다.
 
+## 버전 형식
+
+릴리스 버전은 beta `x.y.z-beta.N`이거나, 1.0.0부터 정식 `x.y.z`다. tag는 `ferrum-web-v<버전>`이다. beta는 GitHub pre-release로,
+정식 버전은 일반 release로 공개한다. 정식 버전은 같은 base의 beta보다 새 버전으로 비교한다(`1.0.0` > `1.0.0-beta.3`).
+`rc` 같은 다른 접미사는 받지 않는다. npm 경로는 계속 beta만 다룬다(`publishConfig.tag: "beta"`, `latest` 공개는 별도 승인 범위).
+
+정식 버전을 이해하는 생성기·업데이트·Studio는 `1.0.0-beta.1`부터 들어 있다. 그 이전 beta를 설치한 사용자는 먼저 그 이후의 beta로
+업데이트한 뒤 정식 버전으로 업데이트한다. 이전 도구는 정식 버전 release를 목록에서 건너뛴다.
+
 ## 게임 개발자 설치 흐름
 
 환경만 설치할 때는 [AI 에이전트용 초기 설치](../../engine/ai-agent-install.md),
@@ -28,7 +37,7 @@ node packages/create-game/bin/create-game.mjs ../my-game \
   --github-repository silbaram/ferrum2d
 ```
 
-`--github-release`는 `x.y.z-beta.N` 또는 `ferrum-web-vx.y.z-beta.N`만 받는다. `latest`, 버전 범위, URL은 받지 않는다. `--github-repository`는 `owner/repo` 형식이다. 생성기 package의 embedded metadata는 자신의 package version/tag와 일치해야 한다. 릴리스 모드와 개별 `--ferrum-version`/`--studio-kit-version` override를 섞으면 디렉터리를 생성하기 전에 실패한다.
+`--github-release`는 `x.y.z`, `x.y.z-beta.N`이나 그 앞에 `ferrum-web-v`를 붙인 tag만 받는다. `latest`, 버전 범위, URL은 받지 않는다. `--github-repository`는 `owner/repo` 형식이다. 생성기 package의 embedded metadata는 자신의 package version/tag와 일치해야 한다. 릴리스 모드와 개별 `--ferrum-version`/`--studio-kit-version` override를 섞으면 디렉터리를 생성하기 전에 실패한다.
 
 릴리스 metadata/옵션이 없는 source CLI는 기존 registry 범위 기본값을 유지한다. npm 미공개 상태에서 source CLI를 사용하는 기존 로컬 tarball 경로는 두 dependency를 명시해야 한다.
 
@@ -39,7 +48,7 @@ node packages/create-game/bin/create-game.mjs ../my-game \
 엔진을 빌드할 수 있는 Rust stable, Wasm target, wasm-pack, Node.js 24 이상과 pnpm 환경에서 실행한다.
 
 ```bash
-ferrum_candidate_version="<준비할 새 x.y.z-beta.N 버전>"
+ferrum_candidate_version="<준비할 새 x.y.z-beta.N 또는 x.y.z 버전>"
 pnpm install
 pnpm release:candidate-check --version "$ferrum_candidate_version"
 pnpm test:github-release
@@ -139,7 +148,7 @@ sudo apt-get install pkg-config libwebkit2gtk-4.1-dev libxdo-dev libssl-dev liba
 ## 버전 확인과 업데이트
 
 Studio의 **도움말 → 버전 및 업데이트**는 앱/내장 엔진과 게임 프로젝트 SDK를 따로 표시한다.
-GitHub `/releases/latest`는 beta를 제외하므로 공개 release 목록을 최대 5페이지 조회하고 exact beta를 숫자로 비교한다.
+GitHub `/releases/latest`는 beta를 제외하므로 공개 release 목록을 최대 5페이지 조회하고 exact 버전(정식과 beta)을 숫자로 비교한다.
 draft·source archive·단순 Git push는 새 버전으로 선택하지 않는다. API 제한/오프라인은 오류를 표시하며 설치를 시작하지 않는다.
 
 프로젝트 갱신은 [create-game의 CLI](https://github.com/silbaram/ferrum2d/blob/main/packages/create-game/README.md)로도 실행할 수 있다.
