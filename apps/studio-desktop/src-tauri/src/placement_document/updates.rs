@@ -117,12 +117,16 @@ impl HelperDirectory {
             std::process::id(),
             SERIAL.fetch_add(1, Ordering::Relaxed)
         ));
-        let mut builder = fs::DirBuilder::new();
+        // Only Unix sets a mode, so the builder is mutable there alone (Windows would warn about `mut`).
         #[cfg(unix)]
-        {
+        let builder = {
             use std::os::unix::fs::DirBuilderExt;
+            let mut builder = fs::DirBuilder::new();
             builder.mode(0o700);
-        }
+            builder
+        };
+        #[cfg(not(unix))]
+        let builder = fs::DirBuilder::new();
         builder.create(&directory).map_err(|e| e.to_string())?;
         let result = Self(directory);
         for (name, source) in [
