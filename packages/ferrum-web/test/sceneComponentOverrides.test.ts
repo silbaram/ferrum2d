@@ -163,6 +163,9 @@ test("updateComponentOverrides sets, replaces and removes an instance's field ov
   ])).document;
   deepEqual(components(added, "b"), { ...BOX, layer: "pickup" });
   throws(() => mergeScenePlacementPatch(document, patch([
+    { kind: "addInstance", fragment: "main", instance: { id: "b", prefab: "box", props: { componentOverrides: { layer: "pickup" } } } },
+  ], 5)), /version 6/);
+  throws(() => mergeScenePlacementPatch(document, patch([
     { kind: "addObjectDefinition", id: "lamp", definition: { props: { componentOverrides: { layer: "pickup" } } } },
   ])), /an object definition has nothing to override/);
 });

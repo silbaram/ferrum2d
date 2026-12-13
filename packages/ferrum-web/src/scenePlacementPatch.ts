@@ -503,6 +503,8 @@ export function mergeScenePlacementPatch(
           operation.instance,
           `${operationPath}.instance`,
         );
+        if (instance.props?.componentOverrides !== undefined)
+          requirePrefabVersion(patch, `${operationPath}.instance.props.componentOverrides`);
         assertUniqueNextInstanceId(
           fragments,
           instance.id,
