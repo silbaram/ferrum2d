@@ -1801,7 +1801,8 @@ bind/select 검증 실패는 이전 snapshot 참조, mutable 쓰기 권한, enti
 snapshot/replay hash에 포함되며 restore는 변수 복원 뒤 lifecycle을 복원한 다음 custom callback을 호출한다.
 따라서 `paused`와 `levelComplete` 저장은 fresh runtime에서도 같은 상태로 복원된다. version `1`은
 validation에서 거절하므로 저장 데이터가 필요한 consumer는 새 버전으로 재캡처 또는 명시적 migration이
-필요하다. Built-in Shooter state ABI는 lifecycle code 계약 변경과 함께 version `18`이다. Built-in snapshot은
+필요하다. Built-in Shooter state ABI는 version `19`이며 같은 버전만 읽는다. 버전 사이의 규칙은
+[저장과 문서 형식의 버전](format-versions.md)을 따른다. Built-in snapshot은
 기존 `title|playing|gameOver`만 허용하고 Data Scene 전용 `paused|levelComplete` code는 복원에서 거절한다.
 `includeDataSceneState: true` capture는 active Data Scene에서만 허용되며 restore authoring option의
 `activateDataScene: false`는 mutation 전에 거절한다.

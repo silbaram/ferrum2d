@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { snapshotDataSceneComponentTemplates, registerSceneAuthoringComponentTemplates } from "./dataSceneComponentTemplates.js";
 import { resolveDataScenePhysics, type DataScenePhysicsSpec } from "./dataScenePhysics.js";
 import { validateDataScenePhysicsJointReferences } from "./dataScenePhysicsJoints.js";
@@ -122,7 +123,7 @@ export function resolveSceneAuthoringDocument(
   if (document.version !== SCENE_AUTHORING_DOCUMENT_VERSION) {
     throw gameplayAuthoringDiagnosticError(
       `${path}.version`,
-      `must be ${SCENE_AUTHORING_DOCUMENT_VERSION}`,
+      `must be ${SCENE_AUTHORING_DOCUMENT_VERSION}${newerFormatVersionHint(document.version, SCENE_AUTHORING_DOCUMENT_VERSION)}`,
     );
   }
 

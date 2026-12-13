@@ -98,6 +98,7 @@ Starter adapters support scene-specific mutations and reject unsupported visual/
 | Physics inputs, queries, and replay | [Physics Spec (Korean)](../../engine/physics-spec.md) |
 | Projectile, weapon, prefab, reaction, and effect primitives | [Runtime Extensibility (Korean)](../../engine/runtime-extensibility.md) |
 | Detailed API compatibility and migration | [Migration Guide (Korean)](../../engine/public-api/migration-guide.md) |
+| Which scene, save and patch versions 1.x reads | [Format Versions (Korean)](../../engine/public-api/format-versions.md) |
 
 When changing the engine's public surface, update the export facade, surface manifest, relevant references,
 and consumer checks together. A documentation translation does not change API support tiers.

@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import type { ShooterAtlasFrameSpec, ShooterAtlasSpec } from "./gameSpec.js";
 
 export interface AtlasSpriteInput {
@@ -337,7 +338,7 @@ export function textureAtlasDocumentToShooterAtlas(
   document: PackedTextureAtlasDocument,
 ): ShooterAtlasSpec {
   if (document.format !== TEXTURE_ATLAS_PACK_FORMAT || document.version !== TEXTURE_ATLAS_PACK_VERSION) {
-    throw new Error("Unsupported texture atlas document format or version.");
+    throw new Error(`Unsupported texture atlas document format or version${document.format === TEXTURE_ATLAS_PACK_FORMAT ? newerFormatVersionHint(document.version, TEXTURE_ATLAS_PACK_VERSION) : ""}.`);
   }
   return {
     frames: { ...document.frames },

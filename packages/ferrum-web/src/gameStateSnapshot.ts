@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { snapshotSpatialEnvironment, spatialEnvironmentSnapshotFeature } from "./spatialEnvironmentFeatures.js";
 import { preflightDataSceneLighting } from "./dataSceneRuntimeTarget.js";
 import {
@@ -517,7 +518,7 @@ export function validateGameStateSnapshot(
     throw new Error(`${path}.format must be '${GAME_STATE_SNAPSHOT_FORMAT}'.`);
   }
   if (snapshot.version !== GAME_STATE_SNAPSHOT_VERSION) {
-    throw new Error(`${path}.version must be ${GAME_STATE_SNAPSHOT_VERSION}.`);
+    throw new Error(`${path}.version must be ${GAME_STATE_SNAPSHOT_VERSION}${newerFormatVersionHint(snapshot.version, GAME_STATE_SNAPSHOT_VERSION)}.`);
   }
   nonNegativeInteger(snapshot.frame, `${path}.frame`);
   if (snapshot.source !== "ferrum-runtime") {
@@ -614,7 +615,7 @@ export function validateDataSceneStateSnapshot(
     snapshot.version !== DATA_SCENE_STATE_VERSION
   ) {
     throw new Error(
-      `${path}.version must be 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 or ${DATA_SCENE_STATE_VERSION}.`,
+      `${path}.version must be 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 or ${DATA_SCENE_STATE_VERSION}${newerFormatVersionHint(snapshot.version, DATA_SCENE_STATE_VERSION)}.`,
     );
   }
   const documentFeature = spatialEnvironmentSnapshotFeature(snapshotSpatialEnvironment(snapshot.authoringDocument));

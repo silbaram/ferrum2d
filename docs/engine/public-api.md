@@ -97,6 +97,7 @@ Spatial `lighting.probes`의 공개 설정 타입 `SpatialLightProbeSpec`도 cor
 | [Migration Guide](public-api/migration-guide.md) | root aggregate/internal path import를 목적별 public subpath로 이전하는 절차 |
 | [Runtime Extensibility](runtime-extensibility.md) | projectile/weapon/prefab/reaction/effect event의 제품 기준 설명 |
 | [Native 게임 파일](public-api/native-game-files.md) | Native·SDK 자원 저장, 새 Engine 준비·교체, platform adapter와 한도 |
+| [저장과 문서 형식의 버전](public-api/format-versions.md) | 씬 문서·세이브·patch 형식마다 1.x가 읽는 버전, 버전을 올리는 기준, 새 버전 거절 |
 | [Data Scene Authoring](data-scene-authoring.md) | generic data scene 최소 authoring envelope |
 | [Data Scene 표현 확장](data-scene-presentation.md) | 캐릭터별 atlas 클립, 지면 투영, 태양 방향광과 native 그림자 |
 | [Physics Spec](physics-spec.md) | physics authoring, solver, query, snapshot/replay 계약 |
@@ -195,6 +196,9 @@ Public export를 추가, 삭제, rename하면 다음을 함께 확인한다.
 
 Wasm bridge, runtime frame buffer, public type contract가 바뀌면 `pnpm build`와 관련
 smoke도 같이 실행한다.
+
+저장 파일이나 작성 문서의 형식을 바꾸면 [저장과 문서 형식의 버전](public-api/format-versions.md)의 기준으로
+버전을 올릴지 정하고, 고정 fixture(`packages/ferrum-web/test/fixtures/formats/`)를 다시 만들지 않는다.
 
 ## 기본 사용 예시
 

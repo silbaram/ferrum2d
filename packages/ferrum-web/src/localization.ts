@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { loadResourceFont } from "./nativeFileResourceFonts.js";
 import { localizationDiagnosticError } from "./diagnostics.js";
 
@@ -230,7 +231,7 @@ export function resolveBitmapFontAtlas(
     throw invalid(`${path}.format`, `must be '${BITMAP_FONT_ATLAS_FORMAT}'`);
   }
   if (value.version !== BITMAP_FONT_ATLAS_VERSION) {
-    throw invalid(`${path}.version`, `must be ${BITMAP_FONT_ATLAS_VERSION}`);
+    throw invalid(`${path}.version`, `must be ${BITMAP_FONT_ATLAS_VERSION}${newerFormatVersionHint(value.version, BITMAP_FONT_ATLAS_VERSION)}`);
   }
   const lineHeight = positiveFinite(value.lineHeight as number, `${path}.lineHeight`);
   if (!isRecord(value.glyphs)) {

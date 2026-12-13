@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { nonNegativeNumber } from "./physicsAuthoringNumbers.js";
 import { validateWorldSolverState } from "./physicsWorldSolverState.js";
 import { physicsSpecDiagnosticError } from "./diagnostics.js";
@@ -176,7 +177,7 @@ export function validatePhysicsWorldSnapshot(
     throw physicsSpecDiagnosticError(`${path}.format`, `must be '${PHYSICS_WORLD_SNAPSHOT_FORMAT}'`);
   }
   if (snapshotRecord.version !== 1 && snapshotRecord.version !== PHYSICS_WORLD_SNAPSHOT_VERSION) {
-    throw physicsSpecDiagnosticError(`${path}.version`, `must be ${PHYSICS_WORLD_SNAPSHOT_VERSION}`);
+    throw physicsSpecDiagnosticError(`${path}.version`, `must be 1 or ${PHYSICS_WORLD_SNAPSHOT_VERSION}${newerFormatVersionHint(snapshotRecord.version, PHYSICS_WORLD_SNAPSHOT_VERSION)}`);
   }
   if (snapshotRecord.source !== "physics-spec") {
     throw physicsSpecDiagnosticError(`${path}.source`, "must be 'physics-spec'");

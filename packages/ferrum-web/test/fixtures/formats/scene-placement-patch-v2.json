@@ -1,0 +1,7 @@
+{
+  "format": "ferrum2d.scene-placement.patch",
+  "version": 2,
+  "operations": [
+    { "kind": "updateTransform", "instanceId": "sign", "transform": { "x": 172, "y": 36 } }
+  ]
+}

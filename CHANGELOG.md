@@ -10,6 +10,7 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 - 적용된 Data Scene 개체를 씬을 다시 적용하지 않고 바꾼다. `engine.updateDataSceneSprites`(위치·보이기·회전·크기·기준점·색·불투명도), `engine.setDataSceneCollisionTiles`(격자 칸), `updateDataSceneSpriteAnimations`의 `speed`·`direction`, `runtime.dataScene.updateSprites`·`addInstances`·`removeInstances`·`authoringDocument()`를 더했다. 다른 개체의 handle은 그대로이며 native 저장에 들어간다.
 - `createFerrumRuntime`이 초기 씬 전에 시작 자원을 준비한다. `spatialModels` 옵션으로 공간 모델을 등록하고 GPU에 올리며, primitive 도형 텍스처를 스스로 만들고(`loadDataScenePrimitiveTextures`), 렌더러를 `flatLightingPreparer` 기본값으로 넘겨 lit 문서로 바로 시작한다.
+- 저장과 문서 형식의 버전 정책을 정했다([문서](docs/engine/public-api/format-versions.md)). 1.x는 1.0의 씬 문서·프리팹 라이브러리·patch·JSON 게임 상태를 계속 읽고, 더 새로운 버전은 `comes from a newer Ferrum2D` 안내와 함께 거절한다. Native 게임 파일은 같은 빌드 전용이며 다른 빌드의 파일은 새 오류 code `VERSION`으로 거절한다(이전에는 `DATA`).
 - `InputManager.configure`와 `VirtualControls.configureJoystick`으로 키 바인딩·액션 프로필·게임패드 데드존·화면 조이스틱을 실행 중에 바꾼다. action은 `{ gamepadButton }`으로 게임패드 버튼에, 축은 `gamepadAxis`로 아날로그 스틱 값에 묶는다.
 - Native 게임 파일을 연 뒤 `runtime.reconnectDataScene()`으로 저장된 변수와 물체를 다시 연결해 이어서 플레이할 수 있다.
 - Scene placement viewer와 patch가 ObjectDefinition(prefab)을 고치고 이름을 바꾸고 지운다. `updateObjectDefinition`,
