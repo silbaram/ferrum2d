@@ -40,6 +40,31 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 - `resolveSceneAuthoringDocument`에 `allowInstancesWithoutComponents` 옵션을 더했다. `validateComponents`와 함께 쓰면
   components가 없는 instance는 허용하고 나머지 instance의 components는 그대로 검증한다.
 - Studio에서 사각형·원을 선택하면 선택 테두리의 네 변과 네 모서리를 끌어 크기를 바꾼다. 변은 한 축만 바꾼다.
+- 여러 장면이 같은 프리팹을 쓰는 공유 프리팹 파일(`ferrum2d.consumer.prefab-library` v1)을 더했다. 장면은 쓰는 파일을
+  `sceneComposition.prefabLibraries`에 적는다. `loadSceneAuthoringDocument`가 장면과 공유 파일을 함께 읽어 합치고,
+  `mergeScenePrefabLibraries`·`splitScenePrefabLibraries`가 이미 가진 JSON을 합치고 나눈다. 합친 문서의 공유 프리팹은 `library`를 가진다.
+- Variant와 instance가 `props.componentOverrides`로 물려받은 components의 일부 항목만 덮는다. object는 key별로 합치고, 배열과 값은
+  교체하며, `null`은 지운다. 해석된 instance는 `componentOverrides`와 `inheritedComponents`를 알린다. `applyDataSceneComponentOverrides`,
+  `diffDataSceneComponents`, `dataSceneComponentOverridePaths`, `removeDataSceneComponentOverride`, `DATA_SCENE_COMPONENT_OVERRIDES_PROP`를 더했다.
+- 프리팹의 `children`이 다른 프리팹을 부모 기준 위치에 함께 놓는다. 놓인 자식은 `<instance id>/<child id>` instance가 되고 위치·회전·
+  크기·레이어를 부모와 합성한다. 순환과 16단계보다 깊은 중첩은 거절한다. 실행 중에는 부모와 자식이 독립된 entity다.
+- Placement patch v6(`SCENE_PLACEMENT_PATCH_PREFAB_VERSION`)를 더했다. `updateComponentOverrides`, `moveObjectDefinition`,
+  `addPrefabLibrary`, `removePrefabLibrary`, 변형을 더하고 고치고 이름을 바꾸고 지우는 `*ObjectDefinitionVariant`, `updateInstanceVariant`,
+  자식을 더하고 고치고 빼는 `*ObjectDefinitionChild` operation을 받는다. viewer는 이 편집이 있을 때만 v6로 export하며 이전 reader는 v6를 거절한다.
+- Scene placement viewer에 같은 이름의 변형·자식 편집과 `moveObjectDefinition`, `resetInstanceComponentOverride`,
+  `resetObjectDefinitionVariantOverride`를 더했다. state에 `prefabLibraries`, `instances[].overriddenComponentPaths`·`prefabChild`,
+  `objectDefinitions[].library`·`overriddenComponentsCount`·`variantDetails`·`children`·`childUseCount`가 생겼다.
+- Studio Properties의 프리팹 칸이 오브젝트가 따로 고친 항목을 나열하고 항목마다 **프리팹 값으로**를 둔다. 프리팹을 편집하는 동안
+  **편집 대상**에서 변형을 골라 고치고, 변형을 추가·이름 변경·삭제하며, 자식 프리팹을 더하고 x·y·회전·크기·레이어·변형을 고친다.
+  오브젝트를 고르면 그 오브젝트의 변형을 고른다. 프리팹을 공유 파일로 옮기거나 이 씬으로 가져오고, 공유 파일을 연결하거나 끊는다.
+- Studio 개발 서버와 데스크톱 host가 장면과 바뀐 공유 프리팹 파일을 함께 저장한다. 파일마다 읽은 때의 내용과 비교해 하나라도
+  다르면 아무 파일도 쓰지 않는다. 데스크톱에 `read_placement_prefab_library` command와 `save_placement_scene_document`의 선택 `libraries`를 더했다.
+- create-game 템플릿이 장면의 공유 프리팹 파일을 함께 읽는다. `ferrum:apply-placement-patch`는 바뀐 공유 파일도 쓰고 report의 `files`에
+  알리며, `public/` 아래 다른 장면이 쓰는 공유 프리팹이나 변형을 파일에서 빼는 patch를 거절한다. `ferrum:authoring-report`의
+  `objectDefinitions[]`에 `library`·`sourceFile`, `overriddenComponentsCount`·`overriddenComponentsInstances`, `variants`, `children`,
+  `childUseCount`가 생겼고, variant와 instance의 잘못된 `componentOverrides`를 그 위치로 알린다.
+- AI agent용 안내(`@ferrum2d/agents` 템플릿)가 한 항목만 바꿀 때 `updateComponentOverrides`를 쓰게 하고, 변형·자식·공유 파일 patch와
+  version 6, 자식 id 규칙을 담았다.
 
 ### Changed
 
@@ -58,6 +83,10 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 - Studio Properties의 **정의 생성**(Create Definition) 버튼 이름을 **프리팹으로 만들기**(Create Prefab)로 바꿨다. 같은 기능이며,
   Placement의 프리팹 타일 아래에 만드는 방법을 안내한다.
 - Studio Properties의 Visual·Collider 모양을 아이콘으로 고른다. 고른 모양의 크기를 그림으로 보여 주고 그 모양이 쓰는 칸만 표시한다.
+- 프리팹을 따르는 오브젝트의 Visual·Collider를 Studio나 viewer `updateInstanceComponents`로 고치면 바뀐 항목만 `props.componentOverrides`로
+  저장한다. 나머지 항목은 계속 프리팹을 따른다. 지금까지는 그 오브젝트가 components 전체를 따로 가졌다. Studio의 프리팹 사용 수는
+  **따름**, **일부 항목만 고침**, **따로 고침** 세 가지로 나뉜다. `updateComponents`로 전체 components를 주면 그 instance의 `componentOverrides`는 지운다.
+- Placement patch와 viewer가 `/`가 들어간 새 instance id를 추가·이름 바꾸기에서 거절한다. `/`는 프리팹 자식 id의 구분자다.
 
 ### Fixed
 

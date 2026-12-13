@@ -110,8 +110,10 @@ generatorInvalid/generationFailed/resultInvalid를 지원한다. CSP·Wasm/Worke
 | API | 계약 |
 | --- | --- |
 | `resolveSceneAuthoringDocument(...)` | data scene authoring envelope를 검증한다. |
+| `loadSceneAuthoringDocument(...)`, `mergeScenePrefabLibraries(...)`, `splitScenePrefabLibraries(...)` | 장면과 공유 프리팹 파일을 읽어 합치고, 쓸 때 다시 나눈다. [프리팹 구성 API](#프리팹-구성-api와-patch-v6) |
 | `resolveSceneCompositionSpec(...)` | prefab, fragment, instance 배치를 정규화한다. |
-| `instantiateSceneFragment(...)` | fragment를 deterministic instance list로 펼친다. |
+| `instantiateSceneFragment(...)` | fragment를 deterministic instance list로 펼친다. 프리팹 자식은 놓은 instance 바로 뒤에 온다. |
+| `applyDataSceneComponentOverrides(...)`, `diffDataSceneComponents(...)` | `props.componentOverrides` 항목 단위 덮기를 적용하거나 두 component set의 차이로 만든다. |
 | `resolveDataSceneComponentsSpec(...)` | `props.components` v1 `visual` 또는 legacy `sprite`, collider, layer, template descriptor를 검증하고 정규화한다. |
 | `DATA_SCENE_PRIMITIVE_TEXTURES`, `dataSceneObjectVisualBounds(...)` | primitive visual fallback texture id와 placement/picking용 resolved visual bounds를 노출한다. |
 | `applyDataSceneAuthoringDocument(...)` | scene-authoring envelope와 optional 변수 선언을 검증하고 Data Scene runtime target으로 spawn한 뒤 behavior recipe command를 적용한다. 결과의 `variables`로 선언된 값을 접근한다. |
@@ -302,8 +304,9 @@ collider 형태나 텍스처 투명도는 검사하지 않는다.
 `removeInstance(instanceId)`는 원본 scene-authoring 문서를 직접 수정하지 않고 viewer 내부 draft
 overlay만 갱신한다. `state().instances`, `state().selected`, screen-coordinate picking bounds,
 `state().draftPatch`, `exportPatch()`는 이 draft를 반영한다. transform draft가 원본 transform과
-같아지면 해당 operation은 자동 제거된다. component draft는 UI-owned `props.components` 전체를
-교체하는 낮은 빈도 authoring patch이며, draft add instance의 component edit은 해당 `addInstance`
+같아지면 해당 operation은 자동 제거된다. component draft는 자기 `props.components`를 가진 instance에서는 그 전체를
+교체하고, 프리팹을 따르는 평면 instance에서는 받은 전체 set과 물려받은 값의 차이만 `props.componentOverrides`로 남기는
+낮은 빈도 authoring patch다. draft add instance의 component edit은 해당 `addInstance`
 operation 안으로 접힌다. object definition draft도 UI-owned `props.components`만 쓸 수 있고,
 같은 draft 안에서 새 ObjectDefinition/Prefab을 참조하는 instance를 추가할 수 있다.
 behavior binding draft는 `props.behaviorRecipes` 참조만 attach/detach하고 `behaviorRecipes.entities`
@@ -317,10 +320,13 @@ ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
 | `updateObjectDefinition(id, components)` | definition의 `props.components` 전체를 교체한다. 다른 props와 variant는 유지한다. |
 | `renameObjectDefinition(id, nextId)` | definition id를 바꾼다. 이 definition을 쓰는 모든 fragment instance와 draft instance가 새 id를 따른다. |
 | `removeObjectDefinition(id)` | definition을 지운다. 문서의 어느 fragment에서든 쓰는 instance가 남아 있으면 그 id를 알리고 거부한다. |
-| `resetInstanceComponents(instanceId)` | instance가 직접 가진 `props.components`를 버리고 definition의 값을 다시 따른다. |
+| `resetInstanceComponents(instanceId)` | instance가 직접 가진 `props.components`나 `props.componentOverrides`를 버리고 definition의 값을 다시 따른다. |
+
+공유 파일 이동, 항목 하나 되돌리기, 변형과 자식 편집은 [프리팹 구성 API와 patch v6](#프리팹-구성-api와-patch-v6)에 있다.
 
 - `props.components`는 부분 병합하지 않는다. instance가 `props.components`를 직접 가지면 definition의 값을 쓰지 않으므로,
   definition을 고쳐도 그 instance는 바뀌지 않는다. `state().instances[].ownsComponents`가 이 상태를 알려 준다.
+  `props.componentOverrides`만 가진 instance는 덮은 항목 외에는 definition을 따른다.
 - `state().objectDefinitions[].instanceCount`는 문서 전체에서 그 definition을 쓰는 fragment instance 수다. draft의 추가·삭제를 반영한다.
 - `state().objectDefinitions[].ownComponentsCount`는 그중 `props.components`를 직접 가진 instance 수다. definition을 고쳐도
   바뀌지 않는 instance가 몇인지 알려 준다. 편집 중인 fragment는 draft를 반영하고, 나머지 fragment는 저장된 값으로 센다.
@@ -331,7 +337,7 @@ ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
 - `ownsComponents`는 id가 없는 instance와 여러 단계 include 안의 instance에도 맞게 나온다.
 - 되돌린 instance에 definition과 같은 값을 `updateInstanceComponents`로 다시 써도 그 instance는 계속 definition을 따른다.
 - 같은 draft에서 추가한 definition을 고치거나 이름을 바꾸거나 지우면 해당 `addObjectDefinition`/`addInstance` operation 안으로 접힌다.
-- instance를 복제하면 원본이 definition을 따르는 경우 복제본도 따른다. 직접 가진 components만 복사한다.
+- instance를 복제하면 원본이 definition을 따르는 경우 복제본도 따른다. 직접 가진 components나 항목 덮기만 복사한다.
 - viewer는 생성할 때 받은 문서를 다시 resolve해 draft를 반영한다. variant까지 정확히 따르려면 resolve 전의 authored 문서를 넘긴다.
 `createScenePlacementPatchStore(...)`는 이 patch를 JSON export용으로 보관하는 export-only store다.
 
@@ -470,8 +476,8 @@ loop나 Wasm ABI에는 새 per-entity mutation 경로를 추가하지 않는다.
 
 `mergeScenePlacementPatch(document, patch, options?)`는 `ScenePlacementPatch`의
 `updateTransform`, `updateResolvedTransform`, `updateComponents`, `updateBehaviorBinding`, `renameInstance`, `addObjectDefinition`,
-`updateObjectDefinition`, `renameObjectDefinition`, `removeObjectDefinition`, `addInstance`, `removeInstance` operation을
-scene-authoring document clone에 적용한다. 원본 문서는 수정하지 않고, `behaviorRecipes`, prefab
+`updateObjectDefinition`, `renameObjectDefinition`, `removeObjectDefinition`, `addInstance`, `removeInstance` operation과
+[patch v6](#프리팹-구성-api와-patch-v6)의 프리팹 operation을 scene-authoring document clone에 적용한다. 원본 문서는 수정하지 않고, `behaviorRecipes`, prefab
 catalog의 agent-owned props 같은 영역은 그대로 보존한다. `updateBehaviorBinding`은
 instance/ObjectDefinition의 `props.behaviorRecipes` 참조만 바꾸고 `behaviorRecipes.entities` 본문은
 보존한다. `addObjectDefinition`은 `props.components`
@@ -490,9 +496,9 @@ ObjectDefinition 편집은 patch v5(`SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSI
 | `removeObjectDefinition { id }` | 쓰는 fragment instance가 하나라도 있으면 거부한다. 같은 patch의 앞선 `removeInstance`는 반영한다. |
 | `updateComponents { instanceId, components: null }` | instance의 `props.components`를 지운다. 직접 가진 값이 없거나 definition에 따를 components가 없으면 거부한다. |
 
-- 위 네 가지는 v5에서만 받는다. v1~v4 patch에 들어 있으면 병합을 거부한다.
+- 위 네 가지는 v5와 v6에서 받는다. v1~v4 patch에 들어 있으면 병합을 거부한다.
 - v5는 `spatial` 또는 `lighting` envelope 중 하나를 함께 실을 수 있고, 둘을 함께 싣지는 못한다.
-- viewer는 위 편집이 있을 때만 v5로 export한다. 그 밖의 patch는 지금처럼 v2·v3·v4다.
+- viewer는 위 편집이 있을 때만 v5로 export한다. v6 편집이 함께 있으면 v6다. 그 밖의 patch는 지금처럼 v2·v3·v4다.
 - 이전 reader는 v5를 거절한다. 모르는 operation kind는 이제 건너뛰지 않고 진단과 함께 거부한다.
 - definition 편집은 문서 전체에 영향을 주므로 `allowedFragments`를 넘긴 병합에서는 거부한다.
 - `changedInstanceIds`에는 고치거나 이름을 바꾼 definition을 쓰는 instance 중 `id`가 있는 것이 들어간다.
@@ -530,6 +536,93 @@ Rust host는 브라우저가 `1.0`을 `1`로 보내는 숫자 정규화도 허�
 같은 host의 저장은 직렬화하고 같은 디렉터리의 임시 파일을 sync한 뒤 기준을 재확인하고 교체한다.
 기존 파일 권한을 유지한다. 독립 외부 writer와 비교/교체 사이의 경쟁까지 원자적으로 잠그는 계약은 아니다.
 `ScenePlacementSaveAdapter` 공용 인터페이스는 유지되며 다른 host는 자체 정합성 정책을 구현한다.
+
+### 프리팹 구성 API와 patch v6
+
+공유 프리팹 파일, 항목 단위 덮기, 변형, 프리팹 자식의 문서 형식과 합성 규칙은
+[프리팹 구성](../data-scene-authoring.md#프리팹-구성)을 따른다. 이 절은 그 형식을 읽고 쓰는 SDK 함수,
+viewer 편집, patch operation을 정리한다. 모두 낮은 빈도 authoring 경로이며 Rust/Wasm ABI를 바꾸지 않는다.
+
+| API | 계약 |
+| --- | --- |
+| `loadSceneAuthoringDocument(url, options?)` | 장면 JSON과 그 `sceneComposition.prefabLibraries` 파일을 읽어 합친 문서를 반환한다. 목록이 없으면 읽은 그대로다. |
+| `mergeScenePrefabLibraries(document, libraries, options?)` | 경로→공유 파일 JSON map을 장면에 합친다. 합친 프리팹은 `library`를 가진다. 중복 id, 읽지 않은 파일, 잘못된 파일은 거절한다. |
+| `splitScenePrefabLibraries(document, options?)` | `{ document, libraries }`로 나눈다. `libraries`는 목록의 모든 파일을 비어 있어도 파일 전체 형태로 담는다. |
+| `scenePrefabLibraryPaths(document, options?)`, `validateScenePrefabLibraryPath(value, path)` | 장면의 공유 파일 목록과 경로 하나를 검사한다. |
+| `resolveScenePrefabLibraryUrl(sceneUrl, libraryPath)` | 장면 URL의 폴더 기준으로 공유 파일 URL을 만든다. query와 hash는 버린다. |
+| `SCENE_PREFAB_LIBRARY_FORMAT`, `SCENE_PREFAB_LIBRARY_VERSION` | `"ferrum2d.consumer.prefab-library"`와 `1`이다. |
+| `applyDataSceneComponentOverrides(components, overrides)` | 항목 단위 덮기 규칙으로 덮은 새 component set을 반환한다. |
+| `diffDataSceneComponents(inherited, components)` | `inherited`를 `components`로 만드는 덮기를 반환한다. 둘이 같으면 빈 object다. |
+| `dataSceneComponentOverridePaths(overrides, inherited?)` | 덮기가 바꾸는 항목을 `visual.color` 같은 경로로 반환한다. 모양을 바꿔 통째로 교체하는 object는 경로 하나다. |
+| `removeDataSceneComponentOverride(overrides, path)` | 한 항목을 뺀 덮기를 반환한다. 마지막 항목이었으면 `undefined`다. |
+| `DATA_SCENE_COMPONENT_OVERRIDES_PROP` | 예약 props key `"componentOverrides"`다. |
+
+`loadSceneAuthoringDocument`는 `options.fetch`·`init`을 받고 기본으로 `cache: "no-cache"`로 읽는다. 응답이 실패하면 그 URL과
+HTTP 상태를 담아 거절한다. `ResolvedSceneCompositionPrefab`는 선택 `library`와 `children`을, resolved spec은 선택
+`prefabLibraries`를 가진다. `ResolvedSceneCompositionInstance`는 자기 `componentOverrides`가 있으면 그 값과 덮기 전의
+`inheritedComponents`를 함께 가지며, 변형이 덮은 값은 이미 합친 `props.components`에만 반영된다.
+
+Viewer는 합친 문서를 받는다. 아래 편집은 다른 draft 편집처럼 Undo 한 건이며, 하나라도 있으면 `exportPatch()`가 v6 patch를 만든다.
+
+| 메서드 | 동작 |
+| --- | --- |
+| `moveObjectDefinition(id, library)` | definition을 공유 파일 경로로 옮기거나 `null`로 장면 파일에 되돌린다. 목록에 없는 경로는 저장할 때 목록에 더해진다. |
+| `resetInstanceComponentOverride(instanceId, path)` | `overriddenComponentPaths`의 한 항목을 definition 값으로 되돌린다. 마지막 항목이면 instance가 definition을 그대로 따른다. |
+| `addObjectDefinitionVariant(id, variantId, variant?)` | definition 또는 `variant.extends` 변형과 같은 상태로 시작하는 변형을 더한다. |
+| `updateObjectDefinitionVariant(id, variantId, components)` | 받은 전체 set과 물려받은 값의 차이를 변형의 `componentOverrides`로 저장한다. 통째 `components`를 가진 변형은 그 set을 교체한다. |
+| `resetObjectDefinitionVariantOverride(id, variantId, path?)` | 변형이 바꾼 항목 하나를, `path`가 없으면 변형이 정한 값 전체를 물려받은 값으로 되돌린다. |
+| `renameObjectDefinitionVariant(id, variantId, nextVariantId)` | 그 변형을 쓰는 instance, 그 변형을 `extends`하는 변형, 프리팹 자식이 새 이름을 따른다. |
+| `removeObjectDefinitionVariant(id, variantId)` | instance, 다른 변형의 `extends`, 프리팹 자식이 그 변형을 쓰면 거절한다. |
+| `updateInstanceVariant(instanceId, variant)` | 현재 fragment에 직접 적힌 instance의 변형을 바꾸거나 `null`로 뺀다. instance의 항목 덮기는 그대로 둔다. |
+| `addObjectDefinitionChild(id, child)` | 저장된 definition에 저장된 definition을 자식으로 더한다. 그 definition의 모든 instance에 `<instance id>/<child id>`로 나타난다. |
+| `updateObjectDefinitionChild(id, childId, changes)` | 자식의 `x`·`y`·`rotationRadians`·`scale`·`layer`나 `variant`(`null`이면 뺀다)를 바꾼다. |
+| `removeObjectDefinitionChild(id, childId)` | 자식을 빼며 그 definition의 모든 instance에서도 사라진다. |
+
+- 이번 draft에서 추가한 definition에는 자식을 줄 수 없고 자식으로도 쓸 수 없다. 저장한 뒤 편집한다.
+- draft로 추가한 instance의 자식은 저장해서 다시 열 때까지 viewer state에 나오지 않는다.
+- 저장된 변형 이름은 저장할 때까지 예약된다. 지우거나 이름을 바꾼 이름을 같은 draft에서 다시 쓸 수 없다.
+- 항목 되돌리기와 변형 바꾸기는 평면 fragment instance만 받는다. include 안의 instance는 그것이 적힌 곳에서 고친다.
+- 프리팹 자식은 따로 옮기거나 고치거나 지울 수 없다. 자식을 고르면 그 자식을 놓은 장면 instance가 선택된다.
+
+| state 필드 | 뜻 |
+| --- | --- |
+| `prefabLibraries` | 장면이 쓰는 공유 파일 경로. draft 이동으로 더해질 경로를 포함한다. 없으면 생략한다. |
+| `instances[].overriddenComponentPaths` | instance가 덮은 항목 경로. 없으면 생략한다. |
+| `instances[].prefabChild` | 프리팹 자식이면 `{ instanceId, prefab, childId }`. `instanceId`는 가장 바깥 프리팹을 놓은 장면 instance다. |
+| `objectDefinitions[].library` | definition이 들어 있는 공유 파일. 장면 파일이면 생략한다. |
+| `objectDefinitions[].overriddenComponentsCount` | 항목 덮기로 일부만 따로 둔 instance 수. `ownComponentsCount`와 겹치지 않는다. |
+| `objectDefinitions[].variantDetails[]` | 변형별 `id`, `extends?`, `instanceCount`, `ownsComponents`, `overriddenComponentPaths?`와 해석된 `visual`·`collider`·`componentLayer`·`body`. |
+| `objectDefinitions[].children[]` | 자식별 `id`, `prefab`, `variant?`, definition 기준 `transform`. |
+| `objectDefinitions[].childUseCount` | 다른 definition의 자식으로 쓰인 횟수. 0이 아니면 지울 수 없다. |
+
+`mergeScenePlacementPatch`가 받는 v6(`SCENE_PLACEMENT_PATCH_PREFAB_VERSION`) operation은 다음과 같다. v6는 v5의 모든 operation을 함께 받는다.
+
+| operation | 병합 규칙 |
+| --- | --- |
+| `updateComponentOverrides { instanceId, overrides }` | instance의 `props.componentOverrides`를 바꾼다. `null`이면 지워 definition을 그대로 따른다. 자기 `props.components`가 있으면 거부한다. |
+| `moveObjectDefinition { id, library }` | definition을 공유 파일로 옮기거나 `null`로 장면 파일에 되돌린다. 목록에 없는 경로는 목록에 더한다. |
+| `addPrefabLibrary { path }` | 공유 파일을 목록에 더한다. `options.prefabLibraries[path]`가 있으면 그 프리팹을 합치고, 없으면 빈 파일로 시작한다. 이미 있는 경로는 거부한다. |
+| `removePrefabLibrary { path }` | 목록에서 빼고 그 파일의 프리팹을 문서에서 뺀다. 그 프리팹을 쓰는 instance가 있으면 거부한다. 파일은 지우지 않는다. |
+| `addObjectDefinitionVariant { id, variantId, variant }` | `variant`는 `extends?`와 `props?`만 받는다. 이미 있는 이름과 없는 `extends`는 거부한다. |
+| `updateObjectDefinitionVariant { id, variantId, components?, componentOverrides? }` | 둘 중 하나 이상이 필요하다. 값은 교체하고 `null`은 지운다. `components`를 주면 변형의 `componentOverrides`는 지운다. |
+| `renameObjectDefinitionVariant { id, variantId, nextVariantId }` | 그 변형을 쓰는 instance, `extends`, 프리팹 자식이 새 이름을 따른다. |
+| `removeObjectDefinitionVariant { id, variantId }` | instance, 다른 변형의 `extends`, 프리팹 자식이 쓰면 거부한다. |
+| `updateInstanceVariant { instanceId, variant }` | instance의 변형을 바꾸거나 `null`로 뺀다. instance의 항목 덮기는 유지한다. |
+| `addObjectDefinitionChild { id, child }` | `child`는 `id`, `prefab`, `variant`, `x`, `y`, `rotationRadians`, `scale`, `layer`, `props`만 받는다. 같은 자식 id는 거부한다. |
+| `updateObjectDefinitionChild { id, childId, changes }` | `changes`는 `x`, `y`, `rotationRadians`, `scale`, `layer`, `variant`만 받는다. `variant: null`은 변형을 뺀다. |
+| `removeObjectDefinitionChild { id, childId }` | definition의 자식을 뺀다. |
+
+- 위 operation은 v6에서만 받는다. v1~v5 patch에 들어 있으면 `requires scene placement patch version 6`으로 거부한다.
+  `addObjectDefinition`의 `definition.library`·`children`이나 변형 `componentOverrides`, `addInstance`의 `props.componentOverrides`도 v6가 필요하다.
+- `updateComponents`로 전체 components를 주면 그 instance의 `componentOverrides`는 지운다. 덮기만 가지려면 먼저
+  `updateComponents { components: null }`로 자기 components를 버린 뒤 `updateComponentOverrides`를 보낸다.
+- `renameObjectDefinition`은 그 definition을 가리키는 프리팹 자식도 함께 고친다. `removeObjectDefinition`은 다른 definition의 자식으로
+  쓰이는 definition을 거부한다.
+- definition, 변형, 자식, 공유 파일 편집은 문서 전체에 영향을 주므로 `allowedFragments`를 넘긴 병합에서는 거부한다.
+- 자식이 가리키는 프리팹·변형의 존재, 프리팹 순환, 항목 덮기 결과의 component 검증은 모든 operation을 적용한 뒤 한 번에 검사한다.
+- `addInstance`와 `renameInstance`는 `/`가 들어간 새 instance id를 거부한다. `/`는 프리팹 자식 id의 구분자다.
+- `MergeScenePlacementPatchOptions.prefabLibraries`는 patch가 처음 목록에 더하는 공유 파일의 내용이다. 경로를 key로 한다.
+- 병합은 합친 문서를 받고 합친 문서를 돌려준다. 디스크에 쓸 때는 `splitScenePrefabLibraries`로 나눠 바뀐 파일만 쓴다.
 
 ### 2D scene lighting placement patch
 

@@ -92,9 +92,11 @@ Ferrum2D authoring 문서에서 `sceneComposition.prefabs`는 재사용 가능�
 문서와 placement tool에서는 `Prefab/ObjectDefinition`을 병기한다.
 
 `sceneComposition.fragments[].instances[]`의 각 항목은 `ObjectInstance`다. instance는 안정적인
-`instance.id`, 참조할 `prefab`, transform, optional `variant`, 제한된 `props.components` override를 가진다.
-Ferrum2D Studio가 저장하는 patch는 UI-owned transform, add/remove/rename, `props.components`
-전체 교체만 수행한다. behavior recipe 본문, FSM command, gameplay sequence는 agent-owned 영역으로 남기고,
+`instance.id`, 참조할 `prefab`, transform, optional `variant`, 제한된 `props.components` 또는
+`props.componentOverrides` override를 가진다. 여러 장면이 쓰는 공유 프리팹 파일, 항목 단위 덮기, 변형,
+프리팹 안의 프리팹은 [프리팹 구성](#프리팹-구성)을 따른다.
+Ferrum2D Studio가 저장하는 patch는 UI-owned transform, add/remove/rename, components와 항목 덮기,
+프리팹(ObjectDefinition)과 그 변형·자식·저장 위치 편집만 수행한다. behavior recipe 본문, FSM command, gameplay sequence는 agent-owned 영역으로 남기고,
 rename/remove 시에는 binding migration preview 또는 conflict diagnostic을 먼저 노출한다.
 
 Ferrum2D Studio의 선택·화면 이동은 2D/HD-2D 뷰포트 왼쪽 도구 모음에 둔다.
@@ -110,6 +112,153 @@ Inspector는 변형·시각 입력을 먼저 표시하고 식별/진단 정보�
 구성 요소의 복귀는 해당 leaf만 바꿔 노멀·애니메이션·그림자·바디와 다른 입력을 보존한다. 원본 없는 객체·구조 변경·제거 미지원 optional 값은 임의 기본값으로 복귀하지 않는다.
 에셋 카드 클릭은 검사 대상만 바꾼다. 상세의 배치·도트·노멀·사용처는 기존 작업에 위임하며 씬 객체 선택을 자산 검사와 구분한다.
 가져오기/노멀의 주 동작·다른 작업과 단계 표시는 등록·씬 적용·파일 저장을 자동 연쇄 실행하지 않는다. 저장·참조·stale 가드는 그대로 유지한다.
+
+## 프리팹 구성
+
+프리팹은 작성 시점에 TypeScript가 합성한다. 아래 네 기능은 Rust runtime, Wasm ABI, 문서 `version`을 바꾸지 않으며,
+새 key가 없는 기존 장면은 이전과 같게 해석된다. 이 기능을 고치는 placement patch operation은 patch v6에서만 받는다.
+SDK 함수와 patch 규칙은 [Authoring API](public-api/authoring.md#프리팹-구성-api와-patch-v6)를 따른다.
+
+### 공유 프리팹 파일
+
+여러 장면이 같은 프리팹을 쓰려면 프리팹을 공유 파일(프리팹 라이브러리)에 둔다. 파일 이름은 `*.prefab-library.json`을 권한다.
+
+```json
+{
+  "format": "ferrum2d.consumer.prefab-library",
+  "version": 1,
+  "prefabs": {
+    "crate": { "props": { "components": { "...": "..." } } }
+  }
+}
+```
+
+장면은 쓰는 공유 파일을 `sceneComposition.prefabLibraries`에 적는다. 경로는 장면 파일이 있는 폴더 기준이다.
+
+```json
+"sceneComposition": {
+  "prefabLibraries": ["prefabs/common.prefab-library.json"],
+  "prefabs": { "door": { "...": "..." } },
+  "fragments": { "...": "..." }
+}
+```
+
+- 공유 파일에는 `format`, `version`, `prefabs`만 둔다. 다른 key가 있으면 읽기를 거절한다. 저장이 파일 전체를 프리팹으로
+  다시 쓰므로 모르는 key를 받아 주면 조용히 사라지기 때문이다.
+- 경로는 `/`로 구분한 상대 경로이고 `.json` 파일을 가리켜야 한다. 절대 경로, URL(`:`·`?`·`#` 포함), `\`, 빈 조각·`.` 조각,
+  같은 경로의 중복은 거절한다.
+- `loadSceneAuthoringDocument(url)`는 장면 파일과 목록의 공유 파일을 함께 읽어 합친 문서를 돌려준다. 이미 가진 JSON은
+  `mergeScenePrefabLibraries(document, libraries)`로 합친다. 합친 문서에서 공유 프리팹은 자기 파일 경로를 `library`에 가진다.
+  resolver, Data Scene runtime, viewer, 진단은 이 합친 문서를 받는다.
+- 같은 프리팹 id가 장면과 공유 파일, 또는 두 공유 파일에 함께 있으면 두 위치를 알리고 거절한다. 목록의 파일을 읽지 못하면
+  장면 읽기를 거절하며 일부만 합친 문서를 만들지 않는다.
+- 공유 파일을 합치지 않은 장면을 resolve하면 `references unknown prefab` 오류에 공유 파일을 먼저 읽으라는 안내가 붙는다.
+- 쓸 때는 `splitScenePrefabLibraries(document)`가 `library`가 있는 프리팹을 그 파일로, 나머지를 장면 파일로 나눈다.
+  디스크의 장면 파일과 공유 파일에는 `library` 필드가 없다. 있으면 읽기를 거절한다.
+- 공유 프리팹의 값을 고치면 그 파일을 쓰는 모든 장면이 바뀐다. Ferrum2D Studio와 생성 프로젝트의 `ferrum:apply-placement-patch`는
+  같은 프로젝트의 다른 장면이 쓰는 공유 프리팹을 파일에서 빼는 편집(이름 바꾸기, 지우기, 장면으로 옮기기)과 그 변형의
+  이름 바꾸기·지우기를 거절한다. 여러 파일 저장 규칙은 [Studio 저장 host 계약](https://github.com/silbaram/ferrum2d/blob/main/apps/studio/README.md#저장-host-계약)을 따른다.
+
+### 항목 단위 덮기
+
+variant와 instance의 `props.componentOverrides`는 물려받은 `components` 위에 바뀐 항목만 덮는다. 덮지 않은 항목은
+계속 프리팹을 따르므로, 색만 따로 둔 instance도 프리팹의 크기 변경을 따른다.
+
+```json
+{ "id": "crate_red", "prefab": "crate", "x": 96, "y": 0,
+  "props": { "componentOverrides": { "visual": { "color": "#c0392b" } } } }
+```
+
+- 프리팹 → variant(`extends` 사슬 순서) → fragment include의 props → instance 순서로 한 층씩 적용한다.
+  층에 `props.components`가 있으면 그때까지의 값을 통째로 바꾸고, `props.componentOverrides`가 있으면 그 위에 덮는다.
+  include의 props는 지금처럼 값을 통째로 바꾸거나 더할 뿐이다.
+- 덮는 방식: object는 key별로 합치고, 배열과 그 밖의 값은 교체하며, `null`은 그 key를 지운다. 덮는 object가
+  `kind`·`type`·`shape`를 다른 값으로 바꾸면 합치지 않고 통째로 바꾼다. 사각형을 원으로 바꾸면 사각형의 `width`·`height`가 남지 않는다.
+- 한 층에 `components`와 `componentOverrides`를 함께 두면 거절한다. 프리팹 자신의 `props`와 include의 `props`에는
+  `componentOverrides`를 둘 수 없다. include는 덮을 프리팹이 하나로 정해지지 않기 때문이다.
+- 물려받을 `components`가 없거나 물려받은 값이 공유 component template(`components.template`)이면 거절한다.
+- 덮은 결과는 `props.components`와 같은 component 검증을 통과해야 한다.
+- 해석된 instance의 `props`에는 합친 `components`만 남는다. 자기 `componentOverrides`가 있는 instance는 그 덮기를
+  `componentOverrides`로, 덮기 전의 값을 `inheritedComponents`로 함께 가진다.
+- `props.components`를 통째로 가진 기존 instance는 계속 프리팹 변경을 따르지 않는다.
+
+### 프리팹 변형
+
+`prefabs.<id>.variants.<variantId> = { extends?, props? }`는 프리팹에서 몇 가지만 다른 변형이다.
+instance와 프리팹 자식은 `variant`로 변형을 고른다.
+
+- 변형은 자기 프리팹 안에서만 유효하다. `extends`는 같은 프리팹의 다른 변형을 가리키며 순환은 거절한다.
+- 변형의 `props.componentOverrides`는 물려받은 값과 다른 항목만 가진다. Studio와 viewer가 만든 변형은 이 형식으로 저장된다.
+  `props.components`를 통째로 가진 기존 변형도 그대로 읽으며, 그런 변형은 프리팹의 components 변경을 따르지 않는다.
+- instance의 변형을 바꿔도 그 instance가 따로 덮은 항목은 그대로 남는다.
+- placement patch와 viewer는 instance, 다른 변형의 `extends`, 프리팹 자식이 쓰는 변형의 삭제를 거절한다. 변형 이름을 바꾸면
+  그 변형을 가리키는 instance·`extends`·자식이 함께 바뀐다.
+
+### 프리팹 안의 프리팹
+
+프리팹의 `children`은 다른 프리팹을 부모 기준 위치에 놓는다.
+
+```json
+"turret": {
+  "props": { "components": { "...": "..." } },
+  "children": [
+    { "id": "base", "prefab": "turret_base", "y": 12, "layer": -1 },
+    { "id": "lamp", "prefab": "lamp", "variant": "red", "x": 8, "y": -10 }
+  ]
+}
+```
+
+- 자식 항목은 `id`, `prefab`, `variant`, `x`, `y`, `rotationRadians`, `scale`, `layer`, `props`만 받는다.
+  `props`는 instance와 같은 규칙(통째 `components` 또는 `componentOverrides`)을 따른다.
+- 자식이 있는 프리팹을 놓으면 그 instance 뒤에 자식마다 instance가 하나씩 생긴다. id는 `<instance id>/<child id>`이고,
+  위치·회전·크기·레이어는 부모 instance의 값과 합성한다. 부모를 돌리면 자식의 위치와 회전도 함께 돈다.
+  자식 프리팹의 자식도 같은 방식으로 이어진다(예: `turret_1/lamp/bulb`).
+- 자식 id는 한 프리팹 안에서 고유해야 하고 `/`를 쓸 수 없다. placement patch와 viewer는 `/`가 들어간 새 장면 instance id를
+  추가·이름 바꾸기에서 거절한다.
+- 자식이 가리키는 프리팹과 변형은 있어야 한다. 프리팹이 자기 자신을 직접 또는 다른 프리팹을 거쳐 포함하면 거절하고,
+  fragment include와 같은 한도인 16단계보다 깊게 중첩해도 거절한다.
+- fragment include가 옮긴 instance의 자식은 함께 옮겨진다. include의 `instanceTransforms`로 자식을 따로 옮기면 거절한다.
+- 장면에서 자식을 따로 옮기거나 고치거나 지우지 않는다. 자식은 프리팹의 `children`에서 바꾸며, 그 프리팹을 쓰는 모든 instance에 반영된다.
+- 실행 중에는 부모 개체와 자식 개체가 서로 독립된 entity다. 부모 기준 위치는 장면을 적용할 때 한 번 합성될 뿐, 실행 중
+  부모를 옮겨도 자식은 따라가지 않는다. 공간 문서에서 실행 중 함께 움직이는 묶음은
+  [`spatial.attachments`](data-scene-spatial.md#모델-고도화-재질-batch움직이는-묶음청크lod)로 작성한다.
+
+### 프리팹 구성 예시
+
+변형 하나와 자식 하나를 가진 프리팹이다. `turret_1`을 놓으면 `turret_1`과 빨간 `turret_1/lamp`(108, 50)가 생기고,
+`turret_2`는 색만 따로 덮고 나머지 값은 프리팹을 따른다.
+
+```json
+{
+  "prefabs": {
+    "lamp": {
+      "props": { "components": {
+        "visual": { "kind": "primitive", "shape": "circle", "radius": 4, "color": "#ffe08a" },
+        "collider": "none",
+        "layer": "wall"
+      } },
+      "variants": {
+        "red": { "props": { "componentOverrides": { "visual": { "color": "#e74c3c" } } } }
+      }
+    },
+    "turret": {
+      "props": { "components": {
+        "visual": { "kind": "primitive", "shape": "rect", "width": 24, "height": 24, "color": "#5d6d7e" },
+        "collider": { "type": "aabb", "halfWidth": 12, "halfHeight": 12 },
+        "layer": "wall"
+      } },
+      "children": [{ "id": "lamp", "prefab": "lamp", "variant": "red", "x": 8, "y": -10 }]
+    }
+  },
+  "fragments": {
+    "main": { "instances": [
+      { "id": "turret_1", "prefab": "turret", "x": 100, "y": 60 },
+      { "id": "turret_2", "prefab": "turret", "x": 200, "y": 60,
+        "props": { "componentOverrides": { "visual": { "color": "#2e86c1" } } } }
+    ] }
+  }
+}
+```
 
 ## 최소 동작 계약
 
@@ -232,7 +381,7 @@ sorting은 읽기 전용이며 agent가 원본 catalog를 수정한다. instance
 instance별 inline data로 자동 분리하는 편집은 거절한다. Behavior Recipe 본문 편집 UI는 추가하지 않는다.
 SDK viewer·patch/save·handoff 소비자는 선택형 `componentTemplates` 옵션으로 외부 catalog를 전달할 수 있다.
 
-`props.components`는 prefab/variant/instance merge와 placement `updateComponents` patch에서 하나의 component set으로 취급한다. 일반 `props` 값은 기존처럼 JSON object merge를 사용할 수 있지만, `components` 내부만 부분 deep merge하지 않고 전체 교체한다. 이 정책은 legacy `components.sprite`와 신규 `components.visual`이 동시에 남거나 collider/layer 일부만 stale 값으로 유지되는 authoring 충돌을 막기 위한 것이다. Ferrum2D Studio의 Visual/Collider/Layer inspector도 이 계약에 맞춰 selected instance의 `props.components` 전체를 낮은 빈도 draft patch로 교체하고, runtime entity를 직접 수정하지 않는다.
+`props.components`는 prefab/variant/instance merge와 placement `updateComponents` patch에서 하나의 component set으로 취급한다. 일반 `props` 값은 기존처럼 JSON object merge를 사용할 수 있지만, `components` 내부만 부분 deep merge하지 않고 전체 교체한다. 이 정책은 legacy `components.sprite`와 신규 `components.visual`이 동시에 남거나 collider/layer 일부만 stale 값으로 유지되는 authoring 충돌을 막기 위한 것이다. 일부 항목만 바꾸려면 variant나 instance에 별도 key `props.componentOverrides`를 쓴다([항목 단위 덮기](#항목-단위-덮기)). Ferrum2D Studio의 Visual/Collider/Layer inspector는 프리팹을 따르는 instance를 고치면 바뀐 항목만 `componentOverrides` draft로 남기고, 자기 `props.components`를 가진 instance는 그 전체를 낮은 빈도 draft patch로 교체한다. 어느 경우에도 runtime entity를 직접 수정하지 않는다.
 
 `SceneComposition`의 instance `x`/`y`/`scale`/`rotationRadians`/`layer`는 default Data Scene runtime target이 반영한다. instance `rotationRadians`는 visible sprite rotation으로 `SpriteRenderCommand`에 기록되고 collider runtime geometry에도 합성된다. 예를 들어 rotated AABB는 oriented-box collider로 컴파일되고, collider offset/capsule endpoint는 instance rotation을 반영해 회전된다. render layer는 `visual.layer ?? instance.layer`를 사용하고 Data Scene entity render band 안에서 `1000 + layer` sort key로 저장되어 같은 Data Scene entity끼리 render 순서를 정한다. `components.layer`는 collision layer이며 render/sort layer가 아니다.
 
