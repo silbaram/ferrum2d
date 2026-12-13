@@ -1,4 +1,5 @@
 import { sceneCompositionDiagnosticError } from "./diagnostics.js";
+import { DATA_SCENE_COMPONENT_OVERRIDES_PROP, applyDataSceneComponentOverrides } from "./sceneComponentOverrides.js";
 
 export type SceneCompositionJsonValue =
   | null
@@ -129,7 +130,12 @@ export interface ResolvedSceneCompositionInstance extends ResolvedSceneCompositi
   sourceId: string;
   prefab: string;
   variant?: string;
+  /** `components` here is the merged set; `componentOverrides` never reaches a resolved instance's props. */
   props: SceneCompositionProps;
+  /** The instance's own `props.componentOverrides`, when it changes some fields of what it inherits. */
+  componentOverrides?: SceneCompositionProps;
+  /** With `componentOverrides`: the components the instance would have without them. */
+  inheritedComponents?: SceneCompositionProps;
 }
 
 export type SceneCompositionInstancePlacement =
@@ -320,6 +326,11 @@ function resolvePrefabs(
       throw sceneCompositionDiagnosticError(prefabPath, "must be an object");
     }
     const props = propsObject(prefabSpec.props, `${prefabPath}.props`);
+    if (props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] !== undefined)
+      throw sceneCompositionDiagnosticError(
+        `${prefabPath}.props.${DATA_SCENE_COMPONENT_OVERRIDES_PROP}`,
+        "a prefab has nothing to override; put its values in props.components, and overrides in a variant or an instance",
+      );
     const library = optionalString(prefabSpec.library, `${prefabPath}.library`, undefined);
     if (library !== undefined && !prefabLibraries.includes(library))
       throw sceneCompositionDiagnosticError(
@@ -382,7 +393,7 @@ function resolvePrefabVariant(
   return {
     id: variantId,
     ...(variant.extends === undefined ? {} : { extends: variant.extends }),
-    props: mergeProps(inheritedProps, variant.props ?? {}),
+    props: mergePropsLayer(inheritedProps, variant.props ?? {}, `${path}.${variantId}.props`).props,
   };
 }
 
@@ -422,7 +433,7 @@ function resolveFragmentInclude(
     fragment: requiredString(value.fragment, `${path}.fragment`),
     idPrefix: optionalString(value.idPrefix, `${path}.idPrefix`, ""),
     ...resolveTransform(value, path),
-    props: propsObject(value.props, `${path}.props`),
+    props: includeProps(value.props, `${path}.props`),
     instanceTransforms: resolveFragmentInstanceTransforms(
       value.instanceTransforms,
       `${path}.instanceTransforms`,
@@ -456,7 +467,7 @@ function resolveFragmentInstance(
     prefab,
     ...(variant === undefined ? {} : { variant }),
     ...resolveTransform(value, path),
-    props: propsObject(value.props, `${path}.props`),
+    props: instanceProps(value.props, `${path}.props`),
   };
 }
 
@@ -549,6 +560,11 @@ function collectFragmentInstances(
     const variant = instance.variant === undefined ? undefined : prefab.variants[instance.variant];
     const prefabProps = variant?.props ?? prefab.props;
     const sourceId = instance.id ?? `${fragmentId}.${index}`;
+    const layered = mergePropsLayer(
+      mergeProps(prefabProps, context.props),
+      instance.props,
+      `${context.path}.fragments.${fragmentId}.instances.${index}.props`,
+    );
     instances.push({
       instance: {
         id: `${context.idPrefix}${sourceId}`,
@@ -556,7 +572,8 @@ function collectFragmentInstances(
         prefab: instance.prefab,
         ...(instance.variant === undefined ? {} : { variant: instance.variant }),
         ...composeTransform(context.transform, instance),
-        props: mergeProps(prefabProps, context.props, instance.props),
+        props: layered.props,
+        ...(layered.overrides === undefined ? {} : { componentOverrides: layered.overrides, inheritedComponents: layered.inherited }),
       },
       placement: {
         kind: "fragmentInstance",
@@ -671,6 +688,66 @@ function propsObject(value: unknown, path: string): SceneCompositionProps {
     throw sceneCompositionDiagnosticError(path, "must be an object");
   }
   return cloneJsonObject(value, path);
+}
+
+/** What can be told from the instance alone; the inherited components are checked when it is placed. */
+function instanceProps(value: unknown, path: string): SceneCompositionProps {
+  const props = propsObject(value, path);
+  const overrides = props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+  if (overrides === undefined) return props;
+  const overridesPath = `${path}.${DATA_SCENE_COMPONENT_OVERRIDES_PROP}`;
+  if (!isJsonObject(overrides)) throw sceneCompositionDiagnosticError(overridesPath, "must be an object");
+  if (props.components !== undefined)
+    throw sceneCompositionDiagnosticError(
+      overridesPath,
+      "cannot be combined with components in the same props: components replaces the whole set, componentOverrides changes fields of the inherited one",
+    );
+  return props;
+}
+
+/** The props an include passes down replace or add whole values; it has no single prefab to override fields of. */
+function includeProps(value: unknown, path: string): SceneCompositionProps {
+  const props = propsObject(value, path);
+  if (props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] !== undefined)
+    throw sceneCompositionDiagnosticError(
+      `${path}.${DATA_SCENE_COMPONENT_OVERRIDES_PROP}`,
+      "is read on an instance or a prefab variant; an include passes whole props to every instance it brings in",
+    );
+  return props;
+}
+
+/**
+ * Adds one layer (a variant or an instance) to the props it inherits. `components` in the layer
+ * replaces the inherited set; `componentOverrides` changes the fields it names and is not kept.
+ */
+export function mergePropsLayer(
+  inherited: SceneCompositionProps,
+  layer: SceneCompositionProps,
+  path: string,
+): { props: SceneCompositionProps; overrides?: SceneCompositionProps; inherited?: SceneCompositionProps } {
+  const overrides = layer[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+  if (overrides === undefined) return { props: mergeProps(inherited, layer) };
+  const overridesPath = `${path}.${DATA_SCENE_COMPONENT_OVERRIDES_PROP}`;
+  if (!isJsonObject(overrides)) throw sceneCompositionDiagnosticError(overridesPath, "must be an object");
+  if (layer.components !== undefined)
+    throw sceneCompositionDiagnosticError(
+      overridesPath,
+      "cannot be combined with components in the same props: components replaces the whole set, componentOverrides changes fields of the inherited one",
+    );
+  const components = inherited.components;
+  if (!isJsonObject(components))
+    throw sceneCompositionDiagnosticError(overridesPath, "has no inherited components to change; the prefab defines none");
+  if (components.template !== undefined)
+    throw sceneCompositionDiagnosticError(
+      overridesPath,
+      "cannot change fields of a shared component template; give the instance its own components instead",
+    );
+  const { [DATA_SCENE_COMPONENT_OVERRIDES_PROP]: _overrides, ...rest } = layer;
+  return {
+    props: { ...mergeProps(inherited, rest), components: applyDataSceneComponentOverrides(components, overrides) },
+    overrides: cloneJsonObject(overrides, overridesPath),
+    inherited: cloneJsonObject(components, `${path}.components`),
+  };
 }
 
 function mergeProps(...entries: readonly SceneCompositionProps[]): SceneCompositionProps {

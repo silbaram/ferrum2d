@@ -52,6 +52,7 @@ const SCENE_PLACEMENT_PATCH_OPERATION_KINDS = Object.keys({
   updateTransform: true,
   updateResolvedTransform: true,
   updateComponents: true,
+  updateComponentOverrides: true,
   updateBehaviorBinding: true,
   renameInstance: true,
   addObjectDefinition: true,
@@ -347,13 +348,46 @@ export function mergeScenePlacementPatch(
           operation.components,
           `${operationPath}.components`,
         );
+        // Its own whole set replaces what it inherits, so fields changed on top of that have nothing left to change.
+        const { componentOverrides: _overrides, ...kept } = ref.instance.props ?? {};
         ref.instances[ref.index] = {
           ...ref.instance,
           props: {
-            ...(ref.instance.props ?? {}),
+            ...kept,
             components,
           },
         };
+        pushUnique(changedInstanceIds, operation.instanceId);
+        break;
+      }
+      case "updateComponentOverrides": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const ref = findUniqueInstanceRef(fragments, operation.instanceId, operationPath);
+        assertAllowedFragment(ref.fragmentId, options.allowedFragments, `${operationPath}.fragment`);
+        if (ref.instance.props?.components !== undefined)
+          throw gameplayAuthoringDiagnosticError(
+            `${operationPath}.overrides`,
+            `scene instance '${operation.instanceId}' has its own components, which replace everything it inherits; send updateComponents with components null first`,
+          );
+        const props: Record<string, SceneCompositionJsonValue> = { ...ref.instance.props };
+        if (operation.overrides === null) {
+          if (props.componentOverrides === undefined)
+            throw gameplayAuthoringDiagnosticError(
+              `${operationPath}.overrides`,
+              `scene instance '${operation.instanceId}' has no component overrides to remove`,
+            );
+          delete props.componentOverrides;
+        } else {
+          if (typeof operation.overrides !== "object" || Array.isArray(operation.overrides) || Object.keys(operation.overrides).length === 0)
+            throw gameplayAuthoringDiagnosticError(
+              `${operationPath}.overrides`,
+              "must be an object with the changed fields, such as { visual: { color } }, or null to follow the object definition in full",
+            );
+          props.componentOverrides = cloneValue(operation.overrides);
+        }
+        const next = { ...ref.instance, props };
+        if (Object.keys(props).length === 0) delete (next as { props?: unknown }).props;
+        ref.instances[ref.index] = next;
         pushUnique(changedInstanceIds, operation.instanceId);
         break;
       }
@@ -600,6 +634,9 @@ export function mergeScenePlacementPatch(
         );
     }
   });
+
+  // Checked once every operation is in: an override is measured against the definition the patch leaves behind.
+  assertComponentOverridesResolve(composition, `${path}.mergedDocument.sceneComposition`);
 
   if (patch.spatial !== undefined) {
     if (options.allowedFragments)
@@ -1195,6 +1232,15 @@ function validatePlacementInstanceProps(
   }
   for (const key of Object.keys(props)) {
     if (key === "tileMapImport") { validateTileMapImportMetadata(props[key], `${path}.${key}`); continue; }
+    if (key === "componentOverrides") {
+      const overrides = props[key];
+      if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides) || props.components !== undefined)
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.${key}`,
+          "must be an object of changed fields, on an instance without props.components of its own",
+        );
+      continue;
+    }
     if (key !== "components") {
       throw gameplayAuthoringDiagnosticError(
         `${path}.${key}`,
@@ -1212,9 +1258,42 @@ function validatePlacementDefinitionProps(
     return;
   }
   validatePlacementInstanceProps(props, path);
+  if (props.componentOverrides !== undefined)
+    throw gameplayAuthoringDiagnosticError(
+      `${path}.componentOverrides`,
+      "an object definition has nothing to override; put its values in props.components",
+    );
   const components = props.components;
   if (components !== undefined) {
     validatedComponentsPatch(components, `${path}.components`);
+  }
+}
+
+/**
+ * Every instance that changes fields of what it inherits must still resolve to valid components.
+ * A fragment without such an instance is not resolved at all.
+ */
+function assertComponentOverridesResolve(composition: MutableSceneCompositionSpec, path: string): void {
+  for (const [fragmentId, fragment] of Object.entries(composition.fragments ?? {})) {
+    if (!(fragment.instances ?? []).some((instance) => instance.props?.componentOverrides !== undefined)) continue;
+    let placements: ReturnType<typeof instantiateSceneFragmentPlacements>;
+    try {
+      placements = instantiateSceneFragmentPlacements(composition as SceneCompositionSpec, { fragment: fragmentId, path });
+    } catch (error) {
+      throw gameplayAuthoringDiagnosticError(path, error instanceof Error ? error.message : String(error));
+    }
+    for (const { instance, placement } of placements) {
+      if (instance.componentOverrides === undefined || placement.kind !== "fragmentInstance" || placement.fragment !== fragmentId) continue;
+      const overridesPath = `${path}.fragments.${fragmentId}.instances[${instance.sourceId}].props.componentOverrides`;
+      try {
+        resolveDataSceneComponentsSpec(instance.props.components, { allowTemplate: false, path: overridesPath });
+      } catch (error) {
+        throw gameplayAuthoringDiagnosticError(
+          overridesPath,
+          `leaves scene instance '${instance.sourceId}' with components that are not valid: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
   }
 }
 

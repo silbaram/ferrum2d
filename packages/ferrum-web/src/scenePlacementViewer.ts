@@ -58,9 +58,16 @@ import {
 import { validateScenePrefabLibraryPath } from "./scenePrefabLibrary.js";
 import {
   instantiateSceneFragmentPlacements,
+  mergePropsLayer,
   resolveSceneCompositionSpec,
   type InstantiateSceneFragmentOptions,
 } from "./sceneComposition.js";
+import {
+  DATA_SCENE_COMPONENT_OVERRIDES_PROP,
+  dataSceneComponentOverridePaths,
+  diffDataSceneComponents,
+  removeDataSceneComponentOverride,
+} from "./sceneComponentOverrides.js";
 import type { ResolvedSceneAuthoringDocument } from "./sceneAuthoringDocument.js";
 import { resolveSceneLighting } from "./sceneLighting.js";
 import type { LightingScene2D } from "./lightingTypes.js";
@@ -97,6 +104,7 @@ interface SourceDefinitionUser {
   /** Set for an unnamed instance of the edited fragment: the id draft edits use for it. */
   resolvedId?: string;
   ownsComponents: boolean;
+  overridesComponents: boolean;
 }
 
 export type ScenePlacementViewerDocument =
@@ -143,6 +151,11 @@ export interface ScenePlacementViewerInstance {
   hasDataSceneComponents: boolean;
   /** True when the instance carries its own props.components instead of following its ObjectDefinition. */
   ownsComponents: boolean;
+  /**
+   * The fields the instance changes on top of the components it inherits, as dotted paths such as
+   * `visual.color`. The rest follows its ObjectDefinition. Absent when it changes none.
+   */
+  overriddenComponentPaths?: readonly string[];
   visual?: ResolvedDataSceneObjectVisual;
   collider?: ResolvedDataSceneColliderComponent;
   componentLayer?: ResolvedDataSceneCollisionLayer;
@@ -162,6 +175,8 @@ export interface ScenePlacementObjectDefinitionSummary {
   instanceCount: number;
   /** How many of those carry their own props.components, so a definition edit does not reach them. */
   ownComponentsCount: number;
+  /** How many follow the definition except for some fields of their own (props.componentOverrides). */
+  overriddenComponentsCount: number;
   hasDataSceneComponents: boolean;
   visual?: ResolvedDataSceneObjectVisual;
   collider?: ResolvedDataSceneColliderComponent;
@@ -198,6 +213,7 @@ export type ScenePlacementPatchOperation =
   | ScenePlacementUpdateTransformOperation
   | ScenePlacementUpdateResolvedTransformOperation
   | ScenePlacementUpdateComponentsOperation
+  | ScenePlacementUpdateComponentOverridesOperation
   | ScenePlacementUpdateBehaviorBindingOperation
   | ScenePlacementRenameInstanceOperation
   | ScenePlacementAddObjectDefinitionOperation
@@ -209,6 +225,16 @@ export type ScenePlacementPatchOperation =
   | ScenePlacementRemovePrefabLibraryOperation
   | ScenePlacementAddInstanceOperation
   | ScenePlacementRemoveInstanceOperation;
+
+/**
+ * Version 6. Sets the fields an instance changes on top of the components it inherits; null makes
+ * it follow its ObjectDefinition in full again. The instance must not carry its own props.components.
+ */
+export interface ScenePlacementUpdateComponentOverridesOperation {
+  kind: "updateComponentOverrides";
+  instanceId: string;
+  overrides: SceneCompositionProps | null;
+}
 
 export interface ScenePlacementUpdateTransformOperation {
   kind: "updateTransform";
@@ -428,8 +454,10 @@ export interface ScenePlacementViewer {
   removeObjectDefinition(id: string): ScenePlacementViewerState;
   /** Keeps the definition in a prefab library file, or with null in the scene file itself. */
   moveObjectDefinition(id: string, library: string | null): ScenePlacementViewerState;
-  /** Drops the instance's own props.components so it follows its ObjectDefinition again. */
+  /** Drops the instance's own props.components, or its field overrides, so it follows its ObjectDefinition again. */
   resetInstanceComponents(instanceId: string): ScenePlacementViewerState;
+  /** Gives one overridden field, named as in overriddenComponentPaths, back to the ObjectDefinition. */
+  resetInstanceComponentOverride(instanceId: string, path: string): ScenePlacementViewerState;
   addInstance(
     fragment: string,
     instance: SceneCompositionFragmentInstanceSpec,
@@ -541,6 +569,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       definitionLibraries: [...this.draftDefinitionLibraries],
       removedDefinitions: [...this.draftRemovedDefinitionIds],
       clearedComponents: [...this.draftClearedComponents],
+      componentOverrides: [...this.draftComponentOverrides],
       added: this.draftAddedInstances,
       selected: [...this.selectedInstanceIds],
       hovered: this.hoveredInstanceId,
@@ -570,6 +599,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     for (const id of copy.removedDefinitions) this.draftRemovedDefinitionIds.add(id);
     this.draftClearedComponents.clear();
     for (const id of copy.clearedComponents) this.draftClearedComponents.add(id);
+    replaceDraftMap(this.draftComponentOverrides, copy.componentOverrides);
     this.syncComposition();
     this.draftRemovedInstanceIds.clear();
     for (const id of copy.removed) this.draftRemovedInstanceIds.add(id);
@@ -753,6 +783,12 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
   private readonly draftRemovedDefinitionIds = new Set<string>();
   /** Source instances that gave up their own components to follow their definition. */
   private readonly draftClearedComponents = new Set<string>();
+  /** The field overrides a source instance has after the draft; null when it gave them all up. */
+  private readonly draftComponentOverrides = new Map<string, SceneCompositionProps | null>();
+  /** The field overrides the source instances of the edited fragment were authored with. */
+  private readonly sourceComponentOverrides = new Map<string, SceneCompositionProps>();
+  /** Authored ids of the edited fragment's own instances: the ones a field override can be written to. */
+  private readonly authoredInstanceIds = new Set<string>();
   private readonly draftAddedInstances: ScenePlacementDraftAddedInstance[] = [];
   private readonly instanceHandleRegistry?: SceneInstanceHandleRegistry;
   private readonly validateLiveHandles: boolean;
@@ -814,7 +850,17 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       for (const instance of fragment.instances ?? []) {
         const users = this.sourceDefinitionUsers.get(instance.prefab) ?? [];
         const ownsComponents = instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined;
-        const user: SourceDefinitionUser = { fragment: fragmentId, ...(instance.id === undefined ? {} : { instanceId: instance.id }), ownsComponents };
+        const overrides = instance.props?.[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+        if (fragmentId === this.fragment && instance.id !== undefined) {
+          this.authoredInstanceIds.add(instance.id);
+          if (isScenePlacementJsonObject(overrides)) this.sourceComponentOverrides.set(instance.id, structuredClone(overrides));
+        }
+        const user: SourceDefinitionUser = {
+          fragment: fragmentId,
+          ...(instance.id === undefined ? {} : { instanceId: instance.id }),
+          ownsComponents,
+          overridesComponents: overrides !== undefined,
+        };
         users.push(user);
         this.sourceDefinitionUsers.set(instance.prefab, users);
         // A draft edit is keyed by resolved id, which an unnamed instance of the edited fragment only gets when resolved.
@@ -888,6 +934,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       [...this.draftDefinitionRenames],
       [...this.draftClearedComponents],
       [...this.draftDefinitionLibraries],
+      [...this.draftComponentOverrides],
     ]);
     if (drafts === this.appliedDefinitionDrafts) return;
     const spec = structuredClone(this.sourceCompositionSpec) as {
@@ -913,6 +960,15 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
           delete props[DATA_SCENE_COMPONENTS_PROP];
           instance.props = props;
         }
+    if (this.draftComponentOverrides.size > 0)
+      for (const instance of spec.fragments?.[this.fragment]?.instances ?? []) {
+        if (instance.id === undefined || !this.draftComponentOverrides.has(instance.id)) continue;
+        const overrides = this.draftComponentOverrides.get(instance.id) as SceneCompositionProps | null;
+        const props: Record<string, SceneCompositionJsonValue> = { ...instance.props };
+        if (overrides === null) delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+        else props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] = overrides;
+        instance.props = props;
+      }
     if (this.draftDefinitionRenames.size > 0) {
       spec.prefabs = Object.fromEntries(Object.entries(spec.prefabs)
         .map(([id, definition]) => [this.draftDefinitionRenames.get(id) ?? id, definition]));
@@ -996,6 +1052,66 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     for (const draft of this.draftAddedInstances)
       if (draft.instance.prefab === id && draft.instance.props?.[DATA_SCENE_COMPONENTS_PROP] !== undefined) count += 1;
     return count;
+  }
+
+  /** How many of definitionUsers(id) follow the definition except for some fields of their own. */
+  private definitionOverriddenComponentsCount(id: string): number {
+    let count = 0;
+    if (!this.draftObjectDefinitions.has(id))
+      for (const user of this.sourceDefinitionUsers.get(this.sourceDefinitionId(id)) ?? []) {
+        const draftId = user.fragment === this.fragment ? user.instanceId : undefined;
+        if (draftId === undefined) { if (user.overridesComponents) count += 1; continue; }
+        if (this.draftRemovedInstanceIds.has(draftId) || this.draftComponents.has(draftId)) continue;
+        const drafted = this.draftComponentOverrides.get(draftId);
+        if (drafted === undefined ? user.overridesComponents : drafted !== null) count += 1;
+      }
+    for (const draft of this.draftAddedInstances)
+      if (draft.instance.prefab === id && draft.instance.props?.[DATA_SCENE_COMPONENT_OVERRIDES_PROP] !== undefined) count += 1;
+    return count;
+  }
+
+  /** The field overrides an instance has now, with the draft applied. */
+  private refComponentOverrides(ref: ScenePlacementInstanceRef): SceneCompositionProps | undefined {
+    if (ref.kind === "added") {
+      const overrides = ref.draft.instance.props?.[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+      return isScenePlacementJsonObject(overrides) ? overrides : undefined;
+    }
+    return this.refOwnsComponents(ref) ? undefined : ref.instance.componentOverrides;
+  }
+
+  /**
+   * The components an instance would have without anything of its own: what a field override is
+   * measured against. Undefined when it cannot take field overrides: it carries its own whole set,
+   * inherits none or a shared template, or is not an authored instance of the edited fragment.
+   */
+  private overridableComponents(ref: ScenePlacementInstanceRef): SceneCompositionProps | undefined {
+    let inherited: SceneCompositionJsonValue | undefined;
+    if (ref.kind === "added") {
+      const { [DATA_SCENE_COMPONENTS_PROP]: own, [DATA_SCENE_COMPONENT_OVERRIDES_PROP]: _overrides, ...rest } = ref.draft.instance.props ?? {};
+      if (own !== undefined) return undefined;
+      inherited = resolveDraftAddedInstance(
+        (prefabId) => this.prefabForId(prefabId),
+        { ...ref.draft.instance, props: rest },
+        "scenePlacementViewer.addedInstances",
+      ).props[DATA_SCENE_COMPONENTS_PROP];
+    } else {
+      if (this.refOwnsComponents(ref) || !this.authoredInstanceIds.has(ref.instance.id)) return undefined;
+      const placement = this.placementsById.get(ref.instance.id);
+      if (placement !== undefined && !isFlatPlacement(ref.instance, placement)) return undefined;
+      inherited = ref.instance.inheritedComponents ?? ref.instance.props[DATA_SCENE_COMPONENTS_PROP];
+    }
+    return isScenePlacementJsonObject(inherited) && inherited.template === undefined ? inherited : undefined;
+  }
+
+  /** Stores the overrides a source instance should end up with; an empty set means it follows in full. */
+  private setComponentOverridesDraft(instanceId: string, overrides: SceneCompositionProps | undefined): void {
+    const next = overrides === undefined || Object.keys(overrides).length === 0 ? null : overrides;
+    const source = this.sourceComponentOverrides.get(instanceId) ?? null;
+    // An instance that gave up its own whole set had no overrides to go back to.
+    const saved = this.draftClearedComponents.has(instanceId) ? null : source;
+    if (sameSceneCompositionJsonValue(next, saved)) this.draftComponentOverrides.delete(instanceId);
+    else this.draftComponentOverrides.set(instanceId, next);
+    this.syncComposition();
   }
 
   private refOwnsComponents(ref: ScenePlacementInstanceRef): boolean {
@@ -1255,6 +1371,27 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     components: SceneCompositionJsonValue,
   ): void {
     const path = "scenePlacementViewer.updateInstanceComponents.components";
+    const inherited = this.overridableComponents(ref);
+    if (inherited !== undefined) {
+      // It follows its definition: keep only the fields that differ, so the rest goes on following.
+      if (templateOwnership(this.resolvedInstanceForRef(ref).props).componentTemplate !== undefined)
+        throw new Error("Shared component template is read-only; edit the authored componentTemplates catalog with an agent.");
+      const overrides = diffDataSceneComponents(
+        inherited,
+        validatedComponentsPatch(components, path) as SceneCompositionProps,
+      );
+      if (ref.kind === "added") {
+        const props: Record<string, SceneCompositionJsonValue> = { ...ref.draft.instance.props };
+        if (Object.keys(overrides).length === 0) delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+        else props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] = overrides;
+        const next = { ...ref.draft.instance, props };
+        if (Object.keys(props).length === 0) delete (next as { props?: unknown }).props;
+        ref.draft.instance = next;
+      } else {
+        this.setComponentOverridesDraft(ref.instance.id, overrides);
+      }
+      return;
+    }
     if (ref.kind === "source" && this.draftClearedComponents.has(ref.instance.id)) {
       // Writing the values it already follows changes nothing; it keeps following its definition.
       const following = this.resolvedInstanceForRef(ref).props[DATA_SCENE_COMPONENTS_PROP];
@@ -1711,13 +1848,17 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       this.assertUnlocked(ref);
       if (templateOwnership(this.resolvedInstanceForRef(ref).props).componentTemplate !== undefined)
         throw new Error("Shared component template is read-only; edit the authored componentTemplates catalog with an agent.");
-      if (!this.refOwnsComponents(ref))
+      if (!this.refOwnsComponents(ref) && this.refComponentOverrides(ref) === undefined)
         throw gameplayAuthoringDiagnosticError(
           path,
           `scene instance '${instanceId}' has no components of its own to remove`,
         );
-      if (ref.kind === "added") {
+      if (ref.kind === "source" && !this.refOwnsComponents(ref)) {
+        this.assertFlatInstancePatch(ref.instance, path);
+        this.setComponentOverridesDraft(ref.instance.id, undefined);
+      } else if (ref.kind === "added") {
         const props = { ...ref.draft.instance.props };
+        delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
         delete props[DATA_SCENE_COMPONENTS_PROP];
         const next = { ...ref.draft.instance, props };
         if (Object.keys(props).length === 0) delete (next as { props?: unknown }).props;
@@ -1734,6 +1875,35 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
           path,
           `object definition '${followed.prefab}' has no components for scene instance '${instanceId}' to follow`,
         );
+      this.pickBounds = this.createPickBounds(this.path);
+      return this.state();
+    });
+  }
+
+  resetInstanceComponentOverride(instanceId: string, overridePath: string): ScenePlacementViewerState {
+    return this.edit("Follow Definition", () => {
+      const path = "scenePlacementViewer.resetInstanceComponentOverride";
+      const ref = this.knownInstanceRef(instanceId, `${path}.instanceId`);
+      this.assertUnlocked(ref);
+      const overrides = this.refComponentOverrides(ref);
+      const inherited = this.overridableComponents(ref);
+      if (overrides === undefined || !dataSceneComponentOverridePaths(overrides, inherited).includes(overridePath))
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.path`,
+          `scene instance '${instanceId}' does not override '${overridePath}'`,
+        );
+      const next = removeDataSceneComponentOverride(overrides, overridePath);
+      if (ref.kind === "added") {
+        const props: Record<string, SceneCompositionJsonValue> = { ...ref.draft.instance.props };
+        if (next === undefined) delete props[DATA_SCENE_COMPONENT_OVERRIDES_PROP];
+        else props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] = next;
+        const instance = { ...ref.draft.instance, props };
+        if (Object.keys(props).length === 0) delete (instance as { props?: unknown }).props;
+        ref.draft.instance = instance;
+      } else {
+        this.assertFlatInstancePatch(ref.instance, `${path}.instanceId`);
+        this.setComponentOverridesDraft(ref.instance.id, next);
+      }
       this.pickBounds = this.createPickBounds(this.path);
       return this.state();
     });
@@ -1803,12 +1973,12 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
           ...sourceTransform(source),
           x: source.x + offset.x,
           y: source.y + offset.y,
-          // A copy of an instance that follows its definition follows it too.
-          ...(source.props.components === undefined || !this.refOwnsComponents(ref)
-            ? {}
-            : {
-                props: { components: structuredClone(source.props.components) },
-              }),
+          // A copy of an instance that follows its definition follows it too, with the same fields of its own.
+          ...(source.props.components !== undefined && this.refOwnsComponents(ref)
+            ? { props: { components: structuredClone(source.props.components) } }
+            : this.refComponentOverrides(ref) !== undefined
+              ? { props: { [DATA_SCENE_COMPONENT_OVERRIDES_PROP]: structuredClone(this.refComponentOverrides(ref)) as SceneCompositionProps } }
+              : {}),
         });
         const binding = behaviorBindingPatchFromProps(
           source.props,
@@ -1931,6 +2101,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     this.draftDefinitionLibraries.clear();
     this.draftRemovedDefinitionIds.clear();
     this.draftClearedComponents.clear();
+    this.draftComponentOverrides.clear();
     this.syncComposition();
     this.draftAddedInstances.splice(0);
     this.pruneSelectionAndLocks();
@@ -2006,6 +2177,15 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         definitionEdits = true;
         operations.push({ kind: "updateComponents", instanceId: currentId, components: null });
       }
+      const overrides = this.draftComponentOverrides.get(instance.id);
+      if (overrides !== undefined && components === undefined) {
+        prefabEdits = true;
+        operations.push({
+          kind: "updateComponentOverrides",
+          instanceId: currentId,
+          overrides: overrides === null ? null : (copySceneCompositionJsonValue(overrides) as SceneCompositionProps),
+        });
+      }
       if (this.draftInstanceBehaviorBindings.has(instance.id)) {
         operations.push({
           kind: "updateBehaviorBinding",
@@ -2075,6 +2255,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       }
     }
     for (const draft of this.draftAddedInstances) {
+      if (draft.instance.props?.[DATA_SCENE_COMPONENT_OVERRIDES_PROP] !== undefined) prefabEdits = true;
       const behaviorRecipes = behaviorBindingPatchFromProps(
         draft.instance.props,
         this.behaviorBindingProp(),
@@ -2127,6 +2308,13 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     };
   }
 
+  private overriddenComponentPaths(ref: ScenePlacementInstanceRef): { overriddenComponentPaths?: string[] } {
+    const overrides = this.refComponentOverrides(ref);
+    return overrides === undefined
+      ? {}
+      : { overriddenComponentPaths: dataSceneComponentOverridePaths(overrides, this.overridableComponents(ref)) };
+  }
+
   private viewerInstance(
     ref: ScenePlacementInstanceRef,
   ): ScenePlacementViewerInstance {
@@ -2154,6 +2342,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       role: classification.kind,
       hasDataSceneComponents: classification.hasDataSceneComponents,
       ownsComponents: this.refOwnsComponents(ref),
+      ...this.overriddenComponentPaths(ref),
       ...templateOwnership(instance.props),
       ...(components === undefined
         ? {}
@@ -2207,6 +2396,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         variants: Object.keys(prefab.variants),
         instanceCount: this.definitionUsers(prefab.id).length,
         ownComponentsCount: this.definitionOwnComponentsCount(prefab.id),
+        overriddenComponentsCount: this.definitionOverriddenComponentsCount(prefab.id),
         ...templateOwnership(prefab.props),
         hasDataSceneComponents: components !== undefined,
         ...(components === undefined
@@ -2616,16 +2806,20 @@ function resolveDraftAddedInstance(
       `references unknown variant '${variantId}' for prefab '${prefabId}'`,
     );
   }
+  const inheritedProps = variant?.props ?? prefab.props;
+  const ownProps = instance.props ?? {};
+  // Field overrides are applied by the resolver's own rule, so an added instance reads like a saved one.
+  const layered = ownProps[DATA_SCENE_COMPONENT_OVERRIDES_PROP] === undefined
+    ? undefined
+    : mergePropsLayer(inheritedProps, ownProps, `${path}.props`);
   return {
     id,
     sourceId: id,
     prefab: prefabId,
     ...(variantId === undefined ? {} : { variant: variantId }),
     ...resolvedDraftTransform(instance, path),
-    props: mergeScenePlacementProps(
-      variant?.props ?? prefab.props,
-      instance.props ?? {},
-    ),
+    props: layered?.props ?? mergeScenePlacementProps(inheritedProps, ownProps),
+    ...(layered?.overrides === undefined ? {} : { componentOverrides: layered.overrides, inheritedComponents: layered.inherited }),
   };
 }
 
@@ -2670,6 +2864,14 @@ function validatePlacementInstanceProps(
   }
   for (const key of Object.keys(props)) {
     if (key === "tileMapImport") { validateTileMapImportMetadata(props[key], `${path}.${key}`); continue; }
+    if (key === DATA_SCENE_COMPONENT_OVERRIDES_PROP) {
+      if (!isScenePlacementJsonObject(props[key]) || props[DATA_SCENE_COMPONENTS_PROP] !== undefined)
+        throw gameplayAuthoringDiagnosticError(
+          `${path}.${key}`,
+          "must be an object of changed fields, on an instance without props.components of its own",
+        );
+      continue;
+    }
     if (key !== DATA_SCENE_COMPONENTS_PROP) {
       throw gameplayAuthoringDiagnosticError(
         `${path}.${key}`,
@@ -3089,6 +3291,12 @@ function copyScenePlacementPatchOperation(
         instanceId: operation.instanceId,
         components: copySceneCompositionJsonValue(operation.components),
       };
+    case "updateComponentOverrides":
+      return {
+        kind: "updateComponentOverrides",
+        instanceId: operation.instanceId,
+        overrides: operation.overrides === null ? null : copySceneCompositionProps(operation.overrides),
+      };
     case "updateBehaviorBinding":
       return {
         kind: "updateBehaviorBinding",
@@ -3356,6 +3564,11 @@ function validatePlacementDefinitionProps(
     return;
   }
   validatePlacementInstanceProps(props, path);
+  if (props[DATA_SCENE_COMPONENT_OVERRIDES_PROP] !== undefined)
+    throw gameplayAuthoringDiagnosticError(
+      `${path}.${DATA_SCENE_COMPONENT_OVERRIDES_PROP}`,
+      "an object definition has nothing to override; put its values in props.components",
+    );
   const components = props[DATA_SCENE_COMPONENTS_PROP];
   if (components !== undefined) {
     validatedComponentsPatch(

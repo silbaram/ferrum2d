@@ -13,6 +13,13 @@ export {
   resolveSceneCompositionSpec,
 } from "../sceneComposition";
 export {
+  DATA_SCENE_COMPONENT_OVERRIDES_PROP,
+  applyDataSceneComponentOverrides,
+  dataSceneComponentOverridePaths,
+  diffDataSceneComponents,
+  removeDataSceneComponentOverride,
+} from "../sceneComponentOverrides";
+export {
   SCENE_PREFAB_LIBRARY_FORMAT,
   SCENE_PREFAB_LIBRARY_VERSION,
   loadSceneAuthoringDocument,
@@ -245,6 +252,7 @@ export type {
   ScenePlacementRenameObjectDefinitionOperation,
   ScenePlacementRemoveObjectDefinitionOperation,
   ScenePlacementMoveObjectDefinitionOperation,
+  ScenePlacementUpdateComponentOverridesOperation,
   ScenePlacementAddPrefabLibraryOperation,
   ScenePlacementRemovePrefabLibraryOperation,
   ScenePlacementAddInstanceOperation,
