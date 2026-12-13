@@ -242,11 +242,12 @@ applyDataSceneAuthoringDocument(engine, { ...document, spatial: { ...spatial, mo
   선택 GPU 준비 경로는 아래 계약을 사용한다. 기존 모델 없는 v5/v6/v7 포맷·hash 계약은 유지한다.
 
 카메라가 회전해도 일정한 billboard 그림자가 필요하면 별도 instance의 volume 모델을 연결한다.
-표시 billboard는 `castShadow: false`, proxy 모델은 `shadowOnly: true`로 작성한다. 얇은 평면 한 장은
+표시 billboard는 `castShadow: false`, proxy 모델은 `shadowOnly: true`로 작성한다. 같은 자리의 숨은 부피가
+billboard에도 그림자를 드리우므로 billboard에 `receiveShadow: false`를 함께 준다. 얇은 평면 한 장은
 빛과 평행할 때 그림자가 사라지므로 간단한 상자·캡슐 등 부피가 있는 GLB가 적합하다.
 
 ```ts
-spatial.billboards.actor = { castShadow: false };
+spatial.billboards.actor = { castShadow: false, receiveShadow: false };
 spatial.models.actorShadow = {
   asset: "actor-shadow", contentId: actorShadowAsset.contentId,
   shadowOnly: true, castShadow: true,

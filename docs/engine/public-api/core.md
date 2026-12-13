@@ -262,6 +262,11 @@ const runtime = await createFerrumRuntime({
   시작 실패·취소나 `runtime.destroy()` 뒤에는 렌더러의 `resize()`를 호출하지 않는다.
 - `runtime.rendererBackend`는 실제 백엔드인 `"webgl2"` 또는 `"webgpu"`를 반환한다. 주입한 렌더러가 SDK의
   `WebGL2Renderer`·`WebGPURenderer`가 아니면 `"custom"`이다.
+- `hud`와 `ui`의 기본 글꼴은 시스템 글꼴 목록이다. 한글 글꼴이 없는 기기(Linux 기본 설치, headless 캡처)에서는 한글이 □로 보인다.
+  한글을 쓰는 게임은 `ui: { theme: { font: "13px/1.35 'My Font', sans-serif" } }`처럼 웹 글꼴을 지정한다.
+- 반환 타입은 옵션에 따라 좁혀지지 않는다. `dataScene`을 넘겨도 `runtime.dataScene`은 선택 타입이고 `rendererBackend`에는
+  `"custom"`이 남는다. 옵션의 `inputTransform`·`onFrame`이 `runtime`을 참조해도 타입이 순환하지 않게 하려는 선택이다.
+  시작 직후 `if (!runtime.dataScene) throw ...`처럼 한 번 확인한다.
   `onRendererFallback`은 런타임이 렌더러를 만들 때 `createRenderer`의 callback으로 전달하며, 기존 경고 출력은 그대로 유지한다.
 
 `createRenderer(canvas, { preferred: "webgpu", spatial })`의 선택 공간 spec은 context 결정 전에
@@ -435,6 +440,8 @@ ambience.destroy();
 `actionSnapshot()`, `setEnabled()`, `clear()`, `setVirtualInput()`을 제공한다.
 `InputActionSnapshot`, `InputKeyBindings`, `VirtualInputState`, `resolveInputActionProfile`은
 core/root에서 import한다. `0.1.0-beta.4`부터 제공하며 [입력 계약과 기존 게임 이행](../input-actions.md)을 참고한다.
+두 snapshot 사이에 눌렀다 뗀 키는 다음 `snapshot()`·`actionSnapshot()`에서 한 번 눌린 것으로 나온다.
+snapshot이 이미 눌린 채로 본 키는 뗀 뒤 다시 알리지 않는다. `clear()`는 아직 알리지 않은 키도 버린다.
 
 ## GPU 실행 시간과 Wasm 메모리
 
@@ -743,6 +750,8 @@ TypeScript callback을 만들지 않는다.
 `reapply(...)`는 validation 성공 뒤 Rust Data Scene reset boundary를 통과하며 빈 instance 문서도 실제
 전환으로 처리한다. 기존 low-level 호환용 `reapply(..., { activateDataScene: false })`만 caller-prepared
 Data Scene에 reset 없이 적용되며 `transition(...)`은 activation opt-out을 허용하지 않는다.
+reset boundary를 지나면 `configurePhysicsImpactFeedback`의 프로필, `configurePhysicsContactImpacts` 설정,
+`configureFixedTimestep`의 `maxStepsPerUpdate`가 기본값으로 돌아간다. 이 값을 쓰는 게임은 적용할 때마다 다시 설정한다.
 
 | API | 계약 |
 | --- | --- |
@@ -897,6 +906,7 @@ World 이동을 유지한다.
 `UnifiedPhysicsOptions`의 `space`는 `planar-xy` 또는 `spatial`이다. `gravity` XYZ와 `lengthUnit`을 명시한다.
 Planar는 Z 이동 및 X/Y 회전을 허용하지 않는다. Spatial은 Y-up이며 상태 좌표는 화면 투영과 별개다.
 `stepSeconds` 기본값은 1/60, solver 반복 수는 각각 1, `continuous`는 `true`다.
+동적 몸체의 선속도는 초속 400 × `lengthUnit` 월드 단위에서 잘린다(`lengthUnit` 16이면 6400). 이 상한은 설정으로 바꿀 수 없다.
 통합 물리 world에서 `continuous`는 Rapier CCD를 켠다. 빠른 동적 물체는 고정
 콜라이더를 대상으로 검사한다. 동적 물체의 `ccd: true`는 운동학적 물체와 `ccd`를 켜지 않은 동적 물체도 검사한다.
 CCD 대상의 매우 빠른 물체는 통과를 막는 과정에서 부딪힌 직후 잠시 겹칠 수 있다. Rapier의 접촉
@@ -2376,6 +2386,7 @@ cooldown이 접점·substep 중복을 제거한다. 최대 32 profiles, cooldown
 동시 pair 1024개, frame당 32회로 제한한다. 수동 물리 step도 다음
 engine update까지 같은 frame 예산을 공유한다.
 `physicsImpactFeedbackStats()`에서 발생·누락·활성 cooldown 수를 확인한다.
+`soundId`는 프로필을 설정하기 전에 `AudioManager`에 불러 둔다. 불러오지 않은 id의 소리 이벤트는 재생할 때 예외가 난다.
 
 판정과 입자 발생은 Rust, 소리 재생은 기존 AssetHost/AudioManager 경로다.
 particle preset은 설정 전에 등록하고 sound는 플랫폼에 로드해야 한다.

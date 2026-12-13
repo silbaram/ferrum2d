@@ -1050,7 +1050,7 @@ pnpm validate:consumer-smoke-report -- --report artifacts/consumer-smoke/consume
 
 Flat 기준선 `pnpm smoke:flat-lighting-contract`는 legacy 양 backend와 WebGL2 linear-sRGB를 DPR 1/2에서 검사한다.
 검정/회색/흰 표면·빈 배경·cutout, 광원 A 차폐 시 B/ambient 보존·중복 union·HUD alpha·OFF byte 복귀를 비교한다.
-legacy RGB 오차는 3 이내이며 GL premultiplied/GPU straight 차이는 각각의 독립 식으로 검증한다.
+legacy RGB 오차는 3 이내이며 반투명 샘플은 모든 backend에서 straight 업로드 식으로 검증한다.
 reference-only 수치 벡터와 실제 lit GPU 결과를 구분한다. 실패 주입도 부분 결과·해제·canvas 제거를 검사한다.
 수학·합성 계약은 [Flat 합성](../architecture/flat-lighting-composition.md),
 [Spatial 합성](../architecture/spatial-lighting-composition.md)에 둔다.

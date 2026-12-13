@@ -72,6 +72,12 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Changed
 
+- **깨는 변경**: Data Scene에서 `isTrigger`를 적지 않은 collider는 `body`가 있으면 막는 충돌체이고, 없으면 지금처럼
+  감지 영역이다. 지금까지는 body가 있어도 감지 영역이어서 물체가 서로 지나갔다. 감지 영역으로 쓰던 body의 collider에는
+  `isTrigger: true`를 적는다.
+- **깨는 변경**: WebGL2가 기본 색 관리(legacy)에서도 이미지를 straight alpha로 올린다. 반투명 픽셀의 색에 알파가 두 번 곱해져
+  어둡게 보이던 그림이 원래 색으로 나온다. `alphaMode: "straight"`는 이제 기본값을 그대로 적는 옵션이다. 기본 이미지가
+  straight alpha이므로 수광 sprite·조명 쿠키가 따로 다시 불러오지 않고 쓸 수 있고, 알파가 있는 KTX2도 legacy에서 쓴다.
 - `mergeScenePlacementPatch`가 모르는 operation kind를 건너뛰지 않고 거부한다.
 - Placement components 편집이 `visual`·`collider`·`layer` 중 일부만 받으면 빠진 필드를 한 번에 알리고 거부한다. 빠진 visual은
   `components.sprite`가 아니라 `components.visual`로 알리고, 잘못된 visual을 다음 빠진 필드보다 먼저 알린다.
@@ -94,6 +100,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Fixed
 
+- 두 프레임 사이에 눌렀다 뗀 키가 사라지지 않는다. `InputManager`의 다음 snapshot이 그 키를 한 번 눌린 것으로 알려,
+  짧게 두드린 점프·발사 입력이 엔진에 닿는다.
 - 키보드로 ARIA 구분선이나 슬라이더를 조절할 때 같은 키가 게임 캐릭터도 움직이던 문제를 고쳤다.
 - Windows의 Ferrum2D Studio가 프로젝트 이미지를 불러온다. 프로젝트 에셋 주소를 WebView2가 읽는 `http://ferrum-asset.localhost/` 형식으로 만든다.
 - Windows에서 Studio를 실행하거나 프로젝트 엔진 업데이트를 확인·적용할 때 터미널 창이 열리지 않는다.

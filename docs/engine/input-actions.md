@@ -54,7 +54,8 @@ JavaScript 배열의 빈 슬롯도 오류 경로를 포함해 거절한다. mana
 | `justPressedActions` / `releasedActions` | 직전 `actionSnapshot()` 이후 발생한 누름 / 해제 id. 읽으면 소비 |
 | `clear()` | held와 대기 중 edge를 취소. 인위적인 release 이벤트는 생성하지 않음 |
 
-프레임 사이의 짧은 키·가상 버튼 탭도 edge에 남는다. 한 action을 여러 번 탭해도
+프레임 사이의 짧은 키·가상 버튼 탭도 edge에 남는다. 짧게 두드린 키는 legacy 입력(`input.space` 등)에도 다음 snapshot에서
+한 번 눌린 값으로 나와, 엔진이 그 프레임에 누름을 본다. 한 action을 여러 번 탭해도
 각 edge 목록에는 한 번만 나타나며 두 목록 사이의 시간 순서는 제공하지 않는다.
 게임패드는 poll 사이의 전환을 관찰할 수 없다. 여러 소비자가 있다면 애플리케이션이
 `actionSnapshot()` 한 번의 결과를 공유한다. 별도 `resolveInputActionState(...)`는
