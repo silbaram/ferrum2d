@@ -1,87 +1,176 @@
 use std::{
     fs::{self, OpenOptions},
     io::Write,
-    path::Path,
+    path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
 };
 
 use serde_json::Value;
 
 use super::{
-    read_scene_document, validate_scene_document, CommandResult, PlacementDesktopError,
-    MAX_SCENE_DOCUMENT_BYTES,
+    prefab_libraries, read_scene_document, validate_scene_document, CommandResult,
+    PlacementDesktopError, MAX_SCENE_DOCUMENT_BYTES,
 };
 
 static SAVE_SERIAL: AtomicU64 = AtomicU64::new(0);
 
+/// One file of a save. `expected` is the file as the editor read it; `None` means it must not exist.
+pub(super) struct CheckedFile {
+    pub(super) path: PathBuf,
+    pub(super) document: Value,
+    pub(super) expected: Option<Value>,
+    /// The scene-relative path of a prefab library; `None` for the scene file itself.
+    pub(super) library: Option<String>,
+}
+
+impl CheckedFile {
+    fn label(&self) -> String {
+        match &self.library {
+            Some(library) => format!("prefab library '{library}'"),
+            None => "scene document".to_owned(),
+        }
+    }
+
+    fn validate(&self, document: &Value) -> CommandResult<()> {
+        match &self.library {
+            Some(library) => prefab_libraries::validate(document, library),
+            None => validate_scene_document(document),
+        }
+    }
+
+    fn read(&self) -> CommandResult<Value> {
+        match &self.library {
+            Some(library) => prefab_libraries::read(&self.path, library),
+            None => read_scene_document(&self.path),
+        }
+    }
+
+    /// External writers do not share our lock, so the file is compared right before it is replaced.
+    fn check(&self) -> CommandResult<()> {
+        let conflict = |detail: &str| {
+            Err(PlacementDesktopError::InvalidDocument(format!(
+                "{} {detail}; reload before saving",
+                self.label()
+            )))
+        };
+        match &self.expected {
+            Some(expected) => {
+                if !same_json(&self.read()?, expected) {
+                    return conflict("changed on disk");
+                }
+            }
+            None => {
+                if fs::symlink_metadata(&self.path).is_ok() {
+                    return conflict("already exists on disk");
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Compare semantic JSON immediately before replacement; external writers do not share our lock.
 pub(super) fn save_checked(path: &Path, document: Value, expected: &Value) -> CommandResult<Value> {
-    validate_scene_document(&document)?;
-    validate_scene_document(expected)?;
-    // Check the bytes we actually persist, including indentation and the trailing newline.
-    // A compact document can fit the read limit while its pretty representation does not.
-    let mut json =
-        serde_json::to_string_pretty(&document).map_err(|source| PlacementDesktopError::Json {
-            path: path.to_path_buf(),
-            source,
-        })?;
-    json.push('\n');
-    if json.len() as u64 > MAX_SCENE_DOCUMENT_BYTES {
-        return Err(PlacementDesktopError::InvalidDocument(
-            "Serialized scene document exceeds 2 MiB; original file preserved".into(),
-        ));
-    }
-    let conflict = || {
-        PlacementDesktopError::InvalidDocument(
-            "scene document changed on disk; reload before saving".to_owned(),
-        )
-    };
-    if !same_json(&read_scene_document(path)?, expected) {
-        return Err(conflict());
-    }
-    let serial = SAVE_SERIAL.fetch_add(1, Ordering::Relaxed);
-    let temporary = path.with_file_name(format!(
-        ".ferrum-scene-save-{}-{serial}.tmp",
-        std::process::id()
-    ));
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temporary)
-        .map_err(|source| PlacementDesktopError::Io {
-            path: temporary.clone(),
-            source,
-        })?;
-    let result = (|| {
-        let permissions = fs::metadata(path)
-            .map_err(|source| PlacementDesktopError::Io {
-                path: path.to_path_buf(),
-                source,
-            })?
-            .permissions();
-        file.set_permissions(permissions)
-            .map_err(|source| PlacementDesktopError::Io {
-                path: temporary.clone(),
-                source,
-            })?;
-        file.write_all(json.as_bytes())
-            .and_then(|()| file.sync_all())
-            .map_err(|source| PlacementDesktopError::Io {
-                path: temporary.clone(),
-                source,
-            })?;
-        drop(file);
-        if !same_json(&read_scene_document(path)?, expected) {
-            return Err(conflict());
+    let saved = document.clone();
+    save_checked_files(vec![CheckedFile {
+        path: path.to_path_buf(),
+        document,
+        expected: Some(expected.clone()),
+        library: None,
+    }])?;
+    Ok(saved)
+}
+
+/// Writes every file or none: all are validated, compared with the disk and written to temporary
+/// files before the first one is replaced. Files are replaced in the order given, so a scene
+/// listed last never names a prefab its library does not hold yet.
+pub(super) fn save_checked_files(files: Vec<CheckedFile>) -> CommandResult<()> {
+    let mut staged = Vec::with_capacity(files.len());
+    for file in &files {
+        file.validate(&file.document)?;
+        if let Some(expected) = &file.expected {
+            file.validate(expected)?;
         }
-        fs::rename(&temporary, path).map_err(|source| PlacementDesktopError::Io {
-            path: path.to_path_buf(),
-            source,
+        // Check the bytes we actually persist, including indentation and the trailing newline.
+        // A compact document can fit the read limit while its pretty representation does not.
+        let mut json = serde_json::to_string_pretty(&file.document).map_err(|source| {
+            PlacementDesktopError::Json {
+                path: file.path.clone(),
+                source,
+            }
         })?;
-        Ok(document)
+        json.push('\n');
+        if json.len() as u64 > MAX_SCENE_DOCUMENT_BYTES {
+            return Err(PlacementDesktopError::InvalidDocument(format!(
+                "Serialized {} exceeds 2 MiB; original file preserved",
+                file.label()
+            )));
+        }
+        staged.push(json);
+    }
+    for file in &files {
+        file.check()?;
+    }
+    let mut temporaries: Vec<PathBuf> = Vec::with_capacity(files.len());
+    let result = (|| {
+        for (file, json) in files.iter().zip(&staged) {
+            if let Some(parent) = file.path.parent() {
+                fs::create_dir_all(parent).map_err(|source| PlacementDesktopError::Io {
+                    path: parent.to_path_buf(),
+                    source,
+                })?;
+            }
+            let serial = SAVE_SERIAL.fetch_add(1, Ordering::Relaxed);
+            let temporary = file.path.with_file_name(format!(
+                ".ferrum-scene-save-{}-{serial}.tmp",
+                std::process::id()
+            ));
+            let mut handle = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temporary)
+                .map_err(|source| PlacementDesktopError::Io {
+                    path: temporary.clone(),
+                    source,
+                })?;
+            temporaries.push(temporary.clone());
+            if file.expected.is_some() {
+                let permissions = fs::metadata(&file.path)
+                    .map_err(|source| PlacementDesktopError::Io {
+                        path: file.path.clone(),
+                        source,
+                    })?
+                    .permissions();
+                handle.set_permissions(permissions).map_err(|source| {
+                    PlacementDesktopError::Io {
+                        path: temporary.clone(),
+                        source,
+                    }
+                })?;
+            }
+            handle
+                .write_all(json.as_bytes())
+                .and_then(|()| handle.sync_all())
+                .map_err(|source| PlacementDesktopError::Io {
+                    path: temporary.clone(),
+                    source,
+                })?;
+        }
+        for file in &files {
+            file.check()?;
+        }
+        for (file, temporary) in files.iter().zip(&temporaries) {
+            fs::rename(temporary, &file.path).map_err(|source| PlacementDesktopError::Io {
+                path: file.path.clone(),
+                source,
+            })?;
+        }
+        Ok(())
     })();
     if result.is_err() {
-        let _ = fs::remove_file(&temporary);
+        for temporary in &temporaries {
+            let _ = fs::remove_file(temporary);
+        }
     }
     result
 }

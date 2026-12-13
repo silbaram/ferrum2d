@@ -438,6 +438,13 @@ pub(super) mod tests {
                         Some(text(args, "sceneDocumentPath")?.to_owned()),
                         args["document"].clone(),
                         args["expectedDocument"].clone(),
+                        match args.get("libraries") {
+                            Some(libraries) if !libraries.is_null() => {
+                                serde_json::from_value(libraries.clone())
+                                    .map_err(|_| invalid("bridge prefab libraries"))?
+                            }
+                            _ => Vec::new(),
+                        },
                         &writes,
                     )?)
                     .map_err(|_| invalid("bridge scene serialization"))
