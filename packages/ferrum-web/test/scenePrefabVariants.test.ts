@@ -192,6 +192,19 @@ test("the viewer edits variants as fields on what they inherit and exports them 
   deepEqual(viewer.exportPatch()?.operations.map((operation) => operation.kind), ["addObjectDefinitionVariant", "updateInstanceVariant"]);
 });
 
+test("a variant added to a renamed definition keeps its objects when it is renamed", () => {
+  const viewer = viewerOf(scene([{ id: "a", prefab: "box", x: 0, y: 0 }, { id: "b", prefab: "box", x: 40, y: 0 }]));
+  viewer.renameObjectDefinition("box", "crate");
+  viewer.addObjectDefinitionVariant("crate", "red");
+  viewer.updateObjectDefinitionVariant("crate", "red", { ...BOX, visual: { ...BOX.visual, color: RED } });
+  viewer.updateInstanceVariant("a", "red");
+  viewer.renameObjectDefinitionVariant("crate", "red", "alarm");
+  deepEqual(viewer.state().instances.map((instance) => `${instance.instanceId}:${instance.prefab}:${instance.variant ?? "-"}`), ["a:crate:alarm", "b:crate:-"]);
+  const saved = mergeScenePlacementPatch(scene([{ id: "a", prefab: "box", x: 0, y: 0 }, { id: "b", prefab: "box", x: 40, y: 0 }]), viewer.exportPatch()!).document;
+  equal(colorOf(saved, "a"), RED);
+  equal(saved.sceneComposition.fragments?.main.instances?.[0].variant, "alarm");
+});
+
 test("the viewer gives a variant's fields back and removes variants nothing uses", () => {
   const document = scene([{ id: "a", prefab: "box", x: 0, y: 0, variant: "red" }], {
     red: { props: { componentOverrides: { visual: { color: RED, width: 50 } } } },

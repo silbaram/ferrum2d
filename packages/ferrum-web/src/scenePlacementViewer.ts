@@ -2136,11 +2136,12 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
         if (Object.keys(renames).length === 0) this.draftVariantRenames.delete(sourceId);
         else this.draftVariantRenames.set(sourceId, renames);
       }
-      // Instances and variants that name it follow the new name, like the patch merge does.
-      const sourcePrefab = this.draftObjectDefinitions.has(checkedId) ? undefined : this.sourceDefinitionId(checkedId);
-      for (const [instanceId, variant] of this.draftInstanceVariants)
-        if (variant === from && this.sourceInstances.find((instance) => instance.id === instanceId)?.prefab === sourcePrefab)
-          this.draftInstanceVariants.set(instanceId, to);
+      // Instances and variants that name it follow the new name, like the patch merge does. The
+      // resolved source instances name the definition by the id it has now.
+      if (!this.draftObjectDefinitions.has(checkedId))
+        for (const [instanceId, variant] of this.draftInstanceVariants)
+          if (variant === from && this.instancesById.get(instanceId)?.prefab === checkedId)
+            this.draftInstanceVariants.set(instanceId, to);
       for (const added of this.draftAddedInstances)
         if (added.instance.prefab === checkedId && added.instance.variant === from) added.instance = { ...added.instance, variant: to };
       this.setVariants(checkedId, Object.fromEntries(Object.entries(variants).map(([key, variant]) => [
