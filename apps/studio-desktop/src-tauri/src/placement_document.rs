@@ -317,6 +317,14 @@ fn read_placement_prefab_library_inner(
     let scene = write_registry.require_scene_document(Path::new(scene_document_path))?;
     let roots = library_roots(&scene, Some(write_registry))?;
     let path = prefab_libraries::resolve(&scene, library_path, &roots)?;
+    // Linking reads a file that is already there; a new shared file is made by moving a prefab into it.
+    if fs::symlink_metadata(&path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    {
+        return Err(PlacementDesktopError::InvalidDocumentPath(format!(
+            "prefab library '{library_path}' does not exist; Link Shared File links a file that exists, \
+             and Move to Shared File, while editing a prefab, makes a new one"
+        )));
+    }
     prefab_libraries::read(&path, library_path)
 }
 
@@ -2309,6 +2317,14 @@ mod tests {
         .unwrap_err()
         .to_string()
         .contains("outside the opened project folder"));
+        assert!(read_placement_prefab_library_inner(
+            &scene,
+            "prefabs/missing.prefab-library.json",
+            &write_registry
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("'prefabs/missing.prefab-library.json' does not exist; Link Shared File links a file that exists"));
         assert!(read_placement_prefab_library_inner(
             &scene,
             "prefabs/extra.prefab-library.json",

@@ -2,6 +2,7 @@ import { validatePlacementAssetPatch } from "./placementAssetPatch";
 import { pixelNormalFrames } from "./placementPixelNormals";
 import type { UiContent } from "./placementLocale";
 import {
+  formatUi,
   installPlacementLanguage,
   registerUiRoot,
   setUiAttribute,
@@ -596,7 +597,12 @@ type PlacementObjectDefinitionVariant = PlacementObjectDefinition["variantDetail
 /** What Properties edits while a prefab is edited: the prefab, or one of its variants as it resolves. */
 type PlacementPrefabEditTarget = PlacementObjectDefinition & { editVariant?: PlacementObjectDefinitionVariant };
 /** An error whose message is a Studio UI string, so it is shown in the user's language. */
-class PlacementUiError extends Error {}
+/** An error the user can act on: its content is shown in the user's language. */
+class PlacementUiError extends Error {
+  constructor(readonly content: UiContent) {
+    super(formatUi(content, "en"));
+  }
+}
 /** What the prefab controls need from the open document to work with shared prefab files. */
 interface PlacementPrefabLibraryHooks {
   /** The shared file a prefab is saved in; a move made in this draft has not reached the disk yet. */
@@ -7298,19 +7304,26 @@ function installPlacementEditControls(
         const status = root.querySelector<HTMLElement>("[data-placement-library-status]");
         const input = root.querySelector<HTMLInputElement>("input[data-placement-link-library-path='true']");
         const path = link ? input?.value.trim() : target.dataset.libraryPath;
-        if (path === undefined || path.length === 0) return;
         const report = (content: Parameters<typeof setUiText>[1]) => {
           if (status === null) return;
           setUiText(status, content);
           status.hidden = false;
         };
+        if (path === undefined || path.length === 0) {
+          // The grey path in the empty field is only an example, so say what to type.
+          if (link) {
+            report(uiMessage("Type the path of a shared prefab file that exists, such as {0}. To make a new one, edit a prefab and use Move to Shared File.", PLACEMENT_DEFAULT_PREFAB_LIBRARY));
+            input?.focus();
+          }
+          return;
+        }
         if (status) status.hidden = true;
         void (link ? libraries.link(path) : libraries.unlink(path)).then(
           () => {
             if (link && input) input.value = "";
             report(uiMessage(link ? "Linked {0}" : "Unlinked {0}", path));
           },
-          (error: unknown) => report(error instanceof PlacementUiError ? error.message : uiMessage("{0}", placementErrorMessage(error))),
+          (error: unknown) => report(error instanceof PlacementUiError ? error.content : uiMessage("{0}", placementErrorMessage(error))),
         );
         return;
       }
@@ -7337,7 +7350,7 @@ function installPlacementEditControls(
         };
         const fail = (error: unknown) => {
           setState(viewer.state());
-          report(error instanceof PlacementUiError ? error.message : uiMessage("{0}", placementErrorMessage(error)));
+          report(error instanceof PlacementUiError ? error.content : uiMessage("{0}", placementErrorMessage(error)));
         };
         if (status) status.hidden = true;
         try {
@@ -10813,12 +10826,17 @@ async function readPlacementPrefabLibrary(libraryPath: string): Promise<ScenePre
     return (await desktopInvoke<ScenePrefabLibrarySpec>(DESKTOP_READ_PREFAB_LIBRARY_COMMAND, { sceneDocumentPath, libraryPath }))!;
   }
   const response = await fetch(resolveScenePrefabLibraryUrl(placementSceneDocumentUrl(), libraryPath), { cache: "no-store" });
+  const missing = () => new PlacementUiError(uiMessage(
+    "Shared prefab file {0} was not found or is not JSON. Link Shared File links a file that exists; to make a new one, edit a prefab and use Move to Shared File.",
+    libraryPath,
+  ));
+  if (response.status === 404) throw missing();
   if (!response.ok) throw new Error(`Shared prefab file ${libraryPath} could not be read: ${response.status}`);
   try {
     return (await response.json()) as ScenePrefabLibrarySpec;
   } catch {
     // A development server answers a missing file with its page instead of an error.
-    throw new Error(`Shared prefab file ${libraryPath} was not found or is not JSON.`);
+    throw missing();
   }
 }
 

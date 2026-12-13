@@ -1108,6 +1108,10 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   Unlink: "연결 끊기",
   "{0} · {1} prefabs": "{0} · 프리팹 {1}개",
   "Linked {0}": "{0}을(를) 연결했습니다",
+  "Type the path of a shared prefab file that exists, such as {0}. To make a new one, edit a prefab and use Move to Shared File.":
+    "이미 있는 공유 프리팹 파일의 경로를 적어 주세요(예: {0}). 새 공유 파일은 프리팹 편집에서 '공유 파일로 옮기기'로 만듭니다.",
+  "Shared prefab file {0} was not found or is not JSON. Link Shared File links a file that exists; to make a new one, edit a prefab and use Move to Shared File.":
+    "공유 프리팹 파일 {0}이(가) 없거나 JSON이 아닙니다. '공유 파일 연결'은 이미 있는 파일을 연결합니다. 새 공유 파일은 프리팹 편집에서 '공유 파일로 옮기기'로 만듭니다.",
   "Unlinked {0}": "{0}의 연결을 끊었습니다",
   "Scene {0} places this prefab from the shared file, so it cannot be renamed, deleted or moved here.":
     "씬 {0}이(가) 공유 파일의 이 프리팹을 쓰고 있어 여기서 이름을 바꾸거나 지우거나 옮길 수 없습니다.",

@@ -3101,12 +3101,18 @@ async function smokePlacementPrefabLibrarySave(page, timeoutMs) {
     throw new Error(`Unlinking returns the scene file and leaves the shared file: ${JSON.stringify(unlinked)}`);
 
   // Linking an existing file brings its prefabs into the scene, and saves at once too.
+  // The grey path in the empty field is only an example: Link Shared File says what to type.
   await showLinkedFiles();
+  await page.fill(`${panel} input[data-placement-link-library-path]`, "");
+  await page.click(`${panel} [data-placement-action=link-prefab-library]`);
+  await waitFor("Link Shared File with an empty field did not say what to type", () =>
+    Array.from(document.querySelectorAll("[data-placement-library-status]")).some((item) => !item.hidden && item.textContent.includes("Move to Shared File")));
   expectedMissingResources.add(new URL("prefabs/missing.prefab-library.json", page.url()).href);
   await page.fill(`${panel} input[data-placement-link-library-path]`, "prefabs/missing.prefab-library.json");
   await page.click(`${panel} [data-placement-action=link-prefab-library]`);
   await waitFor("A missing shared file did not report why it cannot be linked", () =>
-    Array.from(document.querySelectorAll("[data-placement-library-status]")).some((item) => !item.hidden && item.textContent.includes("missing.prefab-library.json")));
+    Array.from(document.querySelectorAll("[data-placement-library-status]")).some((item) => !item.hidden
+      && item.textContent.includes("missing.prefab-library.json") && item.textContent.includes("Move to Shared File")));
   if ((await view()).listed !== null || canonical((await disk()).scene) !== canonical(original))
     throw new Error("A shared file that cannot be read must not be linked");
   await showLinkedFiles();
