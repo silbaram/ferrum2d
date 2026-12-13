@@ -1019,6 +1019,16 @@ function sceneObjectDefinitionSummary(json, libraryFile) {
           ...(fields.length === 0 ? {} : { overriddenFields: fields }),
         };
       }),
+      // Prefabs placed with this one; each instance of it gets them as `<instance id>/<child id>`.
+      children: (Array.isArray(prefab?.children) ? prefab.children : []).map((child, index) => ({
+        id: child?.id,
+        prefab: child?.prefab,
+        ...(typeof child?.variant === "string" ? { variant: child.variant } : {}),
+        sourcePath: `${library === undefined ? `sceneComposition.prefabs.${id}` : `prefabs.${id}`}.children.${index}`,
+      })),
+      // How many children of prefabs name this one; it cannot be removed while any do.
+      childUseCount: Object.values(prefabs).reduce((count, other) =>
+        count + (Array.isArray(other?.children) ? other.children.filter((child) => child?.prefab === id).length : 0), 0),
     };
   });
 }

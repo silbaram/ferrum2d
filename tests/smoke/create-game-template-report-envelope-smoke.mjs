@@ -544,6 +544,8 @@ async function assertPlacementPatchCommand(projectRoot, template) {
       overriddenComponentsCount: 0,
       overriddenComponentsInstances: [],
       variants: [],
+      children: [],
+      childUseCount: 0,
     };
     assert.deepEqual(renamed.objectDefinitions.find((definition) => definition.id === "smoke_box"), expected, `${templateName} placement patch report must list the renamed definition`);
     const report = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
@@ -597,6 +599,34 @@ async function assertPlacementPatchCommand(projectRoot, template) {
       badVariant.gameplayAuthoring.sceneAuthoring.path,
       /^sceneAuthoring\.sceneComposition\.prefabs\.smoke_box\.variants\.tall\.props\.componentOverrides/u,
       `${templateName} authoring report must point at the variant's field override`,
+    );
+    await writeFile(scenePath, afterRename);
+
+    // A prefab placed inside another is listed as a child, counted on the prefab it names, and a
+    // prefab that would contain itself is reported at the child that closes the loop.
+    const nesting = JSON.parse(afterRename);
+    nesting.sceneComposition.prefabs.smoke_lamp = structuredClone(nesting.sceneComposition.prefabs.smoke_box);
+    nesting.sceneComposition.prefabs.smoke_box.children = [{ id: "lamp", prefab: "smoke_lamp", y: -8 }];
+    await writeFile(scenePath, JSON.stringify(nesting, null, 2));
+    const nestedReport = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.deepEqual(
+      summary(nestedReport).children,
+      [{ id: "lamp", prefab: "smoke_lamp", sourcePath: "sceneComposition.prefabs.smoke_box.children.0" }],
+      `${templateName} authoring report must list a prefab's children`,
+    );
+    assert.equal(
+      nestedReport.gameplayAuthoring.sceneAuthoring.summary.placementAuthoring.objectDefinitions.find((definition) => definition.id === "smoke_lamp").childUseCount,
+      1,
+      `${templateName} authoring report must count the children that name a prefab`,
+    );
+    nesting.sceneComposition.prefabs.smoke_lamp.children = [{ id: "back", prefab: "smoke_box" }];
+    await writeFile(scenePath, JSON.stringify(nesting, null, 2));
+    const looping = await runJsonReportAllowFailure(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.equal(looping.gameplayAuthoring.sceneAuthoring.ok, false, `${templateName} authoring report must reject a prefab that contains itself`);
+    assert.match(
+      looping.gameplayAuthoring.sceneAuthoring.path,
+      /^sceneAuthoring\.sceneComposition\.prefabs\.smoke_(box|lamp)\.children\.0\.prefab$/u,
+      `${templateName} authoring report must point at the child that closes the loop`,
     );
     await writeFile(scenePath, afterRename);
 
