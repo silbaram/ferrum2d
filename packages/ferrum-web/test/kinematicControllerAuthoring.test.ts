@@ -110,10 +110,20 @@ test("Data Scene rejects controller options on other bodies and unavailable coll
       /components.body.kinematicController/);
   }
   for (const source of ["none", { ...components.collider, enabled: false },
-    { ...components.collider, isTrigger: true }, { type: "aabb", halfWidth: 4, halfHeight: 4 }]) {
+    { ...components.collider, isTrigger: true }]) {
     throws(() => resolveDataSceneComponentsSpec({ ...components, collider: source,
       body: { type: "kinematic", kinematicController: {} } }), /components.body/);
   }
+});
+
+test("Data Scene colliders block by default on a body and are trigger areas without one", () => {
+  const aabb = { type: "aabb", halfWidth: 4, halfHeight: 4 };
+  const onBody = resolveDataSceneComponentsSpec({ ...components, collider: aabb, body: { type: "kinematic", kinematicController: {} } });
+  if (onBody.mode !== "inline" || onBody.collider.type === "none") throw new Error("expected an inline collider");
+  equal(onBody.collider.isTrigger, false);
+  const area = resolveDataSceneComponentsSpec({ ...components, collider: aabb });
+  if (area.mode !== "inline" || area.collider.type === "none") throw new Error("expected an inline collider");
+  equal(area.collider.isTrigger, true);
 });
 
 function expectDiagnostic(action: () => unknown, code: string, pathPrefix: string): void {
