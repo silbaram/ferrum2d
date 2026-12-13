@@ -23,7 +23,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 - create-game 템플릿에 `npm run ferrum:apply-placement-patch -- <patch.json> [--dry-run]`을 더했다. `ScenePlacementPatch`를
   장면 파일에 병합하고 검증을 통과할 때만 쓰며, 결과를 `ferrum2d.consumer.placement-patch.report` JSON으로 알린다.
 - create-game 템플릿의 `ferrum:authoring-report`가 prefab·variant·instance에 적힌 `props.components`를 검사한다. 손으로 고친
-  prefab의 오타를 적힌 위치로 알린다. `placementAuthoring.objectDefinitions[]`는 prefab별 사용 수와 자기 components를 가진
+  prefab의 오타를 적힌 위치로 알린다. 같은 검사가 `ferrum:validate`와 `ferrum:smoke`에도 들어 있으므로, 잘못된 components를
+  가진 채 통과하던 장면은 이제 실패한다. `placementAuthoring.objectDefinitions[]`는 prefab별 사용 수와 자기 components를 가진
   instance를 싣는다.
 - AI agent용 안내(`@ferrum2d/agents` 템플릿)에 프리팹 편집 절을 더했다. patch operation과 version 5, components 전체 교체 규칙,
   적용 명령, Studio handoff 파일을 읽는 법을 담았다.

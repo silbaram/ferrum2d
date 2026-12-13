@@ -471,12 +471,15 @@ async function inspectSceneAuthoringDocument(config, read) {
     // Authored places first, so a mistake is reported where it was written, including in a prefab
     // nothing uses yet and in fragments other than the initial one.
     validateAuthoredComponents(json, resolveDataSceneComponentsSpec);
+    // Physics, HD-2D and template scenes need components on every instance, as the runtime and
+    // mergeScenePlacementPatch require; a plain scene may hold position markers without any.
+    const componentDocument = Boolean(json?.spatial || json?.physics || json?.componentTemplates !== undefined);
     const resolved = resolveSceneAuthoringDocument(json, {
       path: "sceneAuthoring",
       validateBindings: true,
       validateComponents: true,
-      // Position markers have no components, and a project may supply its template catalog at runtime.
-      allowInstancesWithoutComponents: true,
+      allowInstancesWithoutComponents: !componentDocument,
+      // A project may supply its template catalog at runtime.
       allowComponentTemplates: true,
       missingBehavior: "error",
     });
@@ -750,10 +753,11 @@ function authoredFragmentInstances(json) {
 }
 
 function validateAuthoredComponents(json, resolveDataSceneComponentsSpec) {
-  const componentTemplates = isRecord(json?.componentTemplates) ? json.componentTemplates : undefined;
+  // The local template catalog is not passed: a project may add templates at runtime, and the
+  // document resolve already checks the entries written in this file.
   const check = (props, location) => {
     if (!isRecord(props) || props.components === undefined) return;
-    resolveDataSceneComponentsSpec(props.components, { path: `${location}.props.components`, componentTemplates });
+    resolveDataSceneComponentsSpec(props.components, { path: `${location}.props.components` });
   };
   const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
   for (const [id, prefab] of Object.entries(prefabs)) {

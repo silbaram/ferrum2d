@@ -557,6 +557,13 @@ async function assertPlacementPatchCommand(projectRoot, template) {
       "sceneAuthoring.sceneComposition.prefabs.smoke_box.props.components.visual.kind",
       `${templateName} authoring report must point at the mistyped prefab field`,
     );
+
+    // A prefab nothing places yet may name a component template the game registers at runtime.
+    const external = JSON.parse(original);
+    external.sceneComposition.prefabs.smoke_external = { props: { components: { template: "registered_at_runtime" } } };
+    await writeFile(scenePath, JSON.stringify(external, null, 2));
+    const runtimeTemplate = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.equal(runtimeTemplate.gameplayAuthoring.sceneAuthoring.ok, true, `${templateName} authoring report must accept a runtime component template`);
   } finally {
     await writeFile(scenePath, original);
     await rm(path.join(projectRoot, "placement.patch.json"), { force: true });
