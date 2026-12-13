@@ -111,6 +111,32 @@ function withWindowAndNavigator(
   }
 }
 
+test("InputManager keeps a key tapped between snapshots for one snapshot", () => {
+  const fakeWindow = new FakeEventTarget();
+  const canvas = new FakeCanvas();
+  withWindowAndNavigator(fakeWindow, undefined, () => {
+    const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+    equal(input.snapshot().space, false);
+    fakeWindow.dispatch("keydown", keyEvent("Space"));
+    fakeWindow.dispatch("keyup", keyEvent("Space"));
+    equal(input.snapshot().space, true);
+    equal(input.snapshot().space, false);
+
+    // A key a snapshot already saw being held is not reported again after its release.
+    fakeWindow.dispatch("keydown", keyEvent("KeyW"));
+    equal(input.snapshot().w, true);
+    fakeWindow.dispatch("keyup", keyEvent("KeyW"));
+    equal(input.snapshot().w, false);
+
+    // The tap also reaches the action edges, and clear() drops a pending tap.
+    fakeWindow.dispatch("keydown", keyEvent("Enter"));
+    fakeWindow.dispatch("keyup", keyEvent("Enter"));
+    input.clear();
+    equal(input.snapshot().enter, false);
+    input.destroy();
+  });
+});
+
 test("InputManager snapshot reflects keyboard and mouse state", () => {
   const fakeWindow = new FakeEventTarget();
   const canvas = new FakeCanvas();

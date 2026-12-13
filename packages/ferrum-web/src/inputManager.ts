@@ -74,6 +74,10 @@ const DEFAULT_GAMEPAD_MAPPING: Required<GamepadInputMapping> = {
 
 export class InputManager {
   private readonly keys = new Set<string>();
+  /** Held keys that a public snapshot has already reported. */
+  private readonly reportedKeys = new Set<string>();
+  /** Keys pressed and released before any public snapshot reported them; the next one reports them once. */
+  private readonly unreportedTaps = new Set<string>();
   private readonly keyBindings: Record<InputDigitalControl, readonly string[]>;
   private readonly managedCodes = new Set<string>();
   private readonly profile: InputActionProfile;
@@ -114,11 +118,14 @@ export class InputManager {
     event.preventDefault();
     // A non-repeat keydown is a fresh press even if keyup happened outside this window.
     if (event.repeat && !this.keys.has(event.code)) return;
+    if (!this.keys.has(event.code)) this.reportedKeys.delete(event.code);
     this.keys.add(event.code);
     this.sample();
   };
   private readonly onKeyUp = (event: KeyboardEvent): void => {
     if (!this.managedCodes.has(event.code) || this.destroyed) return;
+    if (this.keys.has(event.code) && !this.reportedKeys.has(event.code)) this.unreportedTaps.add(event.code);
+    this.reportedKeys.delete(event.code);
     this.keys.delete(event.code);
     if (this.active && !isKeyboardControlEvent(event)) event.preventDefault();
     this.sample();
@@ -244,12 +251,12 @@ export class InputManager {
   /** Legacy snapshot does not consume action edges. Coordinates remain canvas-local CSS pixels. */
   /** Region filtering excludes the physical pointer, preserving keyboard/gamepad/virtual controls. */
   snapshot(options?: { pointerPrimaryEnabled?: boolean }): InputSnapshot {
-    return options?.pointerPrimaryEnabled === false ? this.readSnapshot(false) : this.sample();
+    return options?.pointerPrimaryEnabled === false ? this.readSnapshot(false, true) : this.sample(true);
   }
 
   /** Call once per application input update; subsequent calls consume no previous edges. */
   actionSnapshot(): InputActionSnapshot {
-    const input = this.sample();
+    const input = this.sample(true);
     const result = {
       input, actions: { ...this.actionState.actions }, axes: { ...this.actionState.axes },
       pressedActions: [...this.actionState.pressedActions],
@@ -279,6 +286,8 @@ export class InputManager {
     this.clearing = true;
     try {
       this.keys.clear();
+      this.reportedKeys.clear();
+      this.unreportedTaps.clear();
       this.mouseDown = false;
       this.releasePointer();
       this.releaseTouch();
@@ -333,8 +342,9 @@ export class InputManager {
     }
   }
 
-  private sample(): InputSnapshot {
-    const input = this.readSnapshot();
+  /** `report` marks a public snapshot: it reports pending taps once. Event-driven samples only refresh action state. */
+  private sample(report = false): InputSnapshot {
+    const input = this.readSnapshot(true, report);
     const next = evaluateInputActionState(input, this.profile, {
       keys: this.active ? this.keys : undefined, virtualButtons: this.virtualButtons,
     });
@@ -346,11 +356,16 @@ export class InputManager {
     return input;
   }
 
-  private readSnapshot(pointerPrimaryEnabled = true): InputSnapshot {
+  private readSnapshot(pointerPrimaryEnabled = true, report = false): InputSnapshot {
     this.virtualButtons = {};
     if (!this.active) return emptyInputSnapshot(this.mouseX, this.mouseY);
     let input = this.readGamepad();
-    for (const control of INPUT_DIGITAL_CONTROLS) input[control] ||= this.keyBindings[control].some((code) => this.keys.has(code));
+    const pressed = (code: string): boolean => this.keys.has(code) || (report && this.unreportedTaps.has(code));
+    for (const control of INPUT_DIGITAL_CONTROLS) input[control] ||= this.keyBindings[control].some(pressed);
+    if (report) {
+      for (const code of this.keys) this.reportedKeys.add(code);
+      this.unreportedTaps.clear();
+    }
     for (const control of ["w", "a", "s", "d"] as const) input[control] ||= this.gesture[control];
     input.mouseLeft ||= pointerPrimaryEnabled && (this.mouseDown || this.pointerDown || this.touchDown);
     if (this.options.virtualControls) {

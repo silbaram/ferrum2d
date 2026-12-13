@@ -530,16 +530,23 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
     configureStaticSpriteMaterial(runtimeRenderer, options.spriteMaterial);
 
     const inputProvider: InputProvider = () => {
-      let snapshot = runtimeInput.snapshot();
+      const first = runtimeInput.snapshot();
+      let snapshot = first;
+      // The first snapshot already reported keys tapped since the last frame; keep them in a re-read without the pointer.
+      const withoutPointer = (): InputSnapshot => {
+        const next = runtimeInput.snapshot({ pointerPrimaryEnabled: false });
+        return { ...next, w: next.w || first.w, a: next.a || first.a, s: next.s || first.s, d: next.d || first.d,
+          space: next.space || first.space, enter: next.enter || first.enter };
+      };
       const presentation=runtimeRenderer.pixelPerfectPresentation?.();
       if(presentation) {
         const rect=options.canvas.getBoundingClientRect();
         if(rect.width>0 && rect.height>0) {
           const point=pixelPerfectPointToViewport(presentation,snapshot.mouseX,snapshot.mouseY,rect.width,rect.height);
           const viewport=runtimeRenderer.viewportSize();
-          if(!point.inside)snapshot=runtimeInput.snapshot({pointerPrimaryEnabled:false});
+          if(!point.inside)snapshot=withoutPointer();
           snapshot={...snapshot,mouseX:point.x*viewport.width/presentation.sourceWidth,mouseY:point.y*viewport.height/presentation.sourceHeight};
-        } else snapshot=runtimeInput.snapshot({pointerPrimaryEnabled:false});
+        } else snapshot=withoutPointer();
       }
       return options.inputTransform?.(snapshot) ?? snapshot;
     };
