@@ -15,7 +15,6 @@ import type {
   PhysicsDebugLineBufferView,
   PhysicsDebugLineView,
   RenderCommandBufferView,
-  RenderCommandView,
 } from "../wasmBridge";
 
 export interface AssetHost {
@@ -90,8 +89,6 @@ export interface FrameState {
   /** Wasm memory view입니다. frame 안에서 동기 소비하거나 보관 전 복사하세요. */
   physicsDebugLineBuffer: PhysicsDebugLineBufferView;
   physicsDebugLines: readonly PhysicsDebugLineView[];
-  /** @deprecated 호환성 유지용. hot path에서는 renderCommandBuffer를 사용하세요. */
-  renderCommands: RenderCommandView[];
   /** Wasm memory view입니다. frame 안에서 동기 소비하거나 보관 전 복사하세요. */
   renderCommandBuffer: RenderCommandBufferView;
 }

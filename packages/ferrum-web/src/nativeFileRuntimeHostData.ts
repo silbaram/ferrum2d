@@ -2,7 +2,7 @@
 import { ResourceBudget, resourceFinite, resourceInteger } from "./nativeFileResourceBudget.js";
 import { hostArray, hostBool, hostEntries, hostEnum, hostName, hostNonNegativeInteger, hostRecord, validateHostDebug, validateHostPhysics, type HostRecord } from "./nativeFileRuntimeHostPhysics.js";
 
-export const HOST_OPTIONS = ["includeDeprecatedRenderCommands", "useWorkerClock", "includeAudioEvents", "includeCollisionEvents", "includeGameplayEvents", "includeEffectEvents", "effectEvents", "enablePhysicsDebugLines", "physicsDebugOptions", "includePhysicsDebugLines", "fixedTimestep", "physicsBackend", "physicsMode", "lifecycle"] as const;
+export const HOST_OPTIONS = ["includeAudioEvents", "includeCollisionEvents", "includeGameplayEvents", "includeEffectEvents", "effectEvents", "enablePhysicsDebugLines", "physicsDebugOptions", "includePhysicsDebugLines", "fixedTimestep", "physicsBackend", "physicsMode", "lifecycle"] as const;
 export const HOST_LIFECYCLE = ["onStart", "onPause", "onResume", "onStop", "onDestroy"] as const;
 export const HOST_EFFECT_CALLBACKS = ["hasSoundEffect", "hasParticlePreset", "target", "shakeCameraEffect", "applyCustomEffect", "onDispatchSummary"] as const;
 export const HOST_EFFECT_DATA = ["registry", "assetValidation", "path", "unknownEffect", "requireKindMatch", "missingHandler"] as const;
@@ -80,7 +80,7 @@ export function validateRuntimeHostDocument(value: unknown, b: ResourceBudget): 
   optBool(m, "viewportDirty", b);
   const o = hostRecord(d.options, HOST_OPTIONS, b, "options"), roles: string[] = [];
   b.charge("decodedBytes", HOST_ROLES.length * 16);
-  for (const k of ["includeDeprecatedRenderCommands", "useWorkerClock", "includeAudioEvents", "includeCollisionEvents", "includeGameplayEvents", "includeEffectEvents", "includePhysicsDebugLines"]) optBool(o, k, b);
+  for (const k of ["includeAudioEvents", "includeCollisionEvents", "includeGameplayEvents", "includeEffectEvents", "includePhysicsDebugLines"]) optBool(o, k, b);
   if (o.physicsBackend !== undefined) hostEnum(o.physicsBackend, ["legacy", "unified"], b, "physicsBackend");
   if (o.physicsMode !== undefined) hostEnum(o.physicsMode, ["none", "arcade", "rigid"], b, "physicsMode");
   if (o.physicsDebugOptions !== undefined) validateHostDebug(o.physicsDebugOptions, b, "physicsDebugOptions");

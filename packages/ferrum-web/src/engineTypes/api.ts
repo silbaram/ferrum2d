@@ -150,10 +150,6 @@ export interface EngineLifecycleHooks {
 }
 
 export interface CreateEngineOptions {
-  /** @deprecated 호환 API 사용자만 켜세요. 매 프레임 command object 배열을 생성합니다. */
-  includeDeprecatedRenderCommands?: boolean;
-  /** @deprecated Worker clock는 현재 MVP 범위 밖이며 이 옵션은 무시됩니다. */
-  useWorkerClock?: boolean;
   /** FrameState에 decoded audio event object 배열을 포함할지 여부입니다. 기본값은 true입니다. */
   includeAudioEvents?: boolean;
   /** Rust collision lifecycle tracking과 FrameState decoded collision event 배열을 켤지 여부입니다. 기본값은 false입니다. */

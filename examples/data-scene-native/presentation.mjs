@@ -1,5 +1,5 @@
 // Optional public-API recipe for #68–#70. Never generated during setup-only installation.
-import { createEngine, createDataSceneView, WebGL2Renderer, BITMAP_FONT_ATLAS_FORMAT, BITMAP_FONT_ATLAS_VERSION } from "@ferrum2d/ferrum-web/core";
+import { createEngine, createDataSceneView, decodeRenderCommands, WebGL2Renderer, BITMAP_FONT_ATLAS_FORMAT, BITMAP_FONT_ATLAS_VERSION } from "@ferrum2d/ferrum-web/core";
 import { applyDataSceneAuthoringDocument } from "@ferrum2d/ferrum-web/authoring";
 
 export async function startPresentationScene(canvas, { colorManagement = "legacy", groundYScale = 0.72, backend = "webgl2" } = {}) {
@@ -53,9 +53,9 @@ export async function startPresentationScene(canvas, { colorManagement = "legacy
       renderer.render(); renderer.renderCommands(state.renderCommandBuffer);
       if (debugEnabled) renderer.renderPhysicsDebugLines(state.physicsDebugLineBuffer, { x: state.cameraX, y: state.cameraY });
       const stats = renderer.renderPostProcess();
-      frame = { camera, renderMs: performance.now() - start, commands: structuredClone(state.renderCommands),
+      frame = { camera, renderMs: performance.now() - start, commands: decodeRenderCommands(state.renderCommandBuffer),
         rustUpdateMs: state.rustUpdateTimeMs, entityCount: state.entityCount, lineCount: state.physicsDebugLineBuffer.lineCount, stats: { ...stats } };
-    }, undefined, undefined, () => renderer.viewportSize(), { includeDeprecatedRenderCommands: true, includePhysicsDebugLines: true });
+    }, undefined, undefined, () => renderer.viewportSize(), { includePhysicsDebugLines: true });
     engine.setPhysicsDebugOptions({ colliders: true });
     const apply = (instances = baseInstances) => {
       handles = applyDataSceneAuthoringDocument(engine, documentFor(instances), { colorManagement }).entityHandles;

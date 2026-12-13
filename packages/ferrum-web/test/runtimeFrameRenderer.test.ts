@@ -702,7 +702,6 @@ function frameState(overrides: Partial<FrameState> = {}): FrameState {
       floatsPerLine: 8,
     } as never,
     physicsDebugLines: [],
-    renderCommands: [],
     renderCommandBuffer: {
       buffer: new Float32Array(0),
       commandCount: 2,

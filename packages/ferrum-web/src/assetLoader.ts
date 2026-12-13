@@ -261,7 +261,7 @@ export class AssetLoader {
     }
   }
 
-  /** @deprecated IndexedDB asset cache는 현재 MVP 범위 밖입니다. 주입된 cache가 있을 때만 위임합니다. */
+  /** Drops one JSON entry from the injected cache. Without an injected cache this does nothing. */
   async invalidateJsonCache(url: string): Promise<void> {
     await this.cache?.invalidateJson(url, { version: this.cacheVersion });
   }

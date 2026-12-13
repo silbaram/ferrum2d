@@ -743,7 +743,6 @@ test("runFrame builds optional FrameState decoded views only when requested", ()
     options: {
       includeCollisionEvents: true,
       includePhysicsDebugLines: true,
-      includeDeprecatedRenderCommands: true,
     },
     onFrame: (frame) => {
       order.push("on_frame");
@@ -751,7 +750,6 @@ test("runFrame builds optional FrameState decoded views only when requested", ()
       equal(frame.physics.collisionEventCount, 28);
       equal(frame.collisionEvents.length, 0);
       equal(frame.physicsDebugLines.length, 0);
-      equal(frame.renderCommands.length, 0);
     },
   });
 
