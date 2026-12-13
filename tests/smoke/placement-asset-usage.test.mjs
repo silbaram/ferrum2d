@@ -41,6 +41,13 @@ test("closed scenes include definitions, variants, includes, explicit instances 
  assert(sprite.references.some(r=>r.owner==="hero"));assert(result.assets.some(a=>a.id==="low"&&a.kind==="model"));
  assert(result.assets.some(a=>a.id==="normal"));assert(result.assets.some(a=>a.id==="include"));assert.equal(JSON.stringify(a),before);assert.equal(result.scanned,2);
 });
+test("an asset named only in an instance's field overrides counts as used by that instance",async()=>{
+ const a=doc({crate:visual("crate")},{sceneComposition:{prefabs:{crate:visual("crate")},fragments:{main:{instances:[{id:"gold",prefab:"crate",props:{componentOverrides:{visual:{asset:"gold_crate"}}}}]}}}});
+ const result=await run([entry("room.json",a)]);
+ const gold=result.assets.find(asset=>asset.id==="gold_crate");assert(gold);assert.equal(gold.kind,"sprite");
+ assert.deepEqual(gold.references.map(r=>[r.pointer,r.owner]),[["/sceneComposition/fragments/main/instances/0/props/componentOverrides/visual/asset","gold"]]);
+ assert.deepEqual(result.issues,[]);
+});
 test("saved and draft evidence remain separate without erasing disk references or mutating inputs",async()=>{
  const saved=doc({hero:visual("old")}),draft=doc({hero:visual("new")}),before=JSON.stringify([saved,draft]);
  const result=await run([entry("room.json",saved)],{open:[{scene:"room.json",source:"saved",document:saved},{scene:"room.json",source:"draft",document:draft}]});

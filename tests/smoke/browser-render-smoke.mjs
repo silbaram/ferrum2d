@@ -1088,7 +1088,7 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
     || editingHandoff.editing.instanceCount !== 2 || editingHandoff.editing.ownComponentsCount !== 0
     || editingHandoff.editing.hasComponents !== true
     || editingHandoff.paths.length !== 1 || editingHandoff.paths[0] !== editingHandoff.editing.sourcePath
-    || !/^Prefab "crate" at \S+#\/sceneComposition\/prefabs\/crate - used by 2 object\(s\): 2 follow it, 0 keep their own Visual and Collider\.$/u.test(editingHandoff.reference)
+    || !/^Prefab "crate" at \S+#\/sceneComposition\/prefabs\/crate - used by 2 object\(s\): 2 follow it, 0 follow it with some fields of their own, 0 keep their own Visual and Collider\.$/u.test(editingHandoff.reference)
   )
     throw new Error(`An edited prefab is what the handoff points at: ${JSON.stringify(editingHandoff)}`);
 
@@ -1137,27 +1137,58 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   await waitForPageFunction(page, "Finish Editing did not close the prefab", () =>
     document.querySelector(".placement-panel:not([hidden]) [data-placement-prefab-panel]").hidden, timeoutMs);
 
-  // An object edited by itself keeps its own settings until it is reverted.
+  // An object edited by itself keeps the field it changed and goes on following the rest of its
+  // prefab; each field goes back on its own, or all of them with Revert to Prefab.
   await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
   await waitForPanel("The renamed prefab did not show on its object", { state: "follows", id: "box" });
   await setWidth(30);
-  await waitForPanel("An object edited by itself did not show its own settings", { state: "own", id: "box" });
-  const own = {
+  await waitForPanel("An object edited by itself did not show the field it changed", { state: "partial", id: "box" });
+  const fields = () => page.evaluate(() => Array.from(
+    document.querySelectorAll(".placement-panel:not([hidden]) [data-placement-prefab-overrides]:not([hidden]) [data-placement-action=follow-prefab-field]"),
+    (button) => button.dataset.overridePath,
+  ));
+  const partial = {
     panel: await panel(),
+    fields: await fields(),
     widths: await widths(),
     counts: await page.evaluate(() => {
       const definition = globalThis.ferrumPlacementViewerState.objectDefinitions.find((candidate) => candidate.id === "box");
-      return [definition.instanceCount, definition.ownComponentsCount];
+      return [definition.instanceCount, definition.ownComponentsCount, definition.overriddenComponentsCount];
     }),
+    marked: await page.evaluate(() => document.querySelector(".placement-panel:not([hidden]) [data-placement-component-field=visualWidth]")
+      ?.closest(".placement-property-row")?.dataset.propertyOverridden),
+    kinds: await page.evaluate(() => globalThis.ferrumPlacementViewerExportPatch().operations.map((operation) => operation.kind).join(",")),
     closed: (await handoff()).editing,
     reference: await copyReference(),
   };
   if (
-    !own.panel.revert || JSON.stringify(own.widths) !== JSON.stringify({ crate_left: ["box", 30, true], crate_right: ["box", 56, false] })
-    || JSON.stringify(own.counts) !== "[2,1]" || own.closed !== null
-    || !/^Object "crate_left" at \S+ - keeps its own Visual and Collider instead of following prefab "box"/u.test(own.reference)
+    !partial.panel.revert || JSON.stringify(partial.fields) !== JSON.stringify(["visual.width"])
+    || JSON.stringify(partial.widths) !== JSON.stringify({ crate_left: ["box", 30, false], crate_right: ["box", 56, false] })
+    || JSON.stringify(partial.counts) !== "[2,0,1]" || partial.marked !== "true" || partial.closed !== null
+    || partial.kinds !== "updateComponentOverrides,updateObjectDefinition,renameObjectDefinition"
+    || !/^Object "crate_left" at \S+ - follows prefab "box" \(\S+\) except for its own visual\.width \(props\.componentOverrides\)\.$/u.test(partial.reference)
   )
-    throw new Error(`Editing one object must leave its prefab and the other objects alone: ${JSON.stringify(own)}`);
+    throw new Error(`Editing one object keeps only the field it changed: ${JSON.stringify(partial)}`);
+  // A later prefab edit still reaches the object, except for the field it changed.
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=edit-selected-prefab]");
+  await waitForPanel("Edit Prefab did not open the prefab of an object with its own field", { state: "editing", id: "box" });
+  await page.fill(".placement-panel:not([hidden]) [data-placement-component-field=visualHeight]", "44");
+  await page.click(".placement-panel:not([hidden]) button[data-placement-action=apply-components]");
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=finish-prefab-edit]");
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+  await waitForPanel("The object with its own field did not show it after a prefab edit", { state: "partial", id: "box" });
+  const sizes = await page.evaluate(() => globalThis.ferrumPlacementViewerState.instances
+    .filter((instance) => instance.instanceId.startsWith("crate_"))
+    .map((instance) => `${instance.instanceId}:${instance.visual.width}x${instance.visual.height}`).join(","));
+  if (sizes !== "crate_left:30x44,crate_right:56x44")
+    throw new Error(`A prefab edit reaches every field an object did not change itself: ${sizes}`);
+  await page.click(".placement-panel:not([hidden]) [data-placement-action=follow-prefab-field][data-override-path='visual.width']");
+  await waitForPanel("Prefab Value did not give the field back to the prefab", { state: "follows", id: "box" });
+  const followed = { widths: await widths(), fields: await fields() };
+  if (JSON.stringify(followed) !== JSON.stringify({ widths: { crate_left: ["box", 56, false], crate_right: ["box", 56, false] }, fields: [] }))
+    throw new Error(`A field given back takes its prefab's value: ${JSON.stringify(followed)}`);
+  await setWidth(30);
+  await waitForPanel("An object edited again did not show the field it changed", { state: "partial", id: "box" });
   await page.click(".placement-panel:not([hidden]) [data-placement-action=reset-to-prefab]");
   await waitForPanel("Revert to Prefab did not make the object follow again", { state: "follows", id: "box" });
   const reverted = await widths();

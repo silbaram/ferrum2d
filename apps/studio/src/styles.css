@@ -4604,3 +4604,8 @@ html[data-placement-transforming="rotate"] * {
   padding: 8px;
   color: var(--fg-3);
 }
+.placement-prefab-overrides { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.placement-prefab-overrides[hidden] { display: none; }
+.placement-prefab-overrides li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.placement-prefab-overrides code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placement-property-row[data-property-overridden="true"] > label > span:first-child { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; }

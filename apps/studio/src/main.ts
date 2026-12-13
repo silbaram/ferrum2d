@@ -48,6 +48,7 @@ import { BLANK_SCENE_SOURCE, defaultPlacementSceneUrl, exampleById, placementBla
 import { installPlacementWorkspaceLayout } from "./placementWorkspaceLayout";
 import { createPlacementInspectorContext } from "./placementInspectorContext";
 import { createPlacementInspectorProperties, inspectorPropertyKey, type InspectorPropertyControl } from "./placementInspectorProperties";
+import { placementComponentOverridePaths } from "./placementComponentOverrideFields";
 import { createPlacementInspectorOriginals, type InspectorResetPlan } from "./placementInspectorOriginals";
 import { readPlacementAuthoredComponents, readPlacementAuthoredDefinitionComponents, preservePlacementComponentMetadata } from "./placementComponentEdits";
 import { installPlacementWorkspaceChrome } from "./placementWorkspaceChrome";
@@ -512,6 +513,7 @@ interface PlacementEditingObjectDefinition {
   componentTemplate?: string;
   instanceCount: number;
   ownComponentsCount: number;
+  overriddenComponentsCount: number;
 }
 
 type PlacementViewerAgentHandoff = ScenePlacementAgentHandoff & {
@@ -1108,6 +1110,7 @@ async function bootstrap(): Promise<void> {
       moveObjectDefinition: (id, library) => currentViewer.moveObjectDefinition(id, library),
       removeObjectDefinition: (id) => currentViewer.removeObjectDefinition(id),
       resetInstanceComponents: (id) => currentViewer.resetInstanceComponents(id),
+      resetInstanceComponentOverride: (id, path) => currentViewer.resetInstanceComponentOverride(id, path),
       removeInstance: (id) => currentViewer.removeInstance(id),
       removeInstances: (ids) => currentViewer.removeInstances(ids),
       duplicateInstances: (ids, offset) =>
@@ -3974,6 +3977,7 @@ function placementDraftVisibleInstanceIds(
         result.add(operation.instance.id ?? "");
         break;
       case "updateComponents":
+      case "updateComponentOverrides":
         result.add(operation.instanceId);
         break;
       case "updateObjectDefinition": {
@@ -4333,6 +4337,10 @@ function createPlacementInspector(
     root: inspectorTabs.panels.get("properties")!,
     // A prefab has no saved-value markers yet; the object originals would compare against nothing.
     original: control => propertyState && !prefabDefinition ? originals.read(inspectorPropertyKey(control), propertyState, propertyTarget) : undefined,
+    // Fields the object changes on top of its prefab; the rest of its components follow the prefab.
+    overridden: control => propertyState && !prefabDefinition && propertyState.selectedInstanceIds.length === 1
+      ? placementComponentOverridePaths(inspectorPropertyKey(control), propertyState.selected?.overriddenComponentPaths)
+      : [],
     restore: control => options.restoreProperty(control, () => {
       if (!propertyState) throw new Error("Choose an object before restoring properties");
       return originals.plan(inspectorPropertyKey(control),propertyState,propertyTarget,options.document());
@@ -4606,6 +4614,8 @@ function createPlacementPrefabPanel(): {
   );
   const toLibrary = button("move-prefab-to-library", "Move to Shared File");
   const toScene = button("move-prefab-to-scene", "Bring into This Scene");
+  const fields = document.createElement("ul");
+  let shownFields = "";
   let shown = "";
   let reference: (() => string) | undefined;
 
@@ -4634,6 +4644,9 @@ function createPlacementPrefabPanel(): {
     ).then(() => { status.hidden = false; });
   });
   storage.dataset.placementPrefabStorage = "true";
+  fields.className = "placement-prefab-overrides";
+  fields.dataset.placementPrefabOverrides = "true";
+  fields.hidden = true;
   libraryRow.className = "placement-control-grid placement-control-grid-definition";
   libraryPath.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
@@ -4643,7 +4656,7 @@ function createPlacementPrefabPanel(): {
   renameRow.append(rename);
   libraryRow.append(toLibrary);
   actions.append(revert, edit, toScene, remove, copy, done);
-  element.append(title, usage, note, renameRow, storage, libraryRow, actions, status);
+  element.append(title, usage, note, fields, renameRow, storage, libraryRow, actions, status);
 
   return {
     element,
@@ -4661,7 +4674,9 @@ function createPlacementPrefabPanel(): {
       }
       reference = () => placementPrefabReferenceText(definition, selected);
       const editable = definition.hasDataSceneComponents && definition.componentTemplate === undefined;
-      const prefabState = editing ? "editing" : !editable ? "fixed" : selected?.ownsComponents ? "own" : "follows";
+      const overridden = selected?.overriddenComponentPaths ?? [];
+      const prefabState = editing ? "editing" : !editable ? "fixed" : selected?.ownsComponents ? "own"
+        : overridden.length > 0 ? "partial" : "follows";
       const key = `${prefabState}:${definition.id}:${selected?.instanceId ?? ""}:${definition.library ?? ""}`;
       if (key !== shown) {
         // A rename or a move redraws the panel; what it just reported stays unless the prefab changed.
@@ -4680,18 +4695,40 @@ function createPlacementPrefabPanel(): {
         uiMessage(
           prefabState === "editing" ? "Editing prefab {0}"
             : prefabState === "own" ? "Own settings · prefab {0}"
-              : prefabState === "follows" ? "Follows prefab {0}"
-                : "Prefab {0}",
+              : prefabState === "partial" ? "Follows prefab {0} · {1} own fields"
+                : prefabState === "follows" ? "Follows prefab {0}"
+                  : "Prefab {0}",
           definition.id,
+          overridden.length,
         ),
       );
+      // One row per field the object changes itself, each with a way back to the prefab's value.
+      const fieldsKey = prefabState === "partial" ? `${selected?.instanceId}:${overridden.join(",")}` : "";
+      if (fieldsKey !== shownFields) {
+        shownFields = fieldsKey;
+        fields.replaceChildren(...(prefabState === "partial" ? overridden : []).map((path) => {
+          const item = document.createElement("li");
+          const label = document.createElement("code");
+          label.textContent = path;
+          const back = button("follow-prefab-field", "Prefab Value");
+          back.dataset.overridePath = path;
+          setUiAttribute(back, "aria-label", uiMessage("Give {0} back to the prefab", path));
+          setUiAttribute(back, "title", uiMessage("Give {0} back to the prefab", path));
+          item.append(label, back);
+          return item;
+        }));
+      }
+      fields.hidden = prefabState !== "partial";
+      for (const back of fields.querySelectorAll<HTMLButtonElement>("button"))
+        back.disabled = hasLockedSelection(state);
       usage.hidden = !editing;
       setUiText(
         usage,
         uiMessage(
-          "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)",
+          "Objects using this prefab: {0} ({1} follow it, {2} change some fields, {3} have their own settings)",
           definition.instanceCount,
-          definition.instanceCount - definition.ownComponentsCount,
+          definition.instanceCount - definition.ownComponentsCount - definition.overriddenComponentsCount,
+          definition.overriddenComponentsCount,
           definition.ownComponentsCount,
         ),
       );
@@ -4699,15 +4736,17 @@ function createPlacementPrefabPanel(): {
         note,
         prefabState === "editing"
           ? editable
-            ? "Visual and Collider changes below reach every object that follows this prefab. Objects with their own settings keep them."
+            ? "Visual and Collider changes below reach every object that follows this prefab. Fields an object changed itself stay as they are, and objects with their own settings keep them."
             : definition.componentTemplate !== undefined
               ? "This prefab uses a shared component template, so only its name can change here."
               : "Game code decides how this prefab looks, so only its name can change here."
           : prefabState === "own"
             ? "This object no longer changes with its prefab. Revert to Prefab discards its own Visual and Collider."
-            : prefabState === "follows"
-              ? "This object changes with its prefab. Editing its Visual or Collider here gives it its own settings."
-              : "Game code decides how this prefab looks.",
+            : prefabState === "partial"
+              ? "This object changes with its prefab except for the fields below. Prefab Value gives one field back; Revert to Prefab gives back all of them."
+              : prefabState === "follows"
+                ? "This object changes with its prefab. A Visual or Collider field you edit here stays this object's own; the rest still follows the prefab."
+                : "Game code decides how this prefab looks.",
       );
       element.dataset.prefabLibrary = definition.library ?? "";
       storage.hidden = !editing && definition.library === undefined;
@@ -4723,7 +4762,7 @@ function createPlacementPrefabPanel(): {
       remove.hidden = !editing;
       done.hidden = !editing;
       edit.hidden = !!editing;
-      revert.hidden = prefabState !== "own";
+      revert.hidden = prefabState !== "own" && prefabState !== "partial";
       revert.disabled = hasLockedSelection(state);
     },
   };
@@ -6846,6 +6885,7 @@ function installPlacementEditControls(
         prefabAction === "rename-prefab" ||
         prefabAction === "remove-prefab" ||
         prefabAction === "reset-to-prefab" ||
+        prefabAction === "follow-prefab-field" ||
         prefabAction === "move-prefab-to-library" ||
         prefabAction === "move-prefab-to-scene"
       ) {
@@ -6865,6 +6905,12 @@ function installPlacementEditControls(
           if (prefabAction === "reset-to-prefab") {
             if (state.selected !== undefined && !hasLockedSelection(state))
               setState(viewer.resetInstanceComponents(state.selected.instanceId));
+            return;
+          }
+          if (prefabAction === "follow-prefab-field") {
+            const path = target.dataset.overridePath;
+            if (state.selected !== undefined && path !== undefined && !hasLockedSelection(state))
+              setState(viewer.resetInstanceComponentOverride(state.selected.instanceId, path));
             return;
           }
           const definition = placementPrefabEditDefinition(interaction, state);
@@ -9373,9 +9419,10 @@ function placementPrefabReferenceText(
   const prefabPath = placementPrefabSourcePath(definition.id);
   const prefab = `prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` (${prefabPath})`);
   if (selected === undefined) {
-    const own = definition.ownComponentsCount;
+    const own = definition.ownComponentsCount, partial = definition.overriddenComponentsCount;
     return `Prefab "${definition.id}"` + (prefabPath === undefined ? "" : ` at ${prefabPath}`) +
-      ` - used by ${definition.instanceCount} object(s): ${definition.instanceCount - own} follow it, ${own} keep their own Visual and Collider.`;
+      ` - used by ${definition.instanceCount} object(s): ${definition.instanceCount - own - partial} follow it, ` +
+      `${partial} follow it with some fields of their own, ${own} keep their own Visual and Collider.`;
   }
   const objectPath = placementWorkspaceEvidence?.selectedSourcePaths.find(
     (path) => /\/instances\/\d+$/u.test(path) || path.includes("#draft.instances["),
@@ -9383,7 +9430,9 @@ function placementPrefabReferenceText(
   return `Object "${selected.instanceId}"` + (objectPath === undefined ? "" : ` at ${objectPath}`) +
     (selected.ownsComponents
       ? ` - keeps its own Visual and Collider instead of following ${prefab}.`
-      : ` - follows ${prefab}.`);
+      : selected.overriddenComponentPaths?.length
+        ? ` - follows ${prefab} except for its own ${selected.overriddenComponentPaths.join(", ")} (props.componentOverrides).`
+        : ` - follows ${prefab}.`);
 }
 
 function placementEditingObjectDefinition(
@@ -9397,6 +9446,7 @@ function placementEditingObjectDefinition(
     ...(definition.componentTemplate === undefined ? {} : { componentTemplate: definition.componentTemplate }),
     instanceCount: definition.instanceCount,
     ownComponentsCount: definition.ownComponentsCount,
+    overriddenComponentsCount: definition.overriddenComponentsCount,
   };
 }
 

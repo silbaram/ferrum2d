@@ -1079,8 +1079,12 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Own settings · prefab {0}": "따로 고침 · 프리팹 {0}",
   "Follows prefab {0}": "프리팹 {0}을(를) 따름",
   "Prefab {0}": "프리팹 {0}",
-  "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)":
-    "이 프리팹을 쓰는 오브젝트: {0}개 (따름 {1} · 따로 고침 {2})",
+  "Follows prefab {0} · {1} own fields": "프리팹 {0}을(를) 따름 · 따로 고친 항목 {1}개",
+  "Objects using this prefab: {0} ({1} follow it, {2} change some fields, {3} have their own settings)":
+    "이 프리팹을 쓰는 오브젝트: {0}개 (따름 {1} · 일부 항목만 고침 {2} · 따로 고침 {3})",
+  "Prefab Value": "프리팹 값으로",
+  "Give {0} back to the prefab": "{0}을(를) 프리팹 값으로 되돌리기",
+  "This object changes {0} itself; the prefab no longer sets it": "이 오브젝트가 {0}을(를) 따로 고쳤습니다. 이 값은 프리팹을 따르지 않습니다",
   "{0} on disk cannot be read: {1}": "디스크의 {0}을(를) 읽을 수 없습니다: {1}",
   "{0} changed outside Studio and was read again.": "{0}이(가) Studio 밖에서 바뀌어 다시 읽었습니다.",
   "{0} changed outside Studio but cannot be opened: {1}": "{0}이(가) Studio 밖에서 바뀌었지만 열 수 없습니다: {1}",
@@ -1119,16 +1123,18 @@ export const koreanMessages: Readonly<Record<string, string>> = {
   "Copy a one-line reference to this prefab or object, to paste into a request to an AI agent":
     "이 프리팹이나 오브젝트를 가리키는 한 줄을 복사합니다. AI에게 보내는 요청에 붙여 넣으세요",
   "Reference copied": "복사했습니다",
-  "Visual and Collider changes below reach every object that follows this prefab. Objects with their own settings keep them.":
-    "아래에서 모양과 충돌을 바꾸면 이 프리팹을 따르는 모든 오브젝트가 바뀝니다. 따로 고친 오브젝트는 그대로입니다.",
+  "Visual and Collider changes below reach every object that follows this prefab. Fields an object changed itself stay as they are, and objects with their own settings keep them.":
+    "아래에서 모양과 충돌을 바꾸면 이 프리팹을 따르는 모든 오브젝트가 바뀝니다. 오브젝트가 따로 고친 항목과 따로 고친 오브젝트는 그대로입니다.",
   "This prefab uses a shared component template, so only its name can change here.":
     "이 프리팹은 공유 컴포넌트 템플릿을 쓰므로 여기서는 이름만 바꿀 수 있습니다.",
   "Game code decides how this prefab looks, so only its name can change here.":
     "이 프리팹의 모양은 게임 코드가 정하므로 여기서는 이름만 바꿀 수 있습니다.",
   "This object no longer changes with its prefab. Revert to Prefab discards its own Visual and Collider.":
     "이 오브젝트는 프리팹이 바뀌어도 따라 바뀌지 않습니다. '프리팹 설정으로 되돌리기'를 누르면 따로 고친 모양과 충돌을 버립니다.",
-  "This object changes with its prefab. Editing its Visual or Collider here gives it its own settings.":
-    "이 오브젝트는 프리팹이 바뀌면 함께 바뀝니다. 여기서 모양이나 충돌을 고치면 이 오브젝트만 따로 바뀝니다.",
+  "This object changes with its prefab. A Visual or Collider field you edit here stays this object's own; the rest still follows the prefab.":
+    "이 오브젝트는 프리팹이 바뀌면 함께 바뀝니다. 여기서 모양이나 충돌의 항목을 고치면 그 항목만 이 오브젝트 것이 되고, 나머지는 계속 프리팹을 따릅니다.",
+  "This object changes with its prefab except for the fields below. Prefab Value gives one field back; Revert to Prefab gives back all of them.":
+    "이 오브젝트는 아래 항목만 빼고 프리팹을 따릅니다. '프리팹 값으로'는 그 항목 하나를, '프리팹 설정으로 되돌리기'는 모두를 프리팹 값으로 돌립니다.",
   "Game code decides how this prefab looks.": "이 프리팹의 모양은 게임 코드가 정합니다.",
   "In use by {0} objects outside this scene. Delete those objects first.":
     "이 씬 밖의 오브젝트 {0}개가 쓰고 있습니다. 그 오브젝트를 먼저 지우세요.",

@@ -64,10 +64,13 @@ export async function smokePlacementInspector(parent,mode,timeoutMs=30000){
    const component=inspector.locator('[data-placement-component-field="visualWidth"]'),width=(await state()).selected.visual.width;
    await component.fill(String(width+4));await inspector.locator('[data-placement-action="apply-components"]').click();await paint();
    assert.equal((await state()).selected.visual.width,width+4);assert.equal((await history()).undoCount,1);assert.deepEqual((await doc()).sceneComposition.prefabs,original.sceneComposition.prefabs);
-   const authored=(await doc()).sceneComposition.fragments.main.instances.find(i=>i.id===id).props.components;
+   // The object follows its prefab, so only what changed is written: the visual that takes the place of the
+   // prefab's legacy sprite component, with its metadata; the body goes on following the prefab.
+   const authored=(await doc()).sceneComposition.fragments.main.instances.find(i=>i.id===id).props;
    const originalComponents=original.sceneComposition.prefabs.crate.props.components;
-   for(const key of ['normalTexture','projection','shadow','animationSet'])assert.deepEqual(authored.visual[key],originalComponents.sprite[key],`Component Apply preserves ${key}`);
-   assert.deepEqual(authored.body,originalComponents.body,'Component Apply preserves all dynamic body fields');
+   assert.equal(authored.components,undefined,'Component Apply keeps the object following its prefab');
+   assert.equal(authored.componentOverrides.sprite,null);assert.equal(authored.componentOverrides.body,undefined,'Component Apply leaves the dynamic body to the prefab');
+   for(const key of ['normalTexture','projection','shadow','animationSet'])assert.deepEqual(authored.componentOverrides.visual[key],originalComponents.sprite[key],`Component Apply preserves ${key}`);
    const staged=inspector.locator('[data-placement-component-field="visualHeight"]'),height=Number(await staged.inputValue());await staged.fill(String(height+6));
    const pending=await source();await search.fill('width');assert(await staged.isHidden());assert.equal(await staged.inputValue(),String(height+6));await search.fill('');assert.equal(await source(),pending,'Filtering preserves uncommitted component input');
    await inspector.locator('[data-placement-property-reset="component:visualWidth"]').click();await paint();
