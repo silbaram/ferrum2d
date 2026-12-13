@@ -1121,6 +1121,14 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
     || renamed.kinds !== "updateObjectDefinition,renameObjectDefinition"
   )
     throw new Error(`A renamed prefab keeps its objects, its tile and its place in the picker: ${JSON.stringify(renamed)}`);
+  // Until it is saved the prefab is still written under its old id; that is the place to hand an AI agent.
+  const renamedHandoff = { ...await handoff(), reference: await copyReference() };
+  if (
+    renamedHandoff.editing?.id !== "box" || !/#\/sceneComposition\/prefabs\/crate$/u.test(renamedHandoff.editing.sourcePath)
+    || !renamedHandoff.paths.includes(renamedHandoff.editing.sourcePath)
+    || !/^Prefab "box" at \S+#\/sceneComposition\/prefabs\/crate /u.test(renamedHandoff.reference)
+  )
+    throw new Error(`A prefab renamed in the draft points at its saved place in the file: ${JSON.stringify(renamedHandoff)}`);
 
   await page.click(".placement-panel:not([hidden]) [data-placement-action=finish-prefab-edit]");
   await waitForPageFunction(page, "Finish Editing did not close the prefab", () =>

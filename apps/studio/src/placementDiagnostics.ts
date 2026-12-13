@@ -168,10 +168,17 @@ export function installPlacementDiagnostics(options: {
           paths.set(instance.id, entries);
         }
   }
-  /** Where a prefab is written; one made in this draft has no place in the file yet. */
-  function prefabPath(id: string) {
-    return base && Object.hasOwn(base.sceneComposition.prefabs ?? {}, id)
-      ? source + "#/sceneComposition/prefabs/" + escapePointer(id)
+  /**
+   * Where a prefab is written. One renamed in this draft is still written under its saved id; one
+   * made in this draft has no place in the file yet.
+   */
+  function prefabPath(id: string, next: ScenePlacementViewerState) {
+    const renamed = next.draftPatch?.operations.find(
+      (operation) => operation.kind === "renameObjectDefinition" && operation.nextId === id,
+    );
+    const savedId = renamed?.kind === "renameObjectDefinition" ? renamed.id : id;
+    return base && Object.hasOwn(base.sceneComposition.prefabs ?? {}, savedId)
+      ? source + "#/sceneComposition/prefabs/" + escapePointer(savedId)
       : source + "#draft.objectDefinitions[" + id + "]";
   }
   function sourcePaths(next: ScenePlacementViewerState) {
@@ -184,7 +191,7 @@ export function installPlacementDiagnostics(options: {
         if (!paths.has(instance.sourceId))
           result.add(source + "#draft.instances[" + instance.instanceId + "]");
         // The object's look may live in its prefab, so point there too.
-        result.add(prefabPath(instance.prefab));
+        result.add(prefabPath(instance.prefab, next));
         if (instance.componentTemplate !== undefined && base?.componentTemplates && Object.hasOwn(base.componentTemplates, instance.componentTemplate))
           result.add(source + "#/componentTemplates/" + escapePointer(instance.componentTemplate));
         if (next.spatial?.models?.[instance.instanceId])
@@ -205,7 +212,7 @@ export function installPlacementDiagnostics(options: {
           );
       }
     const prefab = options.prefabEdit?.(next);
-    if (prefab !== undefined) result.add(prefabPath(prefab));
+    if (prefab !== undefined) result.add(prefabPath(prefab, next));
     const target = options.spatialTarget?.();
     if (target?.kind === "surface") {
       const index = next.spatial?.terrain.findIndex(

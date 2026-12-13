@@ -9004,7 +9004,12 @@ function publishPlacementAgentHandoff(
 function placementPrefabSourcePath(id: string): string | undefined {
   const saved = "#/sceneComposition/prefabs/" + id.replaceAll("~", "~0").replaceAll("/", "~1");
   const draft = "#draft.objectDefinitions[" + id + "]";
-  return placementWorkspaceEvidence?.selectedSourcePaths.find((path) => path.endsWith(saved) || path.endsWith(draft));
+  const paths = placementWorkspaceEvidence?.selectedSourcePaths ?? [];
+  const named = paths.find((path) => path.endsWith(saved) || path.endsWith(draft));
+  if (named !== undefined) return named;
+  // A prefab renamed in the draft is still written under its saved id, so its path does not end in this one.
+  const prefabs = paths.filter((path) => /#\/sceneComposition\/prefabs\/[^/]+$/u.test(path));
+  return prefabs.length === 1 ? prefabs[0] : undefined;
 }
 
 /**
