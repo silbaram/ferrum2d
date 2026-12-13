@@ -604,6 +604,7 @@ async function inspectSceneAuthoringDocument(config, read) {
       dryRunSceneBehaviorRecipes,
       previewScenePlacementBindingMigration,
       resolveBehaviorRecipeDocument,
+      instantiateSceneFragment,
       resolveDataSceneComponentsSpec,
       resolveSceneAuthoringDocument,
       resolveSceneCompositionSpec,
@@ -611,6 +612,8 @@ async function inspectSceneAuthoringDocument(config, read) {
     // Authored places first, so a mistake is reported where it was written, including in a prefab
     // nothing uses yet and in fragments other than the initial one.
     validateAuthoredComponents(json, resolveDataSceneComponentsSpec);
+    validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, (fragment) =>
+      instantiateSceneFragment(resolveSceneCompositionSpec(json.sceneComposition, { path: "sceneAuthoring.sceneComposition" }), { fragment }));
     // Physics, HD-2D and template scenes need components on every instance, as the runtime and
     // mergeScenePlacementPatch require; a plain scene may hold position markers without any.
     const componentDocument = Boolean(json?.spatial || json?.physics || json?.componentTemplates !== undefined);
@@ -912,11 +915,48 @@ function validateAuthoredComponents(json, resolveDataSceneComponentsSpec) {
   }
 }
 
+/**
+ * An instance that changes some fields of what it inherits (props.componentOverrides) must still
+ * end up with valid components. Checked in every fragment, not only the one the game starts in.
+ */
+function validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, instantiate) {
+  const fragments = new Map();
+  for (const { fragment, index, instance } of authoredFragmentInstances(json)) {
+    if (!isRecord(instance?.props) || instance.props.componentOverrides === undefined) continue;
+    if (!fragments.has(fragment)) fragments.set(fragment, []);
+    fragments.get(fragment).push({ index, instance });
+  }
+  for (const [fragment, authored] of fragments) {
+    const resolved = instantiate(fragment);
+    for (const { index, instance } of authored) {
+      const location = `sceneAuthoring.sceneComposition.fragments.${fragment}.instances.${index}.props.componentOverrides`;
+      const match = typeof instance.id === "string"
+        ? resolved.find((candidate) => candidate.sourceId === instance.id && candidate.componentOverrides !== undefined)
+        : undefined;
+      if (match !== undefined) resolveDataSceneComponentsSpec(match.props.components, { path: location });
+    }
+  }
+}
+
+/**
+ * The fields an override changes, as dotted paths such as `visual.color`. An object that names a
+ * kind, type or shape replaces the inherited one whole, so it is one field.
+ */
+function componentOverrideFields(overrides, prefix = "") {
+  if (!isRecord(overrides)) return [];
+  return Object.entries(overrides).flatMap(([key, value]) => {
+    const path = prefix === "" ? key : `${prefix}.${key}`;
+    const whole = !isRecord(value) || ["kind", "type", "shape"].some((shape) => Object.hasOwn(value, shape));
+    return whole ? [path] : componentOverrideFields(value, path);
+  });
+}
+
 const OWN_COMPONENTS_INSTANCE_LIMIT = 50;
 
 /**
- * Prefab (ObjectDefinition) catalog as authored: who uses each one, and which users carry their own
- * props.components and therefore do not follow a definition edit.
+ * Prefab (ObjectDefinition) catalog as authored: who uses each one, which users carry their own
+ * props.components and therefore do not follow a definition edit, and which follow it except for
+ * some fields of their own (props.componentOverrides; counted among the followers).
  */
 function sceneObjectDefinitionSummary(json, libraryFile) {
   const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
@@ -925,6 +965,7 @@ function sceneObjectDefinitionSummary(json, libraryFile) {
     const components = isRecord(prefab?.props) ? prefab.props.components : undefined;
     const mine = users.filter(({ instance }) => instance?.prefab === id);
     const own = mine.filter(({ instance }) => isRecord(instance?.props) && instance.props.components !== undefined);
+    const overridden = mine.filter(({ instance }) => isRecord(instance?.props) && instance.props.componentOverrides !== undefined);
     // A prefab from a library is edited in that file; the path is then inside it.
     const library = typeof prefab?.library === "string" ? prefab.library : undefined;
     return {
@@ -942,6 +983,15 @@ function sceneObjectDefinitionSummary(json, libraryFile) {
         ...(typeof instance.id === "string" ? { instanceId: instance.id } : {}),
       })),
       ...(own.length > OWN_COMPONENTS_INSTANCE_LIMIT ? { ownComponentsInstancesTruncated: true } : {}),
+      overriddenComponentsCount: overridden.length,
+      overriddenComponentsInstances: overridden.slice(0, OWN_COMPONENTS_INSTANCE_LIMIT).map(({ fragment, index, instance }) => ({
+        fragment,
+        index,
+        ...(typeof instance.id === "string" ? { instanceId: instance.id } : {}),
+        sourcePath: `sceneComposition.fragments.${fragment}.instances.${index}.props.componentOverrides`,
+        fields: componentOverrideFields(instance.props.componentOverrides),
+      })),
+      ...(overridden.length > OWN_COMPONENTS_INSTANCE_LIMIT ? { overriddenComponentsInstancesTruncated: true } : {}),
     };
   });
 }
