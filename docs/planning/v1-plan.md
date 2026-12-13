@@ -2,7 +2,7 @@
 
 기준일: 2026-12-13
 
-상태: 설계 후보. 2026-12-13 사용자 요청으로 정리했다. 승인된 범위나 순서가 아니며, 단계마다 착수할 때 범위와 완료 조건을 다시 정한다.
+상태: 2026-12-13 사용자 승인. V1-1부터 순서대로 진행하며, 단계마다 착수할 때 범위와 완료 조건을 다시 정한다.
 단계를 마치면 현재 동작은 공식 문서로 옮기고, 이 문서에는 남은 범위만 둔다.
 
 ## 1.0이 약속하는 것
@@ -95,7 +95,7 @@ Rust가 게임 상태를 가진다는 원칙을 유지한다. 새 API는 entity 
 
 | 형식 | 지금 | 정할 것 |
 | --- | --- | --- |
-| Native 게임 저장 파일(F2DFILE) | 같은 빌드에서만 읽는다. | 버전 간 이전을 지원할지, 같은 빌드 전용을 유지하고 게임 업데이트 때 세이브를 버린다고 문서로 약속할지 |
+| Native 게임 저장 파일(F2DFILE) | 같은 빌드에서만 읽는다([버전 간 저장 이전](feature-candidates.md#물리탐색-후속-후보)). | 버전 간 이전을 지원할지, 같은 빌드 전용을 유지하고 게임 업데이트 때 세이브를 버린다고 문서로 약속할지 |
 | 씬 문서(`ferrum2d.consumer.scene-authoring`), 프리팹 라이브러리(`ferrum2d.consumer.prefab-library`) | 형식 이름과 버전이 있다. | 1.0 기준 버전, 이전 버전 문서를 읽는 규칙, 이전 도구를 둘지 |
 | placement patch(`ferrum2d.scene-placement.patch`), spatial patch(`ferrum2d.scene-spatial.patch`) | placement patch는 작업에 따라 버전 2·5·6을 요구한다(1은 구형). | 1.0에서 버전을 다시 매길지, 지금 번호를 이어 갈지 |
 | JSON schema(`schemas/*.schema.json`) | Game Spec, 물리 작성, Data Scene 물리 등 | 1.0 약속 대상인 schema와 버전 표기 |
@@ -133,13 +133,14 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 - 라이트맵·간접광 프로브 베이크, IBL, 캐스케이드 그림자([추가 시각 효과와 제품 경계](feature-candidates.md#추가-시각-효과와-제품-경계))
 - 네트워크 지오메트리 스트리밍, 추가 모델 형식·재질·압축([엔진 확장 후보](feature-candidates.md#엔진-확장-후보))
 - AI 생성 서비스 직접 연결, `.ase` 바이너리 읽기([게임 개발 편의성](game-development-convenience-review.md))
+- [공용 VFX 리소스](vfx-resource-system-plan.md): 외부 제작 도구의 출력 계약을 먼저 정해야 한다. 1.x의 더하는 변경으로 넣을 수 있다.
 - Wasm threads, full visual editor, multiplayer, scripting/plugin runtime, skeletal animation, 범용 3D(별도 설계·승인 범위)
 
 ## 진행 상태
 
 | 단계 | 상태 | 남은 결정 |
 | --- | --- | --- |
-| V1-1 기본값과 동작 결정 | 미착수 | 착수 여부, 항목별 선택 |
+| V1-1 기본값과 동작 결정 | 다음 착수 | 항목별 선택 |
 | V1-2 공개 API 경계 정리 | 미착수 | `/labs` 분류, `@deprecated`와 root import 처리 |
 | V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 미착수 | 공개 API의 범위 |
 | V1-4 저장·문서 형식의 버전 정책 | 미착수 | Native 저장 파일의 버전 간 이전 지원 여부 |
