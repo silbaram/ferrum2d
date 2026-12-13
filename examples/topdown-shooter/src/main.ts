@@ -1195,7 +1195,9 @@ async function bootstrap(): Promise<void> {
     const massObjectsSmokeEnabled = searchParams.get("massObjectsSmoke") === "true";
     const profilerSmokeEnabled = searchParams.get("profilerSmoke") === "true";
     const nativeFilesEnabled = searchParams.get("nativeFiles") === "true";
-    if (nativeFilesEnabled && massObjectsSmokeEnabled) throw new Error("파일 모드에서는 legacy snapshot 기반 massObjectsSmoke를 사용할 수 없습니다.");
+    // The legacy JSON shooter snapshot exists only with compatibility physics; the default unified Engine refuses it.
+    const legacyPhysicsEnabled = massObjectsSmokeEnabled || searchParams.get("legacyPhysics") === "true";
+    if (nativeFilesEnabled && legacyPhysicsEnabled) throw new Error("파일 모드에서는 legacy snapshot 기반 massObjectsSmoke·legacyPhysics를 사용할 수 없습니다.");
     const authoredBehaviorVariantApplyEnabled = searchParams.get("authoredBehaviorVariantApply") === "true";
 
     let canvas = document.createElement("canvas");
@@ -1405,7 +1407,7 @@ async function bootstrap(): Promise<void> {
     let engine = await createEngine(sourceCallbacks["frame.onFrame"], sourceCallbacks["frame.inputProvider"], platformHost, sourceCallbacks["frame.viewportProvider"], {
       enablePhysicsDebugLines: physicsDebugLines,
       includePhysicsDebugLines: physicsDebugLines,
-      ...(massObjectsSmokeEnabled ? { physicsBackend: "legacy" as const } : nativeFilesEnabled ? { physicsBackend: "unified" as const, fixedTimestep: false } : {}),
+      ...(legacyPhysicsEnabled ? { physicsBackend: "legacy" as const } : nativeFilesEnabled ? { physicsBackend: "unified" as const, fixedTimestep: false } : {}),
     });
     initialScope.engine = engine;
     initialScope.renderAccessor = engine.createRenderCommandAccessor();
