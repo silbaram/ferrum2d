@@ -341,8 +341,10 @@ async function updateReplayFixture(config) {
  * scene file, validates the result the way ferrum:authoring-report does and only then writes it.
  * A failed merge or validation leaves the file untouched.
  */
-async function applyPlacementPatch(config, args) {
+async function applyPlacementPatch(config, rawArgs) {
   const root = config.root ?? process.cwd();
+  // npm and yarn drop the `--` that separates script arguments; pnpm passes it through.
+  const args = rawArgs.filter((arg) => arg !== "--");
   const dryRun = args.includes("--dry-run");
   const patchArgs = args.filter((arg) => !arg.startsWith("--"));
   const sceneFile = sceneAuthoringPath(config);

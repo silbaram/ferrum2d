@@ -504,7 +504,8 @@ async function assertPlacementPatchCommand(projectRoot, template) {
   };
   try {
     const add = await writePatch([{ kind: "addObjectDefinition", id: "smoke_crate", definition: { props: { components: crate } } }]);
-    const dryRun = await runJsonReport(projectRoot, [...add, "--dry-run"], format);
+    // pnpm hands the script the `--` that npm and yarn drop.
+    const dryRun = await runJsonReport(projectRoot, [...add.slice(0, 2), "--", add[2], "--dry-run"], format);
     assert.equal(dryRun.ok, true, `${templateName} placement patch dry run must pass`);
     assert.equal(dryRun.written, false, `${templateName} placement patch dry run must not write`);
     assert.equal(await readFile(scenePath, "utf8"), original, `${templateName} placement patch dry run must leave the scene file alone`);
