@@ -315,7 +315,11 @@ test("ScenePlacementViewer moves a definition to a library as an undoable draft"
   const withLamp = viewer.exportPatch() as ScenePlacementPatch;
   equal(withLamp.version, SCENE_PLACEMENT_PATCH_PREFAB_VERSION);
   deepEqual(withLamp.operations[withLamp.operations.length - 1], { kind: "addObjectDefinition", id: "lamp", definition: { library: COMMON, props: { components: DOOR } } });
+  // The state lists the libraries the saved scene would list, one only a new definition names included.
+  viewer.moveObjectDefinition("lamp", "new/lamps.prefab-library.json");
+  deepEqual(viewer.state().prefabLibraries?.slice(-1), ["new/lamps.prefab-library.json"]);
   viewer.moveObjectDefinition("lamp", null);
+  equal(viewer.state().prefabLibraries?.includes("new/lamps.prefab-library.json"), false);
   deepEqual(viewer.exportPatch()?.operations.slice(-1)[0], { kind: "addObjectDefinition", id: "lamp", definition: { props: { components: DOOR } } });
 
   throws(() => viewer.moveObjectDefinition("ghost", COMMON), /ghost/);

@@ -175,6 +175,8 @@ export interface ScenePlacementViewerState {
   fragment: string;
   viewport: ScenePlacementViewport;
   objectDefinitions: readonly ScenePlacementObjectDefinitionSummary[];
+  /** The prefab library files the scene lists, one a draft move adds included. Absent when it lists none. */
+  prefabLibraries?: readonly string[];
   instances: readonly ScenePlacementViewerInstance[];
   /** Ordered selection; the last member is the legacy primary selectedInstanceId. */
   selectedInstanceIds: readonly string[];
@@ -923,6 +925,14 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
     this.appliedDefinitionDrafts = drafts;
   }
 
+  /** The libraries the saved scene would list: the composition's, and one only a drafted definition names. */
+  private prefabLibraryList(): { prefabLibraries?: string[] } {
+    const list = [...(this.composition.prefabLibraries ?? [])];
+    for (const definition of this.draftObjectDefinitions.values())
+      if (definition.library !== undefined && !list.includes(definition.library)) list.push(definition.library);
+    return list.length > 0 ? { prefabLibraries: list } : {};
+  }
+
   /** Resolves an edited copy of the source composition the way the constructor resolved the source. */
   private resolveCompositionSpec(spec: SceneCompositionSpec): ResolvedSceneCompositionSpec {
     return this.sourceDocument
@@ -1010,6 +1020,7 @@ class ScenePlacementViewerController implements ScenePlacementViewer {
       ...(this.lighting ? { lighting: structuredClone(this.lighting) } : {}),
       viewport: { ...this.viewport },
       objectDefinitions: this.objectDefinitions(),
+      ...this.prefabLibraryList(),
       instances,
       selectedInstanceIds: [...this.selectedInstanceIds],
       lockedInstanceIds: refs
