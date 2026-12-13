@@ -321,6 +321,7 @@ export type {
   ScenePlacementRenameObjectDefinitionVariantOperation,
   ScenePlacementRemoveObjectDefinitionVariantOperation,
   ScenePlacementUpdateInstanceVariantOperation,
+  ScenePlacementUpdateInstancePrefabOperation,
   ScenePlacementObjectDefinitionVariantSummary,
   ScenePlacementAddObjectDefinitionChildOperation,
   ScenePlacementUpdateObjectDefinitionChildOperation,

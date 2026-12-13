@@ -69,6 +69,7 @@ const SCENE_PLACEMENT_PATCH_OPERATION_KINDS = Object.keys({
   renameObjectDefinitionVariant: true,
   removeObjectDefinitionVariant: true,
   updateInstanceVariant: true,
+  updateInstancePrefab: true,
   addObjectDefinitionChild: true,
   updateObjectDefinitionChild: true,
   removeObjectDefinitionChild: true,
@@ -749,6 +750,20 @@ export function mergeScenePlacementPatch(
             );
           ref.instances[ref.index] = { ...instance, variant };
         }
+        pushUnique(changedInstanceIds, operation.instanceId);
+        break;
+      }
+      case "updateInstancePrefab": {
+        requirePrefabVersion(patch, `${operationPath}.kind`);
+        const ref = findUniqueInstanceRef(fragments, operation.instanceId, operationPath);
+        assertAllowedFragment(ref.fragmentId, options.allowedFragments, `${operationPath}.fragment`);
+        const prefab = requiredPlacementId(operation.prefab, `${operationPath}.prefab`);
+        if (!Object.prototype.hasOwnProperty.call(composition.prefabs, prefab))
+          throw gameplayAuthoringDiagnosticError(`${operationPath}.prefab`, `references unknown object definition '${prefab}'`);
+        // The variant, components and field overrides belonged to the old definition; the rest stays.
+        const { variant: _variant, props, ...instance } = ref.instance;
+        const { components: _components, componentOverrides: _overrides, ...own } = props ?? {};
+        ref.instances[ref.index] = { ...instance, prefab, ...(Object.keys(own).length === 0 ? {} : { props: own }) };
         pushUnique(changedInstanceIds, operation.instanceId);
         break;
       }
