@@ -6,6 +6,14 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ## Unreleased
 
+## 1.0.0-beta.1 - 2026-12-14
+
+GitHub Release 설치용 첫 1.0 후보다. 1.0 공개 API 경계(root import 삭제, stable·preview subpath)와 기본 동작(body가 있는
+collider의 막힘, WebGL2 straight alpha)을 정했고, 저장·문서 형식의 버전 정책, 적용된 개체 갱신과 실행 중 입력 설정, 프리팹
+편집과 공유 프리팹 파일을 더했다. Firefox에서 멈추던 오디오 unlock과 실패하던 Native 저장을 고쳤다. 정식 `x.y.z` 릴리스를
+받는 생성기·업데이트·Studio를 처음 싣는다. 소스 package는 `1.0.0`/`private: true`를 유지하며, GitHub staging의 네 설치
+package는 `1.0.0-beta.1`로 맞춘다.
+
 ### Added
 
 - 적용된 Data Scene 개체를 씬을 다시 적용하지 않고 바꾼다. `engine.updateDataSceneSprites`(위치·보이기·회전·크기·기준점·색·불투명도), `engine.setDataSceneCollisionTiles`(격자 칸), `updateDataSceneSpriteAnimations`의 `speed`·`direction`, `runtime.dataScene.updateSprites`·`addInstances`·`removeInstances`·`authoringDocument()`를 더했다. 다른 개체의 handle은 그대로이며 native 저장에 들어간다.
