@@ -72,6 +72,9 @@ snapshot 머리의 빌드값을 모두 0으로 쓴다. 각 checksum은 그 바�
 Capture/prepare/commit은 실제 실행 루프와 frame/authoring callback이 끝난 상태에서 호출한다. 앱은 먼저
 `files.current().stop()`으로 루프를 정지한다. 복원된 루프도 정지 상태다. 성공 뒤 `current()`를 다시 읽어
 사용하고, 필요하면 시작한다. 이전 Engine이나 그 Engine의 accessor/checkpoint를 새 Engine에 넘기지 않는다.
+작업이 끝날 때까지 원본 Engine을 호출하지 않는다. `getPhysicsEntity()` 같은 조회도 결과를 Engine의 출력
+buffer에 적고 그 buffer가 파일에 들어가므로, 진행 중에 부르면 source가 바뀐 것으로 보고 `STALE`로 거절한다.
+HUD나 playtest처럼 frame 밖에서 Engine을 읽는 코드는 작업 동안 읽지 않게 한다.
 
 Ready는 세션·source epoch·자원 fence에 묶인다. 다른 세션의 token, 재사용한 token, 준비 후 source가 변한
 token은 거절된다. 실패한 준비/교체는 기존 세션을 유지한다. 초기 Engine/platform은 차용하며, 소유권을
