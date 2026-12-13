@@ -82,6 +82,10 @@ test("overrides merge objects by key, replace arrays and values, delete on null 
   deepEqual(removeDataSceneComponentOverride(overrides, "visual.shadow.scale"), { visual: { color: RED }, layer: "pickup" });
   deepEqual(removeDataSceneComponentOverride({ visual: { color: RED } }, "visual.color"), undefined);
   deepEqual(removeDataSceneComponentOverride(overrides, "visual.missing"), overrides);
+  // A visual that takes the place of a legacy sprite component is one change, given back as one.
+  const legacy = { sprite: null, visual: { kind: "sprite", texture: "crate", width: 20, height: 16 }, layer: "pickup" };
+  deepEqual(dataSceneComponentOverridePaths(legacy, { sprite: { texture: "crate", width: 16, height: 16 }, layer: "wall" }), ["visual", "layer"]);
+  deepEqual(removeDataSceneComponentOverride(legacy, "visual"), { layer: "pickup" });
 });
 
 test("an instance with overrides follows its prefab except for the fields it changes", () => {

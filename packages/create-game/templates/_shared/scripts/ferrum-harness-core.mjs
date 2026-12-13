@@ -944,7 +944,9 @@ function validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec
  */
 function componentOverrideFields(overrides, prefix = "") {
   if (!isRecord(overrides)) return [];
-  return Object.entries(overrides).flatMap(([key, value]) => {
+  // A visual that takes the place of a legacy sprite component drops it; both are one change.
+  const replacesSprite = prefix === "" && overrides.sprite === null && isRecord(overrides.visual);
+  return Object.entries(overrides).filter(([key]) => !(replacesSprite && key === "sprite")).flatMap(([key, value]) => {
     const path = prefix === "" ? key : `${prefix}.${key}`;
     const whole = !isRecord(value) || ["kind", "type", "shape"].some((shape) => Object.hasOwn(value, shape));
     return whole ? [path] : componentOverrideFields(value, path);

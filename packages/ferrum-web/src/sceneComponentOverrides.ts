@@ -72,7 +72,8 @@ export function dataSceneComponentOverridePaths(overrides: JsonObject, inherited
     }
   };
   visit(overrides, inherited, "");
-  return paths;
+  // A visual that takes the place of a legacy sprite component drops it; both are one change.
+  return replacesLegacySprite(overrides) ? paths.filter((path) => path !== "sprite") : paths;
 }
 
 /** The overrides without the field at `path`; undefined when that was the last one. */
@@ -82,9 +83,16 @@ export function removeDataSceneComponentOverride(overrides: JsonObject, path: st
   const result: Record<string, Json> = { ...overrides };
   const child = overrides[key];
   const nested = rest.length > 0 && isObject(child) ? removeDataSceneComponentOverride(child, rest.join(".")) : undefined;
-  if (nested === undefined) delete result[key];
-  else result[key] = nested;
+  if (nested === undefined) {
+    delete result[key];
+    // The legacy sprite component a visual took the place of comes back with the inherited visual.
+    if (key === "visual" && replacesLegacySprite(overrides)) delete result.sprite;
+  } else result[key] = nested;
   return Object.keys(result).length > 0 ? result : undefined;
+}
+
+function replacesLegacySprite(overrides: JsonObject): boolean {
+  return overrides.sprite === null && isObject(overrides.visual);
 }
 
 function changesShape(inherited: JsonObject, value: JsonObject): boolean {
