@@ -48,6 +48,12 @@ test("an asset named only in an instance's field overrides counts as used by tha
  assert.deepEqual(gold.references.map(r=>[r.pointer,r.owner]),[["/sceneComposition/fragments/main/instances/0/props/componentOverrides/visual/asset","gold"]]);
  assert.deepEqual(result.issues,[]);
 });
+test("an asset named only in a prefab child's props counts as used by that prefab",async()=>{
+ const a=doc({crate:visual("crate")},{sceneComposition:{prefabs:{crate:visual("crate"),turret:{...visual("turret"),children:[{id:"lamp",prefab:"crate",props:{componentOverrides:{visual:{asset:"lamp_crate"}}}}]}},fragments:{main:{instances:[]}}}});
+ const result=await run([entry("room.json",a)]);
+ const lamp=result.assets.find(asset=>asset.id==="lamp_crate");assert(lamp);
+ assert.deepEqual(lamp.references.map(r=>r.pointer),["/sceneComposition/prefabs/turret/children/0/props/componentOverrides/visual/asset"]);
+});
 test("saved and draft evidence remain separate without erasing disk references or mutating inputs",async()=>{
  const saved=doc({hero:visual("old")}),draft=doc({hero:visual("new")}),before=JSON.stringify([saved,draft]);
  const result=await run([entry("room.json",saved)],{open:[{scene:"room.json",source:"saved",document:saved},{scene:"room.json",source:"draft",document:draft}]});

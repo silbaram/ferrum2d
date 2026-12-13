@@ -1856,6 +1856,16 @@ textarea {
   flex: 1 1 auto;
 }
 
+/* Children of the prefab being edited: a label, five numbers, a variant and Remove per child. */
+.placement-prefab-children { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.placement-prefab-children li { display: grid; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-1); }
+.placement-prefab-children code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placement-prefab-child-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.placement-prefab-child-fields label { display: grid; gap: 2px; min-width: 0; color: var(--fg-3); }
+.placement-prefab-child-fields input { width: 100%; min-width: 0; }
+.placement-prefab-panel .placement-prefab-child-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+.placement-instance-row[data-prefab-child="true"] { padding-left: 12px; opacity: 0.75; }
+
 /* The variant id field takes the first row; Add, Rename and Delete share the next. */
 .placement-prefab-panel .placement-prefab-variant-actions {
   grid-template-columns: repeat(3, minmax(0, auto));

@@ -2645,6 +2645,7 @@ async function smokePlacementViewerSave(page, timeoutMs) {
   );
 
   await smokePlacementPrefabLibrarySave(page, timeoutMs);
+  await smokePlacementPrefabChildrenSave(page, timeoutMs);
   const pointerSaveBoundary = await smokePlacementSavePointerBoundary(page, timeoutMs);
   await preparePlacementWorkspaceSave(page, timeoutMs);
   const suffix = Date.now().toString(36);
@@ -2887,6 +2888,98 @@ async function smokePlacementViewerSave(page, timeoutMs) {
  * and a prefab another scene places from the file keeps its name and place. Starts on a clean
  * document and ends with the scene file as it was.
  */
+/**
+ * A prefab placed inside another: added and moved in the prefab strip, it shows on every object of
+ * the outer prefab, is saved into the scene file and comes back the same when the saved scene opens.
+ */
+async function smokePlacementPrefabChildrenSave(page, timeoutMs) {
+  const panel = ".placement-panel:not([hidden])";
+  const strip = `${panel} [data-placement-prefab-panel]`;
+  const readScene = async () => {
+    const response = await page.request.get(new URL("placement.scene-authoring.json", page.url()).href, { headers: { "cache-control": "no-cache" } });
+    return response.json();
+  };
+  const save = async () => {
+    const result = await page.evaluate(() => globalThis.ferrumPlacementViewerSaveDraft());
+    if (result?.saved !== true)
+      throw new Error(`a scene with prefab children did not save: ${JSON.stringify({ result, error: await page.evaluate(() => globalThis.ferrumPlacementViewerLastSaveError) })}`);
+  };
+  const placed = () => page.evaluate(() => globalThis.ferrumPlacementViewerState.instances
+    .filter((instance) => instance.instanceId.startsWith("crate_"))
+    .map((instance) => `${instance.instanceId}@${Math.round(instance.transform.x)},${Math.round(instance.transform.y)}${instance.prefabChild ? "*" : ""}`)
+    .join(" "));
+  const editCrate = async () => {
+    await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left"));
+    await showPlacementInspector(page, "properties");
+    await page.click(`${panel} [data-placement-action=edit-selected-prefab]`);
+    await waitForPageFunction(page, "Edit Prefab did not open the prefab for its children", (selector) => {
+      const node = document.querySelector(selector);
+      return node?.dataset.prefabState === "editing" && node.dataset.prefabId === "crate";
+    }, timeoutMs, strip);
+  };
+  const original = await readScene();
+  if (await page.evaluate(() => globalThis.ferrumPlacementViewerState.draftPatch !== undefined))
+    throw new Error("prefab children smoke must start on a clean scene");
+  const before = await placed();
+
+  await editCrate();
+  await page.fill(`${strip} input[data-placement-prefab-child-id]`, "flag");
+  await page.selectOption(`${strip} select[data-placement-prefab-child-prefab]`, "turret");
+  await page.click(`${strip} [data-placement-action=add-prefab-child]`);
+  await waitForPageFunction(page, "Add Child did not place the child with every object of the prefab", () => {
+    const ids = globalThis.ferrumPlacementViewerState.instances.map((instance) => instance.instanceId);
+    return ids.includes("crate_left/flag") && ids.includes("crate_right/flag");
+  }, timeoutMs);
+  await page.fill(`${strip} [data-placement-prefab-child='flag'] input[data-placement-prefab-child-field=x]`, "12");
+  await page.press(`${strip} [data-placement-prefab-child='flag'] input[data-placement-prefab-child-field=x]`, "Enter");
+  await page.fill(`${strip} [data-placement-prefab-child='flag'] input[data-placement-prefab-child-field=y]`, "-20");
+  await page.press(`${strip} [data-placement-prefab-child='flag'] input[data-placement-prefab-child-field=y]`, "Enter");
+  await waitForPageFunction(page, "Moving the child did not move it on every object", () => {
+    const at = (id) => globalThis.ferrumPlacementViewerState.instances.find((instance) => instance.instanceId === id)?.transform;
+    const [left, flag] = [at("crate_left"), at("crate_left/flag")];
+    return left && flag && Math.abs(flag.x - left.x - 12) < 1e-6 && Math.abs(flag.y - left.y + 20) < 1e-6;
+  }, timeoutMs);
+  const drafted = {
+    placed: await placed(),
+    rows: await page.evaluate((selector) => Array.from(document.querySelectorAll(`${selector} [data-placement-prefab-child]`), (row) => row.dataset.placementPrefabChild), strip),
+    listed: await page.evaluate(() => document.querySelector(".placement-panel:not([hidden]) [data-instance-id='crate_left/flag']")?.closest(".placement-instance-row")?.dataset.prefabChild ?? null),
+    kinds: await page.evaluate(() => globalThis.ferrumPlacementViewerExportPatch().operations.map((operation) => operation.kind).join(",")),
+  };
+  if (JSON.stringify(drafted.rows) !== "[\"flag\"]" || drafted.listed !== "true" || drafted.kinds !== "addObjectDefinitionChild")
+    throw new Error(`A child added and moved in the prefab strip is one patch operation: ${JSON.stringify(drafted)}`);
+  // Choosing the child chooses the object that placed it.
+  await page.click(`${strip} [data-placement-action=finish-prefab-edit]`);
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect("crate_left/flag"));
+  const chosen = await page.evaluate(() => globalThis.ferrumPlacementViewerState.selectedInstanceIds.join(","));
+  if (chosen !== "crate_left")
+    throw new Error(`Choosing a prefab child chooses the object that placed it: ${chosen}`);
+
+  await save();
+  const saved = await readScene();
+  const reopened = { placed: await placed(), dirty: await page.evaluate(() => globalThis.ferrumPlacementViewerState.draftPatch !== undefined) };
+  if (
+    JSON.stringify(saved.sceneComposition.prefabs.crate.children) !== JSON.stringify([{ id: "flag", prefab: "turret", x: 12, y: -20 }])
+    || reopened.dirty || reopened.placed !== drafted.placed
+  )
+    throw new Error(`A saved prefab child is in the scene file and back the same after the save: ${JSON.stringify({ children: saved.sceneComposition.prefabs.crate.children, reopened, drafted: drafted.placed })}`);
+
+  // Taken out again, the scene file ends as it started.
+  await editCrate();
+  await page.click(`${strip} [data-placement-prefab-child='flag'] [data-placement-action=remove-prefab-child]`);
+  await waitForPageFunction(page, "Remove Child did not take the child off every object", () =>
+    !globalThis.ferrumPlacementViewerState.instances.some((instance) => instance.prefabChild), timeoutMs);
+  await page.click(`${strip} [data-placement-action=finish-prefab-edit]`);
+  await save();
+  const restored = await readScene();
+  const canonical = (value) => JSON.stringify(value, (_key, item) =>
+    item !== null && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
+      : item);
+  if (canonical(restored) !== canonical(original) || await placed() !== before)
+    throw new Error("The scene file must end as it started after its prefab child is taken out");
+  await page.evaluate(() => globalThis.ferrumPlacementViewerSelect());
+}
+
 async function smokePlacementPrefabLibrarySave(page, timeoutMs) {
   const LIBRARY = "prefabs/smoke.prefab-library.json";
   const PREFAB = "shared_spare";

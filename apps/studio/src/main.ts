@@ -1140,6 +1140,9 @@ async function bootstrap(): Promise<void> {
       renameObjectDefinitionVariant: (id, variantId, next) => currentViewer.renameObjectDefinitionVariant(id, variantId, next),
       removeObjectDefinitionVariant: (id, variantId) => currentViewer.removeObjectDefinitionVariant(id, variantId),
       updateInstanceVariant: (id, variant) => currentViewer.updateInstanceVariant(id, variant),
+      addObjectDefinitionChild: (id, child) => currentViewer.addObjectDefinitionChild(id, child),
+      updateObjectDefinitionChild: (id, childId, changes) => currentViewer.updateObjectDefinitionChild(id, childId, changes),
+      removeObjectDefinitionChild: (id, childId) => currentViewer.removeObjectDefinitionChild(id, childId),
       removeInstance: (id) => currentViewer.removeInstance(id),
       removeInstances: (ids) => currentViewer.removeInstances(ids),
       duplicateInstances: (ids, offset) =>
@@ -4737,6 +4740,33 @@ function createPlacementPrefabPanel(): {
     "variant",
     false,
   );
+  // Children: other prefabs placed with this one. Each row moves, turns, scales, layers or changes
+  // the variant of one child; the row under the list adds one.
+  const children = document.createElement("ul");
+  const childAddRow = document.createElement("div");
+  const childName = bindUiControl(
+    appendStudioKitTextControl(childAddRow, {
+      label: "child id",
+      className: "placement-control",
+      dataset: { placementPrefabChildId: "true" },
+    }),
+    "child id",
+    false,
+  );
+  const childPrefab = bindUiControl(
+    appendStudioKitSelectControl(childAddRow, {
+      label: "child prefab",
+      className: "placement-control",
+      options: [],
+      dataset: { placementPrefabChildPrefab: "true" },
+    }),
+    "child prefab",
+    false,
+  );
+  const addChild = button("add-prefab-child", "Add Child");
+  const childrenTitle = document.createElement("p");
+  let shownChildren = "";
+  let shownChildPrefabs = "";
   let shownVariants = "";
   let shownVariantFields = "";
   let shownFields = "";
@@ -4788,6 +4818,17 @@ function createPlacementPrefabPanel(): {
   variantFields.hidden = true;
   instanceVariantRow.className = "placement-control-grid placement-control-grid-definition";
   instanceVariantRow.dataset.placementInstanceVariantRow = "true";
+  children.className = "placement-prefab-children";
+  children.dataset.placementPrefabChildren = "true";
+  childAddRow.className = "placement-control-grid placement-prefab-child-add";
+  childAddRow.append(addChild);
+  childrenTitle.className = "placement-prefab-children-title";
+  setUiText(childrenTitle, "Children: prefabs placed with this one");
+  childName.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addChild.click();
+  });
   variantName.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
@@ -4796,8 +4837,56 @@ function createPlacementPrefabPanel(): {
   actions.append(revert, edit, toScene, remove, copy, done);
   element.append(
     title, usage, note, fields, instanceVariantRow, variantRow, variantFields, variantIdRow,
-    renameRow, storage, libraryRow, actions, status,
+    childrenTitle, children, childAddRow, renameRow, storage, libraryRow, actions, status,
   );
+  /** One row per child: its place relative to the prefab, its variant, and a way to take it out. */
+  const childRow = (child: PlacementObjectDefinition["children"][number], variants: readonly string[]): HTMLLIElement => {
+    const item = document.createElement("li");
+    item.dataset.placementPrefabChild = child.id;
+    const label = document.createElement("code");
+    label.textContent = `${child.id} · ${child.prefab}`;
+    const grid = document.createElement("div");
+    grid.className = "placement-prefab-child-fields";
+    const degrees = (child.transform.rotationRadians * 180) / Math.PI;
+    for (const [field, caption, value] of [
+      ["x", "x", child.transform.x],
+      ["y", "y", child.transform.y],
+      ["rotation", "rotation °", Number(degrees.toFixed(4))],
+      ["scale", "scale", child.transform.scale],
+      ["layer", "layer", child.transform.layer],
+    ] as const) {
+      const wrapper = document.createElement("label");
+      const text = document.createElement("span");
+      setUiText(text, caption);
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.value = String(value);
+      input.dataset.placementPrefabChildField = field;
+      input.dataset.childId = child.id;
+      wrapper.append(text, input);
+      grid.append(wrapper);
+    }
+    const variant = document.createElement("select");
+    variant.dataset.placementPrefabChildField = "variant";
+    variant.dataset.childId = child.id;
+    const none = document.createElement("option");
+    none.value = "";
+    setUiText(none, "No variant");
+    variant.append(none, ...variants.map((id) => {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = id;
+      return option;
+    }));
+    variant.value = child.variant ?? "";
+    variant.hidden = variants.length === 0;
+    setUiAttribute(variant, "aria-label", uiMessage("Variant of child {0}", child.id));
+    const remove = button("remove-prefab-child", "Remove Child");
+    remove.dataset.childId = child.id;
+    item.append(label, grid, variant, remove);
+    return item;
+  };
   /** Rebuilds a select's options only when they changed, so an open list is not reset by a redraw. */
   const syncOptions = (
     select: HTMLSelectElement,
@@ -4918,6 +5007,39 @@ function createPlacementPrefabPanel(): {
         }));
       }
       variantFields.hidden = variantOverrides.length === 0;
+      // Children belong to the prefab itself, so they show while the prefab, not a variant, is edited.
+      const showChildren = editing !== undefined && variant === undefined;
+      childrenTitle.hidden = !showChildren;
+      children.hidden = !showChildren;
+      childAddRow.hidden = !showChildren;
+      if (showChildren) {
+        const variantsOf = (id: string) => state.objectDefinitions.find((candidate) => candidate.id === id)?.variants ?? [];
+        const childrenKey = JSON.stringify([definition.id, definition.children, definition.children.map((child) => variantsOf(child.prefab))]);
+        // A redraw while a child field has focus would drop what is being typed.
+        if (childrenKey !== shownChildren && !children.contains(document.activeElement)) {
+          shownChildren = childrenKey;
+          children.replaceChildren(...definition.children.map((child) => childRow(child, variantsOf(child.prefab))));
+        }
+        // A child names a prefab the scene has saved, other than this one.
+        const unsaved = new Set((state.draftPatch?.operations ?? []).flatMap((operation) =>
+          operation.kind === "addObjectDefinition" ? [operation.id] : []));
+        const choices = state.objectDefinitions
+          .map((candidate) => candidate.id)
+          .filter((id) => id !== definition.id && id !== "object" && !unsaved.has(id));
+        const choicesKey = `${definition.id}:${choices.join(",")}`;
+        if (choicesKey !== shownChildPrefabs) {
+          shownChildPrefabs = choicesKey;
+          const picked = childPrefab.value;
+          childPrefab.replaceChildren(...choices.map((id) => {
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = id;
+            return option;
+          }));
+          if (choices.includes(picked)) childPrefab.value = picked;
+        }
+        addChild.disabled = choices.length === 0;
+      }
       usage.hidden = !editing;
       setUiText(
         usage,
@@ -5340,6 +5462,7 @@ function syncPlacementInstanceList(
   ).map((button) => button.dataset.instanceId ?? "");
   const nextIds = state.instances.map((instance) => instance.instanceId);
   const nextIdSet = new Set(nextIds);
+  const childIds = new Set(state.instances.flatMap((instance) => instance.prefabChild ? [instance.instanceId] : []));
   const same =
     currentIds.length === nextIds.length &&
     currentIds.every((id) => nextIdSet.has(id));
@@ -5356,6 +5479,11 @@ function syncPlacementInstanceList(
         lock.type = "button";
         lock.dataset.placementLockInstance = instanceId;
         row.append(button, lock);
+        // A prefab child moves with the object that placed its prefab; choosing it chooses that object.
+        if (childIds.has(instanceId)) {
+          row.dataset.prefabChild = "true";
+          lock.hidden = true;
+        }
         return row;
       }),
     );
@@ -6989,9 +7117,40 @@ function installPlacementEditControls(
   };
   root.addEventListener("input", invalidatePlacementTool);
   root.addEventListener("change", invalidatePlacementTool);
-  // The prefab strip's selects: which variant Properties edits, and which variant an object uses.
+  // The prefab strip's fields: which variant Properties edits, which variant an object uses, and
+  // the place and variant of a child of the prefab being edited.
   root.addEventListener("change", (event) => {
     const target = event.target;
+    const report = (error: unknown) => {
+      setState(viewer.state());
+      const status = root.querySelector<HTMLElement>("[data-placement-prefab-status]");
+      if (status) {
+        setUiText(status, uiMessage("{0}", placementErrorMessage(error)));
+        status.hidden = false;
+      }
+    };
+    const childField = target instanceof HTMLInputElement || target instanceof HTMLSelectElement
+      ? target.dataset.placementPrefabChildField
+      : undefined;
+    if (childField !== undefined) {
+      const field = target as HTMLInputElement | HTMLSelectElement;
+      const definition = placementPrefabEditDefinition(interaction, viewer.state());
+      const childId = field.dataset.childId;
+      if (definition === undefined || childId === undefined) return;
+      try {
+        if (childField === "variant") {
+          setState(viewer.updateObjectDefinitionChild(definition.id, childId, { variant: field.value === "" ? null : field.value }));
+          return;
+        }
+        const value = Number(field.value);
+        if (field.value.trim() === "" || !Number.isFinite(value)) throw new PlacementUiError("Enter a number.");
+        setState(viewer.updateObjectDefinitionChild(definition.id, childId,
+          childField === "rotation" ? { rotationRadians: (value * Math.PI) / 180 } : { [childField]: value }));
+      } catch (error) {
+        report(error);
+      }
+      return;
+    }
     if (!(target instanceof HTMLSelectElement)) return;
     if (target.dataset.placementPrefabVariantTarget === "true") {
       interaction.prefabVariantEdit = target.value === "" ? undefined : target.value;
@@ -7004,12 +7163,7 @@ function installPlacementEditControls(
     try {
       setState(viewer.updateInstanceVariant(state.selected.instanceId, target.value === "" ? null : target.value));
     } catch (error) {
-      setState(viewer.state());
-      const status = root.querySelector<HTMLElement>("[data-placement-prefab-status]");
-      if (status) {
-        setUiText(status, uiMessage("{0}", placementErrorMessage(error)));
-        status.hidden = false;
-      }
+      report(error);
     }
   });
   root.addEventListener("click", (event) => {
@@ -7117,7 +7271,9 @@ function installPlacementEditControls(
         prefabAction === "add-prefab-variant" ||
         prefabAction === "rename-prefab-variant" ||
         prefabAction === "remove-prefab-variant" ||
-        prefabAction === "follow-base-field"
+        prefabAction === "follow-base-field" ||
+        prefabAction === "add-prefab-child" ||
+        prefabAction === "remove-prefab-child"
       ) {
         const status = root.querySelector<HTMLElement>("[data-placement-prefab-status]");
         const report = (content: Parameters<typeof setUiText>[1]) => {
@@ -7145,6 +7301,20 @@ function installPlacementEditControls(
           }
           const definition = placementPrefabEditDefinition(interaction, state);
           if (definition === undefined) return;
+          if (prefabAction === "add-prefab-child") {
+            const input = root.querySelector<HTMLInputElement>("input[data-placement-prefab-child-id='true']");
+            const prefab = root.querySelector<HTMLSelectElement>("select[data-placement-prefab-child-prefab='true']")?.value;
+            const childId = input?.value.trim();
+            if (!childId || !prefab) return;
+            setState(viewer.addObjectDefinitionChild(definition.id, { id: childId, prefab }));
+            if (input) input.value = "";
+            return;
+          }
+          if (prefabAction === "remove-prefab-child") {
+            const childId = target.dataset.childId;
+            if (childId !== undefined) setState(viewer.removeObjectDefinitionChild(definition.id, childId));
+            return;
+          }
           if (prefabAction === "follow-base-field") {
             const path = target.dataset.overridePath;
             const variantId = interaction.prefabVariantEdit;
@@ -7225,6 +7395,13 @@ function installPlacementEditControls(
           if (prefabAction === "rename-prefab" && (next === undefined || next.length === 0 || next === definition.id)) return;
           if (prefabAction === "move-prefab-to-library" && (library === undefined || library.length === 0 || library === definition.library)) return;
           if (prefabAction === "move-prefab-to-scene" && definition.library === undefined) return;
+          if (prefabAction === "remove-prefab" && definition.instanceCount === 0 && definition.childUseCount > 0) {
+            const parents = state.objectDefinitions
+              .filter((candidate) => candidate.children.some((child) => child.prefab === definition.id))
+              .map((candidate) => candidate.id);
+            report(uiMessage("Placed inside prefab {0}. Take it out of that prefab first.", parents.join(", ")));
+            return;
+          }
           if (prefabAction === "remove-prefab" && definition.instanceCount > 0) {
             const users = state.instances
               .filter((instance) => instance.prefab === definition.id)
