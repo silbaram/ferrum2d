@@ -4005,9 +4005,28 @@ async function smokePlacementViewerDesktopSameNameAssets(page, timeoutMs) {
     });
   });
 
-  const inspectFolder = (path) => page.evaluate(
-    (assetFolderPath) => globalThis.ferrumPlacementViewerOpenAssetFolder(assetFolderPath), path,
-  );
+  // Keep the inspection's result in the page and poll for it. Awaiting the returned promise through
+  // page.evaluate can fail with "Promise was collected" when the page collects garbage mid-inspection.
+  let inspectionCount = 0;
+  const inspectFolder = async (path) => {
+    const key = `inspection${++inspectionCount}`;
+    await page.evaluate(({ assetFolderPath, key }) => {
+      const results = (globalThis.__ferrumDesktopSameNameInspections ??= {});
+      globalThis.ferrumPlacementViewerOpenAssetFolder(assetFolderPath).then(
+        (value) => { results[key] = { value: value ?? null }; },
+        (error) => { results[key] = { error: String(error?.message ?? error) }; },
+      );
+    }, { assetFolderPath: path, key });
+    await waitForPageFunction(page, `desktop asset folder inspection of ${path} did not finish`,
+      (key) => globalThis.__ferrumDesktopSameNameInspections?.[key] !== undefined, timeoutMs, key);
+    const result = await page.evaluate((key) => {
+      const settled = globalThis.__ferrumDesktopSameNameInspections[key];
+      delete globalThis.__ferrumDesktopSameNameInspections[key];
+      return settled;
+    }, key);
+    if (result.error !== undefined) throw new Error(`desktop asset folder inspection of ${path} failed: ${result.error}`);
+    return result.value;
+  };
   const readyPixelHash = async (path, width, height) => {
     await waitForPageFunction(
       page,
