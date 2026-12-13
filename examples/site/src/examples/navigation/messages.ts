@@ -23,9 +23,9 @@ export const navigationCopy = {
     ],
     reading: {
       ko: "땅 그림은 타일 맵(collisionTilemap)이고, 길 찾기는 같은 크기의 navigation 격자 비용을 씁니다. 엔진은 비용의 합이 가장 작은 길을 찾고, 경로 길이는 실제 거리, 경로 비용은 경로가 지나는 칸의 비용을 더한 값입니다. "
-        + "심은 산울타리와 진흙은 미리 둔 스프라이트를 옮겨 보여 주고 setDataSceneNavigationCost로 칸 비용만 바꿉니다.",
+        + "심은 산울타리와 진흙은 미리 둔 스프라이트를 dataScene.updateSprites로 옮기거나 숨기고, setDataSceneNavigationCost로 칸 비용만 바꿉니다.",
       en: "The ground is a tile map (collisionTilemap), and pathfinding uses a navigation grid of the same size with a cost per cell. The engine finds the way with the smallest total cost; the path length is the real distance and the route cost adds up the cells the route enters. "
-        + "Planted hedges and mud move sprites set aside in the scene, and setDataSceneNavigationCost changes only the cell's cost.",
+        + "Planted hedges and mud move or hide sprites set aside in the scene with dataScene.updateSprites, and setDataSceneNavigationCost changes only the cell's cost.",
     },
   },
   api: [
@@ -33,6 +33,7 @@ export const navigationCopy = {
     { name: "engine.queryTilemapNavigationPath", text: { ko: "경로 점과 길이를 읽습니다.", en: "Reads the route's points and length." } },
     { name: "engine.moveDataSceneActorTo", text: { ko: "엔진이 목적지까지 주인공을 걸립니다.", en: "The engine walks the main actor to the destination." } },
     { name: "engine.setDataSceneNavigationCost", text: { ko: "플레이 중에 칸 비용을 바꿉니다. 걷는 중이면 경로를 다시 찾습니다.", en: "Changes a cell's cost during play; a walk in progress finds its way again." } },
+    { name: "dataScene.updateSprites", text: { ko: "몸체 없는 스프라이트를 인스턴스 id로 옮기고 숨깁니다. 씬을 다시 적용하지 않습니다.", en: "Moves and hides bodyless sprites by instance id, without applying the scene again." } },
   ],
 };
 export const navigationControls = {

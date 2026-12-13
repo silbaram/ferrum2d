@@ -1,4 +1,4 @@
-import { createFerrumRuntime, type FlatLightingPreparer } from "@ferrum2d/ferrum-web/core";
+import { createFerrumRuntime } from "@ferrum2d/ferrum-web/core";
 import type { SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { lightingControls as text } from "./messages";
@@ -36,14 +36,11 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let pointer: { x: number; y: number } | undefined;
     const flickering = { ...lighting, pointLights: [lantern, ...torches.map(torch => ({ ...torch }))] };
     const url = (file: string) => new URL(`examples/lighting/${file}.png`, document.baseURI).href;
-    // A lit document needs the renderer to check its textures before it applies, and the renderer exists only once the
-    // runtime does: the runtime starts from the scene without lighting or receivers, then the lit scene is applied with it.
-    const unlitScene = structuredClone(liveScene) as unknown as { lighting?: unknown; sceneComposition: { fragments: { main: { instances: { props: { components: { visual: { lighting?: unknown } } } }[] } } } };
-    delete unlitScene.lighting;
-    for (const instance of unlitScene.sceneComposition.fragments.main.instances) delete instance.props.components.visual.lighting;
+    // The runtime loads the textures first and lets its own renderer check the lit sprites, so the lit scene can be the
+    // first one it applies.
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true, autostart: false,
-      dataScene: unlitScene as unknown as SceneAuthoringDocumentSpec,
+      dataScene: liveScene,
       assets: {
         textures: Object.fromEntries(["crypt", "crypt-normal", "pillar", "pillar-normal", "chest", "chest-normal", "torch"].map(id => [id, url(id)])),
         // Lit sprites multiply straight-alpha colors by the light; normal maps are data and skip color conversion.
@@ -103,10 +100,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     if (!dataScene || rendererBackend === "custom") throw new Error("Expected a Data Scene and an owned renderer.");
     const renderer = rendererBackend;
     const { view } = dataScene;
-    // The runtime's renderer type does not list the preparer method, so it is checked here.
-    const preparer = runtime.renderer as Partial<FlatLightingPreparer>;
-    if (typeof preparer.prepareFlatLighting !== "function") throw new Error("This renderer cannot light sprites.");
-    dataScene.reapply(liveScene, { flatLightingPreparer: preparer as FlatLightingPreparer });
     /** The document carries what the controls set: the torches' intensity and the shadows switch. */
     const write = () => {
       lighting.enabled = values.enabled;

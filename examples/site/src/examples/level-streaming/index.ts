@@ -1,5 +1,7 @@
 import { createFerrumRuntime, resolveInputActionProfile, type AssetReleaseEntry, type PhysicsEntityHandle } from "@ferrum2d/ferrum-web/core";
-import { LevelChunkStreamer, type LevelStreamingAssetLifetimePolicy, type SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import {
+  LevelChunkStreamer, type LevelStreamingAssetLifetimePolicy, type SceneAuthoringDocumentSpec, type SceneCompositionFragmentInstanceSpec,
+} from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { el, uiAttribute } from "../../locale";
 import { chunkNames, levelStreamingControls as text } from "./messages";
@@ -7,8 +9,9 @@ import scene from "./scene.json";
 
 // Level streaming: a world of 3 × 3 chunks, one screen each, and a traveller who starts in the village in the middle.
 // Every frame the camera's view goes to a LevelChunkStreamer, whose plan says which chunks to load and which to
-// release; each chunk is its own picture, loaded with engine.loadAssets and released with engine.releaseAssets. The
-// scene is applied again whenever the loaded set changes (the traveller and the camera carry on where they were).
+// release; each chunk is its own picture, loaded with engine.loadAssets and released with engine.releaseAssets. When
+// the loaded set changes, the chunks' ground sprites are added to or removed from the running scene with
+// dataScene.addInstances / removeInstances, so the traveller, its handle and the camera are never touched.
 // The policy choice sets the streamer's margins: only what is seen, keep what was just left, or load one chunk ahead.
 // Slow Connection holds each chunk's request, so with no margin the new ground appears late, after the view reaches
 // it; the status bar counts those late chunks. The map in the corner shows each chunk's state; tapping a chunk takes
@@ -37,8 +40,10 @@ const pose = (row: number) => ({ down: { clip: row }, up: { clip: row + 2 }, lef
 const POSES = { idle: pose(0), walk: pose(1) };
 const url = (name: string) => new URL(`examples/level-streaming/${name}.png`, document.baseURI).href;
 const instances = scene.sceneComposition.fragments.world.instances;
+/** The ground pictures: sprites with no body or collider, so they can join and leave the running scene. */
+const chunkInstances = instances.filter(instance => instance.id !== "robot");
 
-/** The world with only the loaded chunks' ground, the traveller where they stand now. */
+/** The world with only the loaded chunks' ground and the traveller where they stand now: the scene file the view shows. */
 function documentFor(loaded: ReadonlySet<string>, traveller: { x: number; y: number }): SceneAuthoringDocumentSpec {
   const shown = instances.filter(instance => instance.id === "robot" || loaded.has(instance.id))
     .map(instance => instance.id === "robot" ? { ...instance, x: Math.round(traveller.x), y: Math.round(traveller.y) } : instance);
@@ -108,14 +113,11 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const position = () => (robot && engine.getPhysicsEntity(robot)) || START;
     const chunkAt = ({ x, y }: { x: number; y: number }) =>
       `chunk-${Math.min(2, Math.max(0, Math.floor(x / VIEW.width)))}-${Math.min(2, Math.max(0, Math.floor(y / VIEW.height)))}`;
-    // The camera follows the traveller with the engine's follow: a handle, so it is set again after each apply.
-    function setup(camera?: { x: number; y: number }): void {
-      robot = sceneControl.result.entityHandles.robot;
-      if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The traveller's walk animation was not accepted.");
-      if (camera) view.setCamera({ ...camera, smoothTimeSeconds: 0 });
-      if (robot) view.setCamera({ follow: robot, smoothTimeSeconds: 0.2, bounds: BOUNDS });
-    }
-    setup(START);
+    // The camera follows the traveller's handle, which adding and removing chunks leaves as it is.
+    robot = sceneControl.result.entityHandles.robot;
+    if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The traveller's walk animation was not accepted.");
+    view.setCamera({ ...START, smoothTimeSeconds: 0 });
+    if (robot) view.setCamera({ follow: robot, smoothTimeSeconds: 0.2, bounds: BOUNDS });
 
     function move(): void {
       if (!robot) return;
@@ -186,19 +188,20 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       }
     }
 
-    // Changes to the loaded set are applied once per animation frame: the scene first, then the textures it no longer
-    // uses, so a released picture is never drawn.
+    // Changes to the loaded set are applied once per animation frame: the chunk sprites first, then the textures they
+    // no longer use, so a released picture is never drawn. A chunk is added only after its picture has arrived.
     function paint(): void {
       lastReport = -Infinity;
       if (queued) return;
       queued = requestAnimationFrame(() => {
         queued = 0;
         if (signal.aborted) return;
-        const camera = { x: engine.cameraX(), y: engine.cameraY() };
-        const next = documentFor(ready, position());
-        sceneControl.reapply(next);
-        setup(camera);
-        host.showScene(next, chunkAt(position()));
+        const placed = sceneControl.result.entityHandles;
+        const leaving = CHUNKS.filter(({ id }) => placed[id] && !ready.has(id)).map(({ id }) => id);
+        const arriving = chunkInstances.filter(({ id }) => ready.has(id) && !placed[id]);
+        if (leaving.length) sceneControl.removeInstances(leaving);
+        if (arriving.length) sceneControl.addInstances(arriving as unknown as SceneCompositionFragmentInstanceSpec[], { fragment: "world" });
+        host.showScene(documentFor(ready, position()), chunkAt(position()));
         const release = pendingRelease.filter(entry => !ready.has(entry.name));
         pendingRelease = [];
         if (!release.length) return;

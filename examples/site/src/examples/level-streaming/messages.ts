@@ -23,14 +23,15 @@ export const levelStreamingCopy = {
     ],
     reading: {
       ko: "LevelChunkStreamer.plan에 지금 화면의 범위를 주면 보이는 조각, 미리 받을 조각, 남겨 둘 조각과 해제할 조각을 돌려줍니다. 여유는 조각 단위라 한 조각 미리는 화면 둘레 한 조각씩을 더 받습니다. "
-        + "불러온 조각이 바뀔 때마다 씬 파일을 다시 적용하고, 여행자와 카메라는 있던 자리에서 이어 갑니다. 해제 바이트는 렌더러가 보고하는 텍스처 크기의 차이입니다.",
+        + "불러온 조각이 바뀌면 그 조각의 땅 스프라이트를 실행 중인 씬에 더하거나 뺍니다(dataScene.addInstances·removeInstances). 씬을 다시 적용하지 않으므로 여행자와 카메라는 그대로 움직입니다. 해제 바이트는 렌더러가 보고하는 텍스처 크기의 차이입니다.",
       en: "Give LevelChunkStreamer.plan the view's rectangle and it returns the chunks in view, the ones to load ahead, the ones to keep, and the ones to release. Margins count in chunks, so One Chunk Ahead loads one more chunk all around the view. "
-        + "The scene file is applied again whenever the loaded chunks change, and the traveller and camera carry on where they were. Released bytes are the difference in the renderer's texture size.",
+        + "When the loaded chunks change, their ground sprites are added to or removed from the running scene (dataScene.addInstances and removeInstances). The scene is not applied again, so the traveller and camera keep moving. Released bytes are the difference in the renderer's texture size.",
     },
   },
   api: [
     { name: "LevelChunkStreamer.plan", text: { ko: "화면 범위에서 불러올 조각과 해제할 조각을 구합니다.", en: "Finds the chunks to load and to release for the view." } },
     { name: "engine.loadAssets / releaseAssets", text: { ko: "조각의 그림을 불러오고 해제합니다.", en: "Loads and releases each chunk's picture." } },
+    { name: "dataScene.addInstances / removeInstances", text: { ko: "그림이 도착한 조각을 실행 중인 씬에 더하고, 해제할 조각을 뺍니다. 다른 개체의 handle은 그대로입니다.", en: "Adds a chunk to the running scene once its picture arrives and removes the ones to release; every other entity keeps its handle." } },
     { name: "renderer.resourceStats", text: { ko: "실제로 남은 텍스처 수와 크기를 읽습니다.", en: "Reads the count and size of resident renderer textures." } },
   ],
 };

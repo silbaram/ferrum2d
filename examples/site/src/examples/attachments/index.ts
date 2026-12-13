@@ -1,5 +1,4 @@
 import { createFerrumRuntime, loadSpatialGlb } from "@ferrum2d/ferrum-web/core";
-import { WebGPURenderer } from "@ferrum2d/ferrum-web/labs";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { bindSpatialExample, type SpatialSceneDocument } from "../../spatialExample";
 import { attachmentsControls as text } from "./messages";
@@ -44,9 +43,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let lastReport = -Infinity;
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
-      // The runtime applies its first scene before the models can be registered on its engine. Start without the
-      // models, and without the link, because a root parent must be an authored model or billboard.
-      dataScene: { ...initial, spatial: { ...initial.spatial, models: {}, attachments: {} } },
+      // The runtime registers these models on its engine, and uploads them for WebGPU, before it applies the scene.
+      spatialModels: Object.fromEntries(assets.map((name, index) => [name, models[index]!])),
+      dataScene: initial,
       // A spatial document with heightSpan bodies selects this path; pinning it keeps heightSpan readable.
       engine: { physicsBackend: "legacy" },
       webgl2: { clearColor }, webgpu: { clearColor }, assets: { textures: { blank: asset("blank.png"), flag: asset("flag.png"), lantern: asset("lantern.png") } },
@@ -73,13 +72,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     signal.throwIfAborted();
     if (!runtime.dataScene || runtime.rendererBackend === "custom") throw new Error("Expected a Data Scene and an owned renderer.");
     const { dataScene, engine, rendererBackend } = runtime;
-    assets.forEach((name, index) => {
-      if (!engine.registerDataSceneSpatialModel(name, models[index]!)) throw new Error(`Could not register the ${name} model.`);
-    });
-    // WebGPU draws only models uploaded before the scene uses them; WebGL2 uploads on the first draw.
-    // The runtime's renderer port does not list preloadSpatialModels, so check the WebGPU class from /labs.
-    if (runtime.renderer instanceof WebGPURenderer) await runtime.renderer.preloadSpatialModels(models);
-    signal.throwIfAborted();
 
     let x = 0, degrees = 0, attached = true, queued = 0, flagParent: FlagParent = "cargo";
     function install(): void {
@@ -131,7 +123,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       options: [{ value: "cargo", text: text.onCrate }, { value: "cart", text: text.onCart }],
       onChange(value) { flagParent = value as FlagParent; install(); } });
     const view = bindSpatialExample(host, runtime, initial, "cargo");
-    view.reapply(initial);
     runtime.start();
     return {
       reset() {

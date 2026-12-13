@@ -42,9 +42,9 @@ export const lightingCopy = {
       ko: "sprite를 수광 재질(opaque·cutout)로 만들고, shadowMask로 어떤 그림자를 받을지 고릅니다.",
       en: "Makes a sprite a light receiver (opaque or cutout) and picks which shadows it takes with shadowMask.",
     } },
-    { name: "dataScene.reapply(document, { flatLightingPreparer })", text: {
-      ko: "lit 문서는 렌더러가 텍스처를 먼저 검사해야 해서, 런타임을 만든 뒤 렌더러를 넘겨 다시 적용합니다.",
-      en: "A lit document needs the renderer to check its textures first, so it is applied again with the renderer once the runtime exists.",
+    { name: "createFerrumRuntime({ dataScene })", text: {
+      ko: "런타임이 텍스처를 먼저 불러오고 자기 렌더러로 수광 sprite를 검사하므로, lit 문서로 바로 시작합니다.",
+      en: "The runtime loads the textures first and checks the lit sprites with its own renderer, so the lit document is the first scene.",
     } },
     { name: "runtime.dataScene.view.lighting", text: { ko: "매 프레임 월드 조명을 렌더 좌표로 바꿔 넘깁니다. 깜빡이는 사본도 여기서 넘깁니다.", en: "Converts the world lighting to render coordinates every frame; the flickering copy goes through it too." } },
     { name: "rendererStats.normalDrawCalls", text: { ko: "노멀을 그리는 추가 호출 수입니다.", en: "Counts the extra normal-map draws." } },

@@ -463,7 +463,8 @@ try {
   assert.notDeepEqual(behindOak, frontOfOak, 'the walker moved behind the oak');
   // Replay builds the frame up again one draw command at a time, in the engine's order, then switches off.
   await layerSwitch('그리기 재생').click();
-  await statusShows(/오브젝트 4(?!\d).*그리기 명령 4(?!\d)/);
+  // Hidden sprites keep their entities, so the object count stays at 13.
+  await statusShows(/오브젝트 13(?!\d).*그리기 명령 4(?!\d)/);
   await layerTags(['ground:1', 'teal:4', 'flowersA:2', 'flowersB:3']);
   await page.waitForFunction(() => [...document.querySelectorAll('.field')].find(field => field.textContent.includes('그리기 재생'))
     ?.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'false' && /그리기 명령 13(?!\d)/.test(document.querySelector('.sb').textContent),
@@ -543,12 +544,12 @@ try {
   await page.locator('.ex-canvas').press('Enter');
   await sceneVisual('amber', {sortOrder: 1});
   await statusShows(/맨 위 엽서 청록 엽서/);
-  // The "표시" menu holds the tags and one switch per layer. A hidden layer drops its sprites and draw commands.
+  // The "표시" menu holds the tags and one switch per layer. A hidden layer hides its sprites and drops their draw commands.
   await page.getByRole('button', {name: '표시', exact: true}).click();
   assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
     ['그리기 순서:true', '레이어 0 바닥:true', '레이어 1 바닥 소품:true', '레이어 2 서 있는 것:true', '레이어 3 앞쪽:true']);
   await page.getByRole('menuitemcheckbox', {name: '레이어 2 서 있는 것'}).click();
-  await statusShows(/오브젝트 7(?!\d).*그리기 명령 7(?!\d)/);
+  await statusShows(/오브젝트 13(?!\d).*그리기 명령 7(?!\d)/);
   assert.doesNotMatch(await page.locator('.sb').textContent(), /캐릭터 순서/);
   await layerTags(['ground:1', 'teal:5 ^', 'amber:4', 'flowersA:2', 'flowersB:3', 'leaves:6', 'grass:7']);
   await page.getByRole('menuitemcheckbox', {name: '레이어 2 서 있는 것'}).click();
@@ -669,7 +670,7 @@ try {
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['고르기', '방향', '빠르기', '멈춤', '프레임']);
-  await statusShows(/오브젝트 8.*고른 것 풍차.*클립 앞으로.*프레임 [1-8] \/ 8.*상태 재생 중.*발걸음 \d+/);
+  await statusShows(/오브젝트 8.*고른 것 풍차.*방향 앞으로.*프레임 [1-8] \/ 8.*상태 재생 중.*발걸음 \d+/);
   assert.deepEqual(await page.locator('.anim-label').allTextContents(),
     ['풍차 · 앞으로 · 12fps', '등불 · 왕복 · 8fps · 시작 1·4·7', '고양이 · 앞으로 · 칸마다 시간', '아이 · 앞으로 · 10fps', '상자 · 한 번 · Enter']);
   assert.equal(await page.locator('.anim-label[data-selected=true]').textContent(), '풍차 · 앞으로 · 12fps');
@@ -682,7 +683,7 @@ try {
   // Tapping the cat selects it; its strip shows how long each frame stays.
   const cat = animationWorld(486, 228);
   await page.mouse.click(cat.x, cat.y);
-  await statusShows(/고른 것 고양이.*클립 앞으로/);
+  await statusShows(/고른 것 고양이.*방향 앞으로/);
   assert.equal(await page.getByRole('button', {name: '고양이', exact: true}).getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await page.locator('.anim-cell b').allTextContents(), ['1600', '70', '90', '70', '260', '180', '260', '180']);
   // Space pauses, the arrows step one frame, and the Frame slider jumps to a frame.
@@ -713,7 +714,7 @@ try {
   // The kid in reverse keeps walking, and its footsteps keep counting.
   await page.getByRole('button', {name: '아이', exact: true}).click();
   await page.getByRole('button', {name: '거꾸로', exact: true}).click();
-  await statusShows(/고른 것 아이.*클립 거꾸로.*상태 재생 중/);
+  await statusShows(/고른 것 아이.*방향 거꾸로.*상태 재생 중/);
   assert.equal(await page.locator('.anim-label[data-selected=true]').textContent(), '아이 · 거꾸로 · 10fps');
   const kidSteps = Number((await page.locator('.sb').textContent()).match(/발걸음 (\d+)/)[1]);
   await page.waitForFunction(steps => Number(document.querySelector('.sb').textContent.match(/발걸음 (\d+)/)[1]) > steps + 1, kidSteps);
@@ -733,7 +734,7 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.anim-label:visible').count(), 0);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/고른 것 풍차.*클립 앞으로.*상태 재생 중/);
+  await statusShows(/고른 것 풍차.*방향 앞으로.*상태 재생 중/);
   assert.equal(await page.locator('.anim-label:visible').count(), 5);
   assert.equal(await page.getByRole('switch', {name: '멈춤'}).getAttribute('aria-checked'), 'false');
   assert.equal(Number(await animationSpeed.inputValue()), 1);

@@ -587,16 +587,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -620,16 +612,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -653,16 +637,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -686,16 +662,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -719,16 +687,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -752,16 +712,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -785,16 +737,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -818,16 +762,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -851,16 +787,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -884,16 +812,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -917,16 +837,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -950,16 +862,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -983,16 +887,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1016,16 +912,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1049,16 +937,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1082,16 +962,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1115,16 +987,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1148,16 +1012,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1181,16 +1037,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1214,16 +1062,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1247,16 +1087,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1280,16 +1112,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1313,16 +1137,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1346,16 +1162,8 @@
                     "v1": 1
                   }
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },
@@ -1373,16 +1181,8 @@
                   "height": 32,
                   "layer": 2
                 },
-                "collider": {
-                  "type": "aabb",
-                  "halfWidth": 12,
-                  "halfHeight": 12,
-                  "isTrigger": true
-                },
-                "layer": "wall",
-                "body": {
-                  "type": "kinematic"
-                }
+                "collider": "none",
+                "layer": "wall"
               }
             }
           },

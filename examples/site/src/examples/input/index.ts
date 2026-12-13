@@ -8,11 +8,15 @@ import scene from "./scene.json";
 // Input: a robot training yard. Keys, a gamepad and on-screen controls press the same seven controls; an action
 // profile turns controls (and a few physical keys) into named actions and two axes. Each action shows one side of
 // input: Space stamps on the press, Shift is a physical-key binding that dashes, Enter charges while held and
-// sends a ring on release, and a click is the mouseLeft control plus the pointer position. The art comes from
+// sends a ring on release, and a click is the mouseLeft control plus the pointer position. The move keys, the dash
+// key and the deadzones change on the live input, without rebuilding the runtime. The art comes from
 // scripts/assets/build-example-input.mjs and the shared robot from scripts/assets/site-walker.mjs.
 
 const START = { x: 176, y: 176 };
-const FIRST = { enabled: true, onScreen: false, speed: 160 };
+const FIRST = {
+  enabled: true, onScreen: false, speed: 160, moveKeys: "both" as MoveKeys, dashKey: "shift" as DashKey,
+  gamepadDeadzone: 0.25, joystickDeadzone: 0.32, joystickReach: 42,
+};
 /** The floor inside the walls; a click outside it puts the flag on the nearest floor point. */
 const FLOOR = { minX: 48, minY: 56, maxX: 592, maxY: 344 };
 const DASH = { seconds: 0.16, speed: 520, cooldown: 0.45 };
@@ -24,18 +28,33 @@ const DUST = 1, RING = 2;
 
 // Key bindings join keys into the shared controls; actions name what the game reads. The movement actions and
 // stamp bind controls, so the keyboard, the gamepad and the on-screen joystick all reach them. Dash binds the
-// physical Shift keys by KeyboardEvent.code, which skips the controls.
-const KEY_BINDINGS = { w: ["KeyW", "ArrowUp"], a: ["KeyA", "ArrowLeft"], s: ["KeyS", "ArrowDown"], d: ["KeyD", "ArrowRight"], space: ["Space"], enter: ["Enter", "KeyE"] };
-const ACTIONS = resolveInputActionProfile({
+// physical Shift keys by KeyboardEvent.code, which skips the controls, and the gamepad's X button (standard
+// button 2) directly. Each axis also reads a stick axis, so a half tilt walks at half speed.
+const MOVE_KEYS = {
+  both: { w: ["KeyW", "ArrowUp"], a: ["KeyA", "ArrowLeft"], s: ["KeyS", "ArrowDown"], d: ["KeyD", "ArrowRight"] },
+  arrows: { w: ["ArrowUp"], a: ["ArrowLeft"], s: ["ArrowDown"], d: ["ArrowRight"] },
+  ijkl: { w: ["KeyI"], a: ["KeyJ"], s: ["KeyK"], d: ["KeyL"] },
+};
+type MoveKeys = keyof typeof MOVE_KEYS;
+const DASH_KEYS = { shift: ["ShiftLeft", "ShiftRight"], q: ["KeyQ"] };
+type DashKey = keyof typeof DASH_KEYS;
+const KEY_BINDINGS = { ...MOVE_KEYS.both, space: ["Space"], enter: ["Enter", "KeyE"] };
+const actionsFor = (dashKey: DashKey) => resolveInputActionProfile({
   actions: {
     moveUp: [{ control: "w" }], moveLeft: [{ control: "a" }], moveDown: [{ control: "s" }], moveRight: [{ control: "d" }],
     stamp: [{ control: "space" }, { virtualButton: "stamp" }],
-    dash: [{ code: "ShiftLeft" }, { code: "ShiftRight" }, { virtualButton: "dash" }],
+    dash: [...DASH_KEYS[dashKey].map(code => ({ code })), { virtualButton: "dash" }, { gamepadButton: 2 }],
     beacon: [{ control: "enter" }],
     point: [{ control: "mouseLeft" }],
   },
-  axes: { moveX: { negative: "moveLeft", positive: "moveRight" }, moveY: { negative: "moveUp", positive: "moveDown" } },
+  axes: {
+    moveX: { negative: "moveLeft", positive: "moveRight", gamepadAxis: 0 },
+    moveY: { negative: "moveUp", positive: "moveDown", gamepadAxis: 1 },
+  },
 });
+const ACTIONS = actionsFor(FIRST.dashKey);
+/** Keys give -1, 0 or 1; a stick gives the tilt in between. */
+const axisText = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(2);
 const CONTROLS = ["w", "a", "s", "d", "space", "enter", "mouseLeft"] as const;
 /** The flow panel lists these actions; the four move actions show as the axes they make. */
 const ACTION_NAMES = ["stamp", "dash", "beacon", "point"] as const;
@@ -77,7 +96,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     // Space; B is a virtual button bound straight to dash; C presses enter.
     const onScreen = new VirtualControls(overlay, {
       className: "input-virtual",
-      joystick: { label: "Move" },
+      joystick: { label: "Move", deadzone: FIRST.joystickDeadzone, maxDistance: FIRST.joystickReach },
       buttons: [
         { id: "stamp", label: "A", controls: ["space"], virtualButton: "stamp" },
         { id: "dash", label: "B", virtualButton: "dash" },
@@ -101,10 +120,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       assets: { textures: Object.fromEntries(["yard", "robot", "stamp", "flag", "ring", "dust"].map(name => [name, url(name)])) },
       dataScene: spec(documentFor(START)), autostart: false,
       // A gamepad's A presses space and Start or B presses enter; its shoulder buttons would press mouseLeft,
-      // which means a click here, so they are left out.
+      // which means a click here, so they are left out. X dashes through its own action binding.
       inputOptions: {
         keyBindings: KEY_BINDINGS, actionProfile: ACTIONS, virtualControls: onScreen,
-        gamepadMapping: { actionButtons: [0], menuButtons: [9, 1], pointerButtons: [] },
+        gamepadMapping: { actionButtons: [0], menuButtons: [9, 1], pointerButtons: [] }, gamepadDeadzone: FIRST.gamepadDeadzone,
       },
       engine: { fixedTimestep: { enabled: true, stepSeconds: 1 / 60 } },
       onFrame: ({ frame, rendererStats, fps }) => {
@@ -120,7 +139,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           renderer, fps, entities: frame.entityCount, commands: rendererStats.renderCommandCount,
           drawCalls: rendererStats.drawCalls, textures: resources?.textureCount, textureBytes: resources?.textureBytes,
           extra: [
-            { label: text.axes, value: `${state.axes.moveX}, ${state.axes.moveY}` },
+            { label: text.axes, value: `${axisText(state.axes.moveX)}, ${axisText(state.axes.moveY)}` },
             { label: text.held, value: state.held.length ? state.held.join(", ") : "—" },
             { label: text.pointer, value: state.pointer ? `${Math.round(state.pointer.x)}, ${Math.round(state.pointer.y)}` : "—" },
             { label: text.stamps, value: stamped },
@@ -201,7 +220,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       for (const action of ACTION_NAMES) actionChips.get(action)!.dataset.held = String(snapshot.actions[action] === true);
       for (const action of pressed) { flash(actionChips.get(action as ActionName), "pressed"); host.event({ kind: text.events.pressed, detail: action, tone: "enter" }); }
       for (const action of released) { flash(actionChips.get(action as ActionName), "released"); host.event({ kind: text.events.released, detail: action, tone: "exit" }); }
-      axesValue.textContent = `moveX ${state.axes.moveX} · moveY ${state.axes.moveY}`;
+      axesValue.textContent = `moveX ${axisText(state.axes.moveX)} · moveY ${axisText(state.axes.moveY)}`;
 
       const at = robot && engine.getPhysicsEntity(robot);
       if (!robot || !at) return;
@@ -246,8 +265,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         dashLeft = Math.max(0, dashLeft - dt);
         vx = facing.x * DASH.speed; vy = facing.y * DASH.speed;
       } else if (moveX || moveY) {
-        const length = Math.hypot(moveX, moveY);
-        vx = moveX / length * values.speed; vy = moveY / length * values.speed;
+        // Keys walk at full speed, diagonals included; a partly tilted stick walks slower.
+        const scale = Math.min(1, Math.hypot(moveX, moveY)) / Math.hypot(moveX, moveY);
+        vx = moveX * scale * values.speed; vy = moveY * scale * values.speed;
       } else if (target) {
         const dx = target.x + BESIDE_FLAG.x - at.x, dy = target.y + BESIDE_FLAG.y - at.y, distance = Math.hypot(dx, dy);
         if (distance < ARRIVE) target = undefined;
@@ -283,6 +303,27 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     } });
     const speed = controls.slider({ label: text.speed, min: 60, max: 280, step: 10, value: FIRST.speed,
       onInput: value => { values = { ...values, speed: value }; } });
+    // Bindings and deadzones change on the live input manager and joystick; held keys are released by the change.
+    const moveKeys = controls.choice({ label: text.moveKeys, value: FIRST.moveKeys,
+      options: (Object.keys(MOVE_KEYS) as MoveKeys[]).map(value => ({ value, text: text.moveKeyOptions[value] })),
+      onChange: value => {
+        values = { ...values, moveKeys: value as MoveKeys };
+        input.configure({ keyBindings: MOVE_KEYS[values.moveKeys] });
+        host.event({ kind: text.events.rebound, detail: "keyBindings", tone: "info" });
+      } });
+    const dashKey = controls.choice({ label: text.dashKey, value: FIRST.dashKey,
+      options: (Object.keys(DASH_KEYS) as DashKey[]).map(value => ({ value, text: text.dashKeyOptions[value] })),
+      onChange: value => {
+        values = { ...values, dashKey: value as DashKey };
+        input.configure({ actionProfile: actionsFor(values.dashKey) });
+        host.event({ kind: text.events.rebound, detail: "actionProfile", tone: "info" });
+      } });
+    const gamepadDeadzone = controls.slider({ label: text.gamepadDeadzone, min: 0, max: 0.6, step: 0.05, value: FIRST.gamepadDeadzone,
+      onInput: value => { values = { ...values, gamepadDeadzone: value }; input.configure({ gamepadDeadzone: value }); } });
+    const joystickDeadzone = controls.slider({ label: text.joystickDeadzone, min: 0, max: 0.8, step: 0.04, value: FIRST.joystickDeadzone,
+      onInput: value => { values = { ...values, joystickDeadzone: value }; onScreen.configureJoystick({ deadzone: value }); } });
+    const joystickReach = controls.slider({ label: text.joystickReach, min: 24, max: 84, step: 2, value: FIRST.joystickReach, unit: " px",
+      onInput: value => { values = { ...values, joystickReach: value }; onScreen.configureJoystick({ maxDistance: value }); } });
     controls.hint(text.playHint);
 
     // Reset puts the robot back by applying the scene again, at most once a frame.
@@ -308,8 +349,13 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       reset() {
         values = { ...FIRST }; stamped = 0; dashes = 0; rings = 0;
         target = undefined; facing = { x: 0, y: 1 }; dashLeft = 0; dashCooldown = 0; charge = -1;
-        input.setEnabled(FIRST.enabled); input.clear(); showOnScreen(FIRST.onScreen);
+        input.setEnabled(FIRST.enabled); showOnScreen(FIRST.onScreen);
+        // configure() also clears held input, as input.clear() would.
+        input.configure({ keyBindings: MOVE_KEYS[FIRST.moveKeys], actionProfile: ACTIONS, gamepadDeadzone: FIRST.gamepadDeadzone });
+        onScreen.configureJoystick({ deadzone: FIRST.joystickDeadzone, maxDistance: FIRST.joystickReach });
         enabled.set(FIRST.enabled); onScreenToggle.set(FIRST.onScreen); speed.set(FIRST.speed);
+        moveKeys.set(FIRST.moveKeys); dashKey.set(FIRST.dashKey); gamepadDeadzone.set(FIRST.gamepadDeadzone);
+        joystickDeadzone.set(FIRST.joystickDeadzone); joystickReach.set(FIRST.joystickReach);
         resetDisplay(); restart();
       },
       destroy: owner.destroy,
