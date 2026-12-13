@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { githubRelease } from "../../packages/create-game/bin/github-release.mjs";
-import { applyProjectUpdate, checkProject, compareReleaseVersions, inspectProject, installProject, selectRelease, updateManifest } from "../../packages/create-game/bin/update-game.mjs";
+import { applyProjectUpdate, checkProject, compareReleaseVersions, inspectProject, installEnvironment, installProject, selectRelease, updateManifest } from "../../packages/create-game/bin/update-game.mjs";
 import { packageFileHashes, sha256 } from "../../packages/create-game/bin/update-integrity.mjs";
 
 const old = githubRelease("0.1.0-beta.9"), latest = githubRelease("0.1.0-beta.10");
@@ -85,6 +85,10 @@ test("checks scan later pages, remain read-only, and reject source/workspace/cus
   }
   await rm(path.join(f.root, "package.json"));
   await assert.rejects(inspectProject(f.root), /no package\.json\. Engine updates apply to npm or pnpm game projects/);
+});
+test("the package manager does not inherit an allow-scripts policy that npm 12 refuses in a project install", () => {
+  const env = installEnvironment({ PATH: "/bin", npm_config_allow_scripts: "esbuild", NPM_CONFIG_ALLOW_SCRIPTS: "x", npm_config_registry: "https://registry.example.test/" });
+  assert.deepEqual(env, { PATH: "/bin", npm_config_registry: "https://registry.example.test/" });
 });
 test("manifest update keeps unrelated scripts and all Ferrum companions aligned; custom hooks require manual action", () => {
   assert.equal(typeof old.studioKit, "string");

@@ -154,10 +154,20 @@ async function windowsManager(manager, root) {
   throw Error("Cannot locate the package manager executable. Install Node.js/npm or pnpm on PATH");
 }
 
+/**
+ * The environment for the package manager. A parent `pnpm run` (or an `npm run` with the setting) exports
+ * `npm_config_allow_scripts`, and npm 12 refuses an allow-scripts policy from the environment in a project
+ * install (EALLOWSCRIPTS). Scripts never run here, so that one inherited setting is dropped; registry, proxy
+ * and other settings pass through.
+ */
+export function installEnvironment(inherited) {
+  return Object.fromEntries(Object.entries(inherited).filter(([key]) => key.toLowerCase() !== "npm_config_allow_scripts"));
+}
+
 /** No command shell and no project/package lifecycle hooks. */
 export async function installProject(state, { frozen = false, timeoutMs = 300_000 } = {}) {
   const args = state.manager === "pnpm" ? ["install", "--ignore-scripts", "--ignore-pnpmfile", frozen ? "--frozen-lockfile" : "--no-frozen-lockfile"] : [frozen ? "ci" : "install", "--ignore-scripts", "--no-audit", "--no-fund"];
-  const env = { ...process.env, npm_config_ignore_scripts: "true", npm_config_allow_remote: "root" };
+  const env = { ...installEnvironment(process.env), npm_config_ignore_scripts: "true", npm_config_allow_remote: "root" };
   const invocation = process.platform === "win32" ? await windowsManager(state.manager, state.root) : { command: state.manager, prefix: [] };
   return new Promise((resolve, reject) => {
     const child = spawn(invocation.command, [...invocation.prefix, ...args], { cwd: state.root, env, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
