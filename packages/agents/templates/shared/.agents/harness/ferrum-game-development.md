@@ -175,6 +175,7 @@ A variant is `prefabs.<id>.variants.<variantId> = { extends?, props? }`: the pre
 | `renameObjectDefinitionVariant { id, variantId, nextVariantId }` | Renames the variant; instances, `extends` and prefab children that name it follow. |
 | `removeObjectDefinitionVariant { id, variantId }` | Rejected while an instance, another variant's `extends` or a prefab child uses it. |
 | `updateInstanceVariant { instanceId, variant }` | Makes the instance use the variant, or with `null` the prefab itself. The instance keeps its own `componentOverrides`. |
+| `updateInstancePrefab { instanceId, prefab }` | Makes the instance use another prefab. Its `variant`, `props.components` and `props.componentOverrides` are dropped, so it looks as that prefab does; its other props stay. Put it after the operation that adds the prefab, and the instance's new variant or fields after it. |
 
 ### Prefabs Inside Prefabs
 
