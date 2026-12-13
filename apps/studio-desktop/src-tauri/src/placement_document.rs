@@ -298,6 +298,28 @@ pub fn load_placement_scene_document(
     load_placement_scene_document_inner(scene_document_path, Some(&write_registry))
 }
 
+/// Reads a prefab library file next to an opened scene, before the scene lists it.
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub fn read_placement_prefab_library(
+    scene_document_path: String,
+    library_path: String,
+    write_registry: State<'_, PlacementWriteRegistry>,
+) -> CommandResult<Value> {
+    read_placement_prefab_library_inner(&scene_document_path, &library_path, &write_registry)
+}
+
+fn read_placement_prefab_library_inner(
+    scene_document_path: &str,
+    library_path: &str,
+    write_registry: &PlacementWriteRegistry,
+) -> CommandResult<Value> {
+    let scene = write_registry.require_scene_document(Path::new(scene_document_path))?;
+    let roots = library_roots(&scene, Some(write_registry))?;
+    let path = prefab_libraries::resolve(&scene, library_path, &roots)?;
+    prefab_libraries::read(&path, library_path)
+}
+
 #[cfg(feature = "desktop")]
 #[tauri::command]
 pub fn list_placement_project_scenes(
@@ -458,11 +480,12 @@ fn save_placement_scene_document_inner(
         .lock()
         .map_err(|_| PlacementDesktopError::WriteRegistryUnavailable)?;
     checked_save::save_checked_files(files)?;
-    let prefab_libraries = prefab_libraries::read_listed(&path, &document, &roots)?;
+    // The files are written. Reading the libraries back could only turn a finished save into an
+    // error, so the answer is the scene file alone; the editor keeps the libraries it sent.
     Ok(PlacementSceneDocumentResponse {
         path: path.display().to_string(),
         document,
-        prefab_libraries,
+        prefab_libraries: serde_json::Map::new(),
     })
 }
 
@@ -2261,6 +2284,40 @@ mod tests {
         .expect("project with a prefab library should load");
         assert_eq!(project.prefab_libraries.len(), 1);
 
+        // A file can be read before the scene lists it, but only next to a scene opened here.
+        let unlisted = project_path.join("public/prefabs/extra.prefab-library.json");
+        fs::write(
+            &unlisted,
+            serde_json::to_string(&prefab_library("extra")).unwrap(),
+        )
+        .unwrap();
+        let scene = scene_path.display().to_string();
+        assert_eq!(
+            read_placement_prefab_library_inner(
+                &scene,
+                "prefabs/extra.prefab-library.json",
+                &write_registry
+            )
+            .unwrap(),
+            prefab_library("extra")
+        );
+        assert!(read_placement_prefab_library_inner(
+            &scene,
+            "../../outside.prefab-library.json",
+            &write_registry
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("outside the opened project folder"));
+        assert!(read_placement_prefab_library_inner(
+            &scene,
+            "prefabs/extra.prefab-library.json",
+            &PlacementWriteRegistry::default()
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("was not opened by the desktop host"));
+
         // A library that is missing, malformed or outside the project fails the whole read.
         fs::write(
             project_path.join("public").join(LIBRARY),
@@ -2314,7 +2371,7 @@ mod tests {
         let mut edited = source.clone();
         edited["sceneComposition"]["initialFragment"] = json!("main");
 
-        // Both files are replaced, and the response carries the libraries as they now are.
+        // Both files are replaced.
         let saved = save_placement_scene_document_inner(
             scene(),
             edited.clone(),
@@ -2327,9 +2384,10 @@ mod tests {
             &write_registry,
         )
         .expect("scene and prefab library should save together");
+        assert_eq!(saved.document, edited);
         assert_eq!(
-            saved.prefab_libraries.get(LIBRARY),
-            Some(&prefab_library("renamed_crate"))
+            prefab_libraries::read(&library_path, LIBRARY).unwrap(),
+            prefab_library("renamed_crate")
         );
         assert_eq!(read_scene_document(&scene_path).unwrap(), edited);
 

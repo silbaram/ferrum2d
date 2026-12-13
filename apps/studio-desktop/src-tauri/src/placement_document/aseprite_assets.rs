@@ -344,6 +344,13 @@ pub(super) mod tests {
                     )?)
                     .map_err(|_| invalid("bridge scene serialization"))
                 }
+                "read_placement_prefab_library" => {
+                    super::super::read_placement_prefab_library_inner(
+                        text(args, "sceneDocumentPath")?,
+                        text(args, "libraryPath")?,
+                        &writes,
+                    )
+                }
                 "list_placement_project_scenes" => {
                     serde_json::to_value(super::super::scene_catalog::list_project_scenes(
                         Path::new(text(args, "projectPath")?),
