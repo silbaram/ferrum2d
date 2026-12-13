@@ -316,7 +316,6 @@ export type {
   ScenePrefabLibraryDocument,
   ScenePrefabLibraryOptions,
   ScenePrefabLibrarySpec,
-  SplitScenePrefabLibrariesOptions,
   SplitScenePrefabLibrariesResult,
   ScenePlacementAddInstanceOperation,
   ScenePlacementRemoveInstanceOperation,

@@ -75,7 +75,7 @@ function patch(operations: ScenePlacementPatch["operations"], version: ScenePlac
 
 test("mergeScenePrefabLibraries adds library prefabs marked with their file, and split puts them back", () => {
   const file = sceneFile();
-  const common = { ...commonLibrary(), note: "kept on rewrite" };
+  const common = commonLibrary();
   const merged = mergeScenePrefabLibraries(file, { [COMMON]: common });
 
   deepEqual(Object.keys(merged.sceneComposition.prefabs), ["door", "crate"]);
@@ -91,7 +91,7 @@ test("mergeScenePrefabLibraries adds library prefabs marked with their file, and
   deepEqual(resolved.sceneComposition.prefabLibraries, [COMMON]);
   deepEqual(instantiateSceneFragment(merged.sceneComposition).map((instance) => instance.prefab), ["crate", "door"]);
 
-  const split = splitScenePrefabLibraries(merged, { base: { [COMMON]: common } });
+  const split = splitScenePrefabLibraries(merged);
   deepEqual(split.document, file);
   deepEqual(split.libraries, { [COMMON]: common });
 });
@@ -113,6 +113,8 @@ test("mergeScenePrefabLibraries rejects what it cannot merge and says where", ()
   throws(() => mergeScenePrefabLibraries(file, { [COMMON]: { ...commonLibrary(), format: "nope" } }),
     /common\.prefab-library\.json#\/format.*must be ferrum2d\.consumer\.prefab-library/);
   throws(() => mergeScenePrefabLibraries(file, { [COMMON]: { ...commonLibrary(), version: 2 } }), /#\/version.*must be 1/);
+  throws(() => mergeScenePrefabLibraries(file, { [COMMON]: { ...commonLibrary(), note: "x" } }),
+    /common\.prefab-library\.json#\/note.*the file holds format, version and prefabs/);
   throws(() => mergeScenePrefabLibraries(file, { [COMMON]: library({ door: { props: { components: DOOR } } }) }),
     /#\/prefabs\/door.*prefab .{1,2}door.{1,2} is also defined in sceneAuthoring\.sceneComposition\.prefabs/);
 

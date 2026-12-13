@@ -27,7 +27,6 @@ export type {
   ScenePrefabLibraryDocument,
   ScenePrefabLibraryOptions,
   ScenePrefabLibrarySpec,
-  SplitScenePrefabLibrariesOptions,
   SplitScenePrefabLibrariesResult,
 } from "../scenePrefabLibrary";
 export {

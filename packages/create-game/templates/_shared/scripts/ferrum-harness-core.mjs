@@ -390,7 +390,7 @@ async function applyPlacementPatch(config, rawArgs) {
     }
     merged = mergeScenePlacementPatch(before.document, patch, { prefabLibraries: attachable });
     after = typeof splitScenePrefabLibraries === "function"
-      ? splitScenePrefabLibraries(merged.document, { base: { ...attachable, ...before.libraries } })
+      ? splitScenePrefabLibraries(merged.document)
       : { document: merged.document, libraries: {} };
     await assertOtherScenesKeepTheirPrefabs(root, sceneFile, before, after);
   } catch (error) {

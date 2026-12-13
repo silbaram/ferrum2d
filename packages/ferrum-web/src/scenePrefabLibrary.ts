@@ -20,11 +20,6 @@ export interface ScenePrefabLibraryOptions {
   path?: string;
 }
 
-export interface SplitScenePrefabLibrariesOptions extends ScenePrefabLibraryOptions {
-  /** The library files as read, so keys this SDK does not know survive a rewrite. */
-  base?: Readonly<Record<string, unknown>>;
-}
-
 export interface SplitScenePrefabLibrariesResult<T> {
   /** The scene file: its own prefabs only. */
   document: T;
@@ -111,26 +106,20 @@ export function mergeScenePrefabLibraries<T extends ScenePrefabLibraryDocument>(
 
 /**
  * The reverse of mergeScenePrefabLibraries: prefabs marked with a `library` go back to that file
- * and leave the scene. Every listed library is returned, an emptied one included.
+ * and leave the scene. Every listed library is returned, an emptied one included. A library file
+ * holds nothing but format, version and prefabs, so the result is the whole file.
  */
 export function splitScenePrefabLibraries<T extends ScenePrefabLibraryDocument>(
   document: T,
-  options: SplitScenePrefabLibrariesOptions = {},
+  options: ScenePrefabLibraryOptions = {},
 ): SplitScenePrefabLibrariesResult<T> {
   const path = options.path ?? "sceneAuthoring";
   const composition = compositionOf(document, path);
   const prefabsPath = `${path}.sceneComposition.prefabs`;
   const list = validatedLibraryList(composition.prefabLibraries, `${path}.sceneComposition.prefabLibraries`);
   const libraries: Record<string, ScenePrefabLibrarySpec> = {};
-  for (const libraryPath of list) {
-    const base = options.base?.[libraryPath];
-    libraries[libraryPath] = {
-      ...(isRecord(base) ? base : {}),
-      format: SCENE_PREFAB_LIBRARY_FORMAT,
-      version: SCENE_PREFAB_LIBRARY_VERSION,
-      prefabs: {},
-    };
-  }
+  for (const libraryPath of list)
+    libraries[libraryPath] = { format: SCENE_PREFAB_LIBRARY_FORMAT, version: SCENE_PREFAB_LIBRARY_VERSION, prefabs: {} };
   const own: Record<string, unknown> = {};
   for (const [id, prefab] of Object.entries(recordOf(composition.prefabs, prefabsPath))) {
     if (!isRecord(prefab) || prefab.library === undefined) {
@@ -211,6 +200,13 @@ function validatedLibrary(value: unknown, libraryPath: string): ScenePrefabLibra
   if (value.version !== SCENE_PREFAB_LIBRARY_VERSION)
     throw sceneCompositionDiagnosticError(`${libraryPath}#/version`, `must be ${SCENE_PREFAB_LIBRARY_VERSION}`);
   const prefabs = recordOf(value.prefabs, `${libraryPath}#/prefabs`);
+  // Nothing else may ride along: a save rewrites the file from its prefabs alone.
+  const unknown = Object.keys(value).find((key) => key !== "format" && key !== "version" && key !== "prefabs");
+  if (unknown !== undefined)
+    throw sceneCompositionDiagnosticError(
+      `${libraryPath}#/${unknown}`,
+      "is not part of a prefab library; the file holds format, version and prefabs",
+    );
   for (const [id, prefab] of Object.entries(prefabs)) {
     if (!isRecord(prefab)) throw sceneCompositionDiagnosticError(`${libraryPath}#/prefabs/${id}`, "must be an object");
     if (prefab.library !== undefined)
