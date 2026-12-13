@@ -65,6 +65,26 @@ V1-5는 V1-3의 API가 생기면 바로 시작하고, 거기서 찾은 문제는
 
 완료 조건: 위 항목마다 결정과 근거를 남기고, 바꾸기로 한 동작은 구현·회귀·CHANGELOG의 깨는 변경 안내까지 마친다. 그대로 두기로 한 동작은 공식 문서에 적는다.
 
+#### V1-1 결정 (2026-12-13)
+
+| 항목 | 결정 | 근거 | 남긴 곳 |
+| --- | --- | --- | --- |
+| 충돌체 기본값 | 바꾼다. body가 있으면 막는 충돌체, 없으면 감지 영역 | 기본값에 기대는 장면은 schema 예시 둘뿐이었다. body가 있는데 지나가는 쪽이 놀라운 동작이다. | `dataSceneComponents.ts`, Data Scene 문서, CHANGELOG |
+| 반투명 텍스처 | 바꾼다. WebGL2 legacy도 straight alpha로 올린다 | 스프라이트 혼합이 `SRC_ALPHA`라 미리 곱한 업로드는 늘 틀린 색이다. 텍스처 필터가 NEAREST라 가장자리 번짐 문제도 없다. | `textureManager.ts`, smoke 기대값, 문서, CHANGELOG |
+| 발사체 색 | 문서에 적는다 | Data Scene 기본 탄환의 노란 4×4 점은 combat checkpoint가 확인하는 정해진 모양이다. 다른 색은 `projectilePrefabs`의 `color`(기본 흰색)로 이미 고른다. | Data Scene 작성 문서 |
+| 동적 몸체 속도 상한 | 문서에 적는다 | 상한을 설정으로 열면 물리 snapshot의 integration parameter가 바뀐다. 400 × `lengthUnit`은 보통 게임 속도보다 훨씬 크다. | core 공개 API, Physics Spec |
+| reapply 뒤 런타임 설정 | 문서에 적는다 | reapply는 월드를 다시 만든다. "적용하면 기본값으로 돌아간다"가 단순한 규칙이다. | core 공개 API |
+| 관절 파손 판정 | 문서에 적는다 | 판정을 바꾸려면 관절마다 새 상태를 물리 snapshot에 저장해야 한다. 급등 크기와 우회(`linearSpring`, 더 높은 한계)를 적는다. | Physics Spec "통합 물리에서 알아 둘 동작" |
+| 통합 물리 접촉 충격 | 지금 계약을 유지한다 | Rust는 고정·가변 간격 모두 프레임 안의 틱을 모은다. 가변 간격 회귀 테스트를 더했다. 예제에서 본 "마지막 틱만"은 core에서 재현되지 않았다. | `contact_impulse_tests.rs`, Physics Spec |
+| 프레임보다 짧은 키 입력 | 바꾼다. 다음 snapshot이 한 번 눌린 것으로 알린다 | 짧은 점프·발사가 사라지는 것은 입력 버그다. 이미 본 키는 다시 알리지 않아 두 번 눌리지 않는다. | `inputManager.ts`, 입력 문서, CHANGELOG |
+| 색 섞기와 flash 프리셋 | 문서에 적는다 | 스프라이트 재질은 labs이고, 텍스처 쪽 섞기는 두 백엔드 셰이더 작업이다. 1.0 안정 API 밖에서 다룬다. | labs 공개 API |
+| 평면 발 위치 정렬 이름 | 문서에 적는다 | 별칭은 TS 타입·viewer 검증·Studio를 모두 건드리고 이름만 바뀐다. | Data Scene 실행 문서 |
+| 런타임 결과 타입 | 지금 타입을 유지한다 | 옵션으로 좁히면 `inputTransform`·`onFrame`이 `runtime`을 참조할 때 타입이 순환한다(예제 3곳에서 TS7022). | core 공개 API |
+
+문서 먼저 21건은 위 결정과 함께 공식 문서에 적었다. 반투명 텍스처는 동작을 바꿨고, 나머지는 Physics Spec의
+"통합 물리에서 알아 둘 동작", core 공개 API(HUD 글꼴, 충격 효과 소리 id, 런타임 설정), Data Scene 표현 문서(그리기 명령 좌표),
+공간 문서(그림자 전용 부피와 `receiveShadow: false`), 실행 문서(정렬 방식 섞기), authoring 공개 API(타일 명중 이벤트)에 있다.
+
 ### V1-2 공개 API 경계 정리
 
 | 할 일 | 고를 것 |
@@ -140,8 +160,8 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 
 | 단계 | 상태 | 남은 결정 |
 | --- | --- | --- |
-| V1-1 기본값과 동작 결정 | 다음 착수 | 항목별 선택 |
-| V1-2 공개 API 경계 정리 | 미착수 | `/labs` 분류, `@deprecated`와 root import 처리 |
+| V1-1 기본값과 동작 결정 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
+| V1-2 공개 API 경계 정리 | 다음 착수 | `/labs` 분류, `@deprecated`와 root import 처리 |
 | V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 미착수 | 공개 API의 범위 |
 | V1-4 저장·문서 형식의 버전 정책 | 미착수 | Native 저장 파일의 버전 간 이전 지원 여부 |
 | V1-5 실제 게임 한 편 | 미착수 | 장르와 규모 |
