@@ -612,8 +612,8 @@ async function inspectSceneAuthoringDocument(config, read) {
     // Authored places first, so a mistake is reported where it was written, including in a prefab
     // nothing uses yet and in fragments other than the initial one.
     validateAuthoredComponents(json, resolveDataSceneComponentsSpec);
-    validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, (fragment) =>
-      instantiateSceneFragment(resolveSceneCompositionSpec(json.sceneComposition, { path: "sceneAuthoring.sceneComposition" }), { fragment }));
+    validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, () =>
+      resolveSceneCompositionSpec(json.sceneComposition, { path: "sceneAuthoring.sceneComposition" }), instantiateSceneFragment);
     // Physics, HD-2D and template scenes need components on every instance, as the runtime and
     // mergeScenePlacementPatch require; a plain scene may hold position markers without any.
     const componentDocument = Boolean(json?.spatial || json?.physics || json?.componentTemplates !== undefined);
@@ -916,10 +916,22 @@ function validateAuthoredComponents(json, resolveDataSceneComponentsSpec) {
 }
 
 /**
- * An instance that changes some fields of what it inherits (props.componentOverrides) must still
- * end up with valid components. Checked in every fragment, not only the one the game starts in.
+ * A variant or an instance that changes some fields of what it inherits (props.componentOverrides)
+ * must still end up with valid components. Checked in every fragment, not only the one the game
+ * starts in, and in variants nothing uses yet.
  */
-function validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, instantiate) {
+function validateAuthoredComponentOverrides(json, resolveDataSceneComponentsSpec, resolveComposition, instantiateSceneFragment) {
+  let composition;
+  const resolved = () => (composition ??= resolveComposition());
+  const prefabs = isRecord(json?.sceneComposition?.prefabs) ? json.sceneComposition.prefabs : {};
+  for (const [id, prefab] of Object.entries(prefabs))
+    for (const [variantId, variant] of Object.entries(isRecord(prefab?.variants) ? prefab.variants : {})) {
+      if (!isRecord(variant?.props) || variant.props.componentOverrides === undefined) continue;
+      resolveDataSceneComponentsSpec(resolved().prefabs[id].variants[variantId].props.components, {
+        path: `sceneAuthoring.sceneComposition.prefabs.${id}.variants.${variantId}.props.componentOverrides`,
+      });
+    }
+  const instantiate = (fragment) => instantiateSceneFragment(resolved(), { fragment });
   const fragments = new Map();
   for (const { fragment, index, instance } of authoredFragmentInstances(json)) {
     if (!isRecord(instance?.props) || instance.props.componentOverrides === undefined) continue;
@@ -994,6 +1006,19 @@ function sceneObjectDefinitionSummary(json, libraryFile) {
         fields: componentOverrideFields(instance.props.componentOverrides),
       })),
       ...(overridden.length > OWN_COMPONENTS_INSTANCE_LIMIT ? { overriddenComponentsInstancesTruncated: true } : {}),
+      // Each variant with what it sets and how many instances use it; a variant in use cannot be removed.
+      variants: Object.entries(isRecord(prefab?.variants) ? prefab.variants : {}).map(([variantId, variant]) => {
+        const props = isRecord(variant?.props) ? variant.props : {};
+        const fields = componentOverrideFields(props.componentOverrides);
+        return {
+          id: variantId,
+          ...(typeof variant?.extends === "string" ? { extends: variant.extends } : {}),
+          sourcePath: `${library === undefined ? `sceneComposition.prefabs.${id}` : `prefabs.${id}`}.variants.${variantId}`,
+          instanceCount: mine.filter(({ instance }) => instance?.variant === variantId).length,
+          ownsComponents: props.components !== undefined,
+          ...(fields.length === 0 ? {} : { overriddenFields: fields }),
+        };
+      }),
     };
   });
 }

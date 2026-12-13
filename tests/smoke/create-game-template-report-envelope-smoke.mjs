@@ -543,6 +543,7 @@ async function assertPlacementPatchCommand(projectRoot, template) {
       ownComponentsInstances: [],
       overriddenComponentsCount: 0,
       overriddenComponentsInstances: [],
+      variants: [],
     };
     assert.deepEqual(renamed.objectDefinitions.find((definition) => definition.id === "smoke_box"), expected, `${templateName} placement patch report must list the renamed definition`);
     const report = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
@@ -554,6 +555,10 @@ async function assertPlacementPatchCommand(projectRoot, template) {
     const overriding = JSON.parse(await readFile(scenePath, "utf8"));
     overriding.sceneComposition.fragments.smoke_room = {
       instances: [{ id: "smoke_red_box", prefab: "smoke_box", x: 0, y: 0, props: { componentOverrides: { visual: { color: "#aa3322" } } } }],
+    };
+    overriding.sceneComposition.prefabs.smoke_box.variants = {
+      tall: { props: { componentOverrides: { visual: { height: 32 } } } },
+      tall_gold: { extends: "tall", props: { componentOverrides: { visual: { color: "#d4ac0d" } } } },
     };
     await writeFile(scenePath, JSON.stringify(overriding, null, 2));
     const overriddenReport = await runJsonReport(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
@@ -569,7 +574,11 @@ async function assertPlacementPatchCommand(projectRoot, template) {
         sourcePath: "sceneComposition.fragments.smoke_room.instances.0.props.componentOverrides",
         fields: ["visual.color"],
       }],
-    }, `${templateName} authoring report must list an instance that changes one field of its prefab`);
+      variants: [
+        { id: "tall", sourcePath: "sceneComposition.prefabs.smoke_box.variants.tall", instanceCount: 0, ownsComponents: false, overriddenFields: ["visual.height"] },
+        { id: "tall_gold", extends: "tall", sourcePath: "sceneComposition.prefabs.smoke_box.variants.tall_gold", instanceCount: 0, ownsComponents: false, overriddenFields: ["visual.color"] },
+      ],
+    }, `${templateName} authoring report must list an instance that changes one field of its prefab, and the prefab's variants`);
     overriding.sceneComposition.fragments.smoke_room.instances[0].props.componentOverrides = { collider: { halfWidth: -4 } };
     await writeFile(scenePath, JSON.stringify(overriding, null, 2));
     const badOverride = await runJsonReportAllowFailure(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
@@ -578,6 +587,16 @@ async function assertPlacementPatchCommand(projectRoot, template) {
       badOverride.gameplayAuthoring.sceneAuthoring.path,
       /^sceneAuthoring\.sceneComposition\.fragments\.smoke_room\.instances\.0\.props\.componentOverrides/u,
       `${templateName} authoring report must point at the field override`,
+    );
+    overriding.sceneComposition.fragments.smoke_room.instances[0].props.componentOverrides = { visual: { color: "#aa3322" } };
+    overriding.sceneComposition.prefabs.smoke_box.variants.tall.props.componentOverrides = { visual: { height: -2 } };
+    await writeFile(scenePath, JSON.stringify(overriding, null, 2));
+    const badVariant = await runJsonReportAllowFailure(projectRoot, ["scripts/ferrum-harness.mjs", "authoring-report"], "ferrum2d.consumer.gameplay-authoring.report");
+    assert.equal(badVariant.gameplayAuthoring.sceneAuthoring.ok, false, `${templateName} authoring report must reject a variant whose fields break the components`);
+    assert.match(
+      badVariant.gameplayAuthoring.sceneAuthoring.path,
+      /^sceneAuthoring\.sceneComposition\.prefabs\.smoke_box\.variants\.tall\.props\.componentOverrides/u,
+      `${templateName} authoring report must point at the variant's field override`,
     );
     await writeFile(scenePath, afterRename);
 
