@@ -322,6 +322,10 @@ ObjectDefinition은 추가한 뒤에도 고칠 수 있다.
 - `props.components`는 부분 병합하지 않는다. instance가 `props.components`를 직접 가지면 definition의 값을 쓰지 않으므로,
   definition을 고쳐도 그 instance는 바뀌지 않는다. `state().instances[].ownsComponents`가 이 상태를 알려 준다.
 - `state().objectDefinitions[].instanceCount`는 문서 전체에서 그 definition을 쓰는 fragment instance 수다. draft의 추가·삭제를 반영한다.
+- `state().objectDefinitions[].ownComponentsCount`는 그중 `props.components`를 직접 가진 instance 수다. definition을 고쳐도
+  바뀌지 않는 instance가 몇인지 알려 준다. 편집 중인 fragment는 draft를 반영하고, 나머지 fragment는 저장된 값으로 센다.
+- components를 받는 편집(`updateInstanceComponents`, `updateObjectDefinition`)에 `visual`·`collider`·`layer` 중 일부만 넘기면
+  빠진 필드를 모두 알리고 거부한다. components는 전체를 교체하기 때문이다.
 - `updateObjectDefinition`은 `props.components`가 있는 definition만 받는다. shared component template을 가리키는 definition은 읽기 전용이다.
 - 원본 문서에 있던 definition id는 저장 전까지 예약된다. 이름을 바꾸거나 지운 뒤에도 같은 draft에서 그 id를 다시 쓸 수 없다.
 - `ownsComponents`는 id가 없는 instance와 여러 단계 include 안의 instance에도 맞게 나온다.
@@ -492,6 +496,10 @@ ObjectDefinition 편집은 patch v5(`SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSI
 - 이전 reader는 v5를 거절한다. 모르는 operation kind는 이제 건너뛰지 않고 진단과 함께 거부한다.
 - definition 편집은 문서 전체에 영향을 주므로 `allowedFragments`를 넘긴 병합에서는 거부한다.
 - `changedInstanceIds`에는 고치거나 이름을 바꾼 definition을 쓰는 instance 중 `id`가 있는 것이 들어간다.
+- `updateComponents`와 `updateObjectDefinition`의 components가 `visual`·`collider`·`layer` 중 일부만 가지면
+  `is missing <필드>: components replace the whole set` 진단으로 거부한다. 빠진 `visual`은 legacy `sprite`가 아니라
+  `components.visual`로 알리고, 잘못된 visual은 다음 빠진 필드보다 먼저 알린다.
+- 모르는 operation kind 진단은 지원하는 kind 목록을 함께 싣는다.
 조명 patch를 병합하면 lighting에 따라 달라지는 component 규칙을 다시 검증한다. `spatial`, `physics`,
 `componentTemplates`가 없는 flat 문서에서는 `props.components`가 없는 위치 전용 instance를 건너뛰고
 나머지 instance의 components만 검증한다.

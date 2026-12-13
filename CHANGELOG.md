@@ -18,6 +18,20 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   쓰는 오브젝트가 남은 프리팹은 지우지 않고 그 오브젝트 이름을 알려 준다.
 - Studio Properties가 프리팹으로 놓은 오브젝트에 **프리팹을 따름** 또는 **따로 고침**을 표시한다. **프리팹 설정으로 되돌리기**는
   따로 고친 Visual·Collider를 버린다.
+- Scene placement viewer state의 `objectDefinitions[]`에 `ownComponentsCount`가 생겼다. definition을 고쳐도 바뀌지 않는,
+  자기 components를 가진 instance 수다.
+- create-game 템플릿에 `npm run ferrum:apply-placement-patch -- <patch.json> [--dry-run]`을 더했다. `ScenePlacementPatch`를
+  장면 파일에 병합하고 검증을 통과할 때만 쓰며, 결과를 `ferrum2d.consumer.placement-patch.report` JSON으로 알린다.
+- create-game 템플릿의 `ferrum:authoring-report`가 prefab·variant·instance에 적힌 `props.components`를 검사한다. 손으로 고친
+  prefab의 오타를 적힌 위치로 알린다. `placementAuthoring.objectDefinitions[]`는 prefab별 사용 수와 자기 components를 가진
+  instance를 싣는다.
+- AI agent용 안내(`@ferrum2d/agents` 템플릿)에 프리팹 편집 절을 더했다. patch operation과 version 5, components 전체 교체 규칙,
+  적용 명령, Studio handoff 파일을 읽는 법을 담았다.
+- Studio가 편집 중인 프리팹을 handoff의 `editingObjectDefinition`으로 알리고, 선택한 오브젝트의 위치 목록에 그 프리팹의 위치를
+  더한다. 프리팹 칸의 **AI 요청용 복사**는 프리팹이나 오브젝트를 가리키는 한 줄을 복사한다.
+- Studio의 프리팹 칸이 쓰는 오브젝트 수를 **따름**과 **따로 고침**으로 나눠 보여 준다.
+- 데스크톱 Studio가 창이 다시 활성화될 때 열어 둔 장면 파일이 밖에서 바뀌었는지 확인한다. 저장하지 않은 변경이 없으면 다시
+  읽고, 있으면 **다시 읽기**와 **나중에** 중에 고르게 한다.
 - Ferrum2D Studio의 파일 메뉴에 **프로젝트 열기…**와 **장면 파일 열기…**가 생겼다. 데스크톱 앱의 폴더·파일 선택 창을 연다.
   지금까지는 Inspector → Properties → Document 안에만 있었다.
 - Studio에서 Ctrl/Cmd+S로 장면을 저장한다. 메뉴와 명령 팔레트에 단축키를 표시하며, 도트 편집기는 기존 저장 키를 유지한다.
@@ -29,6 +43,8 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 ### Changed
 
 - `mergeScenePlacementPatch`가 모르는 operation kind를 건너뛰지 않고 거부한다.
+- Placement components 편집이 `visual`·`collider`·`layer` 중 일부만 받으면 빠진 필드를 한 번에 알리고 거부한다. 빠진 visual은
+  `components.sprite`가 아니라 `components.visual`로 알리고, 잘못된 visual을 다음 빠진 필드보다 먼저 알린다.
 - Scene placement viewer에서 definition을 따르는 instance를 복제하면 복제본도 definition을 따른다. 지금까지는 복제본이
   components를 복사해 따로 가졌다.
 - Studio 2D의 회전·크기 도구가 선택한 객체 위의 핸들이 됐다. 위쪽 회전 핸들을 돌리고, 이미지·prefab은 모서리를 끌어
