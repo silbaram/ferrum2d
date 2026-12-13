@@ -1,0 +1,145 @@
+# 1.0.0 준비 계획
+
+기준일: 2026-12-13
+
+상태: 설계 후보. 2026-12-13 사용자 요청으로 정리했다. 승인된 범위나 순서가 아니며, 단계마다 착수할 때 범위와 완료 조건을 다시 정한다.
+단계를 마치면 현재 동작은 공식 문서로 옮기고, 이 문서에는 남은 범위만 둔다.
+
+## 1.0이 약속하는 것
+
+1.0.0부터는 1.0에 넣은 공개 API, 파일 형식, 기본 동작을 1.x 동안 깨지 않는다. 기본값 하나를 바꾸는 것도 2.0이 된다.
+그래서 1.0 준비의 중심은 기능 추가가 아니라, 지금 0.x에서만 할 수 있는 깨는 변경을 한 번에 결정하고 약속할 범위를 정하는 일이다.
+
+지금 상태:
+
+- 패키지 버전은 모두 `0.1.0`이다. GitHub에는 `0.1.0-beta.7`~`beta.10`이 pre-release로 공개되어 있고, `beta.11`은 초안이다(2026-12-13 확인).
+- 이 엔진으로 진행 중인 사용자 게임 프로젝트는 없다([AGENTS.md](https://github.com/silbaram/ferrum2d/blob/main/AGENTS.md)).
+
+## 지금 구조에서 확인한 것
+
+| 사실 | 근거 | 계획에 주는 영향 |
+| --- | --- | --- |
+| 저장 파일은 같은 Rust/SDK 빌드에서만 읽는다. 버전 간 마이그레이션이 없다. | [Native Game Files](../engine/public-api/native-game-files.md) | 이대로 1.0을 내면, 게임이 엔진을 올릴 때마다 플레이어 세이브를 읽지 못한다. |
+| WebGPU 렌더러, 스프라이트 재질, 파티클 VFX, 픽셀 마스크 지형은 preview 진입점 `/labs`에 있다. | [Labs Public API](../engine/public-api/labs.md) | 1.0에 넣을 것과 약속 밖에 남길 것을 나눠야 한다. |
+| 공개 진입점에서 빠진 타입이 있다. 예제가 `/labs` 타입이나 우회 코드로 메운다. | [엔진 후속 후보](feature-candidates.md#예제-작성에서-찾은-sdk-후보)의 파티클 프리셋 타입, 런타임 시작 시 공간 모델 등록, 런타임의 lit Data Scene 시작 | 타입을 1.0 전에 채워야 1.x에서 더하는 변경만으로 끝난다. |
+| SDK에 `@deprecated` 표시가 11곳 있다(텍스처 아틀라스 helper, IndexedDB cache, worker clock, 프레임의 render command 객체 배열). | `packages/ferrum-web/src` | 1.0 전에 지우지 않으면 1.x 내내 유지해야 한다. |
+| 적용한 Data Scene의 개체 하나를 바꾸는 공개 API가 없다. 예제들은 씬 문서 전체를 다시 적용해 우회한다. | [주제별 묶음](feature-candidates.md#주제별-묶음)의 Data Scene 실행 중 갱신 7건 | 실제 게임에서 비용과 handle 재생성 문제가 된다. 1.0의 실용 공백 가운데 가장 크다. |
+| 알려진 실패·기준 미달 검사가 있다. | [검사·배포 후속 후보](feature-candidates.md#검사배포-후속-후보) | 1.0의 회귀 기준이 흔들린다. |
+| 실물 GPU, 모바일, 장시간 실행과 3개 OS 설치판은 아직 검증하지 않았다. | [실게임 품질 후속 검증](feature-candidates.md#실게임-품질-후속-검증), [설치판과 업데이트 검증](feature-candidates.md#설치판과-업데이트-검증) | 소프트웨어 렌더링 smoke 결과를 1.0 수용으로 해석하지 않는다. |
+
+## 단계
+
+| 단계 | 내용 | 사용자에게 달라지는 것 |
+| --- | --- | --- |
+| V1-1 | 기본값과 동작 결정 | 1.0 뒤에 바뀌지 않을 기본 동작을 정하고, 그대로 둘 동작은 문서에 적는다. |
+| V1-2 | 공개 API 경계 정리 | 어떤 import가 1.x 동안 안전한지 분명해진다. |
+| V1-3 | 실행 중 개체 갱신과 런타임 시작 준비 | 씬 문서를 다시 적용하지 않고 개체 하나를 바꾼다. 런타임이 시작할 때 모델·텍스처·조명 준비를 끝낸다. |
+| V1-4 | 저장·문서 형식의 버전 정책 | 엔진을 올려도 세이브와 씬 파일을 어떻게 읽는지 정해진다. |
+| V1-5 | 실제 게임 한 편 | 실제 제작에서 막히는 곳을 1.0 전에 찾는다. |
+| V1-6 | 릴리스 후보 검증과 공개 베타 | 실물 환경과 설치판에서 확인한 1.0.0을 낸다. |
+
+V1-1과 V1-2는 결정이 중심이라 먼저 한다. 깨는 변경을 V1-3의 새 API 설계와 한 번에 모으기 위해서다.
+V1-5는 V1-3의 API가 생기면 바로 시작하고, 거기서 찾은 문제는 V1-1~V1-4로 되돌린다.
+
+### V1-1 기본값과 동작 결정
+
+1.0 뒤에 바꾸면 깨는 변경이 되는 후보다. 항목마다 "동작을 바꾼다"와 "지금 동작을 문서에 적고 고정한다" 가운데 하나를 고른다.
+
+| 항목 | 지금 동작 | 고를 것 | 근거 |
+| --- | --- | --- | --- |
+| 충돌체 기본값 | `isTrigger`를 생략하면 트리거라서, body가 있어도 막지 않는다. | body가 있는 충돌체의 기본값을 solid로 바꿀지, body+트리거 조합에 진단을 낼지 | [씬 작성과 에셋](feature-candidates.md#씬-작성과-에셋) |
+| 반투명 텍스처 | WebGL2 기본 업로드가 알파를 미리 곱하고 혼합이 한 번 더 곱해 어둡게 나온다. | 업로드와 혼합을 맞출지, `alphaMode: "straight"`를 문서로 안내할지 | [카메라와 그리기](feature-candidates.md#카메라와-그리기) |
+| 발사체 색 | 엔진이 발사체 스프라이트에 늘 (1, 1, 0.2)를 곱한다. | 프로필에 색 항목(기본 흰색)을 두고 내장 슈터만 지금 색을 유지할지 | [캐릭터와 게임 동작](feature-candidates.md#캐릭터와-게임-동작) |
+| 동적 몸체 속도 상한 | 문서에 없는 상한(`lengthUnit` 16에서 6400)으로 잘린다. | 문서에 적을지, 월드 설정으로 열지 | [물리와 관절](feature-candidates.md#물리와-관절) |
+| reapply 뒤 런타임 설정 | `dataScene.reapply`가 충격 효과 프로필, 접촉 충격 설정, `maxStepsPerUpdate`를 지운다. | 설정을 유지할지, 문서에 적을지 | [씬 작성과 에셋](feature-candidates.md#씬-작성과-에셋) |
+| 관절 파손 판정 | 씬 적용 직후와 충돌 틱의 반력이 튀어, 낮은 `breakForce`가 바로 끊어진다. | 판정 시작 시점이나 반력 거르기 기준 | [주제별 묶음](feature-candidates.md#주제별-묶음)의 관절 파손 판정 3건 |
+| 통합 물리 접촉 충격 | 한 프레임에 틱이 둘 이상이면 마지막 틱의 접촉만 나온다. 문서는 "지난 업데이트 이후"라고 적는다. | 프레임 안의 틱을 모두 모을지, 문서를 고칠지 | [물리와 관절](feature-candidates.md#물리와-관절) |
+| 프레임보다 짧은 키 입력 | 기본 스냅샷은 두 프레임 사이에 눌렀다 뗀 키를 놓친다. | 기본 경로에서도 한 프레임 동안 유지할지 | [입력과 UI](feature-candidates.md#입력과-ui) |
+| 색 섞기와 flash 프리셋 | `colorMix`는 tint를 섞어, 색을 입히지 않은 스프라이트에는 `flash`가 아무 변화를 만들지 않는다. | 텍스처 색 쪽으로 섞는 방식을 더할지, 프리셋을 고칠지 | [카메라와 그리기](feature-candidates.md#카메라와-그리기) |
+| 평면 발 위치 정렬 이름 | 평면 씬에서도 `visual.depthSort: "hd2d"`를 쓴다. | 평면용 별칭(예: `"feet"`)을 둘지 | [카메라와 그리기](feature-candidates.md#카메라와-그리기) |
+| 런타임 결과 타입 | `dataScene`을 넘겨도 `runtime.dataScene`이 선택 타입이다. | 옵션에 따라 반환 타입을 좁힐지(TypeScript 사용자에게는 깨는 변경) | [씬 작성과 에셋](feature-candidates.md#씬-작성과-에셋) |
+
+[주제별 묶음](feature-candidates.md#주제별-묶음)의 문서 먼저 21건도 이 단계에서 처리한다. 동작을 그대로 두기로 한 것은 공식 문서에 적어 1.0 약속에 넣는다.
+
+완료 조건: 위 항목마다 결정과 근거를 남기고, 바꾸기로 한 동작은 구현·회귀·CHANGELOG의 깨는 변경 안내까지 마친다. 그대로 두기로 한 동작은 공식 문서에 적는다.
+
+### V1-2 공개 API 경계 정리
+
+| 할 일 | 고를 것 |
+| --- | --- |
+| `/labs` 분류 | `WebGPURenderer`, 스프라이트 재질 helper와 `setSpriteMaterial` 타입, `ParticleVfxEmitter`, `createPixelMaskTerrain`을 각각 1.0 공개 API로 옮길지, 1.x 약속 밖의 preview로 남길지 |
+| 빠진 타입 채우기 | `ParticlePresetConfig` export, `FerrumRuntimeRenderer`의 `preloadSpatialModels`·`prepareFlatLighting` |
+| `@deprecated` 11곳 | 1.0에서 지울지, 폐기 표시를 풀고 약속에 넣을지 |
+| root aggregate import | 호환용으로 남긴 `@ferrum2d/ferrum-web` root import를 1.0에서 없앨지([마이그레이션 안내](../engine/public-api/migration-guide.md)) |
+| 약속 범위 표시 | [Public API surface manifest](../engine/public-api-surface.json)에 1.0 약속 대상과 preview를 구분해 적을지 |
+
+완료 조건: 공개 진입점마다 1.0 약속 대상인지가 문서와 manifest에 적혀 있고, `pnpm validate:public-api-surface`가 그 목록을 지킨다.
+create-game 템플릿, `@ferrum2d/agents` 템플릿, 예제가 약속 밖의 import를 쓰지 않는다.
+
+### V1-3 실행 중 개체 갱신과 런타임 시작 준비
+
+| 묶음 | 포함 후보 |
+| --- | --- |
+| Data Scene 실행 중 갱신 (7건) | 스프라이트 위치 바꾸기, 조각 단위 더하기·빼기, 스프라이트 숨기기, 스프라이트의 변환과 색, 타일 바꾸기, 애니메이션 재생 빠르기, 실행 중 재생 방향 |
+| 런타임 시작 준비 (3건) | 런타임 시작 시 공간 모델 등록, 기본 도형 텍스처, 런타임의 lit Data Scene 시작 |
+| 실행 중 입력 설정 (2건) | 실행 중 입력 설정 바꾸기, 게임패드의 물리 키 액션 |
+
+각 후보의 지금 동작은 [주제별 묶음](feature-candidates.md#주제별-묶음)과 분야별 표를 따른다.
+Rust가 게임 상태를 가진다는 원칙을 유지한다. 새 API는 entity handle로 개체를 가리키는 저빈도 명령이며, TypeScript가 개체 상태를 따로 들고 있지 않는다.
+
+완료 조건: 예제 사이트에서 씬 문서를 다시 적용해 우회하던 예제를 새 API로 바꾸고, 같은 화면과 handle 유지를 확인한다. 저장·복원과 replay가 새 명령을 포함해 일치한다.
+
+### V1-4 저장·문서 형식의 버전 정책
+
+| 형식 | 지금 | 정할 것 |
+| --- | --- | --- |
+| Native 게임 저장 파일(F2DFILE) | 같은 빌드에서만 읽는다. | 버전 간 이전을 지원할지, 같은 빌드 전용을 유지하고 게임 업데이트 때 세이브를 버린다고 문서로 약속할지 |
+| 씬 문서(`ferrum2d.consumer.scene-authoring`), 프리팹 라이브러리(`ferrum2d.consumer.prefab-library`) | 형식 이름과 버전이 있다. | 1.0 기준 버전, 이전 버전 문서를 읽는 규칙, 이전 도구를 둘지 |
+| placement patch(`ferrum2d.scene-placement.patch`), spatial patch(`ferrum2d.scene-spatial.patch`) | placement patch는 작업에 따라 버전 2·5·6을 요구한다(1은 구형). | 1.0에서 버전을 다시 매길지, 지금 번호를 이어 갈지 |
+| JSON schema(`schemas/*.schema.json`) | Game Spec, 물리 작성, Data Scene 물리 등 | 1.0 약속 대상인 schema와 버전 표기 |
+| Studio handoff, replay 보고서 | 도구 사이에서 쓰는 형식 | 1.0 약속 대상인지, 내부 형식으로 둘지 |
+
+규칙의 출발점: 형식마다 버전을 올리는 기준, 이전 버전을 읽거나 옮기는 경로, 읽을 수 없는 버전의 거절 진단을 정한다.
+
+완료 조건: 약속 대상 형식마다 정책이 공식 문서에 있고, 이전 버전 fixture를 읽거나 거절하는 회귀가 있다.
+
+### V1-5 실제 게임 한 편
+
+create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 처음부터 배포 빌드까지 만든다.
+지금 남은 검증 상당수가 "실제 게임에서 확인"을 조건으로 건다([통합 물리 수용 검증](feature-candidates.md#통합-물리-수용-검증), [조명 수용 검증](feature-candidates.md#조명-수용-검증), [실게임 품질 후속 검증](feature-candidates.md#실게임-품질-후속-검증)).
+
+필요한 결정: 장르와 규모. 기존 템플릿 4종보다 큰 규모여야 의미가 있다.
+
+완료 조건: 게임을 배포 빌드까지 만들고, 막힌 곳과 우회한 곳을 기록해 V1-1~V1-4나 [엔진 후속 후보](feature-candidates.md)로 옮긴다.
+
+### V1-6 릴리스 후보 검증과 공개 베타
+
+| 범주 | 완료 조건 |
+| --- | --- |
+| 실물 환경 | 대상 기기·브라우저를 정하고 실물 GPU, 모바일, 장시간 실행의 프레임 분포와 메모리를 기록한다([실게임 품질 후속 검증](feature-candidates.md#실게임-품질-후속-검증)). |
+| 설치판 | Windows·macOS·Linux 설치 파일로 저장·재열기·업데이트를 확인하고, 서명·공증 정책을 정한다([설치판과 업데이트 검증](feature-candidates.md#설치판과-업데이트-검증)). |
+| 알려진 실패 검사 0건 | `smoke:topdown-save-load`의 기본 통합 물리 실패, Aseprite HD-2D 이어하기 대기 초과, 소프트웨어 렌더링에서 기준 미달인 `smoke:hd2d-combat`·`smoke:spatial-webgpu`를 고치거나 실제 GPU에서 다시 기록한다. 간헐 실패(2026-12-13 `smoke:example-site`의 catapult 예제 1회)는 재현해 원인을 찾는다. |
+| Windows 전용 코드 | PR CI가 `#[cfg(windows)]` 코드를 컴파일하게 할지 실행 비용과 함께 정한다. |
+| 공개 베타 | 1.0 후보를 pre-release로 한 번 이상 공개해 설치·사용 보고를 받은 뒤 1.0.0을 낸다. |
+
+릴리스, Git tag, GitHub Release, npm publish, 원격 Pages 배포는 실행 직전에 사용자 승인을 받는다([릴리스 절차](../development/operations/github-release.md)).
+
+## 1.0 범위에서 빼는 것
+
+아래는 1.0을 막지 않는다. 필요해지면 1.x의 더하는 변경이나 별도 승인 범위로 다룬다.
+
+- 라이트맵·간접광 프로브 베이크, IBL, 캐스케이드 그림자([추가 시각 효과와 제품 경계](feature-candidates.md#추가-시각-효과와-제품-경계))
+- 네트워크 지오메트리 스트리밍, 추가 모델 형식·재질·압축([엔진 확장 후보](feature-candidates.md#엔진-확장-후보))
+- AI 생성 서비스 직접 연결, `.ase` 바이너리 읽기([게임 개발 편의성](game-development-convenience-review.md))
+- Wasm threads, full visual editor, multiplayer, scripting/plugin runtime, skeletal animation, 범용 3D(별도 설계·승인 범위)
+
+## 진행 상태
+
+| 단계 | 상태 | 남은 결정 |
+| --- | --- | --- |
+| V1-1 기본값과 동작 결정 | 미착수 | 착수 여부, 항목별 선택 |
+| V1-2 공개 API 경계 정리 | 미착수 | `/labs` 분류, `@deprecated`와 root import 처리 |
+| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 미착수 | 공개 API의 범위 |
+| V1-4 저장·문서 형식의 버전 정책 | 미착수 | Native 저장 파일의 버전 간 이전 지원 여부 |
+| V1-5 실제 게임 한 편 | 미착수 | 장르와 규모 |
+| V1-6 릴리스 후보 검증과 공개 베타 | 미착수 | 대상 기기·브라우저, 서명 정책 |
