@@ -4320,7 +4320,15 @@ function createPlacementPrefabPanel(): {
         ),
       );
       usage.hidden = !editing;
-      setUiText(usage, uiMessage("Objects using this prefab: {0}", definition.instanceCount));
+      setUiText(
+        usage,
+        uiMessage(
+          "Objects using this prefab: {0} ({1} follow it, {2} have their own settings)",
+          definition.instanceCount,
+          definition.instanceCount - definition.ownComponentsCount,
+          definition.ownComponentsCount,
+        ),
+      );
       setUiText(
         note,
         prefabState === "editing"

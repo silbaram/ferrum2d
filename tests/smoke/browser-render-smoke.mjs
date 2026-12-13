@@ -1075,7 +1075,7 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   });
   if (
     editing.selected !== 0 || !editing.header.includes("crate") || editing.transform !== 0
-    || editing.width !== "40" || editing.apply || !editing.usage.includes("2")
+    || editing.width !== "40" || editing.apply || !/2\D+2\D+0/u.test(editing.usage)
   )
     throw new Error(`A prefab is edited alone, from its own values: ${JSON.stringify(editing)}`);
   // No object is selected while a prefab is edited, so the handoff names the prefab itself.
@@ -1134,12 +1134,16 @@ async function smokePlacementPrefabEditing(page, timeoutMs) {
   const own = {
     panel: await panel(),
     widths: await widths(),
+    counts: await page.evaluate(() => {
+      const definition = globalThis.ferrumPlacementViewerState.objectDefinitions.find((candidate) => candidate.id === "box");
+      return [definition.instanceCount, definition.ownComponentsCount];
+    }),
     closed: (await handoff()).editing,
     reference: await copyReference(),
   };
   if (
     !own.panel.revert || JSON.stringify(own.widths) !== JSON.stringify({ crate_left: ["box", 30, true], crate_right: ["box", 56, false] })
-    || own.closed !== null
+    || JSON.stringify(own.counts) !== "[2,1]" || own.closed !== null
     || !/^Object "crate_left" at \S+ - keeps its own Visual and Collider instead of following prefab "box"/u.test(own.reference)
   )
     throw new Error(`Editing one object must leave its prefab and the other objects alone: ${JSON.stringify(own)}`);
