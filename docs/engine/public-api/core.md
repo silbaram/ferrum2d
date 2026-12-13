@@ -27,7 +27,7 @@ import {
 ## 독립 native helper 초기화
 
 `initializeFerrumWasm(module?: BufferSource | WebAssembly.Module): Promise<void>`는
-world·renderer 없이 Wasm 모듈만 준비한다. root 및 `/core`에서 export한다.
+world·renderer 없이 Wasm 모듈만 준비한다. `/core`에서 export한다.
 브라우저 기본 호출은 package의 Wasm URL을 로드하고, headless/custom host는 bytes나 컴파일된 모듈을 전달한다.
 반복 호출은 초기화된 모듈을 재사용하며 게임 상태를 초기화하지 않는다.
 
@@ -2003,7 +2003,7 @@ native JSON 진행 저장은 아직 지원하지 않는다.
   `resolveDataSceneGameplaySpec`, `resolveDataSceneNavigationSpec`.
 
 `engine.configureDataSceneCollisionTilemap(options | false): boolean`은 활성 Data Scene의 collision-only 타일 grid와
-HD-2D 정의를 bulk 교체한다. `/core`와 root는 `DataSceneCollisionTilemapOptions`,
+HD-2D 정의를 bulk 교체한다. `/core`는 `DataSceneCollisionTilemapOptions`,
 `DataSceneCollisionTileDefinition`을 export한다. columns/rows 각각 1..256, tile ID·정의 최대256개,
 0=빈 칸, 정확한 row-major tiles 길이와 f32 bounds를 검증한다. false는 clear이며 scene activation은 하지 않는다.
 Native 지형·현재 연결된 capacity를 사전 검사하며 실패는 기존 grid를 보존한다. 그래픽 타일을 생성하지 않는다.
@@ -2031,7 +2031,7 @@ source의 비활성·sensor fixture는 이동 검색에서 제외하며, 활성 
 ### 자동 planar 캐릭터 이동 설정
 
 `engine.configureDataSceneKinematicController(handle, options | false): boolean`은 캐릭터별 자동 이동 설정을 교체한다.
-`/core`와 root는 `PhysicsKinematicControllerOptions`를 export한다. 선택 필드와 기본값은 다음과 같다.
+`/core`는 `PhysicsKinematicControllerOptions`를 export한다. 선택 필드와 기본값은 다음과 같다.
 
 | 필드 | 기본값 | 범위·의미 |
 | --- | --- | --- |
@@ -2072,7 +2072,7 @@ Spec은 rigid/arcade의 고정·가변 시간을 지원하며, Scene JSON은 명
 통합 planar world는 legacy 공간 `combatNavigation` 조합을 설정 시 거절한다. 활성 legacy 공간 navigation을 둔 채
 native world로 전환하는 것도 거절하므로 먼저 navigation을 해제해야 한다. XY 주인공 목적지 grid 이동은 계속 지원한다.
 
-목적지 이동은 별도 명령으로 실행한다. `/core` 및 호환 root는 `DataSceneMoveOptions`,
+목적지 이동은 별도 명령으로 실행한다. `/core`는 `DataSceneMoveOptions`,
 `DataSceneMoveStatus` 타입을 export한다.
 
 - `engine.moveDataSceneActorTo({ x, y, speed, arrivalRadius?, solidMaskBits?, cancelOnInput? }): boolean`:
@@ -2098,7 +2098,7 @@ reset/전체 reapply는 idle이다. 경로·이동 상태·위치는 JSON 진행
 
 - `engine.configureDataSceneMovementAnimation(spec | false): boolean`: 주인공의 기존 clip을
   idle/walk × up/down/left/right에 연결한다. 각 pose는 `{ clip, flipX?, flipY? }`이고
-  `initialDirection`은 기본 down이다. `/core`와 root는 `DataSceneMovementAnimationSpec`,
+  `initialDirection`은 기본 down이다. `/core`는 `DataSceneMovementAnimationSpec`,
   `DataSceneMovementAnimationPose`, `DataSceneMovementDirection` 타입을 export한다.
   경로 이동/도착/막힘과 실제 수동 이동에 맞춰 Rust가 전환하며 동일 clip의 시간은 유지한다.
   잘못된 JS 설정은 throw, 없는 주인공/playback/clip은 false이며 기존 설정을 보존한다.

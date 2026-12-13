@@ -138,7 +138,7 @@ raw Wasm setter와 generated wasm-bindgen files는 public API가 아니다. cons
 변경한다.
 
 개발 소스의 `FerrumUnifiedPhysicsApi`, `UnifiedPhysicsOptions`, `UnifiedPhysicsBodyStateBufferView`,
-`UNIFIED_PHYSICS_STATE_LAYOUT`는 `@ferrum2d/ferrum-web/core`에서 제공한다(root entrypoint는 통합 물리 타입을 export하지 않는다). 월드 설정과 native 상태/속도 batch를 연결하며,
+`UNIFIED_PHYSICS_STATE_LAYOUT`는 `@ferrum2d/ferrum-web/core`에서 제공한다. 월드 설정과 native 상태/속도 batch를 연결하며,
 `FerrumUnifiedPhysicsControlApi`, `UnifiedPhysicsBodySettings`, `UnifiedPhysicsMassProperties`는 실행 중
 물체 설정·질량과 collider 추가/교체/삭제를 제공한다. imported component 소유권과 native controller 제한을 유지한다.
 `FerrumUnifiedPhysicsJointApi`와 `UNIFIED_PHYSICS_JOINT_LAYOUT`은 13종 관절 생성/수정/삭제와
