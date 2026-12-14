@@ -182,7 +182,7 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 
 #### V1-5 기록 (2026-12-14)
 
-게임은 [Lantern Keep](../../examples/lantern-keep/README.md)이다. 방 세 개를 오가는 탑다운 탐험으로, 대화와 선택지,
+게임은 [Lantern Keep](https://github.com/silbaram/ferrum2d/blob/main/examples/lantern-keep/README.md)이다. 방 세 개를 오가는 탑다운 탐험으로, 대화와 선택지,
 레버, 줍기, 쫓아오는 적, 하트, Native 파일 저장·불러오기, 효과음, 엔딩이 있다. create-game minimal에서 시작해
 공개 API만 썼고, 게임 코드 약 850줄, 방·그림 생성 스크립트 약 600줄이다.
 
@@ -241,7 +241,7 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 
 - Safari·iOS·Android 실기기와 실물 Firefox 확인, 실물 GPU에서 `smoke:hd2d-combat`·`smoke:spatial-webgpu`와 프레임·메모리 기록
 - macOS·Linux 설치판과 이전 설치판에서의 업데이트 확인
-- `release/1.0.0-beta.1` PR과 공개. 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다
+- `1.0.0-beta.1` 공개. 릴리스 준비는 PR #151로 main에 들어갔다(2026-12-14). 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다
 - 코드 서명 인증서(선택, 1.x)
 
 ## 1.0 범위에서 빼는 것
@@ -263,4 +263,4 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(PR #150, 2026-12-14 merge) | 없음 |
 | V1-4 저장·문서 형식의 버전 정책 | 결정과 구현 완료(PR #150, 2026-12-14 merge) | 없음 |
 | V1-5 실제 게임 한 편 | 게임과 기록 완료(PR #150, 2026-12-14 merge) | 없음 |
-| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사, Firefox 엔진 확인, 정식 버전 도구와 결정 완료(PR #150, 2026-12-14 merge). `1.0.0-beta.1` 준비는 브랜치 `release/1.0.0-beta.1`(main 위)에 완료. 실기기·실물 GPU·macOS·Linux 확인과 공개가 남음 | 없음(공개 승인만 남음) |
+| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사, Firefox 엔진 확인, 정식 버전 도구와 결정 완료(PR #150, 2026-12-14 merge). `1.0.0-beta.1` 준비는 PR #151로 main에 merge(2026-12-14). 그 앞 단계인 `0.1.0-beta.11`은 2026-12-14에 공개했다. 실기기·실물 GPU·macOS·Linux 확인과 공개가 남음 | 없음(공개 승인만 남음) |
