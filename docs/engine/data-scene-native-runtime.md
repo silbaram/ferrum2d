@@ -1,6 +1,6 @@
 # Data Scene native actor와 카메라 연결
 
-아래 카메라·정렬은 기존 평면 경로의 계약이다. 개발 소스의 선택적 입체 지형과 물리 elevation의
+아래 카메라·정렬은 기존 평면 경로의 계약이다. 선택적 입체 지형과 물리 elevation의
 화면 높이·깊이 연결은 [공간 카메라·빌보드](data-scene-spatial.md)를 사용한다.
 
 이 경로는 #62~#65에서 추가했으며 `0.1.0-beta.2`부터 제공한다.
@@ -47,7 +47,7 @@ Data Scene에서 `isTrigger`를 생략하면 `body`가 있는 collider는 `false
 sprite의 화면 높이를 자동으로 올리지는 않는다. `groundYScale`은 지면 XY의 압축 투영이며
 입체 camera나 GPU depth buffer를 제공하지 않는다. 층별 충돌/정렬과 실제 입체 공간 표현을 구분한다.
 
-현재 개발 소스는 authored dynamic body를 지원한다. 다음은 밀어서 이동하는 상자용 작성 예다.
+authored dynamic body도 지원한다. 다음은 밀어서 이동하는 상자용 작성 예다.
 
 ```ts
 // props.components의 visual/collider/layer와 함께 작성한다.
@@ -89,7 +89,6 @@ raw runtime spawn을 authored ID 대신 obstacle에 연결한 progress 저장은
 `setPhysicsBodyEnabled(handle, false)`는 collider를 함께 끄지 않아도 충돌과 공간 query/raycast/shape-cast에서
 body 전체를 제외한다. 다시 활성화하면 켜져 있던 collider가 query에 복귀한다. body 없는 collider-only
 객체와 활성 sleeping body는 query에 남고, 비활성 body도 `getPhysicsEntity`/bulk state로 조회할 수 있다.
-이 제외 동작과 authored dynamic 지원은 현재 개발 소스의 변경이며 기존 beta 배포와 구분한다.
 
 렌더와 collider는 하나의 Rust transform을 읽는다. visual origin은 collider를 이동하지 않는다.
 `originY: 1`이면 entity 위치가 sprite 하단 중앙이고 작은 발 collider를 같은 위치에 둘 수 있다.

@@ -137,13 +137,13 @@ raw Wasm setter와 generated wasm-bindgen files는 public API가 아니다. cons
 `FerrumEngine`, authoring resolver, package subpath export를 통해서만 엔진 상태를
 변경한다.
 
-개발 소스의 `FerrumUnifiedPhysicsApi`, `UnifiedPhysicsOptions`, `UnifiedPhysicsBodyStateBufferView`,
+`FerrumUnifiedPhysicsApi`, `UnifiedPhysicsOptions`, `UnifiedPhysicsBodyStateBufferView`,
 `UNIFIED_PHYSICS_STATE_LAYOUT`는 `@ferrum2d/ferrum-web/core`에서 제공한다. 월드 설정과 native 상태/속도 batch를 연결하며,
 `FerrumUnifiedPhysicsControlApi`, `UnifiedPhysicsBodySettings`, `UnifiedPhysicsMassProperties`는 실행 중
 물체 설정·질량과 collider 추가/교체/삭제를 제공한다. imported component 소유권과 native controller 제한을 유지한다.
 `FerrumUnifiedPhysicsJointApi`와 `UNIFIED_PHYSICS_JOINT_LAYOUT`은 13종 관절 생성/수정/삭제와
 일괄 상태·파손/삭제 이벤트를 제공한다. typed joint handle/options/kind/motor/spring/buffer도 core에서 export한다.
-기본 backend는 평면 native world이며 저장은 native 게임 파일이 맡는다. 범주별 최종 수용 검증은 남아 있다. [현재 연결 범위](public-api/core.md#통합-3d-물리-연결-개발-중인-명시적-선택-경로)를 따른다.
+기본 backend는 평면 native world이며 저장은 native 게임 파일이 맡는다. 범주별 최종 수용 검증은 남아 있다. [현재 연결 범위](public-api/core.md#통합-3d-물리-연결)를 따른다.
 `FerrumUnifiedPhysicsCollisionApi`/`UnifiedPhysicsCollisionBufferView`/`UNIFIED_PHYSICS_COLLISION_LAYOUT`은
 콜라이더 단위 접촉·센서 enter/exit와 전체 active snapshot을 연결한다. entity 없는 지형과 삭제 세대를
 보존하며, 이벤트 큐 넘침은 native/consumer 누락 수를 각각 제공한다.
@@ -167,7 +167,7 @@ scene의 generation-safe handle에 위치와 Behavior Recipe를 저빈도로 적
 diagnostic으로 거부한다. scene-owned player/paddle/ball의 수명을 깨뜨릴 수 있는 health/lifetime/
 pickup-despawn/collision-despawn command도 mutation 전 거부한다.
 
-개발 소스의 다층 전투 AI는 `DataSceneCombatNavigationSpec`(core/authoring)와
+다층 전투 AI는 `DataSceneCombatNavigationSpec`(core/authoring)와
 `FerrumEngine.supportsDataSceneCombatNavigation()`, `dataSceneCombatNavigationStats()`(core)를 제공한다.
 공유 route·프레임 분할 검색은 `supportsDataSceneCombatNavigationScheduler()`와
 `dataSceneCombatNavigationSchedulerStats()`/`DataSceneCombatNavigationSchedulerStats`(core)로 진단한다.
@@ -179,9 +179,9 @@ SeekTarget/Accelerate의 공간 이동을 사용한다. 기존 v9 저장의 auth
 `DataSceneCombatChaseBinding`(core/authoring), `DataSceneCombatCrowdStats`(core)와
 `FerrumEngine.supportsDataSceneSpawnPrefabs()`(core)는 독립 authored seed의 입력/타이머 생성과
 codec v3 저장 기능을 검사한다. `DataSceneSpawnPrefabSpec`/`DataSceneSpawnPrefabBinding`과 v3 semantic
-checkpoint 타입은 core/authoring에서 제공한다. [생성 actor 계약](data-scene-authoring.md#생성-actor-프리팹-개발-소스)을 따른다.
+checkpoint 타입은 core/authoring에서 제공한다. [생성 actor 계약](data-scene-authoring.md#생성-actor-프리팹)을 따른다.
 `supportsDataSceneCombatCrowd()`/`dataSceneCombatCrowdStats()`도 제공한다. crowd/정지 거리 문서는
-별도 capability를 요구한다. 설정은 `gameplay.combatNavigation`이며 [Data Scene 전투 길찾기 계약](data-scene-authoring.md#다층-전투-ai-길찾기-개발-소스)을 따른다.
+별도 capability를 요구한다. 설정은 `gameplay.combatNavigation`이며 [Data Scene 전투 길찾기 계약](data-scene-authoring.md#다층-전투-ai-길찾기)을 따른다.
 
 ## API 변경 규칙
 
@@ -218,4 +218,4 @@ runtime.start();
 
 `FerrumEngine.supportsDataSceneProjectileVisuals()`(core)는 탄환 atlas animation·화면 속도 방향 회전과
 combat codec4 저장/복원을 지원하는 Wasm을 검사한다. `DataSceneProjectileAnimationSpec`과 v4 progress 타입은
-core/authoring에서 제공하며 [탄환 표현 계약](data-scene-authoring.md#탄환-atlas-animation이동-방향-회전-개발-소스)을 따른다.
+core/authoring에서 제공하며 [탄환 표현 계약](data-scene-authoring.md#탄환-atlas-animation이동-방향-회전)을 따른다.

@@ -1211,7 +1211,7 @@ async function buildEngineFacade(
     finalize: () => { requireAlive(); rustEngine.finalize_unified_physics_authoring(); },
     run: operation => {
       requireAlive();
-      if (frameInProgress || nativeAuthoringActive) throw new Error("Native authoring must run outside frame callbacks and other authoring transactions.");
+      if (frameInProgress || nativeAuthoringActive) throw new Error("Native authoring must run outside frame callbacks and other authoring transactions. From onFrame, defer scene changes such as dataScene.transition() or reapply() with queueMicrotask().");
       if (typeof rustEngine.unified_physics_scene_authoring_version !== "function"
         || rustEngine.unified_physics_scene_authoring_version() !== 1
         || typeof rustEngine.finalize_unified_physics_authoring !== "function" || !engine.supportsRuntimeCheckpoints())

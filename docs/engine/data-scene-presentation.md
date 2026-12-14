@@ -3,12 +3,11 @@
 애니메이션·지면 투영·태양 그림자의 기본 API는 `0.1.0-beta.3`부터 제공한다.
 아래 `shape: "alpha"`는 **`0.1.0-beta.5`부터 제공한다**.
 beta.4 이하에서는 ellipse/box를 사용하거나 패키지를 업그레이드한다.
-프레임별 시간·재생 방향·256프레임·재생 이벤트는 현재 개발 소스의 확장이다.
-SDK와 함께 빌드한 v2 configure 지원 Wasm이 필요하며 기존 배포 버전의 지원으로 간주하지 않는다.
+프레임별 시간·재생 방향·256프레임·재생 이벤트에는 SDK와 함께 빌드한 v2 configure 지원 Wasm이 필요하다.
 [native actor 조립](data-scene-native-runtime.md)에
 이어 적용한다. 초기 설치용 템플릿은 예제 게임이나 아래 recipe를 자동 생성하지 않는다.
 
-이 문서는 기존 평면 투영과 지면 그림자의 계약이다. 개발 소스의 입체 지형·직교/원근 카메라·
+이 문서는 기존 평면 투영과 지면 그림자의 계약이다. 입체 지형·직교/원근 카메라·
 깊이 버퍼·물리 높이 자동 반영은 별도 opt-in [공간 경로](data-scene-spatial.md)에서 제공한다.
 
 ## 캐릭터별 atlas 클립
@@ -384,7 +383,7 @@ alpha 0은 차폐를 해제한다. 기존의 장면 전체에 색을 덧칠하�
 따라서 검은 sprite나 빈 배경·투명 구멍도 후단 광원으로 밝아질 수 있다. 기본 `unlit` sprite 프리셋은
 이 전체 조명의 개별 수신 제외를 뜻하지 않는다. HUD를 제외하려면 조명 합성 뒤 `setLighting(false)`로
 별도 command를 제출하고, 두 제출이 끝난 뒤 `renderPostProcess()`로 최종 표시한다. WebGL2와 WebGPU는 모두 이미지를 straight alpha로
-올린다. 개발 소스는 별도 opt-in lit 수신 합성과 HDR·Surface 재질도 지원한다.
+올린다. 별도 opt-in lit 수신 합성과 HDR·Surface 재질도 지원한다.
 opaque/cutout receiver·선형 albedo·지원 조합은 [Flat 합성 계약](../development/architecture/flat-lighting-composition.md)을 따른다.
 
 WebGL2/WebGPU는 renderer마다 물리 타깃 크기의 R8 마스크 **한 장**을 재사용한다.
@@ -420,7 +419,7 @@ GPU texture/buffer 생존 수, frame 중 upload/readback 부재, maxCasters와 d
 소프트웨어 adapter의 수치는 실제 GPU 성능이나 native canvas presentation 검증을 대체하지 않는다.
 
 
-## Flat 2D 표면 조명 · 개발 소스
+## Flat 2D 표면 조명
 
 기존 `LightingScene2D`는 전체 화면에 빛을 더하는 overlay다. `profile:"lit"`을 명시하면
 수광 sprite의 선형 원본 색에 조도를 곱한다. `ambientIrradiance`는 0..1의 선형 RGB이고 기본값은 `[1,1,1]`이다.
@@ -449,7 +448,7 @@ renderer.setLighting({profile:"lit", ambientIrradiance:[0.15,0.15,0.15],
 공개 ABI·자원 비용과 회귀 기준은 [합성 구조](../development/architecture/flat-lighting-composition.md)를 따른다.
 
 
-## Flat HDR · 개발 소스
+## Flat HDR
 
 `profile:"lit"`에서 `hdr:{exposure:0,toneMapping:"reinhard"}`를 선택하면 양 backend가
 월드를 RGBA16F/rgba16float에 선형으로 누적한다. HDR 생략 또는 `hdr:false`,
@@ -488,7 +487,7 @@ renderer.renderPostProcess();
 실제 GPU readback·복구·비용 검증은 `pnpm smoke:flat-lit`에 포함한다.
 
 
-## Flat sprite 표면 재질 · 개발 소스
+## Flat sprite 표면 재질
 
 명시적 flat lit opaque/cutout sprite에 `surface`를 연결하면 선형 발광과 제한된 비금속 직접 반사를 추가한다.
 normal이 없으면 +Z, 관찰 방향은 화면 앞쪽 +Z다. ambient는 diffuse만 비추며 반사나 emission을 만들지 않는다.
@@ -516,8 +515,8 @@ base와 같은 atlas UV·프레임 애니메이션·flip·회전을 사용한다
 재질 세기·roughness는 data attachment의8-bit 정밀도로 양자화하며 emission은 float16으로 보관한다.
 SDR은 최종0..1 clamp, HDR은 발광1초과를 월드에 보존한 뒤 노출·톤매핑·표시 변환을 한 번 수행한다.
 
-작성·저장 예제는 [Scene Authoring](data-scene-authoring.md#flat-sprite-emissionspecularroughness-개발-소스),
-numeric ID bulk API는 [Core API](public-api/core.md#flat-sprite-표면-재질-개발-소스)를 따른다.
+작성·저장 예제는 [Scene Authoring](data-scene-authoring.md#flat-sprite-emissionspecularroughness),
+numeric ID bulk API는 [Core API](public-api/core.md#flat-sprite-표면-재질)를 따른다.
 비활성 값·patch·Undo/Redo·JSON 복원에서 stable map 참조를 유지하며 apply/restore 전에 renderer 자산 검증이 필요하다.
 활성 emission/specular 계수가 없는 packet은 기존 경로를 사용한다. `enabled:false`는 추가 pass/target이 없다.
 선택한 Surface metadata는 lit profile을 요구하므로 HUD는 별도 unlit packet으로 제출한다.
@@ -530,7 +529,7 @@ HDR world8 bytes/pixel·광원 mask·전역 후처리·표시 target은 별도�
 검증은 `pnpm smoke:flat-lit`의 Surface fixture와 [Smoke Check](../development/quality/smoke-check.md#flat-sprite-surface-재질-회귀)를 따른다.
 
 
-## Flat light·shadow 수신 mask · 개발 소스
+## Flat light·shadow 수신 mask
 
 `profile:"lit"`에서 opaque/cutout sprite의 `lighting.lightMask`와 `lighting.shadowMask`를 독립적으로 지정한다.
 점광원·태양의 같은 필드와 bit intersection을 비교한다. 각 값은 정수0..255이며 생략은 모든8채널(255)이다.
@@ -557,7 +556,7 @@ Surface의4MRT와 분리해 WebGL2 최소 attachment 한도를 유지한다. 기
 여러 packet에서 target을 재사용하고 미사용 프레임에는 회수한다. draw/batch/bind 통계에 identity draw를 포함하며
 `normalDrawCalls`는 기존 normal/Surface MRT draw만 센다. [ABI·합성 구조](../development/architecture/flat-lighting-composition.md#독립-수신-mask)를 따른다.
 
-## Flat 2D spot 조명 · 개발 소스
+## Flat 2D spot 조명
 
 `profile:"lit"`의 점광원에 선택형 `spot`을 지정한다. 방향은 logical XY의
 finite float32 벡터이며 길이는 최소1e-6이다. 검증 시 정규화한다.
@@ -590,7 +589,7 @@ WebGL2는 점광원마다 vec4 uniform을 갱신한다. WebGPU는 private lit ro
 원뿔 때문에 새 texture·target·추가 합성 pass를 만들지 않는다. OFF에는 기존 lit target 해제 규칙을 따른다.
 cookie와 볼록 다각형 차폐는 아래 계약으로 함께 사용할 수 있다.
 
-## Flat 2D cookie 조명 · 개발 소스
+## Flat 2D cookie 조명
 
 `profile:"lit"`의 `pointLights[].cookie`는 점광원의 diffuse·GGX 직접 성분에 데이터 이미지의
 **raw R × alpha**를 곱한다. 환경광·발광·HUD는 유지하고 spot·타일 차폐·독립 수신 mask와 함께 사용한다.
@@ -634,7 +633,7 @@ texture/sampler binding을 복원한다. WebGPU는 lit pass variant마다 lazy8 
 warm 테이블·shader는 유지할 수 있으나 기본/OFF 새 프레임은 cookie 자원을 만들지 않는다.
 기기 할당/검증 실패는 명시적 오류로 유지하고 backend 복구 때 재생성한다. 실제 기기 성능은 개발 완료 후 별도로 검증한다.
 
-## Flat 볼록 다각형 차폐 · 개발 소스
+## Flat 볼록 다각형 차폐
 
 `profile:"lit"`의 선택형 `polygonOccluders`는 점광원의 2D 그림자 도형이다. 꼭짓점3~8개를 외곽선 순서로
 작성하고 시계/반시계 방향을 모두 허용한다. 최대256개(총2,048개 꼭짓점)이며 좌표는 float32로 표현할 수 있는

@@ -311,7 +311,7 @@ legacy 경로를 쓴다([통합 캐릭터 이동](../../engine/data-scene-spatia
 
 ### 지원 수준과 한계
 
-- 공개 API는 [Core API](../../engine/public-api/core.md#통합-3d-물리-연결-개발-중인-명시적-선택-경로)에 적힌 범위만 지원한다.
+- 공개 API는 [Core API](../../engine/public-api/core.md#통합-3d-물리-연결)에 적힌 범위만 지원한다.
 - 내장 Shooter·Breakout·Platformer는 planar만 지원한다. 공간 내장 씬은 거절한다.
 - Physics Spec 문서는 planar world를 작성한다. 공간 world는 Scene Authoring의 root `physics`로 작성한다.
 - 임의 bytes importer는 없다. 외부 파일은 Native 게임 파일 세션만 연다.

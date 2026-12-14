@@ -66,26 +66,26 @@ AI agent가 데이터와 코드를 수정하고, **Ferrum2D Studio**에서 씬·
 - **파괴 지형:** alpha mask를 수정하면 텍스처와 영향받은 청크의 충돌체를 갱신합니다.
 
 범용 강체 simulation은 자동 stepping 설정 또는 명시적 수동 step으로 실행합니다.
-개발 중인 통합 3D backend의 월드 설정·공간 바디 생성·캐릭터 입력·일괄 상태·위치/힘 제어·공간 조회·접촉 이벤트·충격량/진단·물체 설정/충돌체 변경·관절 제어·기존 시각 객체 연결 API는 [Core 물리 API](docs/engine/public-api/core.md#통합-3d-물리-연결-개발-중인-명시적-선택-경로)를 참고하세요. Scene JSON의 `physics`·`components.body.collider`·`body.character`·`physics.joints`로 월드·충돌체·캐릭터·관절을 작성할 수 있으며, Studio에서 재생·배치 수정과 XYZ·접지 상태를 확인합니다. [작성 계약](docs/engine/data-scene-authoring.md#단일-3d-물리-월드-작성)을 참고하세요. Physics Spec `rigid`와 `arcade`는 고정·가변 시간 모두 Data Scene에서 평면 native backend를 사용하며(mode 생략 Spec도 기본 고정 시간 arcade), 단일 AABB 주인공의 목적지 이동도 같은 native 충돌체로 검색합니다. HD-2D 수동 controller와 collision-only 타일맵 bulk 설정도 지원합니다. 기존 2D component AI와 convex component kinematic의 입력 속도도 승인된 native 구간에서 처리합니다. 원·회전 박스·캡슐·볼록 다각형·복합 충돌체의 자동 이동과 [캐릭터별 계단·낙차 설정](docs/engine/public-api/core.md#자동-planar-캐릭터-이동-설정)을 지원합니다. 선택 `kinematicController` 객체를 Physics Spec과 planar Scene JSON의 기존 kinematic body에 작성할 수 있으며, Scene JSON의 `physics.collisionTilemap`은 충돌 전용 grid를 구성합니다. Planar 문서는 기존 2D body·collider-only 객체와 native shape body를 같은 월드에 연결합니다. 공간 모델은 명시적 native body의 현재 XYZ·quaternion을 추종하고 Studio는 회전·각속도를 읽기 전용으로 표시합니다. 내장 Shooter·Breakout·Platformer는 기존 `configureUnifiedPhysics`의 planar opt-in을 지원합니다. Shooter는 입력·AI 뒤 native 이동과 기존 gameplay 후처리를 연결하고, Breakout은 native paddle clamp·ball sweep 뒤 기존 반사·brick 반응을 적용합니다. Platformer는 기존 AABB·점프 튜닝을 유지하며 native one-way·ground/step·이동 발판 carry를 연결합니다. 생성 옵션 `physicsBackend: "unified"`로 씬 전환과 physics 생략 씬에도 유지되는 native 기본 정책을 선택할 수 있습니다. `fixedTimestep: false`는 같은 native backend의 가변 시간을 선택합니다. 무옵션 Rust/Web 생성과 physics 생략 씬은 planar native·가변 시간·자동 실행을 사용합니다. 기존 JSON 저장/이전 컨트롤러가 필요하면 생성 시 `physicsBackend: "legacy"`를 명시합니다. 전체 파일은 [Native 게임 파일](docs/engine/public-api/native-game-files.md)의 크기·작업량 제한 및 동일 build 계약으로 저장·복원합니다. Native world와 기본 정책은 동일 Engine의 메모리 checkpoint로 복원합니다. Native world는 clock mode와 무관하게 JSON 물리 저장·복원 대상에서 제외하며, 기존 fixed-arcade JSON 파일을 자동 변환하지 않습니다. 실제 native shape·관절·cached contact의 debug wire와 line/work/truncation 진단도 제공하며, 공간 camera에 따라 XYZ 또는 flat XY/XZ footprint로 표시합니다. 이 debug의 출력 상한은 밀집 시간·실기기 수용을 대신하지 않습니다.
+통합 3D backend의 월드 설정·공간 바디 생성·캐릭터 입력·일괄 상태·위치/힘 제어·공간 조회·접촉 이벤트·충격량/진단·물체 설정/충돌체 변경·관절 제어·기존 시각 객체 연결 API는 [Core 물리 API](docs/engine/public-api/core.md#통합-3d-물리-연결)를 참고하세요. Scene JSON의 `physics`·`components.body.collider`·`body.character`·`physics.joints`로 월드·충돌체·캐릭터·관절을 작성할 수 있으며, Studio에서 재생·배치 수정과 XYZ·접지 상태를 확인합니다. [작성 계약](docs/engine/data-scene-authoring.md#단일-3d-물리-월드-작성)을 참고하세요. Physics Spec `rigid`와 `arcade`는 고정·가변 시간 모두 Data Scene에서 평면 native backend를 사용하며(mode 생략 Spec도 기본 고정 시간 arcade), 단일 AABB 주인공의 목적지 이동도 같은 native 충돌체로 검색합니다. HD-2D 수동 controller와 collision-only 타일맵 bulk 설정도 지원합니다. 기존 2D component AI와 convex component kinematic의 입력 속도도 승인된 native 구간에서 처리합니다. 원·회전 박스·캡슐·볼록 다각형·복합 충돌체의 자동 이동과 [캐릭터별 계단·낙차 설정](docs/engine/public-api/core.md#자동-planar-캐릭터-이동-설정)을 지원합니다. 선택 `kinematicController` 객체를 Physics Spec과 planar Scene JSON의 기존 kinematic body에 작성할 수 있으며, Scene JSON의 `physics.collisionTilemap`은 충돌 전용 grid를 구성합니다. Planar 문서는 기존 2D body·collider-only 객체와 native shape body를 같은 월드에 연결합니다. 공간 모델은 명시적 native body의 현재 XYZ·quaternion을 추종하고 Studio는 회전·각속도를 읽기 전용으로 표시합니다. 내장 Shooter·Breakout·Platformer는 기존 `configureUnifiedPhysics`의 planar opt-in을 지원합니다. Shooter는 입력·AI 뒤 native 이동과 기존 gameplay 후처리를 연결하고, Breakout은 native paddle clamp·ball sweep 뒤 기존 반사·brick 반응을 적용합니다. Platformer는 기존 AABB·점프 튜닝을 유지하며 native one-way·ground/step·이동 발판 carry를 연결합니다. 생성 옵션 `physicsBackend: "unified"`로 씬 전환과 physics 생략 씬에도 유지되는 native 기본 정책을 선택할 수 있습니다. `fixedTimestep: false`는 같은 native backend의 가변 시간을 선택합니다. 무옵션 Rust/Web 생성과 physics 생략 씬은 planar native·가변 시간·자동 실행을 사용합니다. 기존 JSON 저장/이전 컨트롤러가 필요하면 생성 시 `physicsBackend: "legacy"`를 명시합니다. 전체 파일은 [Native 게임 파일](docs/engine/public-api/native-game-files.md)의 크기·작업량 제한 및 동일 build 계약으로 저장·복원합니다. Native world와 기본 정책은 동일 Engine의 메모리 checkpoint로 복원합니다. Native world는 clock mode와 무관하게 JSON 물리 저장·복원 대상에서 제외하며, 기존 fixed-arcade JSON 파일을 자동 변환하지 않습니다. 실제 native shape·관절·cached contact의 debug wire와 line/work/truncation 진단도 제공하며, 공간 camera에 따라 XYZ 또는 flat XY/XZ footprint로 표시합니다. 이 debug의 출력 상한은 밀집 시간·실기기 수용을 대신하지 않습니다.
 표시·물리 높이·저장되는 진행 데이터의 범위는 [Native Runtime](docs/engine/data-scene-native-runtime.md)과 [공간 계약](docs/engine/data-scene-spatial.md)을 따릅니다.
 
 ### 조명과 카메라
 
 - **2D:** 노멀맵으로 표면 방향에 따른 빛을 표현하고, 점광원별 차폐와 태양광 지면 그림자를 계산합니다. 건물은 바닥·벽·지붕의 도형을 작성해 그림자를 만듭니다.
-- **2D 표면 조명 · 개발 소스:** `profile:"lit"`을 선택하면 opaque/cutout sprite의 선형 색에 조도를 곱합니다. 기존 overlay가 기본값이며, 자산 준비와 지원 범위는 [표면 조명 계약](docs/engine/data-scene-presentation.md#flat-2d-표면-조명-개발-소스)을 따릅니다.
-- **선형 색공간 · 개발 소스:** `colorManagement:"linear-srgb"`를 양 backend에서 지원합니다. 색·데이터 texture와 alpha를 구분하고 합성 후 한 번 표시 변환합니다. [계약](docs/engine/public-api/core.md#색-공간-관리)을 따릅니다.
-- **2D HDR · 개발 소스:** lit의 `hdr` 옵션은 양 backend float16 월드·노출·톤매핑을 지원하며 HUD 경계를 유지합니다. [사용법·비용](docs/engine/data-scene-presentation.md#flat-hdr-개발-소스)을 확인하세요.
-- **2D 빛 패턴 · 개발 소스:** lit 점광원에 [cookie](docs/engine/data-scene-presentation.md#flat-2d-cookie-조명-개발-소스) 데이터 이미지를 연결하고 UV·회전을 지정합니다. 원본 자산 이름은 저장하고 실행 시 현재 ID로 해석합니다.
-- **2D 다각형 차폐 · 개발 소스:** lit 점광원의 [볼록 다각형](docs/engine/data-scene-presentation.md#flat-볼록-다각형-차폐-개발-소스) 도형을 기존 광원별 그림자 마스크에 합성합니다. 도형·투영 한도와 활성 shadow 비용을 확인하세요.
+- **2D 표면 조명:** `profile:"lit"`을 선택하면 opaque/cutout sprite의 선형 색에 조도를 곱합니다. 기존 overlay가 기본값이며, 자산 준비와 지원 범위는 [표면 조명 계약](docs/engine/data-scene-presentation.md#flat-2d-표면-조명)을 따릅니다.
+- **선형 색공간:** `colorManagement:"linear-srgb"`를 양 backend에서 지원합니다. 색·데이터 texture와 alpha를 구분하고 합성 후 한 번 표시 변환합니다. [계약](docs/engine/public-api/core.md#색-공간-관리)을 따릅니다.
+- **2D HDR:** lit의 `hdr` 옵션은 양 backend float16 월드·노출·톤매핑을 지원하며 HUD 경계를 유지합니다. [사용법·비용](docs/engine/data-scene-presentation.md#flat-hdr)을 확인하세요.
+- **2D 빛 패턴:** lit 점광원에 [cookie](docs/engine/data-scene-presentation.md#flat-2d-cookie-조명) 데이터 이미지를 연결하고 UV·회전을 지정합니다. 원본 자산 이름은 저장하고 실행 시 현재 ID로 해석합니다.
+- **2D 다각형 차폐:** lit 점광원의 [볼록 다각형](docs/engine/data-scene-presentation.md#flat-볼록-다각형-차폐) 도형을 기존 광원별 그림자 마스크에 합성합니다. 도형·투영 한도와 활성 shadow 비용을 확인하세요.
 - **HD-2D:** 점광원·스포트·태양광·하늘/지면 반구광, hard/PCF 그림자와 bias 보정을 제공합니다. HDR·Bloom·AO·안개·DOF·색 보정을 함께 설정합니다.
-- **HD-2D 성분 분리 · 개발 소스:** [선택형 합성](docs/engine/data-scene-spatial.md#선택형-조명-성분-분리-개발-소스)은 AO를 환경광에만 적용해 발광·직접광을 보존하고, 안개·DOF 뒤의 HDR 색을 Bloom 입력으로 사용합니다.
-- **넓은 HDR Bloom · 개발 소스:** [선택형 wide 모드](docs/engine/data-scene-spatial.md#선택형-넓은-hdr-bloom-개발-소스)는 low/balanced/high 품질과 추가 draw·target bytes·texture-load 예산을 제공합니다.
-- **다중 점광원 그림자 · 개발 소스:** [선택형 `pointShadows`](docs/engine/data-scene-spatial.md#선택형-다중-점광원-그림자)로 최대2개 점광원의 독립 그림자와 태양 그림자를 함께 사용합니다. 광원별 캐시로 변경된 그림자만 갱신하며 기존 단일 설정도 유지합니다.
-- **태양광 소프트 그림자 · 개발 소스:** [선택형 PCSS](docs/engine/data-scene-spatial.md#선택형-태양광-pcss)는 물체와 수신면의 거리에 따라 경계를 넓힙니다. 각반경·최대 번짐 반경과48회 depth sample 상한을 제공합니다.
-- **점광원 소프트 그림자 · 개발 소스:** [점광원별 PCSS](docs/engine/data-scene-spatial.md#선택형-점광원-pcss)는 최대 두 광원에 독립적인 광원 반지름·번짐 상한을 제공하며 기존 깊이 맵과 캐시를 재사용합니다.
-- **태양광 빛줄기 · 개발 소스:** [선택형 태양광 빛줄기](docs/engine/data-scene-spatial.md#선택형-태양광-빛줄기)는 기존 태양 그림자와 화면 깊이로 저해상도 산란을 계산하며 높이 안개·DOF·Bloom과 결합합니다.
-- **지역별 간접광 · 개발 소스:** [Light Probe](docs/engine/data-scene-spatial.md#지역별-간접광-프로브)는 최대 8개 영역의 색·밝기를 표면 위치에 따라 보간하고 AO·저장 복원에 반영합니다.
-- **높이 안개 · 개발 소스:** [선택형 높이 안개](docs/engine/data-scene-spatial.md#선택형-높이-안개)는 기준 높이·밀도·감쇠율을 설정하며 원근/직교 카메라와 기존 AO·후처리 경로를 지원합니다.
+- **HD-2D 성분 분리:** [선택형 합성](docs/engine/data-scene-spatial.md#선택형-조명-성분-분리)은 AO를 환경광에만 적용해 발광·직접광을 보존하고, 안개·DOF 뒤의 HDR 색을 Bloom 입력으로 사용합니다.
+- **넓은 HDR Bloom:** [선택형 wide 모드](docs/engine/data-scene-spatial.md#선택형-넓은-hdr-bloom)는 low/balanced/high 품질과 추가 draw·target bytes·texture-load 예산을 제공합니다.
+- **다중 점광원 그림자:** [선택형 `pointShadows`](docs/engine/data-scene-spatial.md#선택형-다중-점광원-그림자)로 최대2개 점광원의 독립 그림자와 태양 그림자를 함께 사용합니다. 광원별 캐시로 변경된 그림자만 갱신하며 기존 단일 설정도 유지합니다.
+- **태양광 소프트 그림자:** [선택형 PCSS](docs/engine/data-scene-spatial.md#선택형-태양광-pcss)는 물체와 수신면의 거리에 따라 경계를 넓힙니다. 각반경·최대 번짐 반경과48회 depth sample 상한을 제공합니다.
+- **점광원 소프트 그림자:** [점광원별 PCSS](docs/engine/data-scene-spatial.md#선택형-점광원-pcss)는 최대 두 광원에 독립적인 광원 반지름·번짐 상한을 제공하며 기존 깊이 맵과 캐시를 재사용합니다.
+- **태양광 빛줄기:** [선택형 태양광 빛줄기](docs/engine/data-scene-spatial.md#선택형-태양광-빛줄기)는 기존 태양 그림자와 화면 깊이로 저해상도 산란을 계산하며 높이 안개·DOF·Bloom과 결합합니다.
+- **지역별 간접광:** [Light Probe](docs/engine/data-scene-spatial.md#지역별-간접광-프로브)는 최대 8개 영역의 색·밝기를 표면 위치에 따라 보간하고 AO·저장 복원에 반영합니다.
+- **높이 안개:** [선택형 높이 안개](docs/engine/data-scene-spatial.md#선택형-높이-안개)는 기준 높이·밀도·감쇠율을 설정하며 원근/직교 카메라와 기존 AO·후처리 경로를 지원합니다.
 - **게임 구도:** 편집용 카메라로 작업 화면을 탐색하고, 별도의 게임 카메라에 위치·시선·각도·확대/촬영 범위를 작성해 미리보기와 저장에 반영합니다.
 
 WebGL2가 기본 렌더러이며 WebGPU는 지원 환경과 기능 조건에 따라 선택합니다.
@@ -246,7 +246,7 @@ macOS에서 열리지 않으면 **시스템 설정 → 개인정보 보호 및 �
 
 ### 소스 개발환경
 
-개발 중인 통합 물리는 `crates/ferrum-core/vendor/`에 고정한 Rapier 0.36.1과 Parry 0.31.1 소스를
+통합 물리는 `crates/ferrum-core/vendor/`에 고정한 Rapier 0.36.1과 Parry 0.31.1 소스를
 사용합니다. 각 디렉터리의 `UPSTREAM.json`·`FERRUM-PATCHES.md`에서 원본·수정·라이선스를 확인합니다.
 
 필수 도구는 Rust stable, `wasm32-unknown-unknown`, `wasm-pack`, Node.js 24 이상과 pnpm 10.8.0입니다. 개발과 CI의 기본 버전은 Node.js 24 LTS입니다.

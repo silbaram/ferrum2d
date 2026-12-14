@@ -15,6 +15,22 @@ AI가 기능을 선택할 때는 설치된 `.agents/harness/ferrum-feature-guide
 기능 존재 여부는 이 패키지의 버전과 공개 `.d.ts`로 확인하고, 상세 문서는 같은 release tag의 것을 사용한다.
 기능 안내서는 agents 패키지가 별도로 설치하며 runtime 의존성 설치만으로 AI 지침을 생성하지 않는다.
 
+### Vite에서 쓰기
+
+`vite.config.ts`의 `defineConfig({ ... })`에 다음 설정을 넣는다. 이 설정이 없으면 개발 서버가 엔진을 미리 묶으면서
+엔진 Wasm 주소가 HTML을 돌려주고, 게임이 `expected magic word` 오류로 시작하지 못한다. create-game 템플릿에는 이미
+들어 있고 배포 빌드에는 영향이 없다.
+
+```ts
+optimizeDeps: {
+  exclude: ["@ferrum2d/ferrum-web"],
+},
+```
+
+배포 빌드에서 주로 내려받는 파일은 엔진 Wasm(`ferrum_core_bg*.wasm`, 수 MB)이므로 압축해서 제공한다. `dist`에는
+KTX2 변환기(`basis_transcoder*`)와 worker 파일도 생기지만, 브라우저는 그 기능을 쓸 때만 내려받는다. 지우면 해당 기능이
+동작하지 않는다.
+
 ## 기본 사용
 
 ```ts
@@ -97,10 +113,10 @@ Scene Authoring JSON의 `display.pixelPerfect: {width: 320, height: 180}`으로 
 작은 창의 축소, 포인터 변환과 opt-in 사용법은 [표시 계약](../../docs/engine/public-api/core.md#기본-2d-픽셀-퍼펙트-표시)을 따른다.
 
 
-개발 소스의 `colorManagement:"linear-srgb"`는 WebGL2와 WebGPU 모두 지원한다.
+`colorManagement:"linear-srgb"`는 WebGL2와 WebGPU 모두 지원한다.
 색 texture는 sRGB, normal/mask는 linear/data로 표시하고 숫자 RGB는 선형 값을 사용한다.
-합성 후 최종 표시 변환을 수행하며 기본 legacy 동작은 유지한다. 설치된 과거 배포 버전의 지원을 뜻하지 않는다.
+합성 후 최종 표시 변환을 수행하며 기본 legacy 동작은 유지한다.
 
-개발 소스의 Spatial `fog.height`는 기준 높이·밀도·감쇠율로 낮은 곳에 짙은 안개를 만듭니다.
+Spatial `fog.height`는 기준 높이·밀도·감쇠율로 낮은 곳에 짙은 안개를 만듭니다.
 `height` 생략 시 기존 선형 거리 안개를 유지하며 WebGL2/WebGPU를 지원합니다.
 설정과 적분 구간의 의미는 [높이 안개 계약](../../docs/engine/data-scene-spatial.md#선택형-높이-안개)을 따릅니다.

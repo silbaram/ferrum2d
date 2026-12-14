@@ -1,6 +1,6 @@
 # Data Scene 입체 지형·카메라·빌보드
 
-현재 개발 소스는 **WebGL2 기본, opt-in 공간 렌더링**을 제공한다.
+Ferrum2D는 **WebGL2 기본, opt-in 공간 렌더링**을 제공한다.
 높이가 있는 사각 지형과 2D 스프라이트를 같은 깊이 버퍼로 그린다. 직교/원근 카메라,
 실제 지형 클릭, native kinematic 계단·경사 이동, 물리 elevation에 연결한 빌보드를 포함한다.
 선택 `environment`로 고정 해상도·픽셀 스냅, normal atlas·점광원/태양광·PCF·그림자 캐시/컬링,
@@ -135,7 +135,7 @@ applyDataSceneAuthoringDocument(engine, { ...document, spatial: { ...spatial, mo
   재질 값은 GLB에 저장되며 instance마다 별도 레이어를 바꾸거나 정점을 양면 복제하지 않는다.
   base color texture는 sRGB, factor와 normal은 linear다. `diffuse`는 기존 조명으로 변환하는 명시적 프로파일이며
   metallic/roughness scalar를 PBR로 렌더링하지 않는다는 diagnostics를 반환한다.
-- 개발 소스의 `materialProfile:"specular"`는 비금속 직접광 반사를 선택한다. lit 재질의
+- `materialProfile:"specular"`는 비금속 직접광 반사를 선택한다. lit 재질의
   `pbrMetallicRoughness.metallicFactor`를 명시적으로 0으로 내보내야 하며, 기본값 1이나 금속 입력은 거절한다.
   `roughnessFactor`는 0..1(기본 1), `metallicRoughnessTexture`의 **G**는 raw roughness이며 곱한 뒤
   shader에서 최소 0.12로 제한한다. `diffuse`의 기존 roughness texture 거절은 유지한다.
@@ -633,7 +633,7 @@ terrain revision·static mesh·render packet v2·기존 평면 ABI는 바뀌지 
 `connections`는 authoring document와 함께 JSON 저장되고 v6 progress는 전환 뒤의 실제 floor/elevation을 저장한다.
 fresh engine restore에서 연결을 다시 구성하므로 역방향 이동도 이어진다. 별도 progress version은 추가하지 않는다.
 연결을 지원하지 않는 과거 Wasm으로 nonempty 연결을 직접 configure하면 false이며 조용히 무시하지 않는다.
-연결 없는 설정은 기존 raw configure 경로를 유지한다. 개발 소스에서 generic stair/ramp 추론으로 연결 없이
+연결 없는 설정은 기존 raw configure 경로를 유지한다. generic stair/ramp 추론으로 연결 없이
 다른 floor로 바뀌던 경로는 차단한다. 의도한 cross-floor 이동은 명시적 연결로 작성한다.
 낮은 수준 terrain 교체 성공 시 연결은 제거하며 실패 시 기존 terrain/연결을 모두 유지한다.
 one-way/teleport/overlap portal, 임의 collider·3D vertical sweep는 이번 계약에 포함하지 않는다.
@@ -1473,7 +1473,7 @@ billboard 시각 offset에 `focusOffset`(world ±1M, 기본 0)을 더해 camera 
 진행 v7은 수동 fallback·target 정책·품질을 저장하며 파생 focus 값은 저장하지 않는다.
 fresh restore는 authored actor의 새 handle을 사용한다.
 
-### 선택형 조명 성분 분리 · 개발 소스
+### 선택형 조명 성분 분리
 
 ```ts
 engine.setDataSceneSpatialEnvironment({
@@ -1528,7 +1528,7 @@ billboard는 6 vertices다. bitmap label에 material이 없으면 기본값을 �
 `shadowTriangleCount`/`shadowCulledTriangleCount`, `shadowUploadBytes`/`shadowCacheHit`, `effectDrawCalls`,
 `effectTextureBytes`, `dofSampleBudget`을 제공한다. 전체 draw/triangle/upload에도 그림자와 composite를 합산한다.
 
-## 공간 디버그 표시 (개발 소스)
+## 공간 디버그 표시
 
 ```ts
 // configureDataSceneSpatial 또는 spatial authoring apply 이후에 활성화한다.
@@ -1683,7 +1683,7 @@ physics·picking·stable surface ID·공간 저장은 원본 전체 지형을 �
 
 새 reader/renderer는 범위가 없는 과거 v1 packet을 전체 terrain 제출로 처리한다. v1에 범위를 넣으면 거절한다.
 이 호환은 새 reader가 v1/v2를 읽는 방향이며 구 JS가 새 v2 Wasm을 읽는 호환은 아니다.
-개발 소스의 JS/Wasm은 함께 빌드·교체한다. authoring envelope v1, 공간 progress v6와 기존 60-byte sprite ABI는 바뀌지 않는다.
+JS와 Wasm은 같은 SDK 버전으로 함께 교체한다. authoring envelope v1, 공간 progress v6와 기존 60-byte sprite ABI는 바뀌지 않는다.
 
 billboard 정점은 프레임마다 bulk upload한다. 지연 렌더/클릭에서는 camera·terrain·billboards·terrainDrawRanges(v2)·debug.vertices(활성 시)를 모두
 `.slice()`하여 보존하거나 그 프레임의 view를 즉시 사용한다. 다음 update 뒤 이전 view의 내용은 보장하지 않는다.
@@ -1707,7 +1707,7 @@ v2의 `terrainChunkCount`는 proxy를 포함한 전체 surface 수, `visibleTerr
 renderer aggregate batchCount는 billboard batch를, textureBindCount/textureSwitchCount는 공간 texture
 제출 비용을 합산한다. renderCommandCount는 기존 raw 15-float command 수를 유지한다.
 
-## 공간 상태 저장·새 엔진 복원 (개발 소스)
+## 공간 상태 저장·새 엔진 복원
 
 ```ts
 import { captureGameStateSnapshot, restoreGameStateSnapshot } from "@ferrum2d/ferrum-web/core";
@@ -1753,7 +1753,7 @@ camera:null 저장은 pose를 포함하지 않으므로 복원되는 개체 위�
 바깥 GameStateSnapshot version은 2다. 공간 pose/camera capture는 Data Scene v6이며,
 authored 또는 runtime environment만 있는 공간 진행 capture는 **v7**이다. attachment·LOD·chunk 또는 model runtime yaw가 있으면 **v8**이다. 일반 capture는 v5를 유지한다.
 `DATA_SCENE_STATE_VERSION`은 최신 지원값18이다. 프로브는v18, 빛줄기는v17, 높이 안개는v16, 점광원 PCSS는v15, 태양 PCSS는v14를 사용한다.
-나머지 기능별 저장 버전은 [공간 API의 저장 계약](public-api/core.md#data-scene-공간-경로-개발-소스)을 따른다. v2~v17을 기본값 주입이나 재해시 없이 계속 읽으며,
+나머지 기능별 저장 버전은 [공간 API의 저장 계약](public-api/core.md#data-scene-공간-경로)을 따른다. v2~v17을 기본값 주입이나 재해시 없이 계속 읽으며,
 과거 공간 문서에 pose/camera 진행이 없으면 authored 기본값으로 복원한다.
 v5 이하에 새 공간 필드를 넣으면 거절한다. `includeDataSceneProgress` 생략 시에는 이전처럼 문서 설정만 복원한다.
 v7의 `progress.spatial.environment`는 현재 native 설정이며 null은 authored 효과의 명시적 해제다.
@@ -2049,7 +2049,7 @@ Panner 미지원 fallback은 [공간 오디오 사용 계약](public-api/core.md
 
 ## 정적 모델 제출 최적화와 실게임 품질
 
-개발 소스 loader는 인접한 동일 재질 primitive를 합쳐 triangle/material 순서를 유지하면서 draw를 줄인다.
+loader는 인접한 동일 재질 primitive를 합쳐 triangle/material 순서를 유지하면서 draw를 줄인다.
 원래 primitive가 32개를 초과할 때의 material batching 계약과 resource/geometry 상한은 유지한다.
 `contentId`는 원본 bytes의 식별자이며 파생 primitiveCount가 과거 빌드와 항상 같다는 뜻은 아니다.
 원본 bounds·삼각형·alpha/normal/emissive·picking 계약은 유지한다.
@@ -2106,7 +2106,7 @@ phase·body pose·camera를 함께 적용한다. 손상된 ID/phase는 scene 교
 `startMovingPlatformScene(canvas)`은 승강 바닥과 이동 다리를 함께 체험하는
 예제다. 기존 spatial recipe의 `save()`/`restore()`도 사용할 수 있다.
 
-## Spatial 독립 수신 mask · 개발 소스
+## Spatial 독립 수신 mask
 
 `spatial.terrain[]`, `spatial.billboards[id]`, `spatial.models[id]`의 선택형
 `lightMask`·`shadowMask`는 정수0..255이며 생략하면255다. 점광원
@@ -2150,7 +2150,7 @@ WebGL2는 draw uniform을 사용하고 WebGPU는 고유한 수신 pair를256-byt
 회귀 범위와 실기기 검증의 구분은 [품질 검사](../development/quality/smoke-check.md#spatial-독립-수신-mask-회귀)를 따른다.
 
 
-### 선택형 넓은 HDR Bloom (개발 소스)
+### 선택형 넓은 HDR Bloom
 
 기존 `bloom`은32-tap gather를 유지한다. 넓은 halo는 `composition: "separated"`에서 명시적으로 선택한다.
 
@@ -2216,7 +2216,7 @@ frame/window에 미측정 값이 있으면 설정한 budget은 `missingMetric`�
 
 ### 선택형 다중 점광원 그림자
 
-개발 소스의 `SpatialLightingSpec.pointShadows?: readonly SpatialPointShadowSpec[]`는
+`SpatialLightingSpec.pointShadows?: readonly SpatialPointShadowSpec[]`는
 1~2개 점광원의 독립적인 전방향 그림자를 지정한다. 기본 단일 `lighting.shadows`와 동시에 지정할 수 없다.
 
 ```ts

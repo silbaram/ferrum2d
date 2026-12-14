@@ -867,7 +867,7 @@ ellipse/box authoring은 변경 없이 동작한다. alpha는 `0.1.0-beta.5`부�
 `applyBuiltInSceneAuthoringDocument`는 Data Scene 전용 gameplay/navigation 필드를 거절한다.
 `0.1.0-beta.7`부터 제공한다. beta.6 이하에는 이 필드만 추가해도 기능이 설치되지 않는다.
 
-## 공간 지형·카메라·빌보드 (개발 소스)
+## 공간 지형·카메라·빌보드
 
 Ferrum2D Studio의 기본 HD-2D 편집 구도와 `Fit Scene`은 창/패널 크기가 바뀌면 보이는 geometry를 다시 맞춘다.
 직접 카메라를 이동·회전·확대하거나 선택 객체만 맞추면 그 구도를 유지한다. `Reset Camera`/`Fit Scene`은 자동 맞춤을 재개한다.
@@ -955,7 +955,7 @@ proxy 배열의 null·빈 칸과 f32에서 퇴화/overflow하는 월드 collider
 [공간 authoring의 지원 범위](../data-scene-spatial.md)를 따른다.
 
 
-### Data Scene 전투 opt-in (개발 소스)
+### Data Scene 전투 opt-in
 
 `DataSceneGameplaySpec.combat` / `DataSceneGameplayOptions.combat`은 기본 false인 optional boolean이다.
 true이면 primaryActor를 지정하고 새 combat Wasm을 사용한다. `configureDataSceneGameplay`가 원자적으로 설정한다.
@@ -973,7 +973,7 @@ dash는 부착되지 않은 회전0 enabled kinematic AABB, 공간 문서는 bod
 `includeDataSceneState`·`includeDataSceneProgress`·동일 전체 문서를 요구하며 nested v9 `progress.combat`으로 기록한다.
 기존 v1/v2의 `DataSceneCombatActorSnapshot`/`DataSceneCombatProjectileSnapshot`은
 고정 instance ID를 사용한다. 입력/통계/VFX와 fixed-step 잔여시간은 재설정하는 checkpoint이며 replay는 아니다.
-지원 action/collision subset, 반복 timer, 공간 높이, 저장 제한은 [전투 계약](../data-scene-authoring.md#선택적-hd-2d-전투-실행-개발-소스)을 따른다.
+지원 action/collision subset, 반복 timer, 공간 높이, 저장 제한은 [전투 계약](../data-scene-authoring.md#선택적-hd-2d-전투-실행)을 따른다.
 
 `DataSceneSpawnPrefabSpec`/`DataSceneSpawnPrefabBinding`은 `/authoring` 및 `/core`의 공개 타입이다.
 `gameplay.spawnPrefabs`는 기존 독립 instance를 원본으로 지정하고 `ids.prefabs`에 고유 positive uint32 ID를 선언한다.
@@ -985,7 +985,7 @@ Static/kinematic body의 충돌체·설정과 자동 controller/native capsule �
 `DataSceneCombatLegacyProgressSnapshot`은 `/core`에서 기존 저장 타입을 명시할 때 사용한다.
 v3 공개 타입 `DataSceneCombatActorReference`, `DataSceneCombatSpawnedActorSnapshot`, `DataSceneCombatSpawnedActorState`,
 `DataSceneCombatSpawnProjectileSnapshot`은 stable instance ID 또는 spawn serial과 prefab 이름으로 저장한다.
-원본 생존/제거, 상한, 지원 컴포넌트와 필드는 [생성 actor 계약](../data-scene-authoring.md#생성-actor-프리팹-개발-소스)을 따른다.
+원본 생존/제거, 상한, 지원 컴포넌트와 필드는 [생성 actor 계약](../data-scene-authoring.md#생성-actor-프리팹)을 따른다.
 
 `DataSceneProjectilePrefabSpec`과 `DataSceneProjectilePrefabBinding`은 `/authoring` 및 `/core`에서 import한다.
 `DataSceneGameplaySpec.projectilePrefabs`와 `projectileAction.projectilePrefab`으로 이름 기반 정적 외형을 공유한다.
@@ -993,21 +993,21 @@ v3 공개 타입 `DataSceneCombatActorReference`, `DataSceneCombatSpawnedActorSn
 미지원 Wasm·누락 asset·잘못된 UV/크기/참조는 activation 전에 거절한다. 기본 문서와 이전 v1 저장은 유지한다.
 `DataSceneGameplayOptions`의 `projectilePrefabs`/`projectileBindings`/`colorManagement`는 직접 runtime 설정에도 사용한다.
 숫자 slot 대신 이름을 저장하는 checkpoint v2, collider world unit과 지원 범위는
-[탄환 외형 계약](../data-scene-authoring.md#탄환-프리팹외형-개발-소스)을 따른다.
+[탄환 외형 계약](../data-scene-authoring.md#탄환-프리팹외형)을 따른다.
 
 
 `DataSceneCombatNavigationSpec.movementPatterns?: "chase" | "all"`은 생략/`"chase"`일 때
 기존 Chase 경로 소유권을 유지한다. `"all"`은 final Chase/SeekTarget/Accelerate를 함께 검증하고
 `supportsDataSceneCombatMovement()`가 있는 native v6 설정으로 적용한다. 선택 crowd 회피와
 전체 agent/frame 예산을 공유하며 SeekTarget의 turnRate와 Accelerate의 substep 가속 의미를 유지한다.
-[이동·저장 계약](../data-scene-authoring.md#seektargetaccelerate-공간-이동-개발-소스)을 따른다.
+[이동·저장 계약](../data-scene-authoring.md#seektargetaccelerate-공간-이동)을 따른다.
 
 `DataSceneProjectileAnimationSpec`은 `/authoring`·`/core`에서 import하며 선택적 `sprite.animation`에 사용한다.
 1..32 UV frame·fps 0.001..1000·기본 반복 재생과 별도 `rotateToVelocity`(기본 false)를 제공한다.
 `supportsDataSceneProjectileVisuals()`는 visual v1 + progress v4 + native v8 설정을 검사한다.
 `DataSceneProjectileAnimationProgress`·`DataSceneCombatVisualProjectileSnapshot`·`DataSceneCombatVisualProgressSnapshot`은
 같은 공개 경로의 v4 저장 타입이다. 정적 shot의 animation은 null이며 회전은 복원된 속도/카메라에서 파생한다.
-[탄환 animation·회전 계약](../data-scene-authoring.md#탄환-atlas-animation이동-방향-회전-개발-소스)을 따른다.
+[탄환 animation·회전 계약](../data-scene-authoring.md#탄환-atlas-animation이동-방향-회전)을 따른다.
 
 
 HD-2D 환경 v4는 최대 16개 작성 광원과 `maxActiveLights: 1|2|3|4`, `spot`, `followActor`,
@@ -1024,16 +1024,16 @@ scene-wide `setEnvironment` patch의 선택형 `changes.lightBindings`로 함께
 
 ## 타일 맵 provenance
 
-개발 소스의 placement `addInstance`/`addObjectDefinition`은 기존 `props.components` 외에
+placement `addInstance`/`addObjectDefinition`은 기존 `props.components` 외에
 선택 `props.tileMapImport`만 추가로 허용한다. envelope/operation version은 유지하며 runtime ABI는 바꾸지 않는다.
 필수 문자열 `name`(1..48), `lineage`(1..2048), `key`(1..512)와 선택 `assetId`(1..256자), JSON object `options`/`object`, 아래 `cell`만 허용하고,
 전체 JSON UTF-8을 16 KiB로 제한한다. 다른 필드·배열은 거절한다.
 원본 binding/배치 설정을 다시 찾기 위한 UI 소유 metadata이며 behavior/FSM/게임 상태가 아니다.
 
 기존 문서에는 필요 없고 기존 components-only patch도 그대로 동작한다.
-이 metadata를 모르는 과거 patch writer/validator는 새 import patch를 거절하므로 개발 소스의 viewer/SDK를 함께 사용한다.
+이 metadata를 모르는 과거 patch writer/validator는 새 import patch를 거절하므로 같은 버전의 viewer와 SDK를 함께 사용한다.
 `props.behaviorRecipes` 등 agent 소유 필드의 add-instance 작성 금지는 유지한다.
-[전체 맵 사용 범위](../data-scene-authoring.md#tiledldtk-전체-맵-적용-개발-소스)를 따른다.
+[전체 맵 사용 범위](../data-scene-authoring.md#tiledldtk-전체-맵-적용)를 따른다.
 
 `tileMapImport.assetId`는 선택 1–256자 revision id다. 전체 맵으로 생성한 인스턴스는 이 값을 저장해 타일을 모두 지우고 매핑 객체만 남겨도 해당 원본 JSON·PNG revision을 보존한다. 정의의 marker에는 revision id를 넣지 않는다.
 
@@ -1074,25 +1074,25 @@ native handle의 수명을 다시 확인한다. 복합 restore의 두 대상 중
 복원 값을 commit하지 않고 lifecycle 오류를 낸다. getter가 직접 만든 외부 부작용 자체는 rollback하지 않는다.
 
 
-## Flat sprite surface · 개발 소스
+## Flat sprite surface
 
 `DataSceneSpriteSurfaceSpec`, `ResolvedDataSceneSpriteSurface`는 안정적인 emission/specular/roughness map 참조와 계수를 표현한다.
 기존 visual/sprite components·patch·Undo/Redo·JSON 복원에서 보존하며 명시적 flat lit opaque/cutout receiver가 필요하다.
 apply/restore의 `flatLightingPreparer`로 자산을 먼저 검사한다.
-작성 예제와 역할은 [Scene Authoring](../data-scene-authoring.md#flat-sprite-emissionspecularroughness-개발-소스),
-채널·UV·색공간·비용은 [표면 재질](../data-scene-presentation.md#flat-sprite-표면-재질-개발-소스)을 따른다.
+작성 예제와 역할은 [Scene Authoring](../data-scene-authoring.md#flat-sprite-emissionspecularroughness),
+채널·UV·색공간·비용은 [표면 재질](../data-scene-presentation.md#flat-sprite-표면-재질)을 따른다.
 
-## Flat point cookie 원본 · 개발 소스
+## Flat point cookie 원본
 
 `lighting.pointLights[].cookie`는 안정적 `texture` 이름/숫자 또는 `textureId` 별칭과 회전·UV를 보관한다.
 OFF 문서도 검사하며 source JSON·진행 저장은 원본 이름을 유지한다. 적용·새 handle 복원 시에는 현재
 `textureId` resolver로 해석한 뒤 `flatLightingPreparer`에 전달한다. cookie 문서는 renderer의
 `flatLightingCookieVersion?.() === 1`을 자산 조회·native 교체 전에 요구한다. 구 preparer에는 cookie 없는 문서를 계속 적용한다.
-[Cookie 범위와 자산 역할](../data-scene-presentation.md#flat-2d-cookie-조명-개발-소스)을 따른다.
+[Cookie 범위와 자산 역할](../data-scene-presentation.md#flat-2d-cookie-조명)을 따른다.
 
 선택형 `lighting.polygonOccluders`도 순서·좌표·OFF를 기존 source/patch/Undo/JSON 복원에서 보존한다.
 비어 있지 않은 요청은 renderer의 `flatLightingPolygonVersion?.() === 1`을 자산 조회/native 교체 전에 검사한다.
-잘못된 도형·지원 없는 preparer는 기존 씬을 보존한다. [다각형 원본 계약](../data-scene-presentation.md#flat-볼록-다각형-차폐-개발-소스)을 따른다.
+잘못된 도형·지원 없는 preparer는 기존 씬을 보존한다. [다각형 원본 계약](../data-scene-presentation.md#flat-볼록-다각형-차폐)을 따른다.
 
 
 `SpatialPointPcssSpec`은 `spatial.environment.lighting.shadows.pcss` 또는 `pointShadows[i].pcss`의
@@ -1130,4 +1130,4 @@ Native crowdAvoidance는 `supportsDataSceneNativeCombatCrowd()`를 별도로 검
 Native all-pattern은 `supportsDataSceneNativeCombatMovement()`를 요구한다. SeekTarget은 공통 arrivalRadius와
 실제 지형에서 검증한 경로/shortcut을 사용하며, Accelerate는 목표 검색 없이 틱당 가속과 지형 검사를 수행한다.
 일반 v6 지원 여부만으로 native all-pattern을 허용하지 않는다. 세 패턴에서 입력 actor를 제외하고 source 용량·work를 공유한다.
-세부 예제와 제한은 [native 전투 이동](../data-scene-authoring.md#통합-물리의-전투-이동-개발-소스)을 따른다.
+세부 예제와 제한은 [native 전투 이동](../data-scene-authoring.md#통합-물리의-전투-이동)을 따른다.

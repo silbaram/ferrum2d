@@ -41,7 +41,7 @@ preview 이미지는 straight alpha로 로드해 반투명 색상이 alpha를 �
 HD-2D 기본 보기와 **전체 씬 맞춤**은 패널/창 크기에 맞춰 geometry를 다시 맞춘다. 카메라를 직접 조작한 뒤에는 해당 구도를 유지한다.
 **보기 → 게임 카메라 범위**에서 실제 게임 카메라의 앞뒤 경계·방향을 확인한다. 객체 옆 **평면 XY/X축/Y축**은 드래그 이동 축이며, 높이·회전 값도 함께 표시한다.
 **보기 → 충돌·높이 표시** 아래에는 접촉·층 번호·가려진 선 옵션이 있다. **실행 정보** 패널은 선택 바디/충돌체와 렌더링·자원 통계를 읽기 전용으로 보여준다.
-모델/텍스처 로딩 중에는 진행 파일과 재시도·취소를 표시한다. 자세한 한계는 [Authoring API](../../docs/engine/public-api/authoring.md#공간-지형카메라빌보드-개발-소스)를 따른다.
+모델/텍스처 로딩 중에는 진행 파일과 재시도·취소를 표시한다. 자세한 한계는 [Authoring API](../../docs/engine/public-api/authoring.md#공간-지형카메라빌보드)를 따른다.
 
 가져오기·노멀 패널의 주 동작 옆 **다른 작업**에서 나머지 검사·등록·적용·저장·내보내기를 실행한다.
 가져오기는 **파일 준비 → 검사·미리보기 → 결과 사용**을 표시한다. 등록·씬 적용·파일 저장은 별도 동작이다.
@@ -633,7 +633,7 @@ Apply/Reimport는 작성한 size/pivot/pose/collider/body/behavior와 billboard 
 normal binding, animated/legacy sprite, 잠긴 대상, 누락/모호한 frame은 거절한다. tileset 또는 LDtk level identity가 바뀌면 frame을 명시적으로 적용한다.
 Apply Map은 타일과 매핑 객체의 합계 2,048개 이하 범위에서 선택 tileset 한 장을 지원한다. 제외 tileset 타일이 있으면 적용을 거절한다. 충돌은 명시한 layer/blocksMovement만, entity/object는 objectPrefabs로 매핑한 기존 prefab만 사용한다. 프레임 Reimport는 배치 구조를 바꾸지 않으므로 셀/객체 변경은 Apply Map을 다시 누른다.
 같은 grid 셀의 ID와 명시적 instance 동작 연결은 유지한다. 구형 map은 원본 revision catalog가 필요하며, 보존할 수 없는 추가 사용자 속성이 있으면 적용 전에 진단한다.
-[전체 맵 옵션과 미지원 범위](../../docs/engine/data-scene-authoring.md#tiledldtk-전체-맵-적용-개발-소스)를 따른다.
+[전체 맵 옵션과 미지원 범위](../../docs/engine/data-scene-authoring.md#tiledldtk-전체-맵-적용)를 따른다.
 
 선택적 `autotile`은 원본 이웃을 기준으로 가장 먼저 일치하는 규칙의 프레임을 배치한다.
 아직 맵에 쓰지 않은 tileset 타일도 이름으로 지정할 수 있고, 결과 타일의 충돌 정보를 적용한다.
@@ -685,7 +685,7 @@ JSON hash/array frame export, 정수 rect의 비회전 프레임과 trim 복원�
 Preview의 **영역·기준점 / Slice and Origin**에서 slice와 원본 key frame을 직접 선택하면 영역·pivot·9-slice center를 확인한다.
 **기준점 적용 / Apply Origin**은 같은 자산을 사용하는 선택 객체의 origin만 변경한다. 정적 객체는 현재 frame을 선택하며,
 애니메이션은 같은 원본 canvas 크기의 알려진 frame들에 공통 origin을 적용한다. 크기·UV·배치·normal·clip 설정은 유지하고 단일 Undo/Redo를 제공한다.
-일반 재가져오기는 수동 origin을 보존한다. pivot 없는 key는 읽기 전용이며 이 Slice 도구의 9-slice center는 metadata로 표시한다. 실제 2D 9-slice 렌더링은 [별도 authoring/API 설정](../../docs/engine/public-api/core.md#2d-9-slice-렌더링-개발-소스)을 사용한다.
+일반 재가져오기는 수동 origin을 보존한다. pivot 없는 key는 읽기 전용이며 이 Slice 도구의 9-slice center는 metadata로 표시한다. 실제 2D 9-slice 렌더링은 [별도 authoring/API 설정](../../docs/engine/public-api/core.md#2d-9-slice-렌더링)을 사용한다.
 원본 key frame은 export 순서로 추정하지 않는다. 자산·씬 저장 후 재열기에서도 원본 metadata와 적용 origin이 유지된다.
 잘못된 slice metadata는 이 기능에서만 진단한다. [좌표·제한 계약](../../docs/engine/data-scene-authoring.md#영역slice-메타데이터와-명시적-기준점-적용)을 따른다.
 frameTags/duration은 명시적 Apply Animation/Reimport Animation에서 native animation으로 변환한다. 일반 Apply Frame/Reimport는 animated/legacy sprite 교체를 거절한다.

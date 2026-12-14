@@ -282,10 +282,15 @@ export interface FerrumRuntimeDataScene {
   pause(): boolean;
   resume(): boolean;
   complete(): boolean;
+  /**
+   * Applies the next scene and resets the lifecycle to `playing`. Call it outside frame callbacks: a scene with
+   * `physics` or `display` throws inside `onFrame`, so defer the call there with `queueMicrotask(...)`.
+   */
   transition(
     document: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument,
     options?: Omit<ApplyDataSceneAuthoringDocumentOptions, "activateDataScene">,
   ): ApplyDataSceneAuthoringDocumentResult;
+  /** Reapplies the current or given document. Like `transition`, call it outside frame callbacks. */
   reapply(
     document?: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument,
     options?: ApplyDataSceneAuthoringDocumentOptions,

@@ -1263,7 +1263,7 @@ Presentation PNG gate는 wide view의 빨간 edge receiver가64pixel보다 많�
 ### Spatial 넓은 HDR Bloom 회귀
 
 `pnpm smoke:spatial-wide-bloom`은 패키지 public API와 실제 Wasm으로 선택형 `bloom.mode:"wide"`를 검사한다.
-기존 gather는 유지하며 입력·효과 순서·비용은 [넓은 HDR Bloom 계약](../../engine/data-scene-spatial.md#선택형-넓은-hdr-bloom-개발-소스)을 따른다.
+기존 gather는 유지하며 입력·효과 순서·비용은 [넓은 HDR Bloom 계약](../../engine/data-scene-spatial.md#선택형-넓은-hdr-bloom)을 따른다.
 기본 `smoke:spatial-webgpu-offscreen`에도 같은 행렬과 `test:spatial-bloom-report`를 포함한다.
 로컬 `pnpm smoke:browser-local`가 그 aggregate를 실행한다.
 

@@ -81,6 +81,8 @@ dist/
 
 이 단계에서 `dev`, `build`, `preview`, `ferrum:check`, `ferrum:deploy-report` 스크립트나 TypeScript/Vite 설정 파일을 임의로 만들지 않는다. 이들은 실제 게임의 entrypoint와 검증 요구가 정해진 뒤 추가한다.
 
+나중에 게임을 만들며 Vite 설정을 직접 추가할 때는 `optimizeDeps: { exclude: ["@ferrum2d/ferrum-web"] }`를 넣는다. 이 설정이 없으면 개발 서버에서 엔진 Wasm을 읽지 못한다(`expected magic word`). create-game 템플릿에는 이미 들어 있다.
+
 ## 3. 패키지와 AI 지침 설치
 
 각 명령의 종료 코드를 확인하고 성공한 뒤 다음 명령을 실행한다.
