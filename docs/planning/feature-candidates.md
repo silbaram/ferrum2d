@@ -34,7 +34,7 @@ PNG extrusion의 현재 계약과 검증 명령은
 
 ## 실제 게임에서 찾은 후보
 
-[1.0 계획의 V1-5](v1-plan.md#v1-5-기록-2026-12-14)에서 [Lantern Keep](../../examples/lantern-keep/README.md)을 만들며
+[1.0 계획의 V1-5](v1-plan.md#v1-5-기록-2026-12-14)에서 [Lantern Keep](https://github.com/silbaram/ferrum2d/blob/main/examples/lantern-keep/README.md)을 만들며
 막힌 곳이다(2026-12-14). 템플릿 형 오류, validate 출력, Studio 배치 화면, 저장 중 조회 규칙 문서처럼 그 자리에서 고친 것은
 기록에만 있다.
 
