@@ -213,7 +213,7 @@ test("a Rust target for a different OS is rejected before building", async t => 
   await assert.rejects(stat(fixture.output), { code: "ENOENT" });
 });
 
-async function assembledFixture(t, { platforms = ["linux", "win32", "darwin"], dirty = false,
+async function assembledFixture(t, { platforms = ["win32", "darwin"], dirty = false,
   studioRuntimeOverrides = () => ({}) } = {}) {
   const root = await temporary(t), engine = path.join(root, "engine"), output = path.join(root, "distribution");
   const original = await engineFixture(engine), studios = [];
@@ -235,7 +235,7 @@ async function assembledFixture(t, { platforms = ["linux", "win32", "darwin"], d
 
 test("assembly preserves engine v1 contract, verifies all files, and rejects tampering", async t => {
   const { original, manifest, output } = await assembledFixture(t);
-  assert.equal(manifest.studioManifests.length, 3); assert.equal(manifest.published, false);
+  assert.equal(manifest.studioManifests.length, 2); assert.equal(manifest.published, false);
   assert.deepEqual(await validateEngineBundle(output), original);
   assert.deepEqual(await verifyDistribution(output), manifest);
   const checksum = await readFile(path.join(output, "DISTRIBUTION_SHA256SUMS"), "utf8");
@@ -330,15 +330,17 @@ test("draft attachment refuses published releases, wrong targets, and conflictin
   assert.deepEqual(state.uploads, []);
 });
 
-test("draft release requires the requested clean source and verified installers for all three operating systems", async t => {
+test("draft release requires the requested clean source and verified Windows and macOS installers only", async t => {
   const complete = await assembledFixture(t);
-  const incomplete = await assembledFixture(t, { platforms: ["linux", "win32"] });
+  const incomplete = await assembledFixture(t, { platforms: ["win32"] });
+  const withLinux = await assembledFixture(t, { platforms: ["linux", "win32", "darwin"] });
   const dirty = await assembledFixture(t, { dirty: true });
   for (const [fixture, overrides] of [
     [complete, { version: "0.1.0-beta.2" }],
     [complete, { repository: "other/ferrum2d" }],
     [complete, { commit: "b".repeat(40) }],
     [incomplete, {}],
+    [withLinux, {}],
     [dirty, {}],
   ]) {
     const { github, state } = draftRemote();
@@ -348,6 +350,10 @@ test("draft release requires the requested clean source and verified installers 
     assert.deepEqual(state.created, []);
     assert.deepEqual(state.uploads, []);
   }
+  const linuxRemote = draftRemote();
+  linuxRemote.github.checkTag = async () => {};
+  linuxRemote.github.findRelease = async () => null;
+  await assert.rejects(attachFixture(withLinux.output, linuxRemote.github), /do not ship a Linux Studio installer/);
   const { github, state } = draftRemote();
   const installer = complete.manifest.files.find(record => record.file.endsWith(".dmg"));
   await put(complete.output, installer.file, "damaged after assembly");

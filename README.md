@@ -238,7 +238,7 @@ GitHub Release의 패키지 설치가 기준이며, npm registry에 같은 버�
 | `@ferrum2d/agents` | 게임 프로젝트용 agent·skill·command 설치 CLI |
 
 전체 Ferrum2D Studio 데스크톱 앱은 helper `.tgz`와 별개입니다. 설치 파일에는 미리보기 엔진이 포함됩니다.
-OS별 설치 파일의 제공 여부는 선택한 릴리스의 첨부 파일을 확인하세요.
+Studio 설치 파일은 Windows와 macOS용이며 Linux 설치 파일은 제공하지 않습니다. 선택한 릴리스의 첨부 파일을 확인하세요.
 설치 파일에는 OS 코드 서명이 없습니다. Windows에서 SmartScreen 경고가 나오면 **추가 정보 → 실행**을 누릅니다.
 macOS에서 열리지 않으면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누릅니다.
 앱 업데이트 파일은 Tauri updater 서명으로 확인합니다.

@@ -39,9 +39,11 @@ export async function attachDraftRelease({ bundle, version, repository, commit, 
   const engine = await readJson(path.join(bundle, manifest.engineManifest));
   if (!engine.checks.build || !engine.checks.packageCheck) throw new Error("Engine build and package checks are required");
   const studios = await Promise.all(manifest.studioManifests.map(file => readJson(path.join(bundle, file))));
+  // Releases ship Studio for Windows and macOS only; there is no Linux installer.
   const systems = new Set(studios.map(studio => studio.platform.os));
-  if (!["linux", "macos", "windows"].every(os => systems.has(os))) {
-    throw new Error("Studio installers for Linux, macOS and Windows are required");
+  if (systems.has("linux")) throw new Error("Releases do not ship a Linux Studio installer");
+  if (!["macos", "windows"].every(os => systems.has(os))) {
+    throw new Error("Studio installers for macOS and Windows are required");
   }
   const runtime = engine.assets.find(asset => asset.package === "@ferrum2d/ferrum-web");
   if (studios.some(studio => studio.runtime.tarballSha256 !== runtime.sha256 ||
@@ -96,7 +98,7 @@ export function draftReleaseApi(client, repo, tag, commit) {
       const { data } = await repos.createRelease({ ...repo, tag_name: tag, target_commitish: commit,
         draft: true, prerelease: isPrerelease(version), name: `Ferrum2D ${version}`,
         body: "## Install\n\n게임 프로젝트의 SDK 설치 방법은 첨부된 `INSTALL.md`를 참고하세요. " +
-          "Ferrum2D Studio는 Assets에서 운영체제에 맞는 Windows `.exe`, macOS `.dmg`, Linux `.deb`를 다운로드하세요." });
+          "Ferrum2D Studio는 Assets에서 운영체제에 맞는 Windows `.exe` 또는 macOS `.dmg`를 다운로드하세요." });
       return data;
     },
     listAssets(release_id) {
