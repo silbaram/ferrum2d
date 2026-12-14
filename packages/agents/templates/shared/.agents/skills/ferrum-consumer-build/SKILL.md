@@ -34,6 +34,7 @@ Run `npm run ferrum:check` for a complete generated-project check. Inspect the b
 4. Run `npm run ferrum:validate` when available.
 5. Run the production build.
 6. Inspect output for missing Wasm, JSON, images, audio, or incorrect absolute paths.
+   The engine Wasm (`ferrum_core_bg*.wasm`, several MB) is the main download; serve it compressed. `dist/` also holds the KTX2 transcoder (`basis_transcoder*.wasm`/`.js`) and worker files. Browsers fetch them only when a game uses that feature, so keep them; deleting them breaks KTX2 textures and workers.
 7. Run preview or a static smoke check when available.
 
 For deploys, clearly separate local artifact creation from any command that changes remote state.

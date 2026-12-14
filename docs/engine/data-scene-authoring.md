@@ -25,8 +25,8 @@ Data Scene authoring 문서는 다음 envelope를 사용한다.
 | `behaviorRecipes` | 예 | instance에 바인딩할 gameplay behavior profile을 정의한다. |
 | `ids` | 아니오 | action/item/timer 같은 이름을 runtime numeric id로 고정할 때 사용한다. |
 | `variables` | 아니오 | 선언된 정수·실수·불리언 값을 `global` 또는 `scene` 생존 스코프로 정의한다. |
-| `physics` | 아니오 | 개발 소스의 단일 native 월드·선택 관절·planar collision-only grid. [작성 계약](#단일-3d-물리-월드-작성)을 따른다. |
-| `spatial` | 아니오 | 개발 소스의 opt-in 입체 지형·camera·billboard·native actor와 선택 shared-edge `connections` 설정. [공간 계약](data-scene-spatial.md)을 따른다. |
+| `physics` | 아니오 | 단일 native 월드·선택 관절·planar collision-only grid. [작성 계약](#단일-3d-물리-월드-작성)을 따른다. |
+| `spatial` | 아니오 | opt-in 입체 지형·camera·billboard·native actor와 선택 shared-edge `connections` 설정. [공간 계약](data-scene-spatial.md)을 따른다. |
 | `display` | 아니오 | flat 2D 표시 설정. `pixelPerfect`는 가상 해상도와 정수 확대를, `fit`은 화면에 맞출 월드 사각형을 정의한다. |
 | `lighting` | 아니오 | world 좌표의 flat `LightingScene2D`. 공간 문서와 동시 지정 불가. [조명 작성·patch 계약](public-api/authoring.md#2d-scene-lighting-placement-patch)을 따른다. |
 
@@ -269,7 +269,9 @@ instance와 프리팹 자식은 `variant`로 변형을 고른다.
 - 각 instance는 `prefab`을 참조하고, `id`가 없으면 resolver가 deterministic id를 만든다.
 - prefab/variant/instance `props.behaviorRecipes`는 `behaviorRecipes.entities`의 key를 참조한다.
 - spawn 가능한 Data Scene fixture는 prefab/variant/instance merge 후 `props.components`를 가져야 하며, `resolveDataSceneComponentsSpec(...)`가 통과해야 한다.
-- `resolveSceneAuthoringDocument(..., { validateBindings: true, validateComponents: true, missingBehavior: "error" })`가 통과해야 한다.
+- `resolveSceneAuthoringDocument(..., { validateBindings: true, validateComponents: true })`가 통과해야 한다.
+  기본값 `missingBehavior: "ignore"`는 행동 연결이 없는 땅·벽·장식([`worldObject`](#authoring-role))을 허용한다.
+  모든 instance가 `props.behaviorRecipes`를 가져야 하는 문서만 `missingBehavior: "error"`로 누락을 막는다.
 - instance가 있는 문서는 `instantiateSceneFragment(...)` 결과를 deterministic spawn list로 사용한다.
 - instance가 0개인 initial fragment도 유효하다. full document apply에서는 빈 scene 전환으로 취급해 기존 runtime state를 정리한다.
 - 문서 안에 장르 전용 Game Spec 필드나 built-in starter runtime entity binding을 섞지 않는다.
@@ -493,7 +495,7 @@ Inspect 오류도 원본 파일과 함께 표시하고 실패한 import가 기�
 브라우저의 미설치 참조는 scene Save를 막는다. native Open Project의 기본 문서는 아래 Save Project 경로를 사용하고,
 그 밖의 host/문서는 agent가 export의 hash·manifest와 동반 scene/patch를 확인해 프로젝트에 설치한다.
 
-### Tiled/LDtk 전체 맵 적용 (개발 소스)
+### Tiled/LDtk 전체 맵 적용
 
 2D 문서의 **Import Tile Frames → Apply Map / 전체 맵 적용**은 검증한 원본의 타일/객체를 활성 fragment에 배치한다.
 같은 논리 에셋 이름으로 다시 적용하면 그 맵이 소유하는 그룹만 교체하며 한 번의 Undo/Redo로 되돌린다.
@@ -931,9 +933,9 @@ Data Scene texture와 같은 문자열/숫자 참조를 허용하지만 도트 �
 2D `lighting.pointLights[].height`는 선택형 조명 Z 거리(0..1,000,000, 기본 `radius*0.5`)이고 물리 높이와 무관하다.
 선택형 lit point의 `cookie`는 `texture` 이름/ID 또는 `textureId`와 `rotationRadians`·`uv`를 받는다.
 문서는 이름·비활성·명시적0/UV 반전을 보존하고 apply/restore는 cookie v1 renderer와 data 자산을 사전 검사한다.
-[Cookie 필드·좌표·원본 계약](data-scene-presentation.md#flat-2d-cookie-조명-개발-소스)을 따른다.
+[Cookie 필드·좌표·원본 계약](data-scene-presentation.md#flat-2d-cookie-조명)을 따른다.
 lit의 `polygonOccluders[].vertices`는 ordered convex XY를 보관하고 OFF·patch·Undo/Redo·새 handle 복원에서도 유지한다.
-적용 전 polygon v1 renderer가 필요하며 한도·유한 투영·내부 광원 정책은 [다각형 차폐 계약](data-scene-presentation.md#flat-볼록-다각형-차폐-개발-소스)을 따른다.
+적용 전 polygon v1 renderer가 필요하며 한도·유한 투영·내부 광원 정책은 [다각형 차폐 계약](data-scene-presentation.md#flat-볼록-다각형-차폐)을 따른다.
 `directionalLight.elevationRadians`는 선택형 태양 고도(0..π/2, 기본 π/4)이며 XY 입사 방향은 기존 그림자 방향의 반대다.
 기존 ambient/additive light·tile shadow 의미는 유지하고 normal이 있는 픽셀에만 Lambert 응답을 적용한다.
 건물은 `visual.shadow.shape:"volume"`과 필수 `width/depth/height`, 선택형 `roofHeight/offsetX/offsetY`로
@@ -1038,7 +1040,7 @@ color texture는 pixel store와 공유하고 normal texture만 normal store가 �
 - 적용 origin은 `(bounds.x + pivot.x) / frameCanvasWidth`, `(bounds.y + pivot.y) / frameCanvasHeight`다. trim 복원 canvas에도 같은 규칙을 쓴다. 적용할 bounds가 canvas 밖이면 거절한다. pivot 자체는 canvas 밖의 유한 origin도 허용한다.
 - [원본 exporter의 key.frame](https://github.com/aseprite/aseprite/blob/main/src/app/doc_exporter.cpp)은 원본 timeline 번호다. 내보낸 frame 목록 순서와 같다고 추정하지 않고 직접 고른다. 키 선택은 시간별 pivot 애니메이션을 만들지 않는다.
 - 정적 sprite는 Preview에서 현재 사용 중인 frame을 골라야 한다. animated sprite는 같은 원본 canvas 크기의 알려진 frame들을 사용할 때 하나의 공통 origin을 적용한다. 여러 frame ID가 같은 rect를 공유해도 허용한다.
-- pivot 없는 key와 center는 읽기 전용이다. 잘못되거나 미지원인 slice metadata는 이 기능에서 진단하고 일반 frame/animation import를 막지 않는다. 이 Slice 가져오기 UI는 9-slice 설정·resize/crop을 자동 적용하지 않는다. 일반 2D의 실제 9-slice 렌더링은 [별도 authoring/API 설정](public-api/core.md#2d-9-slice-렌더링-개발-소스)을 사용한다.
+- pivot 없는 key와 center는 읽기 전용이다. 잘못되거나 미지원인 slice metadata는 이 기능에서 진단하고 일반 frame/animation import를 막지 않는다. 이 Slice 가져오기 UI는 9-slice 설정·resize/crop을 자동 적용하지 않는다. 일반 2D의 실제 9-slice 렌더링은 [별도 authoring/API 설정](public-api/core.md#2d-9-slice-렌더링)을 사용한다.
 
 원본 JSON 안의 slice metadata와 씬의 origin을 기존 자산·씬 저장 경로로 보존하고, 재열기에서 메타데이터를 다시 해석한다.
 선택 중인 slice/key는 임시 UI 상태다. 새 scene schema/native catalog/runtime 필드는 없으며 standalone importer API도 바꾸지 않는다.
@@ -1343,7 +1345,7 @@ pnpm validate:data-scene-authoring
 
 `visual`의 origin/tint/layer/sortOrder는 실제 Rust render command에 반영된다. `visual.layer`가 instance.layer보다 우선하며, `visual.depthSort: "hd2d"`는 같은 layer 안에서만 floor/elevation/발 위치 정렬을 활성화한다. Data Scene에서는 heightSpan 추가만으로 전역 정렬 모드가 바뀌지 않는다.
 
-optional `components.body: { type: "static" | "kinematic" | "dynamic", heightSpan? }`는 sprite와 같은 entity에 물리 바디를 설치한다. 생략한 기존 collider-only 객체는 그대로다. [계약·공개 API recipe·검증](data-scene-native-runtime.md)을 참고한다. static/kinematic 연결은 `0.1.0-beta.2`부터 제공하며 dynamic은 현재 개발 소스에 추가되어 있다. dynamic에는 명시적 mass와 gravityScale/damping/canSleep/마찰·반발계수를 작성할 수 있고 stepping 정책은 별도로 설정한다. 같은 authored handle을 collider obstacle과 progress 저장에 연결할 수 있으며 일반 v5 progress는 물리 pose를 포함하지 않으며 공간 v6 billboard pose는 [공간 저장](data-scene-spatial.md) 계약을 따른다.
+optional `components.body: { type: "static" | "kinematic" | "dynamic", heightSpan? }`는 sprite와 같은 entity에 물리 바디를 설치한다. 생략한 기존 collider-only 객체는 그대로다. [계약·공개 API recipe·검증](data-scene-native-runtime.md)을 참고한다. static/kinematic 연결은 `0.1.0-beta.2`부터 제공하며 dynamic도 지원한다. dynamic에는 명시적 mass와 gravityScale/damping/canSleep/마찰·반발계수를 작성할 수 있고 stepping 정책은 별도로 설정한다. 같은 authored handle을 collider obstacle과 progress 저장에 연결할 수 있으며 일반 v5 progress는 물리 pose를 포함하지 않으며 공간 v6 billboard pose는 [공간 저장](data-scene-spatial.md) 계약을 따른다.
 
 
 ## Data Scene 탐험 gameplay와 navigation (beta.7부터)
@@ -1622,7 +1624,7 @@ physics flag·animation·pose·camera 전체를 검증한 뒤 적용한다. 문�
 입력·수집·변수·navigation·실패 시 씬 보존·generation reset을 검증한다.
 
 
-## 선택적 HD-2D 전투 실행 (개발 소스)
+## 선택적 HD-2D 전투 실행
 
 `gameplay: { primaryActor: "actor", combat: true }`로 Rust의 Data Scene 전투 실행을 켠다.
 `combat`은 optional boolean이며 기본값 false다. true는 같은 fragment의 `primaryActor`를 요구한다.
@@ -1666,7 +1668,7 @@ activation/spawn 전에 거절된다. 기존 네 인자 native 설정 ABI는 유
   재설정 이후 누적 uint32 포화 카운터다. capped는 실행 상한에 걸린 요청 수다.
 - 전투 저장은 아래 v9 checkpoint로 제공한다. 생성 actor는 아래 combat codec v3를 사용한다.
 
-### 생성 actor 프리팹 (개발 소스)
+### 생성 actor 프리팹
 
 `engine.supportsDataSceneSpawnPrefabs()`가 true인 Wasm에서 `gameplay.spawnPrefabs`를 사용한다.
 optional catalog는 최대256개이며 이름별 `{ prototypeInstanceId: "seed" }`를 작성한다.
@@ -1719,7 +1721,7 @@ state에는 pose/velocity·체력·수명·타이머·cooldown·body/collider �
 직접 runtime 설정은 `DataSceneGameplayOptions.spawnPrefabs`에 `DataSceneSpawnPrefabBinding[]`을 전달한다.
 이 handle binding 자체를 JSON에 저장하는 API는 아니다.
 
-### Native melee·dash (개발 소스)
+### Native melee·dash
 
 `engine.supportsDataSceneCombatActions(): boolean`은 melee/dash 실행과 checkpoint를 제공하는
 native action v1 기능을 검사한다. 문서 적용과 저장·복원 전에 검사하며 구형 Wasm은 activation 전에 거절한다.
@@ -1794,7 +1796,7 @@ AI 이동·반복 발사·명중·사망·파티클·pause·checkpoint 저장/�
 `pnpm benchmark:hd2d-combat`는 같은 fixture를 20초 예열 + 60초 측정 × 3회 실행한다.
 GPU 시간이 준비되지 않은 환경은 실제 기기 GPU 측정으로 인정하지 않는다.
 
-### 탄환 프리팹·외형 (개발 소스)
+### 탄환 프리팹·외형
 
 `gameplay.projectilePrefabs`는 최대 256개 이름의 탄환 정의다. `combat: true`와
 `engine.supportsDataSceneProjectilePrefabs()`를 요구한다. 기존 문서는 이 기능을 요구하지 않으며
@@ -1851,7 +1853,7 @@ GPU 시간이 준비되지 않은 환경은 실제 기기 GPU 측정으로 인�
 `report.prefabCases`는 viewport/DPR 4조건에서 실제 정점의 UV·색상·크기·cutoff를 확인하고,
 비행 중 저장 후 asset slot을 바꿔 복원해 새 slot 렌더와 실제 피해를 확인한다.
 
-### 탄환 atlas animation·이동 방향 회전 (개발 소스)
+### 탄환 atlas animation·이동 방향 회전
 
 `supportsDataSceneProjectileVisuals()`가 true인 Wasm에서 선택적 `sprite.animation`과
 `rotateToVelocity`를 사용한다. 기존 정적 catalog는 이전 기능 검사와 codec v2/v3를 유지한다.
@@ -1893,7 +1895,7 @@ actor catalog가 없으면 `spawnedActors: []`, `lastSpawnSerial: 0`이다. cata
 바깥 snapshot v2/nested Data Scene v9, 기존 numeric codec1/2/3와 15-float flat/spatial render ABI는 유지한다.
 `report.visualCases`는 실제 화면의 atlas 색·투영 회전·각 탄환 시계, fresh handle/texture remap 복원 픽셀 일치와 pause를 검사한다.
 
-### 전투 checkpoint 저장·복원 (개발 소스)
+### 전투 checkpoint 저장·복원
 
 `engine.supportsDataSceneCombatProgress()`는 native codec v1/v2/v3/v4를 검사한다. 이전 자동/입력 사격 Wasm에서는
 false이며 전투 capture/restore를 변경 전에 거절한다. TS와 Wasm을 함께 최신화한다.
@@ -1945,7 +1947,7 @@ authoring 전체 적용 및 사용자 custom callback 전체의 rollback 계약�
 실제 피해가 이어지는지, 잘못된 체력 payload가 기존 장면을 보존하며 거절되는지 확인한다.
 
 
-### 통합 물리의 전투 이동 (개발 소스)
+### 통합 물리의 전투 이동
 
 `physics`와 명시적 shape body를 사용하는 전투 actor의 Chase·SeekTarget·Accelerate는
 실제 물리 위치와 속도를 사용한다. native 몸체에는 화면용 `renderOffset`을 더한 World 좌표로
@@ -2058,7 +2060,7 @@ primaryActor와 별도 spatial.actor는 세 패턴 모두 source 수/입력 소�
 
 이동 의도와 경로 상태는 같은 Engine의 메모리 체크포인트에 포함된다. 파일로 이어 하기와 레거시 JSON에 적용되는 조건은 [게임 진행 저장 방식](#게임-진행을-어디에-저장할지-선택하기)을 따른다.
 
-### 다층 전투 AI 길찾기 (개발 소스)
+### 다층 전투 AI 길찾기
 
 `gameplay.combatNavigation`을 선언하면 combat의 `chase`가 기존 공간 지형과 `spatial.connections`를 따라 이동한다.
 `combat: true`, `primaryActor`, spatial terrain/카메라와 `engine.supportsDataSceneCombatNavigation()`을 요구한다.
@@ -2110,7 +2112,7 @@ work unit은 보수적인 CPU 탐색·충돌 비용 단위로 GPU 시간이나 m
 이 진단은 구형 Wasm에서 undefined다. 기능을 사용하는 문서는 구형 Wasm에서 apply/restore 전에 거절한다.
 
 
-### SeekTarget·Accelerate 공간 이동 (개발 소스)
+### SeekTarget·Accelerate 공간 이동
 
 이 절의 AABB/heightSpan·gateway·checkpoint 설명은 기존 authoring 경로에 적용한다.
 `physics.space: "spatial"` shape body의 계약은 앞의 native 전투 이동 설명을 따른다.
@@ -2142,7 +2144,7 @@ heightSpan을 가져야 하며 attachment/소유 탄환은 지원하지 않는�
 새 native v6 설정은 기존 v5 buffer에 mode flag를 추가하며 모든 source/설정을 검증한 뒤 적용한다.
 기존 v4/v5·navigation13u32/crowd7u32/scheduler10u32 진단·공간/render ABI와 저장 버전은 유지한다.
 
-### 공유 경로·프레임 분할 탐색 (개발 소스)
+### 공유 경로·프레임 분할 탐색
 
 combatNavigation의 정적 A*는 한 개의 scene 소유 job으로 이어서 실행한다. 노드 생성·heap·현재 edge 진행을
 유지하고 매 slice가 끝날 때 transform/heightSpan/velocity와 query scratch를 복원한다. 4096 grid node,
@@ -2168,7 +2170,7 @@ frameSearchWorkUnits/peakSearchWorkUnits의 복사본이며 구형 Wasm에서는
 10u32 ABI를 사용한다. pending slice는 실패로 세지 않고 기존 lastRequestStatus는0이다.
 기존 searches는 시작한 요청 수, frameSearches는 해당 outer의 검색 slice/보강 횟수다.
 
-### 군중 회피·적별 정지 거리 (개발 소스)
+### 군중 회피·적별 정지 거리
 
 `combatNavigation.crowdAvoidance: { padding: 0.25 }`를 추가하면 관리 중인 최대64개 source(기본 Chase, all 모드에서는 SeekTarget/Accelerate 포함)가
 같은 층·겹치는 높이와 양방향 충돌 mask를 확인해 서로의 AABB를 피한다. padding 기본값은0이며
@@ -2232,10 +2234,10 @@ width/height를 변경해도 모서리와 테두리 폭을 보존한다. sourceW
 기존 sprite shorthand도 같은 속성을 지원하며 bounds·선택·collider는 전체 object 기준이다.
 현재 flat2D용이며 spatial billboard/model 및 alpha silhouette shadow 조합은 diagnostic으로 거절한다.
 Aseprite Slice 도구의 center는 여전히 가져오기 metadata이며 자동으로 이 설정으로 변환하지 않는다.
-[공개 API 계약](public-api/core.md#2d-9-slice-렌더링-개발-소스)과 `pnpm smoke:sprite-nine-slice`를 참고한다.
+[공개 API 계약](public-api/core.md#2d-9-slice-렌더링)과 `pnpm smoke:sprite-nine-slice`를 참고한다.
 
 
-## Flat 2D 표면 조명 · 개발 소스
+## Flat 2D 표면 조명
 
 기존 `LightingScene2D`는 전체 화면에 빛을 더하는 overlay다. `profile:"lit"`을 명시하면
 수광 sprite의 선형 원본 색에 조도를 곱한다. `ambientIrradiance`는 0..1의 선형 RGB이고 기본값은 `[1,1,1]`이다.
@@ -2260,7 +2262,7 @@ renderer.setLighting({profile:"lit", ambientIrradiance:[0.15,0.15,0.15],
   같은 renderer 자산 검사를 수행한다. 노멀·specular·roughness map은 작성된 참조를 따라 `colorSpace:"none"`으로
   로드한다. 색상과 data 양쪽에서 쓰는 자산 ID는 분리한다. 열린 다른 문서의 색상 자산을 data로 재해석하는 요청도 거절한다.
   조명을 지정하지 않거나 끈 legacy 문서의 비활성 노멀 참조는 저장된 metadata로 보존한다.
-- 점광원 최대32개, 점광원/태양 intensity 최대64다. HDR을 생략하면 SDR로 clamp한다. 선택형 HDR과 재질은 [화면 표현](data-scene-presentation.md#flat-hdr-개발-소스)을 따른다.
+- 점광원 최대32개, 점광원/태양 intensity 최대64다. HDR을 생략하면 SDR로 clamp한다. 선택형 HDR과 재질은 [화면 표현](data-scene-presentation.md#flat-hdr)을 따른다.
 - sprite base alpha material만 지원한다. primitive 수광·Spatial·outline/palette/colorMix/additive 결합은 거절한다.
 - `enabled:false`는 profile/재질을 유지하며 조명 추가 비용을 없앤다. `setLighting(false)`는 기존 비활성 경로로 돌아간다.
   HUD를 별도 제출할 때는 조명을 끄고 그린 뒤 한 번 `renderPostProcess()`로 마친다.
@@ -2268,7 +2270,7 @@ renderer.setLighting({profile:"lit", ambientIrradiance:[0.15,0.15,0.15],
 공개 ABI·자원 비용과 회귀 기준은 [합성 구조](../development/architecture/flat-lighting-composition.md)를 따른다.
 
 
-## Flat sprite emission·specular·roughness · 개발 소스
+## Flat sprite emission·specular·roughness
 
 `DataSceneSpriteSurfaceSpec`과 `ResolvedDataSceneSpriteSurface`는 `/authoring`의 공개 type이다.
 `lighting.profile:"lit"`인 flat 씬의 sprite visual 또는 sprite shorthand에 다음 값을 저장한다.
@@ -2292,14 +2294,14 @@ map은 선택 사항이며 `emissionTextureId` 같은 runtime용 필드명은 au
 apply/restore에 `{flatLightingPreparer:renderer}`를 전달한다. 이름→ID, 색/데이터 역할, 크기와 straight alpha를
 기존 씬 교체 전에 검사한다. snapshot 복원은 원문 문서를 다시 적용하고 fresh handle을 사용한다.
 일시적인 runtime setter만 호출한 값은 authoring JSON으로 자동 역기록하지 않는다.
-배치 API·별도 ABI는 [Core API](public-api/core.md#flat-sprite-표면-재질-개발-소스),
-map의 채널·UV·색공간·비용은 [재질 계약](data-scene-presentation.md#flat-sprite-표면-재질-개발-소스)을 따른다.
+배치 API·별도 ABI는 [Core API](public-api/core.md#flat-sprite-표면-재질),
+map의 채널·UV·색공간·비용은 [재질 계약](data-scene-presentation.md#flat-sprite-표면-재질)을 따른다.
 
 
 Flat lit sprite의 `lighting`에는 `lightMask`·`shadowMask` 정수0..255를 저장할 수 있다. 기본255이며0을 생략하지 않는다.
 점광원·태양의 같은 필드와 독립적으로 비교하고 ambient·emission은 보존한다.
 새 native 지원·flat lit profile·opaque/cutout receiver를 적용 전에 확인한다.
-작성·저장·비용 계약은 [수신 mask](data-scene-presentation.md#flat-lightshadow-수신-mask-개발-소스)를 따른다.
+작성·저장·비용 계약은 [수신 mask](data-scene-presentation.md#flat-lightshadow-수신-mask)를 따른다.
 
 ### Spatial 지역별 간접광 작성
 
@@ -2310,7 +2312,7 @@ AI agent가 JSON이나 `setEnvironment` patch로 작성하며 별도 UI 편집�
 
 ## 단일 3D 물리 월드 작성
 
-개발 소스의 선택 root `physics`는 `UnifiedPhysicsOptions`를 확장한 `DataScenePhysicsSpec`이다. `space`는 `planar-xy` 또는
+선택 root `physics`는 `UnifiedPhysicsOptions`를 확장한 `DataScenePhysicsSpec`이다. `space`는 `planar-xy` 또는
 `spatial`이고 두 값 모두 같은 3D 백엔드를 사용한다. `gravity` XYZ와 `lengthUnit`을 명시한다.
 생략한 기존 문서의 동작은 유지한다. 선택 `joints`와 planar 전용 `collisionTilemap`을 추가할 수 있다.
 기존 Physics Spec의 `mode/materials/bodies` 형식과 혼용하지 않는다.

@@ -49,7 +49,7 @@ renderer의 frame 합계·target peak·texture-load 작업 상한을 전달한�
 `maxSpatialBloomDrawCalls`, `maxSpatialBloomTextureBytes`, `maxSpatialBloomTexelFetchBudget`로 검사한다.
 HUD/반복 packet 뒤에도 보존하며 단일 frame/window 평가에 같은 필드를 사용한다.
 보관 window 중 하나라도 값이 없으면 snapshot 최대값은 undefined이고 설정 budget은 `missingMetric`이다.
-GPU 실행 시간·실제 VRAM 측정을 대체하지 않는다. [wide 계약과 fixture 예산](../data-scene-spatial.md#선택형-넓은-hdr-bloom-개발-소스)을 따른다.
+GPU 실행 시간·실제 VRAM 측정을 대체하지 않는다. [wide 계약과 fixture 예산](../data-scene-spatial.md#선택형-넓은-hdr-bloom)을 따른다.
 
 ### GPU 시간과 Wasm 용량 예산
 

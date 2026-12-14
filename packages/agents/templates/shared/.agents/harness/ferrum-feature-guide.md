@@ -56,7 +56,7 @@ root import는 [이전 안내][migration]의 "1.0에서 지운 API"를 따라 su
 | 시작 시점·렌더러 선택 | `createFerrumRuntime({ autostart: false, rendererPreference: "webgpu" })`, `runtime.start()` | 입력과 씬을 연결한 뒤 시작한다. 기본 렌더러는 WebGL2다 | [런타임 옵션][startup], [Core][core] |
 | 탐험 등 고유한 게임 씬 만들기 | `/authoring` `resolveSceneAuthoringDocument`, `applyDataSceneAuthoringDocument`; `createFerrumRuntime({ dataScene })` | ObjectDefinition/prefab과 instance, components, behavior를 구성. instance의 `props.components`는 프리팹 값을 통째로 바꾸므로 일부만 다르면 `props.componentOverrides`로 덮음. 행동 없는 벽·마커는 행동을 적지 않아도 됨. Shooter 설정을 범용 씬으로 가정하지 않음 | [Data Scene][scene] |
 | 적용된 개체를 다시 적용하지 않고 바꾸기 | `runtime.dataScene.updateSprites`, `addInstances`, `removeInstances`; `engine.updateDataSceneSprites`, `setDataSceneCollisionTiles` | 위치·보이기·회전·크기·기준점·색·불투명도와 격자 칸을 바꾸는 저빈도 명령이다. 매 프레임 많은 개체를 움직이는 용도가 아님. 몸체가 있는 개체의 위치는 물리 API로 옮기고, 더하고 빼는 인스턴스는 그림만 있는 것이다(1.0.0-beta.1) | [Core][core] |
-| 방/레벨 전환·일시정지 | `runtime.dataScene.transition`, `reapply`, `pause`, `resume`, `complete` | `dataScene` 옵션으로 시작한 runtime인지 확인. 전환/reapply reset 뒤 새 handle로 카메라·행동 연결 | [Core][core] |
+| 방/레벨 전환·일시정지 | `runtime.dataScene.transition`, `reapply`, `pause`, `resume`, `complete` | `dataScene` 옵션으로 시작한 runtime인지 확인. 전환/reapply reset 뒤 새 handle로 카메라·행동 연결. `onFrame` 안에서 부르면 오류이므로 `queueMicrotask`로 프레임 뒤에 실행 | [Core][core] |
 | 이미지·색·크기·피벗·가림 순서 | `/authoring` `resolveDataSceneComponentsSpec`, `components.visual` | `texture`, `width/height`, `originX/Y`, `tint`, `layer`, `depthSort`. 배경과 월드 band를 구분 | [Native actor][native] |
 | 캐릭터 이미지와 충돌체를 같이 이동 | `components.visual`, `collider`, `body`; `/core` 물리 API | sprite와 body를 같은 entity에 조립. body 종류·충돌 layer·heightSpan 설정. TS에서 별도 좌표를 매 프레임 복제하지 않음 | [Native actor][native], [Physics][physics] |
 | 대기·걷기·방향별 애니메이션 | `visual.animationSet`; `engine.configureDataSceneSpriteAnimation`, `updateDataSceneSpriteAnimations` | atlas UV frame, clip id/fps, flip, pause/seek를 사용. beta.7의 주인공은 `configureDataSceneMovementAnimation`으로 이동과 자동 연결; 여러 actor 수동 변경은 batch | [표현 확장][presentation] |
@@ -70,7 +70,7 @@ root import는 [이전 안내][migration]의 "1.0에서 지운 API"를 따라 su
 
 | 하고 싶은 일 | 기능과 시작 API/설정 | 준비할 것·주의할 점 | 상세 문서 |
 | --- | --- | --- | --- |
-| E 조사·Shift 달리기·키 변경 | `/core` `InputManager`, `resolveInputActionProfile`; `input.actionSnapshot()` | `KeyboardEvent.code` 형식, held와 justPressed/released 구분. update당 한 번 읽어 공유 | [입력][input] |
+| E 조사·Shift 달리기·키 변경 | `/core` `InputManager`, `resolveInputActionProfile`; `input.actionSnapshot()` | `KeyboardEvent.code` 형식, held와 justPressed/released 구분. update당 한 번 읽어 공유(같은 프레임의 두 번째 호출에는 방금 누른 키가 없음) | [입력][input] |
 | 실행 중 키·게임패드 설정 바꾸기 | `input.configure`, `VirtualControls.configureJoystick`; action의 `{ gamepadButton }`, 축의 `gamepadAxis` | manager를 다시 만들지 않고 바인딩·프로필·데드존을 바꾼다. 빈 버튼 목록은 그 역할의 버튼을 끈다(1.0.0-beta.1) | [입력][input] |
 | 메뉴에서 게임 입력 차단·복구 | `input.setEnabled`, `clear` | gameplay/UI context는 앱이 전환하며 manager를 차단·복구. 입력 차단과 씬 pause는 별개이고 기존 이동 목표도 별도 취소 | [입력][input] |
 | 터치·게임패드 조작 | `/core` `VirtualControls`, `InputManager`의 gamepad/touch 설정 | 지원할 입력을 명시하고 실제 기기/viewport에서 확인. PC 키보드 검증으로 대체하지 않음 | [사용자 설명서][user] |

@@ -38,7 +38,7 @@ Ferrum2D Studio의 읽기 전용 [에셋 사용처 조회](../engine/data-scene-
 
 | 후보 | 착수 시 완료 조건 |
 | --- | --- |
-| 외부 맵 지원 범위 확대 | [현재 전체 맵](../engine/data-scene-authoring.md#tiledldtk-전체-맵-적용-개발-소스) 이후 실제 필요를 확인해 다중 PNG·2,048개 초과·flip/회전·TSX·외부 level·IntGrid 어댑터를 각각 설계. 좌표/게임 상태·실패 원자성·원본 저장을 검증 |
+| 외부 맵 지원 범위 확대 | [현재 전체 맵](../engine/data-scene-authoring.md#tiledldtk-전체-맵-적용) 이후 실제 필요를 확인해 다중 PNG·2,048개 초과·flip/회전·TSX·외부 level·IntGrid 어댑터를 각각 설계. 좌표/게임 상태·실패 원자성·원본 저장을 검증 |
 | Data Scene 대규모 타일 맵 | 기존 sprite instance 기반 맵의 규모·CPU/draw 비용을 먼저 측정하고 native 타일 렌더 연결 필요성을 판단. 슈터용 오토타일·애니메이션을 다시 구현하는 항목으로 취급하지 않으며 navigation·충돌·저장·메모리 상한을 함께 검증 |
 | 외부 원본 변경의 자동 적용 | 기존 감지·명시적 재가져오기를 기준으로 자동 적용의 필요성 판단. 미저장 편집·Undo·clip ID·원본/catalog 관계·실패 복원과 오래된 결과 차단부터 설계 |
 | 추가 문서의 host 저장 | 기본 문서 밖 저장 대상과 project-root allowlist·동시 수정·원본/catalog 관계를 정함. browser-only export 경계 유지 |

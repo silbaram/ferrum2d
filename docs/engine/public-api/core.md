@@ -800,6 +800,26 @@ Data Scene에 reset 없이 적용되며 `transition(...)`은 activation opt-out�
 reset boundary를 지나면 `configurePhysicsImpactFeedback`의 프로필, `configurePhysicsContactImpacts` 설정,
 `configureFixedTimestep`의 `maxStepsPerUpdate`가 기본값으로 돌아간다. 이 값을 쓰는 게임은 적용할 때마다 다시 설정한다.
 
+`transition(...)`과 `reapply(...)`는 프레임 콜백 밖에서 부른다. `physics`나 `display`가 있는 씬은 `onFrame` 안에서
+부르면 오류를 낸다. 프레임 중에 전환을 결정했다면 `queueMicrotask(...)`로 미룬다. 미룬 호출은 그 프레임이 끝난 뒤,
+다음 프레임을 그리기 전에 실행된다.
+
+```ts
+let switching = false;
+const runtime = await createFerrumRuntime({
+  canvas,
+  dataScene: { document: firstStage },
+  onFrame: () => {
+    if (!reachedGoal() || switching) return;
+    switching = true;
+    queueMicrotask(() => {
+      runtime.dataScene?.transition(nextStage);
+      switching = false;
+    });
+  },
+});
+```
+
 | API | 계약 |
 | --- | --- |
 | `runtime.dataScene.state()` | `playing`, `paused`, `levelComplete` 또는 Data Scene 외부의 `undefined`를 반환한다. |
@@ -918,7 +938,7 @@ Core subpath는 Physics Spec resolver와 imperative Physics API를 함께 노출
 
 Physics authoring 세부 계약은 [Physics Spec](../physics-spec.md)을 기준으로 한다.
 
-### 통합 3D 물리 연결 — 개발 중인 명시적 선택 경로
+### 통합 3D 물리 연결
 
 `FerrumUnifiedPhysicsApi`의 다음 메서드는 `FerrumEngine`에서 제공한다.
 활성 Data Scene에 Physics Spec의 `rigid`와 `arcade`를 적용하면 고정·가변 시간 모두 별도 opt-in 없이 planar native backend를 사용한다.
@@ -1913,7 +1933,7 @@ context loss, timeout, 컴파일/링크 실패는 reject하며 context 자동 �
 `createDataSceneView`, `DataSceneView`, `DataSceneViewOptions`, `DataSceneViewSnapshot`,
 `DataSceneCameraOptions`는 `/core`에서 제공한다. `CameraRigController`, `resolveCameraRigSpec`,
 `clampCameraToBounds`도 `/core`에서 사용할 수 있다. `/authoring`의 `DataSceneBodySpec`은 optional
-static/kinematic/dynamic body와 sprite의 같은 핸들 연결을 정의한다. 현재 개발 소스의 dynamic
+static/kinematic/dynamic body와 sprite의 같은 핸들 연결을 정의한다. dynamic
 작성은 `mass`, `gravityScale`, `linearDamping`, `angularDamping`, `canSleep`,
 `material: { friction?, restitution? }`를 지원한다. 기본 mass는 1이며 collider geometry로 관성을
 계산한다. simulation은 `configureAutoRigidBodyStep` 또는 `stepRigidBodies`로 실행한다.
@@ -1951,16 +1971,16 @@ flag 32를 함께 소비하며 15-float command layout은 유지한다. `0.1.0-b
 
 ## Data Scene gameplay / navigation (beta.7부터)
 
-현재 개발 소스의 `physics` world에서는 기존 `meleeAction` 레시피를 native shape body에 사용할 수 있다.
+`physics` world에서는 기존 `meleeAction` 레시피를 native shape body에 사용할 수 있다.
 실제 body 중심·도형·WALL 시야를 사용하고, spatial 높이와 planar 논리 높이를 각각 적용한다.
 공격자의 첫 enabled fixture가 상호 mask를 결정하며, 복합 대상은 한 번만 피해를 받는다.
 입력/타이머와 쿨다운은 기존 API를 공유한다. 상세 작성 계약은
-[Native melee·dash](../data-scene-authoring.md#native-meleedash-개발-소스)를 따른다.
+[Native melee·dash](../data-scene-authoring.md#native-meleedash)를 따른다.
 명시적 native body의 전투 이동은 실제 물리 좌표에서 표적을 선택하고 같은 Rust 고정 tick에서 실행한다.
 기존 movement API를 재사용하며 새 per-entity JS/Wasm 프레임 호출을 요구하지 않는다.
 캡슐/동적/키네마틱의 이동 계약과 길찾기 미완 범위는
-[통합 물리의 전투 이동](../data-scene-authoring.md#통합-물리의-전투-이동-개발-소스)을 따른다.
-개발 소스의 `configureDataSceneGameplay`는 native Y-up capsule의 Chase 경로 실행도 제공한다.
+[통합 물리의 전투 이동](../data-scene-authoring.md#통합-물리의-전투-이동)을 따른다.
+`configureDataSceneGameplay`는 native Y-up capsule의 Chase 경로 실행도 제공한다.
 `supportsDataSceneNativeCombatNavigation()`은 native capsule Chase의 작성/실행 연결을 지원하는 빌드에서 true다.
 `physics.space: "spatial"` JSON은 이 기능을 검사한 뒤 source capsule·target shape body·개별 정지 거리와 입력 actor 소유권을 검증한다.
 native `dataSceneCombatNavigationSchedulerStats()`의 cachedRoutes/cacheHits는 실제8개 경로 cache와
@@ -2119,7 +2139,7 @@ reset/전체 reapply는 idle이다. 경로·이동 상태·위치는 JSON 진행
 해시를 유지하며 읽고, playback이 없는 저장은 초기 clip을 사용한다. 계약은
 [진행 저장](../data-scene-authoring.md)을 따른다.
 
-## Data Scene 공간 경로 (개발 소스)
+## Data Scene 공간 경로
 
 `createDataSceneSpatialView`, `resolveDataSceneSpatialSpec`, `resolveSpatialCameraSpec`과
 `SpatialTerrainSurface.render`는 기본 true이며 false는 물리·picking·debug용 proxy를 유지하고 렌더/그림자 제출에서 제외한다.
@@ -2181,7 +2201,7 @@ OPAQUE/MASK·단면/양면 base color·normal map·emissive·PNG/JPEG·sampler·
 `SpatialModelPrimitive.alphaCutoff`는 OPAQUE에서 0, MASK에서 GLB의 cutoff(기본 0.5)이며
 `doubleSided`는 GLB material의 양면 설정이다. alpha 비교는 color/depth와 그림자 pass에 동일하게 적용한다.
 `SpatialModelPrimitive.normal`은 image/sampler/scale, `emissive`는 image/sampler 참조이며 선택 값이다.
-개발 소스의 `specular` profile은 명시적 metallicFactor=0, roughness 0..1과 제한된
+`specular` profile은 명시적 metallicFactor=0, roughness 0..1과 제한된
 `KHR_materials_specular` 계수/세 map을 지원한다. `SpatialModelPrimitive.specular`에는
 factor/color/roughness와 선택 texture(A raw)/colorTexture(RGB sRGB)/roughnessTexture(G raw)가 있다.
 각 참조의 image/sampler/uvTransform은 독립적이며 profile은 contentId와 CPU cache key에 포함된다.
@@ -2345,7 +2365,7 @@ WebGL2/WebGPU는 기존 2D additive point/sun 조명에 Lambert 응답을 적용
 가림/색 공간/반투명 한계는 [2D 재질 계약](../data-scene-authoring.md#일반-2d-노멀-재질과-조명)을 따른다.
 
 
-## 2D 9-slice 렌더링 (개발 소스)
+## 2D 9-slice 렌더링
 
 `SpriteNineSliceSpec`와 `SpriteNineSliceUpdate`는 `/core`에서 type import한다.
 `engine.configureSpriteNineSlices([{entity, nineSlice}])`는 원본 frame의 테두리를 유지하며
@@ -2455,12 +2475,12 @@ Rust update 실패 시 해당 frame의 audio/render/`onFrame`은 실행하지 �
 checkpoint를 사용하거나 `start()`로 다시 시작할 수 있다.
 효과 target은 객체와 클래스 인스턴스를 모두 받을 수 있고, 등록한 메서드는 원래 receiver를 유지한다.
 
-## Flat lighting receivers · 개발 소스
+## Flat lighting receivers
 
 `SpriteLightingMaterialSpec`, `SpriteLightingBufferView`, `FlatLightingAsset`, `FlatLightingPreparer`를 `/core`에서 import한다.
 `engine.configureSpriteLightingMaterials([{entity,lighting}])`는 cold bulk API다. 최대65,536개이며 lighting 생략은 해제다.
 중복 ID/stale handle/잘못된 mode·cutoff는 전체 batch를 false로 거절한다. authoring 필드와 자산 사전 검증은
-[표면 조명](../data-scene-presentation.md#flat-2d-표면-조명-개발-소스)을 따른다.
+[표면 조명](../data-scene-presentation.md#flat-2d-표면-조명)을 따른다.
 
 선택형 `RenderCommandBufferView.spriteLightingMaterials`는 `{version:1,stride:2,words,values}`다.
 `words:Uint32Array`와 `values:Float32Array`는 같은 offset/buffer의 8-byte record를 공유한다.
@@ -2471,20 +2491,20 @@ checkpoint를 사용하거나 `start()`로 다시 시작할 수 있다.
 선택형 point cookie 문서는 `FlatLightingPreparer.flatLightingCookieVersion?.()`의 결과1을 요구한다.
 기존 preparer 구현은 cookie 없는 문서에 계속 사용할 수 있다. named cookie는 authoring preflight와
 `view.lighting`에서 ID로 해석하고 renderer setter는 loaded numeric data 자산만 받는다.
-[자산·저장·좌표 계약](../data-scene-presentation.md#flat-2d-cookie-조명-개발-소스)을 따른다.
+[자산·저장·좌표 계약](../data-scene-presentation.md#flat-2d-cookie-조명)을 따른다.
 
 선택형 polygon이 있는 문서는 `FlatLightingPreparer.flatLightingPolygonVersion?.() === 1`도 요구한다.
-구 preparer는 polygon이 없는 문서를 계속 지원한다. [도형·원본·비용](../data-scene-presentation.md#flat-볼록-다각형-차폐-개발-소스)을 따른다.
+구 preparer는 polygon이 없는 문서를 계속 지원한다. [도형·원본·비용](../data-scene-presentation.md#flat-볼록-다각형-차폐)을 따른다.
 
-## Spatial 효과 합성 선택 · 개발 소스
+## Spatial 효과 합성 선택
 
 `SpatialEnvironmentSpec.composition: "legacy"|"separated"`를 선택한다. 생략은 기존 합성이다.
 `engine.setDataSceneSpatialEnvironment(...)`와 authoring/patch·진행 저장에서 같은 선택을 보존한다.
 새 environment v6/544-float는 AO를 환경광 성분에만 적용하고 직접광·발광을 보존하며,
-fog·DOF 뒤의 HDR 결과를 Bloom 입력으로 사용한다. 비용·지원 범위는 [공간 합성 계약](../data-scene-spatial.md#선택형-조명-성분-분리-개발-소스)을 따른다.
+fog·DOF 뒤의 HDR 결과를 Bloom 입력으로 사용한다. 비용·지원 범위는 [공간 합성 계약](../data-scene-spatial.md#선택형-조명-성분-분리)을 따른다.
 
 
-## Flat HDR 출력 · 개발 소스
+## Flat HDR 출력
 
 `FlatHdrOptions`, `ResolvedFlatHdrOptions`는 `/core`의 공개 type이다.
 `renderer.setLighting({profile:"lit",hdr:{enabled:true,exposure:0,toneMapping:"reinhard"}})`로 선택한다.
@@ -2492,10 +2512,10 @@ exposure는 유한 -10..10 stop, toneMapping은 `none|reinhard|aces`다. 기본�
 HDR을 생략하거나 false/disabled로 두면 기존 SDR 경로를 유지한다. 비활성 설정도 검증·저장한다.
 양 backend float16 world에 여러 command를 누적한 뒤 `setLighting(false)` 또는 `renderPostProcess()`에서
 한 번 resolve한다. 이후 HUD는 노출·톤매핑을 받지 않는다. input/alpha·비용·실행 제한은
-[Flat HDR 계약](../data-scene-presentation.md#flat-hdr-개발-소스)을 따른다.
+[Flat HDR 계약](../data-scene-presentation.md#flat-hdr)을 따른다.
 
 
-## Flat sprite 표면 재질 · 개발 소스
+## Flat sprite 표면 재질
 
 `SpriteSurfaceMaterialSpec`와 `SpriteSurfaceBufferView`는 `/core`에서 import한다.
 `engine.configureSpriteSurfaceMaterials([{entity,surface}])`는 최대65,536개 cold bulk API다.
@@ -2512,7 +2532,7 @@ engine.configureSpriteSurfaceMaterials([{entity:hero, surface:{
 `emission`은 선형 RGB0..64(기본0), `specular`는0..1(기본0), `roughness`는0..1(기본1)이다.
 map ID는 정수0..16,777,214이며 생략하면 map을 쓰지 않는다. opaque/cutout receiver를 먼저 설정한다.
 선택한 재질은 renderer의 flat lit profile에서만 지원한다. `enabled:false`는 설정을 유지하고 조명 비용을 끈다.
-자산 조건·제한된 비금속 GGX·색공간·alpha·비용은 [재질 계약](../data-scene-presentation.md#flat-sprite-표면-재질-개발-소스)을 따른다.
+자산 조건·제한된 비금속 GGX·색공간·alpha·비용은 [재질 계약](../data-scene-presentation.md#flat-sprite-표면-재질)을 따른다.
 
 선택형 `RenderCommandBufferView.spriteSurfaceMaterials`는 `{version:1,stride:10,words,values}`다.
 40-byte `repr(C)` record의 같은 offset/buffer를 Uint32Array와 Float32Array가 공유한다.
@@ -2524,24 +2544,24 @@ float4/5/6은 emission RGB, float7은 specular, float8은 roughness, word9는 �
 다음 Wasm 호출/frame/memory growth 전에 소비한다. deferred callback은 같은 buffer의 두 alias를 소유 복사한다.
 
 
-## Flat 독립 수신 mask · 개발 소스
+## Flat 독립 수신 mask
 
 `SpriteLightingMaterialSpec`의 `lightMask`·`shadowMask`는 정수0..255, 기본255다.
 `configureSpriteLightingMaterials`의 기존 bulk 요청에서 두 값을 전달하면 native v2 설정으로 receiver·mask를 함께 원자적으로 적용한다.
 명시적 mask는 opaque/cutout에만 지정한다. 생략한 필드는255로 돌아가며, 구 Wasm에 mask를 요청하면 변경 없이 false다.
-각 광원의 같은 필드와 비교하고 환경광·발광은 유지한다. [의미·비용](../data-scene-presentation.md#flat-lightshadow-수신-mask-개발-소스)을 따른다.
+각 광원의 같은 필드와 비교하고 환경광·발광은 유지한다. [의미·비용](../data-scene-presentation.md#flat-lightshadow-수신-mask)을 따른다.
 
 `SpriteLightMaskBufferView`는 `/core`에서 import한다. `RenderCommandBufferView.spriteLightMasks`의 선택형 v1/stride2 metadata다.
 `buffer:Uint32Array`는 command 순서의 `[lightMask,shadowMask]`를8-byte record로 담는다.
 전체 기본값이면 생략하며 생성 command 간격은255/255다. custom 값은 opaque/cutout receiver metadata와 정합해야 한다.
 다음 Wasm 호출·memory growth 전에 소비하며 deferred callback은 소유 복사한다. 기존 sprite15·lighting8·Surface40 ABI는 유지한다.
 
-## Spatial 독립 수신 mask · 개발 소스
+## Spatial 독립 수신 mask
 
 `SpatialTerrainSurface`, `SpatialBillboardSpec`, `SpatialModelInstanceSpec`와
 `SpatialPointLightSpec`·`SpatialDirectionalLightSpec`에 선택형 정수0..255의
 `lightMask`·`shadowMask`를 지정한다. 기본값은255이며0도 유효하다.
-직접광 수신과 그림자 감쇠를 별도로 고른다. [의미·버전·비용](../data-scene-spatial.md#spatial-독립-수신-mask-개발-소스)을 따른다.
+직접광 수신과 그림자 감쇠를 별도로 고른다. [의미·버전·비용](../data-scene-spatial.md#spatial-독립-수신-mask)을 따른다.
 
 `SpatialReceiverMaskBufferView`는 `/core`에서 import한다.
 `SpatialRenderBufferView.receiverMasks`의 v1/stride2 view이며 세 Uint32Array

@@ -74,7 +74,7 @@ renderer.setSpriteMaterial({
 
 ## WebGPU 장치 수명과 복구
 
-개발 소스의 `WebGPURenderer.deviceState()`는 `status`(`ready`/`lost`/`recovering`/`destroyed`),
+`WebGPURenderer.deviceState()`는 `status`(`ready`/`lost`/`recovering`/`destroyed`),
 `generation`(최초 1), 선택 `reason`/`message`를 독립 객체로 반환한다.
 `GPUDevice.lost`를 받으면 소유 GPU 자원을 정리하고 render·renderCommands·debug·postprocess 제출을 중단한다.
 Rust 시뮬레이션과 씬/입력 상태는 변경하지 않는다. 게임 일시정지는 애플리케이션 정책이다.
@@ -195,23 +195,23 @@ callback 중 runtime을 해제하면 진행 중 sync는 오류로 중단하고 �
 깨끗하더라도 다음 일반 sync에서 다시 전달한다. 교체 collider가 준비될 때까지 기존 collider는 유지한다.
 여러 chunk를 한 번에 교체하는 전체 transaction은 아니며, 성공한 앞 chunk는 유지하고 실패한 전달은 재시도한다.
 
-## Flat 점광원 원뿔 · 개발 소스
+## Flat 점광원 원뿔
 
 `PointLight2D.spot?: PointLightSpot2D`의 `directionX`, `directionY`, `angleDegrees`와
 선택형 `penumbra`를 지정한다. `ResolvedPointLightSpot2D`는 정규화된 방향과 기본 penumbra0을 포함한다.
 범위·타원 좌표·비활성 검증·저장 및 private GPU 비용은
-[Flat 2D spot 조명](../data-scene-presentation.md#flat-2d-spot-조명-개발-소스)을 따른다.
+[Flat 2D spot 조명](../data-scene-presentation.md#flat-2d-spot-조명)을 따른다.
 기존 legacy overlay는 새 원뿔 요청을 거절하고 선택형 lit profile에서 사용한다.
 
-## Flat 점광원 cookie · 개발 소스
+## Flat 점광원 cookie
 
 `PointLight2D.cookie?: PointLightCookie2D`는 `texture`(이름/숫자) 또는 `textureId` 중 하나와 선택형
 `rotationRadians`·`uv`를 받는다. `ResolvedPointLightCookie2D`는 기본 회전0과 전체 UV를 포함하며 이름을 보존한다.
 raw R*A·좌표·data 이미지 준비·원본 저장·renderer의 숫자 ID 요구·GPU 비용은
-[Flat cookie 계약](../data-scene-presentation.md#flat-2d-cookie-조명-개발-소스)을 따른다.
+[Flat cookie 계약](../data-scene-presentation.md#flat-2d-cookie-조명)을 따른다.
 
-## Flat 볼록 다각형 차폐 · 개발 소스
+## Flat 볼록 다각형 차폐
 
 `PolygonOccluder2D`의 `vertices`는 ordered XY 배열이다. lit의 `polygonOccluders`에서 사용하며 양 winding을 허용한다.
 3..8 꼭짓점·256개 도형 한도, raw/f32 strict convex 검증, 유한 접선 돌출과 내부 광원 정책,
-원본 저장·cold capability·캐시 및 비용은 [Polygon 계약](../data-scene-presentation.md#flat-볼록-다각형-차폐-개발-소스)을 따른다.
+원본 저장·cold capability·캐시 및 비용은 [Polygon 계약](../data-scene-presentation.md#flat-볼록-다각형-차폐)을 따른다.

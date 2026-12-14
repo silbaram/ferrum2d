@@ -1,6 +1,6 @@
 # Flat 2D 조명 합성
 
-현재 개발 소스는 opt-in lit, Flat HDR와 Surface 재질을 지원한다. 기존 overlay는 기본값으로 유지한다.
+opt-in lit, Flat HDR와 Surface 재질을 지원한다. 기존 overlay는 기본값으로 유지한다.
 SDK와 함께 빌드한 sprite lighting v1 Wasm이 필요하며 기존 배포 버전의 지원으로 간주하지 않는다.
 현재 사용 계약은 [화면 표현](../../engine/data-scene-presentation.md#flat-점광원의-차폐-합성)을 따른다.
 
@@ -138,7 +138,7 @@ Spatial의 선택형 성분 분리·효과 순서는 [별도 합성 계약](spat
 
 ## 선택형 Flat HDR 출력
 
-`LightingScene2D.hdr`의 공개 필드·실행 순서는 [Flat HDR](../../engine/data-scene-presentation.md#flat-hdr-개발-소스)에 정의한다.
+`LightingScene2D.hdr`의 공개 필드·실행 순서는 [Flat HDR](../../engine/data-scene-presentation.md#flat-hdr)에 정의한다.
 공유 정규화와 전환 검사는 `flatHdr.ts`, 셰이더는 `flatHdrShaders.ts`, 자원은 backend별 HDR pass가 소유한다.
 Rust simulation, public15-float command와 sprite lighting v1 sidecar는 바꾸지 않는다.
 private17-float GPU staging의 bit2(값4)는 source 수동 sRGB decode, bit3(값8)는 HDR 선형 출력을 구별한다.
@@ -186,7 +186,7 @@ GL managed의 hardware decode와 GPU raw view의 shader decode를 구분해 emis
 수광 albedo에 direct Lambert와 bounded GGX를 계산한 결과는 기존 조도 target에 합산한다.
 ambient는 albedo만 쓰고 emission은 광원/shadow와 독립적으로 composite에서 더한다.
 기존 subtract/add는 동일한 coverage로 원래 base 기여를 제거·교체하고 destination alpha를 유지한다.
-추가 비용·공개 제약은 [재질 계약](../../engine/data-scene-presentation.md#flat-sprite-표면-재질-개발-소스)에 정의한다.
+추가 비용·공개 제약은 [재질 계약](../../engine/data-scene-presentation.md#flat-sprite-표면-재질)에 정의한다.
 
 renderer는 SDR/HDR × 기본/Surface의 네 lazy pass를 소유한다. 매 프레임 실제 사용 bitset을 유지해
 여러 renderCommands에서 기본/Surface variant가 번갈아 나와도 warm target을 다시 할당하지 않는다.
@@ -254,7 +254,7 @@ plain 연속 광원은 계속 batch한다. cookie direct draw만 광원별로 �
 OFF는 추가 draw/target이 없으며 warm 테이블의8 KiB는 destroy/recovery까지 유지할 수 있다.
 동기 group/write 실패는 partial cache를 지워 재시도를 허용한다. 비동기 GPU allocation/validation 실패는
 버퍼를 회수하고 오류를 고정해 다음 preparation에 전달한다. destroy 뒤 scope 완료는 자원을 다시 건드리지 않는다.
-원본·좌표·비용 범위는 [공개 cookie 계약](../../engine/data-scene-presentation.md#flat-2d-cookie-조명-개발-소스)을 따른다.
+원본·좌표·비용 범위는 [공개 cookie 계약](../../engine/data-scene-presentation.md#flat-2d-cookie-조명)을 따른다.
 
 ## 선택형 Flat convex polygon
 
@@ -273,7 +273,7 @@ resolve cache의 warm match는 필드 형태도 검사한다. 반환 값과 geom
 정적 CPU geometry와 GPU vertex 데이터를 함께 재사용한다. 광원별 XY cache는 모든 authoring 한도를 함께 쓰면
 최대55,296 float이며 2의 거듭제곱 용량으로 최대256 KiB를 유지한다.
 [정적 GPU 업로드와 작업 예산](#정적-point-shadow-gpu-업로드와-작업-예산)을 함께 따른다.
-[공개 도형 계약](../../engine/data-scene-presentation.md#flat-볼록-다각형-차폐-개발-소스)을 따른다.
+[공개 도형 계약](../../engine/data-scene-presentation.md#flat-볼록-다각형-차폐)을 따른다.
 
 
 ### 정적 point-shadow GPU 업로드와 작업 예산

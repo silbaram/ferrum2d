@@ -176,6 +176,15 @@ package는 `1.0.0-beta.1`로 맞춘다.
 - Studio Assets의 atlas frame 썸네일이 frame이 아니라 atlas 전체로 보이고 이름이 잘려 서로 구분되지 않던 문제를 고쳤다.
   frame만 잘라 원래 비율로 보여 주고 frame 이름을 두 줄까지 표시한다. 에셋 상세의 Frame 항목이 한국어에서 '선택 맞춤'으로
   보이던 번역도 '프레임'으로 고쳤다.
+- 이 버전으로 게임을 처음부터 만들어 본 검수에서 찾은 문서 문제를 고쳤다.
+  - 템플릿 없이 Vite를 직접 추가한 게임이 개발 서버에서 `expected magic word`로 시작하지 못했다. 필요한 설정
+    `optimizeDeps: { exclude: ["@ferrum2d/ferrum-web"] }`을 AI 설치 지침, 설치되는 AI 지침, 엔진 README에도 적었다.
+  - `onFrame` 안에서 `runtime.dataScene.transition`·`reapply`를 부르면 나는 오류가 이제 `queueMicrotask(...)`로 미루라고 안내한다.
+    같은 규칙을 타입 설명, Core 문서, AI 기능 안내서에 적었다.
+  - Data Scene 문서의 최소 동작 계약이 `missingBehavior: "error"` 검증을 요구했다. 그러면 행동 연결이 없는 땅·장식 같은 world object를
+    거부하므로, 기본값 `"ignore"` 기준으로 고쳤다.
+  - 이 버전에 들어간 기능에 남아 있던 "(개발 소스)"·"개발 중인" 표시를 엔진 문서와 README에서 지웠다.
+  - 배포 빌드의 `dist`에 생기는 KTX2 변환기와 worker 파일을, 그 기능을 쓸 때만 브라우저가 내려받는다고 엔진 README와 AI 지침에 적었다.
 
 ## 0.1.0-beta.11 - 2026-12-07
 
