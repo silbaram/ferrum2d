@@ -80,7 +80,7 @@ prepare --version x.y.z|x.y.z-beta.N [--component engine|studio|all] [--reposito
 assemble --engine ENGINE_DIR --studio STUDIO_DIR [--studio OTHER_OS_DIR] --output NEW_DIR
 verify --bundle DISTRIBUTION_DIR
 
-Studio installers are built on the native OS: Windows .exe, Linux .deb, macOS .dmg.
+Studio installers are built on the native OS: Windows .exe, macOS .dmg. Releases do not ship a Linux installer.
 --engine-bundle embeds the verified SDK runtime from the same clean commit into a Studio build.
 It requires a fresh workspace without packages/ferrum-web/dist or pkg.
 --with-updater builds signed Studio updater artifacts and studio-updater metadata.

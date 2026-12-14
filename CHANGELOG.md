@@ -131,6 +131,9 @@ package는 `1.0.0-beta.1`로 맞춘다.
   있던 이름 432개(예: `FerrumRuntimeDataScene`, Behavior Recipe spec 타입)는 이제 해당 subpath에서 export한다.
 - **깨는 변경**: `FrameState.renderCommands`와 `CreateEngineOptions.includeDeprecatedRenderCommands`를 지웠다. 명령 객체가 필요하면
   `decodeRenderCommands(frame.renderCommandBuffer)`를 부른다. 늘 꺼져 있던 `useWorkerClock`, `createWorkerFrameClock`, `FrameClock`도 지웠다.
+- Linux용 Studio 설치 파일(`.deb`)을 더 이상 만들지 않는다. 앞으로 Linux 설치판 계획은 없으며 Studio 설치 파일은 Windows와 macOS용이다.
+  0.1.0-beta.10·11의 `.deb`는 그 릴리스에 남아 있지만 새 버전을 받지 못한다(업데이트 확인에서 이 OS용 새 버전이 없다고 알린다).
+  release workflow는 Linux Studio를 빌드하지 않고, 초안 첨부는 Linux 설치 파일이 섞인 묶음을 거절한다.
 
 ### Fixed
 

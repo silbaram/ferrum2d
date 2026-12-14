@@ -203,7 +203,7 @@ For setup without generating a game, see the [AI installation guide (Korean)](do
 | `@ferrum2d/agents` | Consumer agent/skill/command installer |
 
 The Ferrum2D Studio desktop app is distributed separately from the helper package and includes its preview engine.
-Check the selected release's actual attachments for available OS installers. [Distribution procedure (Korean)](docs/development/operations/github-release.md).
+Studio installers are provided for Windows and macOS; there is no Linux installer. Check the selected release's attachments. [Distribution procedure (Korean)](docs/development/operations/github-release.md).
 
 ## Build the engine source
 

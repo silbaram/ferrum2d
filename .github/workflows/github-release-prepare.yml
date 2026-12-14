@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       include_studio:
-        description: 'Build Windows/Linux/macOS Studio installers and combine with the SDK'
+        description: 'Build Windows/macOS Studio installers and combine with the SDK'
         required: false
         default: false
         type: boolean
@@ -107,8 +107,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
-            platform: linux
           - os: windows-latest
             platform: windows
           - os: macos-latest
@@ -131,11 +129,6 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_REPOSITORY: ${{ github.repository }}
         run: node scripts/package/prepare-distribution.mjs prepare --component studio --version "$RELEASE_VERSION" --repository "$RELEASE_REPOSITORY" --with-updater --plan
-      - name: Install Linux native libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: pnpm/action-setup@v5
         with:
@@ -191,7 +184,6 @@ jobs:
         run: >-
           node scripts/package/prepare-distribution.mjs assemble
           --engine artifacts/inputs/engine
-          --studio artifacts/inputs/studios/studio-release-linux
           --studio artifacts/inputs/studios/studio-release-windows
           --studio artifacts/inputs/studios/studio-release-macos
           --output artifacts/distribution-candidate

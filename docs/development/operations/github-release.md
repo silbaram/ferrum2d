@@ -112,7 +112,7 @@ SDK를 직접 빌드하는 경우에만 Wasm target과 wasm-pack이 필요하다
 ferrum_bundle_dir="artifacts/distribution/ferrum-web-v${ferrum_candidate_version}"
 pnpm release:distribution:assemble -- \
   --engine "$ferrum_bundle_dir/engine" \
-  --studio "$ferrum_bundle_dir/studio-linux-x64" \
+  --studio "$ferrum_bundle_dir/studio-windows-x64" \
   --output "$ferrum_bundle_dir/combined"
 pnpm release:distribution:verify -- --bundle "$ferrum_bundle_dir/combined"
 ```
@@ -122,22 +122,24 @@ pnpm release:distribution:verify -- --bundle "$ferrum_bundle_dir/combined"
 | 추가 산출물 | 내용 |
 | --- | --- |
 | `ferrum2d-studio-<버전>-windows-<arch>.exe` | Windows NSIS 설치 파일 |
-| `ferrum2d-studio-<버전>-linux-<arch>.deb` | Linux Debian 계열 설치 패키지(패키지 이름 `ferrum2d-studio`) |
 | `ferrum2d-studio-<버전>-macos-<arch>.dmg` | macOS 설치 이미지 |
 | `studio-manifest-<OS>-<arch>.json` | native target, installer SHA-256, 내장 frontend의 SDK Wasm 일치 검사, 수동 검증 대기 상태 |
 | `STUDIO_SHA256SUMS-<OS>-<arch>`, `STUDIO_INSTALL-<OS>-<arch>.md` | 개별 뷰어 체크섬·설치 안내 |
 | `distribution-manifest.json` | SDK·OS별 뷰어 manifest와 안내 파일 전체의 크기·SHA-256 목록 |
 | `DISTRIBUTION_SHA256SUMS`, `DISTRIBUTION_INSTALL.md` | 통합 manifest 자신까지 포함한 체크섬과 분리 설치 안내 |
 
+릴리스는 Windows와 macOS Studio만 싣는다. Linux 설치판은 1.0.0-beta.1부터 만들지 않으며 계획도 없다(0.1.0-beta.10·11의 `.deb`는 그 릴리스에 남아 있다).
+준비 스크립트의 Linux 경로는 개발용 debug 빌드와 `pnpm smoke:studio-desktop-package`에만 쓴다.
+
 ### Native 빌드 조건
 
-현재 OS의 x64/arm64 Rust host를 사용하며 CI도 각 OS에서 직접 빌드한다. Node.js 24 이상, pnpm 10.8, Rust stable과 [Tauri OS별 필수 도구](https://v2.tauri.app/start/prerequisites/)가 필요하다. Windows는 MSVC C++ build tools와 WebView2 환경, macOS는 Xcode command line tools가 필요하다. Linux Debian/Ubuntu 예시는 다음과 같다.
+현재 OS의 x64/arm64 Rust host를 사용하며 CI도 각 OS에서 직접 빌드한다. Node.js 24 이상, pnpm 10.8, Rust stable과 [Tauri OS별 필수 도구](https://v2.tauri.app/start/prerequisites/)가 필요하다. Windows는 MSVC C++ build tools와 WebView2 환경, macOS는 Xcode command line tools가 필요하다. Linux에서 개발용 빌드를 할 때(Debian/Ubuntu)는 다음 패키지가 필요하다.
 
 ```bash
 sudo apt-get install pkg-config libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 ```
 
-스크립트는 Linux GTK/WebKitGTK와 native Rust host를 먼저 확인한다. 누락 시 Wasm 빌드나 출력 생성 전에 실패하며 OS 패키지를 자동 설치하지 않는다. Wasm/SDK 빌드 → 기존 Pixelforge 로고의 native icon 생성 → 임시 config의 beta 버전으로 Tauri release build → 새 installer와 frontend Wasm 확인 순서로 진행한다. source package/Cargo/Tauri 버전은 바꾸지 않는다. 기존 installer를 이번 빌드의 결과로 재사용하지 않는다.
+스크립트는 native Rust host(Linux 개발 빌드에서는 GTK/WebKitGTK도)를 먼저 확인한다. 누락 시 Wasm 빌드나 출력 생성 전에 실패하며 OS 패키지를 자동 설치하지 않는다. Wasm/SDK 빌드 → 기존 Pixelforge 로고의 native icon 생성 → 임시 config의 beta 버전으로 Tauri release build → 새 installer와 frontend Wasm 확인 순서로 진행한다. source package/Cargo/Tauri 버전은 바꾸지 않는다. 기존 installer를 이번 빌드의 결과로 재사용하지 않는다.
 
 `--no-sign`은 검토용 unsigned 빌드다. 생략하면 기존 플랫폼 signing 설정을 사용하지만 스크립트가 서명·notarization을 검증하지는 않는다. 빌드 성공은 native GUI 성공을 의미하지 않으므로 manifest에 `nativeGui: "not-run"`, `signing: "not-verified"`와 [desktop 수동 release gate](https://github.com/silbaram/ferrum2d/blob/main/apps/studio-desktop/README.md)를 남긴다. 실제 설치·project/file picker·저장/재열기·asset protocol·handoff·interactive canvas와 OS별 서명 상태를 공개 전에 별도로 확인한다.
 
@@ -174,8 +176,8 @@ pnpm release:distribution:prepare -- --version "$ferrum_candidate_version" --com
 준비할 새 버전을 사용한다. `--with-updater`는 Studio 제품명·설치 식별자를 검사하고, 필수 키가 없으면 빌드 전에 실패한다.
 앱 updater는 공식 `silbaram/ferrum2d` 저장소를 사용한다. fork의 signed updater 준비는 거절하며 별도의 앱 배포 설정이 필요하다.
 Tauri의 `--no-sign`은 updater 서명도 생략하므로 두 옵션의 조합은 거부한다.
-현재 OS의 installer에 더해 Linux `.AppImage`, macOS `.app.tar.gz`, Windows installer `.exe`와 `.sig`,
-`studio-updater-<linux|macos|windows>-<x64|arm64>.json`을 같은 release에 첨부할 수 있게 준비한다.
+현재 OS의 installer에 더해 macOS `.app.tar.gz`, Windows installer `.exe`와 `.sig`,
+`studio-updater-<macos|windows>-<x64|arm64>.json`을 같은 release에 첨부할 수 있게 준비한다.
 metadata는 정확한 version·Tauri platform key·고정 GitHub release artifact URL·signature를 포함한다.
 통합 assembler는 updater 파일/체크섬/metadata 일치를 검증한다. SDK manifest의 네 tgz 계약은 유지한다.
 앱 버전·공개키와 frontend release version은 임시 config/env로 주입하며 source 버전/키를 바꾸지 않는다.
@@ -187,9 +189,7 @@ repository secrets를 읽어 OS별 자료를 준비한다. 서명된 업데이�
 서명 자료도 통합 묶음에 포함된다. 같은 실행에서 `attach_to_draft`를 선택하면 이 묶음을 초안에 첨부한다.
 
 최초에는 이 기능과 올바른 공개키가 들어간 앱을 직접 설치해야 한다. 그 이후 더 높은 버전의 signed artifact로
-갱신할 수 있다. Linux `.deb`는 AppImage 자동 교체 경로를 사용하지 않으므로 수동 재설치한다.
-Tauri는 Debian 패키지 이름을 제품명에서 만들어 `ferrum2-d-studio`가 되므로, 준비 스크립트가 `dpkg-deb`로
-`Package: ferrum2d-studio`로 바꾸고 beta.10의 이전 이름을 `Replaces`/`Conflicts`로 대체한다. 파일 내용은 바꾸지 않는다.
+갱신할 수 있다.
 키 없는 개발 앱/브라우저/미지원 OS에는 설치 버튼을 활성화하지 않는다.
 공개할 릴리스에 대상 OS의 signed updater 자료가 실제로 포함됐는지 확인한다. SDK tarball만으로 앱 업데이트 자료를 대신하지 않는다.
 [Tauri updater](https://v2.tauri.app/plugin/updater/)와 [GitHub release API](https://docs.github.com/en/rest/releases/releases)의 계약을 따른다.
@@ -211,12 +211,12 @@ HTTP 설치 smoke는 SHA-256을 확인하고 localhost에서 네 패키지의 �
 | 실행 옵션 | 결과 |
 | --- | --- |
 | 기본값 | SDK를 빌드하고 HTTP 설치와 게임 템플릿 4종을 검사한다. Actions 실행 화면에서 검토용 파일을 받을 수 있다. |
-| `include_studio` | 검증된 SDK를 각 OS의 Studio에 내장하고 Windows·Linux·macOS 설치 파일을 만든다. 통합 묶음은 Actions의 `distribution-candidate`에 있다. |
+| `include_studio` | 검증된 SDK를 각 OS의 Studio에 내장하고 Windows·macOS 설치 파일을 만든다. 통합 묶음은 Actions의 `distribution-candidate`에 있다. |
 | `attach_to_draft` | Studio 빌드를 포함한다. 모든 검사 성공 후 같은 버전의 GitHub Release 초안을 만들거나 이어서 첨부한다. 실행 요약에서 초안 링크를 연다. |
 | `signed_updates` | Studio를 포함하는 실행에서 서명된 업데이트 데이터도 준비한다. |
 
 초안 첨부 작업만 `contents: write` 권한을 사용한다. 첨부 전 배포 묶음의 저장소·버전·커밋과
-깨끗한 소스 상태, SDK 및 세 OS 설치 파일의 체크섬을 검사한다. 각 Studio는 같은 SDK tarball과
+깨끗한 소스 상태, SDK와 Windows·macOS 설치 파일의 체크섬을 검사한다. Linux 설치 파일이 섞인 묶음은 거절한다. 각 Studio는 같은 SDK tarball과
 Wasm을 사용한다. macOS 설치 파일의 아키텍처는 해당 runner의 native Rust host를 따른다.
 Actions가 만든 검토용 설치 파일의 실제 GUI와 OS 서명 상태는 공개 전 OS별로 확인한다.
 
@@ -228,7 +228,7 @@ Actions가 만든 검토용 설치 파일의 실제 GUI와 OS 서명 상태는 �
 
 ## 실제 공개와 업데이트
 
-초안에서 SDK 네 tarball, Windows `.exe`·macOS `.dmg`·Linux `.deb`, 설치 안내와 체크섬을 확인한다.
+초안에서 SDK 네 tarball, Windows `.exe`·macOS `.dmg`, 설치 안내와 체크섬을 확인한다.
 기존 `ferrum-web-v<버전>` 태그가 있으면 배포 소스와 같은 커밋이어야 한다. 새 초안은 빌드한 커밋 SHA를
 대상으로 한다. [릴리스 노트](release-notes-template.md)를 작성하고 승인 후 **Publish release**를 누르면
 사용자가 **Releases → 해당 버전 → Assets**에서 내려받을 수 있다. SDK만 제공하는 경우에는 기존
