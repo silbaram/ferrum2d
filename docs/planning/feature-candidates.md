@@ -1,6 +1,6 @@
 # 엔진 후속 기능·검증 후보
 
-기준일: 2026-12-13
+기준일: 2026-12-14
 상태: 기능 확장은 설계 후보·미착수, 실물 GPU·장시간 항목은 후속 검증 대기다. 승인된 예제의 남은 범위는 [예제 사이트 후속 계획](example-site-rebuild-plan.md)에서 관리한다.
 기능 개발은 대상 장면과 완료 조건을, 환경 검증은 기기·실행 조건을 정한 뒤 시작한다.
 [1.0.0 준비](v1-plan.md)가 가져간 후보는 그 문서가 결정과 진행을 맡는다. 여기에는 재현 조건과 지금 동작을 남기고, 단계가 끝나면 함께 지운다.
@@ -50,6 +50,20 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 웹 Studio의 여러 그림 파일 | 생성 Studio는 `texture-atlas.input.json`의 아틀라스 한 장과 game.json 프레임만 그림 목록에 넣는다. 게임은 그림 파일 목록(`TEXTURE_FILES`)을 직접 넘겼다. 그림 크기는 "size unknown"으로 나온다. 자산 검사(`ferrum:asset-validate`)가 `texture-atlas.input.json`을 요구해 아틀라스를 쓰지 않는 게임도 빈 입력을 남기고, Studio는 없는 `atlas`를 목록에 넣는다. | 장면이 쓰는 그림 파일을 Studio가 프로젝트 자산에서 찾게 할지 |
 | 효과음 목록 | 템플릿의 `audio.manifest.json` 형식을 실행 중에 읽는 템플릿 코드가 없다. 게임은 목록을 직접 읽어 `AudioManager`에 넣는다. | 에셋 로더가 오디오 manifest를 읽게 할지 |
 | 한글 글꼴 없는 검사 환경 | GPU 없는 WSL의 headless Chromium에는 한글 글꼴이 없어 스크린샷의 한글이 네모로 나오고, 시작 중 WebGL context를 잃는 일이 12번 중 3번 있었다. | 플레이테스트 환경에 글꼴을 넣을지. context 손실은 실물 GPU에서 다시 본다(V1-6) |
+
+### 공개 전 플랫포머에서 찾은 후보
+
+1.0.0-beta.1을 공개하기 전에 draft 설치 묶음으로 2스테이지 플랫포머 "새싹 점프"를 엔진 저장소 밖에서 만들었다(2026-12-14).
+템플릿 없이 AI 설치 지침, 설치된 AI 지침, 공개 문서만 따랐다. Vite 개발 서버 설정, `onFrame` 안의 씬 전환 오류 안내,
+Data Scene 최소 동작 계약 문구, "(개발 소스)" 표시는 PR #153에서 고쳤으므로 여기에 두지 않는다. 게임과 검수 기록은 저장소에 넣지 않았다.
+
+| 후보 | 지금 동작과 우회 | 착수 시 정할 것 |
+| --- | --- | --- |
+| 물리 상태·이벤트를 객체로 읽기 | 캐릭터가 땅에 있는지는 `queryUnifiedPhysicsCharacterStates()`의 `words`에서 `UNIFIED_PHYSICS_CHARACTER_LAYOUT.flags` 칸을 꺼내 `groundedFlag` 비트로 본다. 위치·속도는 `UNIFIED_PHYSICS_STATE_LAYOUT`의 칸 번호로 읽고, 충돌 이벤트는 `drainUnifiedPhysicsCollisionEvents()`의 `stride`와 `UNIFIED_PHYSICS_COLLISION_LAYOUT`(phase·first·second·entity)으로 직접 푼다. 대상은 `[entityId, generation]` `Uint32Array`, 캐릭터 입력은 `[vx, vy, vz, jumpSpeed]` `Float32Array`다. 게임은 이 해석 코드를 직접 썼다. 일괄 buffer는 성능에 맞지만, 칸 번호를 틀려도 형 검사가 잡지 못해 AI가 실수하기 쉽다. | 한 개체를 객체로 돌려주는 helper(예: `readCharacterState(handle)` → `{ grounded, carried, position, velocity }`)와 이벤트 iterator를 buffer API 옆에 둘지. 호출마다 생기는 할당 비용과 이름을 정한다 |
+| 평면 월드의 위치 지정 | `planar-xy` 월드에서도 `setUnifiedPhysicsKinematicTargets()`는 개체마다 `x, y, z, qx, qy, qz, qw` 7개 값을 받는다. 게임은 움직이는 발판과 딱정벌레마다 z=0과 단위 쿼터니언을 채웠다. | 평면 월드에 `(x, y, angle)` 형식이나 helper를 둘지 |
+| 씬을 다시 적용하면 꺼지는 충돌 이벤트 | 충돌 이벤트 수집은 문서대로 기본값과 월드 재설정 직후 off다. `transition`·`reapply`마다 새 월드가 생기므로 게임은 적용할 때마다 `setUnifiedPhysicsCollisionEventsEnabled(true)`를 다시 부른다. 빠뜨리면 오류 없이 이벤트만 오지 않는다. | 씬 JSON의 `physics`에 수집 설정(예: `collisionEvents: true`)을 둬 적용할 때마다 켤지, 켜진 상태를 재설정 뒤에도 유지할지 |
+| 처음 만드는 게임의 레시피 | 기능 안내서로 시작할 API는 찾지만, 입력 → 캐릭터 이동 → 센서 수집 → 씬 전환 → 검증을 잇는 한 장짜리 예가 없다. Data Scene 문서(약 2,500줄)와 Core 문서(약 2,700줄)를 오가며 조각을 맞췄다. 예제 사이트의 platformer는 수집을 센서 이벤트가 아닌 거리 계산으로 한다. | 짧은 레시피 문서나 기능 안내서의 절을 둘지, 위 Data Scene 템플릿 후보와 합칠지 |
+| 직접 만든 게임의 플레이 검증 | 템플릿의 runtime replay는 템플릿 게임에만 맞는다. 게임은 개발 서버에서만 여는 상태 조회 hook과 Playwright 봇을 따로 만들어 끝까지 플레이시켰고, 엔진을 쓰는 코드보다 이 검증 코드가 길었다. 배포 빌드에는 hook이 없어 시작까지만 확인했다. | 게임 상태를 읽고 정한 입력으로 프레임을 진행하는 공식 검증 경로(브라우저 hook 규약이나 headless step)를 둘지, runtime replay를 템플릿 밖으로 넓힐지 |
 
 ## 엔진 확장 후보
 
