@@ -696,6 +696,8 @@ export function applyDataSceneAuthoringDocumentWithCommit(
       throw sceneCompositionDiagnosticError(`${path}.physics.collisionTilemap`, "native collision grid admission rejected");
     if (resolved.physics || (typeof engine.physicsBackend === "function" && engine.physicsBackend() === "unified-3d"))
       finalizeNativePhysicsAuthoring(engine);
+    // Every apply builds a new world with the stream off; the scene can ask for it back.
+    if (resolved.physics?.collisionEvents === true) engine.setUnifiedPhysicsCollisionEventsEnabled(true);
     continuity?.restore(result.entityHandles);
     commitDisplay?.();
     preparation?.commit();

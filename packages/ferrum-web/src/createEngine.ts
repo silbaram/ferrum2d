@@ -790,6 +790,20 @@ async function buildEngineFacade(
       paused = false;
       options.lifecycle?.onStop?.(snapshot);
     },
+    stepFrame: (deltaSeconds = 1 / 60) => {
+      requireAlive();
+      if (running && !paused) throw new Error("stepFrame() needs a paused or stopped loop. Call pause() first.");
+      if (frameInProgress || nativeAuthoringActive) {
+        throw new Error("stepFrame() cannot run inside a frame callback or a native authoring transaction.");
+      }
+      if (typeof deltaSeconds !== "number" || !Number.isFinite(deltaSeconds) || deltaSeconds < 0 || deltaSeconds > 0.05
+        || (deltaSeconds > 0 && deltaSeconds < 0.0001)) {
+        throw new Error("stepFrame() deltaSeconds must be 0 or from 0.0001 to 0.05.");
+      }
+      frameInProgress = true;
+      try { runFrame(framePipeline, deltaSeconds); }
+      finally { frameInProgress = false; }
+    },
     destroy,
     time: () => { requireAlive(); return rustEngine.time(); },
     version: () => { requireAlive(); return bridge.version(); },

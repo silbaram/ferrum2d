@@ -12,6 +12,9 @@ export interface DataScenePhysicsSpec extends UnifiedPhysicsOptions {
   joints?: Readonly<Record<string, DataScenePhysicsJointSpec>>;
   /** Planar authored grid; definitions may opt into cell-sized background graphics. */
   collisionTilemap?: Omit<DataSceneCollisionTilemapOptions, "tiles"> & { tiles: readonly number[] };
+  /** Turn on the collider enter/exit stream (`drainUnifiedPhysicsCollisionEvents`) each time the scene
+   * is applied, including transition and reapply. Omitted or false leaves it off, as for any new world. */
+  collisionEvents?: boolean;
 }
 
 /** A body on an authored entity. Position comes from placement, elevation and renderOffset.
@@ -28,7 +31,8 @@ export interface DataScenePhysicsBodySpec extends Omit<UnifiedPhysicsBodyOptions
   heightSpan?: never;
 }
 const worldKeys = ["space", "gravity", "lengthUnit", "stepSeconds", "velocityIterations", "positionIterations",
-  "restitutionVelocityThreshold", "continuous", "maxBodies", "maxColliders", "maxEvents", "maxCharacters", "maxJoints", "joints", "collisionTilemap"];
+  "restitutionVelocityThreshold", "continuous", "maxBodies", "maxColliders", "maxEvents", "maxCharacters", "maxJoints", "joints", "collisionTilemap",
+  "collisionEvents"];
 const bodyKeys = ["kind", "elevation", "rotation", "linearVelocity", "angularVelocity", "gravityScale", "linearDamping", "angularDamping",
   "ccd", "canSleep", "collider", "renderOffset", "character"];
 function record(input: unknown, path: string, keys: readonly string[]): Record<string, unknown> {
@@ -48,6 +52,8 @@ export function resolveDataScenePhysics(input: unknown, path = "sceneAuthoring.p
   const value = record(input, path, worldKeys);
   checked(path, () => encodeUnifiedPhysicsWorld(value as unknown as UnifiedPhysicsOptions));
   if (value.joints !== undefined) resolveDataScenePhysicsJoints(value.joints, `${path}.joints`);
+  if (value.collisionEvents !== undefined && typeof value.collisionEvents !== "boolean")
+    throw error(`${path}.collisionEvents`, "must be a boolean");
   if (value.collisionTilemap !== undefined) {
     if (value.space !== "planar-xy") throw error(`${path}.collisionTilemap`, "requires a planar-xy world");
     if (!value.collisionTilemap || typeof value.collisionTilemap !== "object" || Array.isArray(value.collisionTilemap))

@@ -455,6 +455,10 @@
         },
         "collisionTilemap": {
           "$ref": "#/$defs/collisionTilemap"
+        },
+        "collisionEvents": {
+          "type": "boolean",
+          "description": "Turn on the collider enter/exit stream each time the scene is applied, including transition and reapply."
         }
       },
       "required": [

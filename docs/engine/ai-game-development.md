@@ -58,6 +58,7 @@ npm run ferrum:report
 
 표의 파일명은 생성 템플릿 기준이다. 설치 버전과 프로젝트에서 확인한 실행 입력을 우선한다.
 새 기능을 찾을 때는 [AI 기능 찾기](ai-feature-guide.md)에서 설치된 기능 안내서와 상세 참조로 이동한다.
+템플릿 없이 처음 만드는 게임은 [첫 게임 레시피](first-game-recipe.md)의 입력 → 캐릭터 → 센서 → 씬 전환 흐름에서 시작한다.
 
 ## 3. 변경 구현
 
@@ -98,6 +99,8 @@ validation·asset·authoring·replay·build를 순서대로 실행하며 첫 실
 | `ferrum:deploy-report` | build·상대 asset 경로·실제 preview HTTP·Wasm MIME |
 
 각 명령은 `npm run <명령>`으로 실행한다. 없는 script를 있다고 가정하지 않는다.
+템플릿 없이 만든 게임에는 이 명령들이 없다. 이때는 `/quality`의 `createPlayCheck`로 정한 입력을 프레임 단위로 넣고
+게임 상태를 확인한다([첫 게임 레시피](first-game-recipe.md#3-플레이-검증)).
 `pnpm smoke:studio`, 엔진 전체 package check 등 저장소 개발 명령을 consumer 프로젝트의 필수 gate로 쓰지 않는다.
 
 게임 변경으로 replay가 달라졌다면 첫 차이·입력·seed·기대 결과를 확인한다.

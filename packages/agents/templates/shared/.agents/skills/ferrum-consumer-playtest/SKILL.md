@@ -35,6 +35,7 @@ Do not use it for:
 7. For browser checks, record URL, viewport, user steps, console errors, and visual symptoms.
 8. Check debug overlay or exposed runtime stats when available.
 9. If playtest requires adding browser hooks or scripted scenarios, put browser-only hooks in `src/dev/` and scenarios/notes in `tests/playtest/`. Do not add these hooks directly to `src/main.ts`.
+   For a scripted play-through, expose `createPlayCheck(runtime, state)` from `@ferrum2d/ferrum-web/quality` in a development-only `src/dev/` module (1.0.0-beta.1 and later). Drive it from Playwright inside one `page.evaluate`: `hold()`, `press({ controls })`, `await step(frames)`, then compare the returned game state. Frames advance at a fixed 1/60 s, so results repeat; prefer this over a bot that presses keys in real time. Bind gameplay actions to `control` or `virtualButton` so `press` reaches them, and time game timers with frame time (`frame.frameTimeMs`, `frame.timeSeconds`) rather than `performance.now()`, because a play check runs faster than real time. See the first-game recipe in the engine docs.
 10. When playtest uncovers architecture issues, report whether the issue is in bootstrap, runtime adapter, game data, UI, assets, or dev/report hook code. Hand off layout/refactor work to `ferrum-consumer-architecture`.
 11. Separate game bug reports from suspected engine bugs.
 12. Report commands run, failures, and skipped checks with reasons.

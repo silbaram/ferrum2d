@@ -2315,6 +2315,9 @@ AI agent가 JSON이나 `setEnvironment` patch로 작성하며 별도 UI 편집�
 선택 root `physics`는 `UnifiedPhysicsOptions`를 확장한 `DataScenePhysicsSpec`이다. `space`는 `planar-xy` 또는
 `spatial`이고 두 값 모두 같은 3D 백엔드를 사용한다. `gravity` XYZ와 `lengthUnit`을 명시한다.
 생략한 기존 문서의 동작은 유지한다. 선택 `joints`와 planar 전용 `collisionTilemap`을 추가할 수 있다.
+선택 `collisionEvents: true`는 적용·`transition`·`reapply`마다 콜라이더 enter/exit 수집
+(`drainUnifiedPhysicsCollisionEvents`)을 켠다. 새 물리 월드는 수집이 꺼진 채 시작하므로, 센서로 줍기·도착을
+처리하는 게임은 이 값을 둔다. 생략하거나 false면 꺼진 채다.
 기존 Physics Spec의 `mode/materials/bodies` 형식과 혼용하지 않는다.
 [실행 가능한 공간 물리 문서](samples/data-scene-physics.scene-authoring.json)를 참고한다.
 저장소의 JSON Schema 보조 기준은 `schemas/data-scene-physics.schema.json`이다. Schema의 root는 `physics`,
