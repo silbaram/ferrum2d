@@ -234,14 +234,14 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 | 알려진 실패 검사 | `smoke:topdown-save-load`는 호환 물리로 실행하게 고쳐 통과했다. Aseprite HD-2D 이어하기는 두 번 실행해 모두 통과해 재현되지 않는다. catapult 간헐 실패는 원인을 찾아 고쳤다. `smoke:hd2d-combat`·`smoke:spatial-webgpu`는 실물 GPU에서 다시 기록한다 | catapult: 다음 돌이 탑이 자리 잡기 전에 장전돼, 두 번째 던지기가 smoke의 타이밍에 따라 다른 더미에 맞았다(최대 충격이 지연마다 달랐다). 남은 탑 몸체 13개가 모두 잠든 뒤 던지면 세 번 모두 같은 결과였다. |
 | 그 밖에 찾은 것 | 태그·수동 실행에서만 도는 소비자 smoke가 V1-2 뒤 root entry로 Wasm 위치를 찾다 실패했다(고침, minimal 템플릿 브라우저 검사까지 통과). 공개 API 문서 여섯 곳에 root entry 언급이 남아 있었다(고침). 프로젝트 엔진 업데이트가 npm 12에서 `EALLOWSCRIPTS`로 실패했다: 상위 `pnpm run`이 넘긴 `npm_config_allow_scripts`를 npm이 거부했다(고침, Studio의 프로젝트 갱신도 같은 파일을 쓴다). 같은 이유로 `pnpm smoke:github-release-install`도 npm 12에서 실패했다(고침). PR 때만 도는 `smoke:example-site`에 V1-3에서 바꾼 애니메이션·입력 예제를 옛 동작으로 보는 검사 두 개가 남아 있었다(고침, 입력 예제의 실행 중 키 재지정도 검사한다). 고친 뒤 전체가 통과했다. 되감기 예제의 종 시각 확인이 한 번 시간 초과됐지만 다시 돌린 smoke와 따로 확인에서 모두 통과했다(종 시각은 틱 기준이라 결과는 같다) | PR CI 밖의 검사는 큰 변경 뒤 한 번씩 직접 돌린다. CI는 아직 npm 11이라 npm 12 문제는 로컬에서만 보였다. |
 | 1.0 후보 공개 | 후보는 `1.0.0-beta.1`로 GitHub pre-release에 낸다. 정식 `1.0.0`은 위 직접 확인을 마친 뒤 일반 GitHub release로 낸다 | 직접 확인을 마칠 때까지 정식 버전을 약속하지 않는다. |
-| `1.0.0-beta.1` 준비 | 로컬 브랜치 `release/1.0.0-beta.1`(이 브랜치 위)에 릴리스 준비만 커밋했다: base 버전 1.0.0(네 설치 package, root, Studio desktop의 package·Tauri·Cargo), 소비자 안내서 세 곳의 기준과 tag 고정, CHANGELOG 버전 절, 바뀐 SDK 빌드 식별값. 그 commit(깨끗한 소스)에서 후보 검사, `pnpm test`(SDK 2176개, Core Rust 3281개), lint, 로컬 SDK 묶음 준비, 설치 smoke(로컬 mirror), 네 템플릿 소비자 smoke와 report 검증, Lantern Keep 검사가 통과했다. `smoke:browser-local`은 GPU 없는 WSL에서 몇 시간 걸려 돌리지 않았다 | 릴리스 절차는 릴리스 준비를 기능 변경과 섞지 않는다. 이 브랜치가 main에 들어간 뒤 main 위로 옮겨 따로 PR로 낸다. 공개 workflow는 묶음과 설치판을 다시 만든다. |
+| `1.0.0-beta.1` 준비 | 브랜치 `release/1.0.0-beta.1`에 릴리스 준비만 커밋했다: base 버전 1.0.0(네 설치 package, root, Studio desktop의 package·Tauri·Cargo), 소비자 안내서 세 곳의 기준과 tag 고정, CHANGELOG 버전 절, 바뀐 SDK 빌드 식별값. 그 commit(깨끗한 소스)에서 후보 검사, `pnpm test`(SDK 2176개, Core Rust 3281개), lint, 로컬 SDK 묶음 준비, 설치 smoke(로컬 mirror), 네 템플릿 소비자 smoke와 report 검증, Lantern Keep 검사가 통과했다. `smoke:browser-local`은 GPU 없는 WSL에서 몇 시간 걸려 돌리지 않았다 | 릴리스 절차는 릴리스 준비를 기능 변경과 섞지 않는다. V1 작업(PR #150)이 main에 들어간 뒤 main 위로 옮겨 따로 PR로 낸다. 옮긴 뒤 달라진 것은 계획 문서와 예제 사이트 smoke뿐이라 SDK·Core 코드는 검사한 그대로다. 공개 workflow는 묶음과 설치판을 다시 만든다. |
 | 정식 버전 정책과 도구 | 릴리스 버전은 beta `x.y.z-beta.N`이거나 1.0.0부터 정식 `x.y.z`다(`rc` 등은 받지 않는다). 생성기 `--github-release`, `ferrum-update-game`, Studio 버전 확인·앱 업데이트, 후보 검사, 설치판 수집, draft 생성이 정식 버전을 받고, 정식은 같은 base의 beta보다 새 버전이다. 정식 tag는 pre-release가 아닌 release로 만든다. npm은 계속 beta만 다루고 `latest`는 별도 승인 범위로 둔다. 정책은 [GitHub Release 문서](../development/operations/github-release.md#버전-형식)에 있다 | 이전에는 도구와 이미 배포한 앱 모두 beta만 받아, 정식 1.0.0을 내도 아무 도구도 보지 못했다. 정식 버전을 이해하는 도구를 `1.0.0-beta.1`에 먼저 실어 보내면 beta.10·11 사용자는 beta.1로 한 번 업데이트한 뒤 정식으로 간다. npm은 공개 경로로 쓰지 않으므로 지금 정책을 늘리지 않는다. |
 
 남은 일(사람의 확인이나 승인이 필요하다):
 
 - Safari·iOS·Android 실기기와 실물 Firefox 확인, 실물 GPU에서 `smoke:hd2d-combat`·`smoke:spatial-webgpu`와 프레임·메모리 기록
 - macOS·Linux 설치판과 이전 설치판에서의 업데이트 확인
-- `release/1.0.0-beta.1`을 main 위로 옮긴 PR과 공개. 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다
+- `release/1.0.0-beta.1` PR과 공개. 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다
 - 코드 서명 인증서(선택, 1.x)
 
 ## 1.0 범위에서 빼는 것
@@ -258,9 +258,9 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 
 | 단계 | 상태 | 남은 결정 |
 | --- | --- | --- |
-| V1-1 기본값과 동작 결정 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-2 공개 API 경계 정리 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-4 저장·문서 형식의 버전 정책 | 결정과 구현 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-5 실제 게임 한 편 | 게임과 기록 완료(브랜치 `feat/v1-defaults`, 아직 PR 전) | 없음 |
-| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사, Firefox 엔진 확인, 정식 버전 도구와 결정 완료(브랜치 `feat/v1-defaults`, 아직 PR 전). `1.0.0-beta.1` 준비는 로컬 브랜치 `release/1.0.0-beta.1`에 완료. 실기기·실물 GPU·macOS·Linux 확인과 공개가 남음 | 없음(공개 승인만 남음) |
+| V1-1 기본값과 동작 결정 | 결정과 구현 완료(PR #150, 2026-12-14 merge) | 없음 |
+| V1-2 공개 API 경계 정리 | 결정과 구현 완료(PR #150, 2026-12-14 merge) | 없음 |
+| V1-3 실행 중 개체 갱신과 런타임 시작 준비 | 결정과 구현 완료(PR #150, 2026-12-14 merge) | 없음 |
+| V1-4 저장·문서 형식의 버전 정책 | 결정과 구현 완료(PR #150, 2026-12-14 merge) | 없음 |
+| V1-5 실제 게임 한 편 | 게임과 기록 완료(PR #150, 2026-12-14 merge) | 없음 |
+| V1-6 릴리스 후보 검증 | 자동으로 할 수 있는 검사, Firefox 엔진 확인, 정식 버전 도구와 결정 완료(PR #150, 2026-12-14 merge). `1.0.0-beta.1` 준비는 브랜치 `release/1.0.0-beta.1`(main 위)에 완료. 실기기·실물 GPU·macOS·Linux 확인과 공개가 남음 | 없음(공개 승인만 남음) |
