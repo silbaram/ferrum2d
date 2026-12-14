@@ -187,6 +187,13 @@ export interface FerrumLifecycleApi {
   pause(): void;
   resume(): void;
   stop(): void;
+  /**
+   * Runs exactly one frame now, as the animation loop would: input, simulation, frame callbacks and
+   * rendering. For tests and play checks. Works before `start()`, after `pause()` or after `stop()`,
+   * and throws while the loop is running or inside a frame callback. `deltaSeconds` defaults to 1/60;
+   * use 0 or 0.0001..0.05, the loop's own range.
+   */
+  stepFrame(deltaSeconds?: number): void;
   destroy(): void;
   time(): number;
   version(): string;

@@ -229,6 +229,17 @@
         "UNIFIED_PHYSICS_COLLISION_LAYOUT",
         "FerrumUnifiedPhysicsCollisionApi",
         "UnifiedPhysicsCollisionBufferView",
+        "encodePhysicsEntityHandles",
+        "encodeUnifiedPhysicsPlanarPoses",
+        "readUnifiedPhysicsBodyStates",
+        "readUnifiedPhysicsCharacterStates",
+        "readUnifiedPhysicsCollisionEvents",
+        "unifiedPhysicsCollisionPartner",
+        "UnifiedPhysicsBodyState",
+        "UnifiedPhysicsCharacterState",
+        "UnifiedPhysicsCollisionEvent",
+        "UnifiedPhysicsCollisionParticipant",
+        "UnifiedPhysicsPlanarPose",
         "UNIFIED_PHYSICS_CONTACT_LAYOUT",
         "UNIFIED_PHYSICS_OBSERVATION_LAYOUT",
         "UNIFIED_PHYSICS_COUNTER_LAYOUT",
@@ -473,7 +484,11 @@
         "RuntimeFrameTraceOptions",
         "RuntimeFrameTraceSample",
         "RuntimeFrameTraceCapture",
-        "RuntimeFrameTraceSnapshot"
+        "RuntimeFrameTraceSnapshot",
+        "createPlayCheck",
+        "PlayCheck",
+        "PlayCheckOptions",
+        "PlayCheckRuntime"
       ]
     }
   ],

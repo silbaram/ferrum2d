@@ -419,6 +419,9 @@ export interface FerrumRuntime {
   pause(): void;
   resume(): void;
   stop(): void;
+  /** Runs one whole frame now (simulation, `onFrame`, rendering) while the loop is paused or stopped.
+   * See `engine.stepFrame`; `createPlayCheck` in `/quality` builds play checks on it. */
+  stepFrame(deltaSeconds?: number): void;
   destroy(): void;
 }
 
@@ -788,6 +791,7 @@ export async function createFerrumRuntime(options: FerrumRuntimeOptions): Promis
       pause: () => runtimeEngine.pause(),
       resume: () => runtimeEngine.resume(),
       stop: () => runtimeEngine.stop(),
+      stepFrame: (deltaSeconds) => runtimeEngine.stepFrame(deltaSeconds),
       destroy: () => {
         if (destroyed) {
           return;

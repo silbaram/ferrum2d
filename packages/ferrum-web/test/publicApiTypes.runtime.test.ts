@@ -838,6 +838,7 @@ test("public API runtime profiler, snapshots, renderer options, and frame types"
     assetHost: {} as AssetHost,
     reconnectDataScene: () => { throw new Error("No authored scene"); },
     start: () => undefined,
+    stepFrame: () => undefined,
     pause: () => undefined,
     resume: () => undefined,
     stop: () => undefined,

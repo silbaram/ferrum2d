@@ -240,8 +240,8 @@ create-game으로 시작해 Studio와 AI agent 흐름으로 게임 한 편을 �
 남은 일(사람의 확인이나 승인이 필요하다):
 
 - Safari·iOS·Android 실기기와 실물 Firefox 확인, 실물 GPU에서 `smoke:hd2d-combat`·`smoke:spatial-webgpu`와 프레임·메모리 기록
-- macOS·Linux 설치판과 이전 설치판에서의 업데이트 확인
-- `1.0.0-beta.1` 공개. 릴리스 준비는 PR #151로 main에 들어갔다(2026-12-14). 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다
+- macOS 설치판 실행과 이전 설치판에서의 업데이트 확인. `1.0.0-beta.1`은 macOS 실행 확인 없이 공개하고 릴리스 노트의 알려진 제한에 남긴다(2026-12-14 결정). Linux 설치판은 싣지 않는다(PR #154)
+- `1.0.0-beta.1` 공개. 릴리스 준비는 PR #151로 main에 들어갔다(2026-12-14). 공개 workflow("Prepare GitHub Release assets"), tag, GitHub Release는 실행 직전에 승인을 받는다. Studio 설치판은 workflow가 OS마다 만들고, 공개 전에 OS별 수동 확인(파일 선택, 저장, 이미지, handoff, 캔버스)을 거친다. 공개 전 dogfood 게임이 찾은 AI 사용성 문제 다섯 가지(물리 상태·충돌 읽기 helper, 평면 자세, 씬의 충돌 이벤트 설정, 첫 게임 레시피, 플레이 검증)는 공개 전에 고치고 draft를 다시 만든다
 - 코드 서명 인증서(선택, 1.x)
 
 ## 1.0 범위에서 빼는 것

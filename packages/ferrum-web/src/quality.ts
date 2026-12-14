@@ -98,6 +98,8 @@ export type {
 } from "./public/workflowExports.js";
 
 export type { RuntimeFrameTraceOptions, RuntimeFrameTraceSample, RuntimeFrameTraceCapture, RuntimeFrameTraceSnapshot } from "./runtimeFrameTrace.js";
+export { createPlayCheck } from "./playCheck.js";
+export type { PlayCheck, PlayCheckOptions, PlayCheckRuntime } from "./playCheck.js";
 
 // Names that were reachable only through the root aggregate before 1.0.
 export type {

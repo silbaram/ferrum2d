@@ -25,6 +25,7 @@ AI에게 게임 개발을 맡길 때는 아래 개발 안내를 전달하면 됩
 | --- | --- |
 | 환경만 설치하고 게임 코드는 만들지 않기 | [AI 설치 지침](engine/ai-agent-install.md) |
 | 요구사항을 지원 기능과 연결하기 | [AI 기능 찾기](engine/ai-feature-guide.md) |
+| 템플릿 없이 첫 게임을 만들고 플레이로 검증하기 | [첫 게임 레시피](engine/first-game-recipe.md) |
 | 수정할 파일·실행 연결·검증 명령 판단 | [AI 게임 개발 안내](engine/ai-game-development.md) |
 
 게임 프로젝트에 설치된 agent 지침과 공개 타입을 우선 확인합니다.

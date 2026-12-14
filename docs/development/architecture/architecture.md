@@ -95,6 +95,9 @@ callback 안의 stop/pause/restart가 중복 예약을 만들지 않게 한다.
 frame 단계에서 예외가 발생하면 scheduler는 실행 상태와 예약된 RAF를 정리한 뒤 원래 예외를 전달한다.
 Rust update 실패 뒤에는 audio/render/`onFrame`을 실행하지 않으며, facade의 frame 진행 표시는 `finally`에서
 해제한다. 실패 처리 후 명시적으로 다시 시작하거나 checkpoint·해제를 실행할 수 있다.
+`stepFrame(deltaSeconds)`는 RAF가 돌지 않을 때 같은 파이프라인을 한 번 실행한다. 같은 frame 진행 표시를
+사용하므로 frame callback·native authoring 안의 재진입은 거절한다. `/quality`의 `createPlayCheck`가 이 경로로
+템플릿 밖 게임의 프레임 단위 검증을 한다.
 새 Core의 frame/manual step 오류는 checked entry의 `Result` 반환으로 전달한다. `&mut self` export 내부에서
 직접 JS 예외를 던져 Wasm borrow guard의 해제를 건너뛰지 않는다. SDK는 해당 entry가 있으면 기존 호출을
 대체해 한 번만 실행하며, 이전 Core에는 기존 void entry를 사용한다.

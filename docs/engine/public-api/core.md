@@ -1358,6 +1358,38 @@ ground/carry 핸들은 해당 physics world의 native object identity이며 **re
 presence flag가 없는 핸들 필드는 무시한다. flags는 접지·슬라이딩·천장·다른 캐릭터/장애물 차단·풀이 한도도 구분한다.
 반환 view는 다음 character query, memory.grow 또는 engine 해제 전까지 유효하다. 풀이 한도는 해의 부재나 성능 수용을 증명하지 않는다.
 
+#### 상태와 충돌을 객체로 읽기
+
+칸 번호를 직접 읽지 않으려면 `/core`의 읽기 helper로 borrowed view를 객체 배열로 복사한다.
+행마다 작은 객체를 만들므로 개체가 많고 매 프레임 읽는 곳에서는 view를 직접 읽는다.
+view가 무효가 되기 전(다음 같은 종류의 읽기 전)에 부른다.
+
+| 함수 | 입력 view | 행 객체 |
+| --- | --- | --- |
+| `readUnifiedPhysicsBodyStates(view)` | `queryUnifiedPhysicsBodyStates` | `entity`, `position`, `rotation`(XYZW), `planarRotationRadians`, `linearVelocity`, `angularVelocity`, `sleeping` |
+| `readUnifiedPhysicsCharacterStates(view)` | `queryUnifiedPhysicsCharacterStates` | `entity`, 접지·충돌 boolean, `groundCollider?`, `translation`, `velocity`, `carryTranslation`, `verticalSpeed` |
+| `readUnifiedPhysicsCollisionEvents(view)` | `drainUnifiedPhysicsCollisionEvents`, `queryUnifiedPhysicsCollisionPairs` | `phase`(`"enter"`·`"exit"`·`"active"`), `sensor`, `removed`, `first`, `second` |
+
+캐릭터의 boolean은 `grounded`, `sliding`, `hitCeiling`, `blockedByCharacter`, `blockedByObstacle`, `carried`(움직이는 지지체가 운반)다.
+`translation`은 위치가 아니라 마지막 틱에 움직인 양이다. 위치는 body state의 `position`으로 읽는다.
+충돌 참가자는 `entity?`(지형이면 없음), `sensor`, `collider`, `terrain?`(`kind`·`id`·`tileIndex`)을 가진다.
+`unifiedPhysicsCollisionPartner(event, entity)`는 그 entity가 참가한 접촉에서 반대쪽 참가자를, 아니면 `undefined`를 돌려준다.
+누락 여부는 원래 view의 `droppedEvents`·`droppedTransitions`로 확인한다.
+
+```ts
+import {
+  encodePhysicsEntityHandles, readUnifiedPhysicsCharacterStates, readUnifiedPhysicsCollisionEvents,
+  unifiedPhysicsCollisionPartner,
+} from "@ferrum2d/ferrum-web/core";
+
+const player = encodePhysicsEntityHandles([playerHandle]);
+const [character] = readUnifiedPhysicsCharacterStates(engine.queryUnifiedPhysicsCharacterStates(player));
+for (const event of readUnifiedPhysicsCollisionEvents(engine.drainUnifiedPhysicsCollisionEvents())) {
+  const other = event.phase === "enter" ? unifiedPhysicsCollisionPartner(event, playerHandle) : undefined;
+  if (other?.sensor && other.entity) collect(other.entity);
+}
+```
+
 ### 통합 바디 명령 batch
 
 `FerrumUnifiedPhysicsCommandApi`는 `FerrumEngine`에 포함되며 core에서 타입을 제공한다.
@@ -1380,6 +1412,19 @@ pose는 world XYZ/XYZW, force·torque·impulse는 world 축 기준이다. 입력
 지속 힘을 교체할 때는 clear 후 새 값을 보낸다. 충격은 한 번 적용하며 이후 가속도를 유지하지 않는다.
 planar pose는 Z 위치와 X/Y quaternion 성분이 0이어야 한다. force/impulse는 잠긴 축 성분을
 native inverse mass/inertia로 제한한다. 잠긴 축의 속도를 직접 지정하는 기존 velocity batch는 거부한다.
+
+`encodePhysicsEntityHandles(handles)`는 entity handle 배열을 위 `handles` 형식의 새 `Uint32Array`로 만든다.
+`encodeUnifiedPhysicsPlanarPoses(poses, into?)`는 `planar-xy`의 `{ x, y, rotationRadians? }`를
+`setUnifiedPhysicsPoses`·`setUnifiedPhysicsKinematicTargets`가 받는 7개 값으로 바꾼다. z와 X/Y quaternion은 0,
+회전은 +Z 축 기준 radian(기본 0)이다. `into`에는 pose마다 정확히 7칸인 배열을 넘겨 매 프레임 재사용할 수 있다.
+
+```ts
+import { encodePhysicsEntityHandles, encodeUnifiedPhysicsPlanarPoses } from "@ferrum2d/ferrum-web/core";
+
+const lift = encodePhysicsEntityHandles([handles.lift!]);
+const pose = new Float32Array(7);
+engine.setUnifiedPhysicsKinematicTargets(lift, encodeUnifiedPhysicsPlanarPoses([{ x, y: 200 }], pose));
+```
 
 controller가 소유한 body에는 kinematic target을 지정할 수 없다. teleport는 capsule up 축을 보존해야 하며
 완료된 controller 상태와 support를 초기화한다. 기존 대기 입력 자체는 지우지 않는다.
@@ -1479,7 +1524,8 @@ Kind 1은 solved impulse·approach speed, kind 2는 swept projectile 도착 frac
 
 `setUnifiedPhysicsCollisionEventsEnabled(true)`로 수집을 켜고
 `drainUnifiedPhysicsCollisionEvents()`로 native enter/exit를 한 번에 읽는다.
-기본값과 월드 재설정 직후는 off다. enable 상태가 바뀌면 이 스트림의 대기 이벤트와 누락 수를 비우며,
+기본값과 월드 재설정 직후는 off다. Data Scene은 `physics.collisionEvents: true`이면 적용·`transition`·`reapply`마다
+다시 켠다. enable 상태가 바뀌면 이 스트림의 대기 이벤트와 누락 수를 비우며,
 같은 값을 반복 설정하면 유지한다. 이미 접촉 중인 pair의 enter를 새로 만들지 않으므로 처음 켤 때는
 `queryUnifiedPhysicsCollisionPairs()`로 현재 목록을 함께 읽는다.
 
@@ -2474,6 +2520,12 @@ frame 단계에서 예외가 발생하면 loop는 멈추고 예약한 RAF를 취
 Rust update 실패 시 해당 frame의 audio/render/`onFrame`은 실행하지 않는다. 실패한 callback이 끝난 뒤
 checkpoint를 사용하거나 `start()`로 다시 시작할 수 있다.
 효과 target은 객체와 클래스 인스턴스를 모두 받을 수 있고, 등록한 메서드는 원래 receiver를 유지한다.
+
+`engine.stepFrame(deltaSeconds = 1/60)`와 `runtime.stepFrame(deltaSeconds)`는 루프가 돌지 않을 때
+(`start()` 전, `pause()`·`stop()` 뒤) 실제 루프와 같은 한 프레임(입력·시뮬레이션·frame callback·렌더)을 바로 실행한다.
+테스트와 플레이 검증용이다. 루프가 도는 중이나 frame callback·native authoring 안에서 부르면 오류다.
+`deltaSeconds`는 0 또는 0.0001..0.05로 루프와 같은 범위다. 프레임 사이 microtask는 실행하지 않으므로
+`queueMicrotask`로 미룬 씬 전환까지 진행하려면 `/quality`의 `createPlayCheck`를 쓴다.
 
 ## Flat lighting receivers
 

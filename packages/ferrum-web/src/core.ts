@@ -544,6 +544,10 @@ export type { UnifiedPhysicsCharacterOptions, UnifiedPhysicsCharacterStateBuffer
 
 export { UNIFIED_PHYSICS_COLLISION_LAYOUT } from "./unifiedPhysicsCollisions.js";
 export type { FerrumUnifiedPhysicsCollisionApi, UnifiedPhysicsCollisionBufferView } from "./unifiedPhysicsCollisions.js";
+export { encodePhysicsEntityHandles, encodeUnifiedPhysicsPlanarPoses, readUnifiedPhysicsBodyStates,
+  readUnifiedPhysicsCharacterStates, readUnifiedPhysicsCollisionEvents, unifiedPhysicsCollisionPartner } from "./unifiedPhysicsReaders.js";
+export type { UnifiedPhysicsBodyState, UnifiedPhysicsCharacterState, UnifiedPhysicsCollisionEvent,
+  UnifiedPhysicsCollisionParticipant, UnifiedPhysicsPlanarPose } from "./unifiedPhysicsReaders.js";
 
 export { UNIFIED_PHYSICS_CONTACT_LAYOUT, UNIFIED_PHYSICS_OBSERVATION_LAYOUT, UNIFIED_PHYSICS_COUNTER_LAYOUT } from "./unifiedPhysicsObservations.js";
 export type { FerrumUnifiedPhysicsObservationApi, UnifiedPhysicsContactQuery, UnifiedPhysicsNumericRows,

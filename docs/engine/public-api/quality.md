@@ -8,6 +8,7 @@ import {
   RuntimeProfiler,
   evaluateRuntimeProfilerBudget,
   createGameplayReplayRun,
+  createPlayCheck,
   diagnosticReport,
 } from "@ferrum2d/ferrum-web/quality";
 ```
@@ -111,6 +112,24 @@ agent가 수정 제안에 사용하기 쉬운 형태로 요약한다.
 
 Replay helper는 CI와 agent workflow의 evidence를 만들기 위한 API다. public gameplay runtime에서
 매 frame callback 대신 replay artifact를 검증 기준으로 사용한다.
+
+## 직접 만든 게임의 플레이 검증
+
+`createPlayCheck(runtime, state, options?)`는 템플릿 밖에서 만든 게임을 테스트가 프레임 단위로 플레이하게 한다.
+`state`는 게임이 정한 상태를 돌려주는 함수다. 개발 빌드에서만 `globalThis.ferrumPlayCheck` 같은 이름으로 열고,
+Playwright의 `page.evaluate`에서 부른다. 전체 예는 [첫 게임 레시피](../first-game-recipe.md#3-플레이-검증)에 있다.
+
+| 메서드 | 계약 |
+| --- | --- |
+| `hold()` | `runtime.pause()`로 루프를 멈춘다. 이후 `step`만 게임을 진행한다. |
+| `press(state)` | virtual input source(기본 `"play-check"`)의 `controls`·`buttons`를 바꾼다. `press({})`는 모두 놓는다. |
+| `step(frames = 1)` | `runtime.stepFrame(deltaSeconds)`를 `frames`번 실행하고 마지막 상태를 Promise로 돌려준다. 프레임마다 microtask를 실행해 `queueMicrotask`로 미룬 씬 전환도 진행한다. |
+| `state()` | 지금 상태를 돌려준다. |
+| `release()` | 누른 입력을 놓고 `runtime.resume()`한다. |
+
+`options.deltaSeconds`(기본 1/60)와 `options.inputSource`를 바꿀 수 있다. action을 키 코드가 아닌 `control`이나
+`virtualButton`에 묶어야 `press`가 같은 action을 누른다. `setTimeout`·네트워크 대기는 기다리지 않는다.
+검증은 실제 시간보다 빨리 진행하므로 게임 타이머는 `performance.now()` 대신 `frame.frameTimeMs`·`frame.timeSeconds`로 잰다.
 
 ## Debug Gizmo And Screenshot
 

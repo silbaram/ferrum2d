@@ -18,7 +18,8 @@
    함수·옵션·주석을 확인한다. 선언 파일은 참조용으로 읽고, 게임 코드에서는 아래의 공개 하위 경로로 가져온다.
 4. **기능 선택:** 아래 표에서 요구사항을 찾아 엔진이 이미 제공하는 기능을 먼저 조합한다.
    필요한 입력값·에셋·지원 범위와 선택한 API를 짧게 기록한다. 모든 문서를 한꺼번에 읽을
-   필요는 없으며 해당 기능의 reference를 확인한다.
+   필요는 없으며 해당 기능의 reference를 확인한다. 템플릿 없이 처음 만드는 게임은
+   [첫 게임 레시피][recipe]의 입력 → 캐릭터 → 센서 → 씬 전환 → 플레이 검증 흐름에서 시작한다.
 5. **버전별 상세 문서:** 아래 링크는 1.0.0-beta.1에 고정돼 있다. 다른 릴리즈라면 출처가 확인된
    저장소와 tag의 동일 문서 경로를 사용한다. 공식 tag 형식은 `ferrum-web-v<version>`이다.
    `main`이나 planning 문서를 설치 버전의 기능 증거로 삼지 않는다. 로컬 `1.0.0` 빌드는
@@ -56,7 +57,7 @@ root import는 [이전 안내][migration]의 "1.0에서 지운 API"를 따라 su
 | 시작 시점·렌더러 선택 | `createFerrumRuntime({ autostart: false, rendererPreference: "webgpu" })`, `runtime.start()` | 입력과 씬을 연결한 뒤 시작한다. 기본 렌더러는 WebGL2다 | [런타임 옵션][startup], [Core][core] |
 | 탐험 등 고유한 게임 씬 만들기 | `/authoring` `resolveSceneAuthoringDocument`, `applyDataSceneAuthoringDocument`; `createFerrumRuntime({ dataScene })` | ObjectDefinition/prefab과 instance, components, behavior를 구성. instance의 `props.components`는 프리팹 값을 통째로 바꾸므로 일부만 다르면 `props.componentOverrides`로 덮음. 행동 없는 벽·마커는 행동을 적지 않아도 됨. Shooter 설정을 범용 씬으로 가정하지 않음 | [Data Scene][scene] |
 | 적용된 개체를 다시 적용하지 않고 바꾸기 | `runtime.dataScene.updateSprites`, `addInstances`, `removeInstances`; `engine.updateDataSceneSprites`, `setDataSceneCollisionTiles` | 위치·보이기·회전·크기·기준점·색·불투명도와 격자 칸을 바꾸는 저빈도 명령이다. 매 프레임 많은 개체를 움직이는 용도가 아님. 몸체가 있는 개체의 위치는 물리 API로 옮기고, 더하고 빼는 인스턴스는 그림만 있는 것이다(1.0.0-beta.1) | [Core][core] |
-| 방/레벨 전환·일시정지 | `runtime.dataScene.transition`, `reapply`, `pause`, `resume`, `complete` | `dataScene` 옵션으로 시작한 runtime인지 확인. 전환/reapply reset 뒤 새 handle로 카메라·행동 연결. `onFrame` 안에서 부르면 오류이므로 `queueMicrotask`로 프레임 뒤에 실행 | [Core][core] |
+| 방/레벨 전환·일시정지 | `runtime.dataScene.transition`, `reapply`, `pause`, `resume`, `complete` | `dataScene` 옵션으로 시작한 runtime인지 확인. 전환/reapply reset 뒤 새 handle로 카메라·행동 연결. `onFrame` 안에서 부르면 오류이므로 `queueMicrotask`로 프레임 뒤에 실행 | [Core][core], [레시피][recipe] |
 | 이미지·색·크기·피벗·가림 순서 | `/authoring` `resolveDataSceneComponentsSpec`, `components.visual` | `texture`, `width/height`, `originX/Y`, `tint`, `layer`, `depthSort`. 배경과 월드 band를 구분 | [Native actor][native] |
 | 캐릭터 이미지와 충돌체를 같이 이동 | `components.visual`, `collider`, `body`; `/core` 물리 API | sprite와 body를 같은 entity에 조립. body 종류·충돌 layer·heightSpan 설정. TS에서 별도 좌표를 매 프레임 복제하지 않음 | [Native actor][native], [Physics][physics] |
 | 대기·걷기·방향별 애니메이션 | `visual.animationSet`; `engine.configureDataSceneSpriteAnimation`, `updateDataSceneSpriteAnimations` | atlas UV frame, clip id/fps, flip, pause/seek를 사용. beta.7의 주인공은 `configureDataSceneMovementAnimation`으로 이동과 자동 연결; 여러 actor 수동 변경은 batch | [표현 확장][presentation] |
@@ -92,6 +93,9 @@ root import는 [이전 안내][migration]의 "1.0에서 지운 API"를 따라 su
 | --- | --- | --- | --- |
 | 충돌·센서·강체·조인트·공간 질의 | `/core` `resolvePhysicsSpec`, `createPhysicsWorldFromSpec`; `engine` body/query API | 지원 collider, raycast/shape cast, timestep/CCD/layer 범위를 확인. 통합 월드의 형상·축은 [공간 씬][spatial] 참조 | [Physics][physics] |
 | 통합 물리의 캐릭터와 관절 | `engine.configureUnifiedPhysics`, `configureUnifiedPhysicsCharacter`, `queryUnifiedPhysicsJointStates` | 평면·공간에 맞는 축을 선택한다. 캐릭터는 위치 키네마틱 바디의 캡슐을 사용한다 | [Core][core], [좌표계][coords] |
+| 물리 상태·충돌을 객체로 읽기 | `/core` `readUnifiedPhysicsBodyStates`, `readUnifiedPhysicsCharacterStates`, `readUnifiedPhysicsCollisionEvents`, `unifiedPhysicsCollisionPartner`, `encodePhysicsEntityHandles` | 칸 번호(`UNIFIED_PHYSICS_*_LAYOUT`)를 직접 읽지 않는다. 땅에 있는지는 `grounded`, 위치는 body state의 `position`(캐릭터 `translation`은 이동량). 개체가 많아 매 프레임 할당이 부담될 때만 buffer를 직접 읽는다(1.0.0-beta.1) | [Core][core], [레시피][recipe] |
+| 센서로 줍기·도착 처리 | 씬 `physics.collisionEvents: true`, collider `sensor: true`; `engine.drainUnifiedPhysicsCollisionEvents` | 새 물리 월드는 이벤트 수집이 꺼진 채 시작한다. 씬에 `collisionEvents`를 두면 전환·재적용 뒤에도 켜진다. 빠뜨리면 오류 없이 이벤트만 오지 않음(1.0.0-beta.1) | [Data Scene][scene], [레시피][recipe] |
+| 평면 월드의 움직이는 발판·적 | `/core` `encodeUnifiedPhysicsPlanarPoses`; `engine.setUnifiedPhysicsKinematicTargets` | `planar-xy`의 `{ x, y, rotationRadians? }`를 7칸 자세로 바꾼다. `into`로 같은 배열을 재사용(1.0.0-beta.1) | [Core][core] |
 | 캐릭터 지지면 조회·한도·속도 변경 | `engine.queryUnifiedPhysicsCharacterSupport`, `updateUnifiedPhysicsCharacterLimits`, `setUnifiedPhysicsCharacterVelocities`; `/core` `encodeUnifiedPhysicsCharacter` | 지지면 조회는 통합 공간 world에서 쓴다. 한도 변경은 접지·입력·외력을, 속도 변경은 대기 중인 점프를 유지한다 | [Core][core] |
 | 물체를 잠든 채 시작하기 | `engine.setUnifiedPhysicsSleeping` | 씬 적용 직후 재워도 첫 틱의 새 접촉과 그 전에 만든 관절은 깨우지 않는다(beta.11). 깨어 있는 몸체가 닿으면 깨어난다 | [Core][core] |
 | 타일 규칙·애니메이션 타일 | `/authoring` `applyTileRules`, `bakeAnimatedTileLayer`, `resolveAnimatedTileFrame` | 이웃 칸 규칙으로 타일을 고르고 애니메이션 타일 프레임을 정한다. beta.10 이하에는 root 경로에만 있다 | [Authoring][authoring] |
@@ -107,6 +111,7 @@ root import는 [이전 안내][migration]의 "1.0에서 지운 API"를 따라 su
 | 넓은 맵의 구역별 로딩 | `/authoring` `LevelChunkStreamer`, `createRuntimeLevelStreaming` | opt-in manifest/chunk와 load/unload 수명 정책 구성. 무제한 오픈월드 성능을 보장하지 않음 | [Authoring][authoring], [사용자 설명서][user] |
 | 픽셀 지형 일부 지우기 | `/labs` `createPixelMaskTerrain`, `createPixelMaskTerrainRuntime` | alpha patch와 collider 갱신 보조 기능. 대규모 파괴 지형은 별도 범위/성능 검증 필요 | [Labs][labs] |
 | GPU 시간과 Wasm 확보 용량 | `gpuTiming`, `renderer.gpuTimingStats`, `engine.memoryStats().wasmLinearMemoryBytes` | 타이머를 켜고 지원 여부와 유효한 표본을 확인한다. 확보 용량은 실제 사용량과 다르다 | [Core][core], [Quality][quality] |
+| 직접 만든 게임을 프레임 단위로 플레이 검증 | `/quality` `createPlayCheck`; `runtime.stepFrame`, `engine.stepFrame` | 개발 빌드에서만 hook을 열고 Playwright `page.evaluate`로 `hold` → `press` → `step` → 상태 확인. action은 `control`·`virtualButton`에 묶어야 누를 수 있고, 게임 타이머는 `performance.now()` 대신 프레임 시간으로 잰다(1.0.0-beta.1) | [Quality][quality], [레시피][recipe] |
 | 오류·성능·replay 확인 | `/quality` `RuntimeProfiler`, `diagnosticReport`, `createGameplayReplayRun`, `compareGameplayReplayRuns` | 실제 metric·시드·입력·snapshot을 기록. report 생성과 플레이 경험 검수 구분 | [Quality][quality] |
 
 오브젝트 배치를 눈으로 확인할 때는 프로젝트에 준비된 `ferrum:studio`와 authoring report를
@@ -130,7 +135,7 @@ JSON 진행 저장 범위와 문서 재적용 뒤 필요한 입력·애니메이
 | HD-2D 공간 씬과 정적 모델 | `0.1.0-beta.9` | 평면 투영과 공간 카메라 설정을 구분 |
 | 통합 Native 물리와 게임 파일 | `0.1.0-beta.10` | 설치 빌드에 맞는 저장본을 사용 |
 | 시작 에셋·취소, `display.fit`, 캐릭터 지지면·한도·속도, 비교용 캡처, 잠든 채 시작, `/authoring` 타일 helper | `0.1.0-beta.11` | 옵션·메서드가 없으면 업그레이드 범위를 설명. 타일 helper는 root 경로에서 가져오고, 재우기는 첫 틱 뒤에 요청 |
-| root import 삭제와 stable/preview subpath, body가 있는 collider의 기본 막힘, WebGL2 straight alpha, 적용된 개체 갱신·격자 칸 변경, 실행 중 입력 설정, Native 파일 `VERSION` code와 `reconnectDataScene`, 공유 프리팹 파일·자식·`componentOverrides` | `1.0.0-beta.1` | 이전 버전으로 만든 게임은 root import를 subpath로 옮기고, 감지 영역으로 쓰던 body의 collider에 `isTrigger: true`를 적는다. 메서드가 없으면 업그레이드 범위를 설명 |
+| root import 삭제와 stable/preview subpath, body가 있는 collider의 기본 막힘, WebGL2 straight alpha, 적용된 개체 갱신·격자 칸 변경, 실행 중 입력 설정, Native 파일 `VERSION` code와 `reconnectDataScene`, 공유 프리팹 파일·자식·`componentOverrides`, 물리 읽기 helper·평면 자세, 씬 `physics.collisionEvents`, `stepFrame`·`createPlayCheck` | `1.0.0-beta.1` | 이전 버전으로 만든 게임은 root import를 subpath로 옮기고, 감지 영역으로 쓰던 body의 collider에 `isTrigger: true`를 적는다. 메서드가 없으면 업그레이드 범위를 설명 |
 
 모든 API의 도입 버전 목록은 아니다. 나머지 기능도 설치된 타입과 같은 버전의 문서를 확인한다.
 업그레이드할 때 JS/Wasm을 같은 runtime 패키지로 교체하고, agents 설치기의 `--dry-run`으로 지침 변경을 확인한 뒤 사용자 수정과 비교·병합한다.
@@ -226,6 +231,8 @@ const animationSet = resolveDataSceneSpriteAnimationSet({
 - **게임 변경:** `package.json.scripts`를 확인해 실제 존재하는 `ferrum:check` 또는
   `ferrum:validate`/`ferrum:smoke`/`build`를 선택한다. 데이터·행동은 authoring/replay report도 확인한다.
 - **화면·입력:** 브라우저에서 조작, resize/zoom, 캐릭터·배경 가림, HUD 입력 차단, 에셋 실패를 확인한다.
+- **플레이:** 템플릿 replay가 없는 게임은 `/quality`의 `createPlayCheck`로 정한 입력을 프레임 단위로 넣고
+  게임 상태(점수·스테이지·위치)를 확인한다. 키를 실시간으로 누르는 봇보다 결과가 일정하다.
 - **보고:** 설치 버전, 선택한 기능/API, 변경한 게임 파일, 실행 명령/결과, 미검수 항목을 남긴다.
 
 엔진 저장소 전용 `pnpm smoke:*`, Rust 빌드나 엔진 소스를 일반 게임 프로젝트에 요구하지 않는다.
@@ -249,3 +256,4 @@ const animationSet = resolveDataSceneSpriteAnimationSet({
 [files]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/native-game-files.md
 [startup]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/packages/ferrum-web/src/createFerrumRuntime.ts
 [migration]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/migration-guide.md
+[recipe]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/first-game-recipe.md

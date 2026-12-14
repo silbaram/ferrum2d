@@ -32,6 +32,7 @@ const agentGuideDocs = new Set([
   "engine/ai-game-development.md",
   "engine/ai-agent-install.md",
   "engine/ai-feature-guide.md",
+  "engine/first-game-recipe.md",
 ]);
 const documentationGroups = [
   { title: "간단 사용법", titleEn: "Simple guides", matches: (file) => userGuideDocs.has(file) },

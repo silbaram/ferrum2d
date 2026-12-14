@@ -16,6 +16,19 @@ package는 `1.0.0-beta.1`로 맞춘다.
 
 ### Added
 
+- 통합 물리의 상태와 충돌 이벤트를 칸 번호 없이 객체로 읽는다. `/core`의 `readUnifiedPhysicsBodyStates`·
+  `readUnifiedPhysicsCharacterStates`·`readUnifiedPhysicsCollisionEvents`가 borrowed buffer를 객체 배열로 복사하고
+  (`grounded`, `position`, `phase`, 참가자 `entity` 등), `unifiedPhysicsCollisionPartner`가 내 개체 반대쪽 참가자를 찾는다.
+  `encodePhysicsEntityHandles`는 handle 배열을 `[entityId, generation]` 배열로, `encodeUnifiedPhysicsPlanarPoses`는 평면
+  `{ x, y, rotationRadians }`를 kinematic target의 7칸 자세로 바꾼다.
+- Data Scene `physics.collisionEvents: true`가 적용·`transition`·`reapply`마다 충돌 이벤트 수집을 켠다. 새 물리 월드는
+  수집이 꺼진 채 시작해, 전환한 뒤 이벤트만 조용히 오지 않던 문제를 씬 설정으로 막는다.
+- `engine.stepFrame(deltaSeconds)`와 `runtime.stepFrame`이 멈춘 루프에서 실제 루프와 같은 한 프레임을 바로 실행한다.
+  `/quality`의 `createPlayCheck(runtime, state)`는 이를 써서 템플릿 밖에서 만든 게임을 정한 입력으로 프레임 단위로 플레이하고
+  상태를 돌려준다. Playwright `page.evaluate`에서 쓴다.
+- [첫 게임 레시피](docs/engine/first-game-recipe.md)를 더했다. 입력 → 캐릭터 → 센서 줍기 → 움직이는 발판 → 씬 전환 →
+  플레이 검증을 한 장으로 잇고, 엔진 테스트가 그 씬을 실제 Wasm에서 끝까지 플레이한다. 설치된 AI 기능 안내서와 playtest
+  skill이 이 경로를 가리킨다. 공개 전 dogfood 게임에서 AI가 막혔던 다섯 지점을 고친 것이다.
 - 적용된 Data Scene 개체를 씬을 다시 적용하지 않고 바꾼다. `engine.updateDataSceneSprites`(위치·보이기·회전·크기·기준점·색·불투명도), `engine.setDataSceneCollisionTiles`(격자 칸), `updateDataSceneSpriteAnimations`의 `speed`·`direction`, `runtime.dataScene.updateSprites`·`addInstances`·`removeInstances`·`authoringDocument()`를 더했다. 다른 개체의 handle은 그대로이며 native 저장에 들어간다.
 - `createFerrumRuntime`이 초기 씬 전에 시작 자원을 준비한다. `spatialModels` 옵션으로 공간 모델을 등록하고 GPU에 올리며, primitive 도형 텍스처를 스스로 만들고(`loadDataScenePrimitiveTextures`), 렌더러를 `flatLightingPreparer` 기본값으로 넘겨 lit 문서로 바로 시작한다.
 - 저장과 문서 형식의 버전 정책을 정했다([문서](docs/engine/public-api/format-versions.md)). 1.x는 1.0의 씬 문서·프리팹 라이브러리·patch·JSON 게임 상태를 계속 읽고, 더 새로운 버전은 `comes from a newer Ferrum2D` 안내와 함께 거절한다. Native 게임 파일은 같은 빌드 전용이며 다른 빌드의 파일은 새 오류 code `VERSION`으로 거절한다(이전에는 `DATA`).
