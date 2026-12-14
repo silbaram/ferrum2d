@@ -61,7 +61,7 @@ export function validatePaletteTexture(
   if (!info) throw new Error("paletteSwap requires a loaded image texture with color-space metadata; RenderTexture inputs are unsupported.");
   if (info.compressed) throw new Error("paletteSwap requires lossless RGB8: load the PNG without ktx2Url.");
   if (info.colorSpace === "srgb" && !linearTarget) {
-    throw new Error('paletteSwap cannot match legacy premultiplied sRGB exactly. Load the PNG with { colorSpace: "none" }, or use WebGL2 linear-srgb.');
+    throw new Error('paletteSwap cannot match legacy sRGB decoding exactly. Load the PNG with { colorSpace: "none" }, or use WebGL2 linear-srgb.');
   }
   return info.colorSpace === "srgb";
 }

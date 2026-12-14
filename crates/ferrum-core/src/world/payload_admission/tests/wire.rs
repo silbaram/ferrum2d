@@ -225,6 +225,9 @@ struct RawClip {
     looping: bool,
     emit_events: bool,
     timeline: Option<RawTimeline>,
+    direction: u32,
+    #[serde(with = "crate::checkpoint_codec::vector")]
+    durations_ms: Vec<f32>,
 }
 fn clip() -> RawClip {
     RawClip {
@@ -237,6 +240,8 @@ fn clip() -> RawClip {
             order: vec![0, 1, 2, 1],
             ends: vec![0.001, 0.003, 0.006, 0.008],
         }),
+        direction: 2,
+        durations_ms: vec![1., 2., 3.],
     }
 }
 fn with_clip(raw: &RawClip) -> World {
@@ -271,6 +276,17 @@ fn private_clip_timeline_order_ends_frames_and_playback_indices_are_checked() {
     let mut raw = clip();
     raw.timeline = None;
     rejected(&with_clip(&raw));
+    // The saved direction and authored durations must match the timeline they produced.
+    for direction in [0, 1, 3] {
+        let mut raw = clip();
+        raw.direction = direction;
+        rejected(&with_clip(&raw));
+    }
+    for durations in [vec![1., 2.], vec![1., 2., 0.5], vec![1., f32::NAN, 3.]] {
+        let mut raw = clip();
+        raw.durations_ms = durations;
+        rejected(&with_clip(&raw));
+    }
     let mut w = coverage();
     w.sprite_playbacks[0].as_mut().unwrap().active = 1;
     rejected(&w);

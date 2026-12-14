@@ -327,6 +327,50 @@ test("AudioManager routes AudioEvent channel ids to BGM, SFX, and UI buses", asy
   }
 });
 
+test("AudioManager unlock answers false when the browser never starts audio, and can retry", async () => {
+  // The Web Audio spec leaves resume() pending while the browser will not start audio.
+  let starts = false;
+  class StuckAudioContext extends FakeAudioContext {
+    override state: AudioContextState = "suspended";
+    override resume = (): Promise<void> => {
+      if (!starts) return new Promise<void>(() => undefined);
+      this.state = "running";
+      return Promise.resolve();
+    };
+  }
+
+  const globalWindow = globalThis as unknown as { window?: TestWindow };
+  if (!globalWindow.window) globalWindow.window = {};
+  const previous = globalWindow.window.AudioContext;
+  globalWindow.window.AudioContext = StuckAudioContext as unknown as typeof AudioContext;
+  // Capture the unlock timer instead of waiting for it.
+  const timers: { callback: () => void; delay: number }[] = [];
+  const previousSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((callback: () => void, delay: number) => {
+    timers.push({ callback, delay });
+    return timers.length;
+  }) as unknown as typeof setTimeout;
+  const manager = new AudioManager();
+
+  try {
+    const unlocked = manager.unlock();
+    let settled = false;
+    void unlocked.then(() => { settled = true; });
+    for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+    equal(settled, false);
+    equal(timers.length, 1);
+    equal(timers[0]!.delay, 2000);
+    timers[0]!.callback();
+    equal(await unlocked, false);
+    starts = true;
+    equal(await manager.unlock(), true);
+  } finally {
+    globalThis.setTimeout = previousSetTimeout;
+    manager.destroy();
+    globalWindow.window.AudioContext = previous;
+  }
+});
+
 test("AudioManager configures bus volume and unlocks suspended audio context", async () => {
   class SuspendedAudioContext extends FakeAudioContext {
     override state: AudioContextState = "suspended";

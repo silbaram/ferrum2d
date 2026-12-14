@@ -123,7 +123,7 @@ async function packTextures() {
   const {
     packTextureAtlas,
     textureAtlasDocumentToShooterAtlas,
-  } = await import("@ferrum2d/ferrum-web/labs");
+  } = await import("@ferrum2d/ferrum-web/authoring");
   const { resolveShooterGameSpec } = await import("@ferrum2d/ferrum-web/starter-scenes");
   const document = packTextureAtlas(config.sprites, {
     image: config.image,
@@ -246,7 +246,6 @@ function assetPipelineReport({
           "@ferrum2d/ferrum-web/core",
           "@ferrum2d/ferrum-web/authoring",
           "@ferrum2d/ferrum-web/starter-scenes",
-          "@ferrum2d/ferrum-web/labs",
         ] : undefined,
       },
       reports: [...reports, ...(pixelArt?.reports ?? [])],

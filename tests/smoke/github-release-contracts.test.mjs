@@ -26,10 +26,13 @@ before(async () => {
 });
 after(async () => { if (temp) await rm(temp, { recursive: true, force: true }); });
 
-test("exact beta releases only; reject mutable tags, malformed versions, and unsafe repository paths", () => {
+test("exact releases only; reject mutable tags, malformed versions, and unsafe repository paths", () => {
   assert.equal(githubRelease("ferrum-web-v0.1.0-beta.7").tag, "ferrum-web-v0.1.0-beta.7");
-  for (const version of [undefined, {}, "", "latest", "beta", "0.1.0", "01.1.0-beta.1", "0.1.0-beta.01", "0.1.0-beta.1\n", "0.1.0-beta.1/../x"]) {
-    assert.throws(() => githubRelease(version), /exact beta version/);
+  // From 1.0.0 a stable release is named x.y.z.
+  assert.equal(githubRelease("1.0.0").tag, "ferrum-web-v1.0.0");
+  assert.equal(githubRelease("ferrum-web-v1.0.0").runtime, "https://github.com/silbaram/ferrum2d/releases/download/ferrum-web-v1.0.0/ferrum2d-ferrum-web-1.0.0.tgz");
+  for (const version of [undefined, {}, "", "latest", "beta", "1.0", "1.0.0-rc.1", "1.0.0+build", "01.1.0-beta.1", "0.1.0-beta.01", "0.1.0-beta.1\n", "0.1.0-beta.1/../x"]) {
+    assert.throws(() => githubRelease(version), /exact release version/);
   }
   for (const repository of ["", "https://github.com/o/r", "o/r.git", "o/../r", "o/r?x", "o/r;echo", "o/r\n"]) {
     assert.throws(() => githubRelease("0.1.0-beta.7", repository), /owner\/repo/);

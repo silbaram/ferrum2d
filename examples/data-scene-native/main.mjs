@@ -1,5 +1,5 @@
 // Optional consumer recipe. Copy into a game only when gameplay is requested.
-import { createEngine, createDataSceneView, WebGL2Renderer, BITMAP_FONT_ATLAS_FORMAT, BITMAP_FONT_ATLAS_VERSION } from "@ferrum2d/ferrum-web/core";
+import { createEngine, createDataSceneView, decodeRenderCommands, WebGL2Renderer, BITMAP_FONT_ATLAS_FORMAT, BITMAP_FONT_ATLAS_VERSION } from "@ferrum2d/ferrum-web/core";
 import { applyDataSceneAuthoringDocument } from "@ferrum2d/ferrum-web/authoring";
 
 export async function startNativeScene(canvas) {
@@ -35,9 +35,9 @@ export async function startNativeScene(canvas) {
       if (debugEnabled) renderer.renderPhysicsDebugLines(state.physicsDebugLineBuffer, { x: state.cameraX, y: state.cameraY });
       const stats = renderer.renderPostProcess();
       // QA evidence is opt-in here; gameplay does not copy individual sprite transforms.
-      frame = { camera, commands: structuredClone(state.renderCommands), entityCount: state.entityCount,
+      frame = { camera, commands: decodeRenderCommands(state.renderCommandBuffer), entityCount: state.entityCount,
         lineCount: state.physicsDebugLineBuffer.lineCount, stats: { ...stats } };
-    }, undefined, undefined, () => renderer.viewportSize(), { includeDeprecatedRenderCommands: true, includePhysicsDebugLines: true });
+    }, undefined, undefined, () => renderer.viewportSize(), { includePhysicsDebugLines: true });
     function apply() {
       const applied = applyDataSceneAuthoringDocument(engine, document);
       actor = applied.entityHandles.actor; tree = applied.entityHandles.tree;

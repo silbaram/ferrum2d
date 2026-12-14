@@ -510,8 +510,6 @@ test("public API runtime profiler, snapshots, renderer options, and frame types"
     },
   };
   const options: CreateEngineOptions = {
-    includeDeprecatedRenderCommands: false,
-    useWorkerClock: true,
     includeAudioEvents: true,
     includeCollisionEvents: true,
     includeEffectEvents: true,
@@ -902,8 +900,6 @@ test("public API runtime profiler, snapshots, renderer options, and frame types"
   };
   const publicDecodePhysicsDebugLines: PublicApi["decodePhysicsDebugLines"] = decodePhysicsDebugLines;
   const physicsDebugLine: PhysicsDebugLineView = publicDecodePhysicsDebugLines(physicsDebugLineBuffer)[0];
-  equal(options.includeDeprecatedRenderCommands, false);
-  equal(options.useWorkerClock, true);
   equal(fixedTimestepOptions.enabled, true);
   options.lifecycle?.onStart?.({
     timeSeconds: 0,
@@ -990,7 +986,6 @@ test("public API runtime profiler, snapshots, renderer options, and frame types"
     effectEvents: [],
     physicsDebugLineBuffer,
     physicsDebugLines: [physicsDebugLine],
-    renderCommands: [],
     renderCommandBuffer: {
       buffer: new Float32Array(0),
       commandCount: 0,

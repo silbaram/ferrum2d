@@ -27,7 +27,7 @@ import {
 ## 독립 native helper 초기화
 
 `initializeFerrumWasm(module?: BufferSource | WebAssembly.Module): Promise<void>`는
-world·renderer 없이 Wasm 모듈만 준비한다. root 및 `/core`에서 export한다.
+world·renderer 없이 Wasm 모듈만 준비한다. `/core`에서 export한다.
 브라우저 기본 호출은 package의 Wasm URL을 로드하고, headless/custom host는 bytes나 컴파일된 모듈을 전달한다.
 반복 호출은 초기화된 모듈을 재사용하며 게임 상태를 초기화하지 않는다.
 
@@ -262,7 +262,21 @@ const runtime = await createFerrumRuntime({
   시작 실패·취소나 `runtime.destroy()` 뒤에는 렌더러의 `resize()`를 호출하지 않는다.
 - `runtime.rendererBackend`는 실제 백엔드인 `"webgl2"` 또는 `"webgpu"`를 반환한다. 주입한 렌더러가 SDK의
   `WebGL2Renderer`·`WebGPURenderer`가 아니면 `"custom"`이다.
+- `hud`와 `ui`의 기본 글꼴은 시스템 글꼴 목록이다. 한글 글꼴이 없는 기기(Linux 기본 설치, headless 캡처)에서는 한글이 □로 보인다.
+  한글을 쓰는 게임은 `ui: { theme: { font: "13px/1.35 'My Font', sans-serif" } }`처럼 웹 글꼴을 지정한다.
+- 반환 타입은 옵션에 따라 좁혀지지 않는다. `dataScene`을 넘겨도 `runtime.dataScene`은 선택 타입이고 `rendererBackend`에는
+  `"custom"`이 남는다. 옵션의 `inputTransform`·`onFrame`이 `runtime`을 참조해도 타입이 순환하지 않게 하려는 선택이다.
+  시작 직후 `if (!runtime.dataScene) throw ...`처럼 한 번 확인한다.
   `onRendererFallback`은 런타임이 렌더러를 만들 때 `createRenderer`의 callback으로 전달하며, 기존 경고 출력은 그대로 유지한다.
+- 초기 씬을 적용하기 전에 런타임이 시작 자원을 준비한다. 초기 문서에 `kind: "primitive"` 도형이 있으면
+  `DATA_SCENE_PRIMITIVE_TEXTURES`의 흰 도형 텍스처를 아직 등록되지 않은 것만 만들어 둔다. 나중에 도형 문서로 바꾸는
+  게임은 `loadDataScenePrimitiveTextures(runtime.engine)`를 먼저 부른다.
+- `spatialModels: { [id]: SpatialModelAsset }`은 초기 씬 전에 `engine.registerDataSceneSpatialModel`로 등록하고,
+  렌더러에 `preloadSpatialModels`가 있으면 GPU 준비까지 기다린다. 엔진이 거절한 모델은 `runtime.spatialModels.<id>` 오류로
+  시작을 거절한다. `spatialModelPreparer`는 기본으로 넘기지 않는다. WebGPU 공간 씬의 모델 검증은 호출자가 고른다.
+- 렌더러에 `prepareFlatLighting`이 있으면 `flatLightingPreparer`의 기본값이 그 렌더러다. `profile: "lit"` 문서를
+  초기 문서로 바로 쓸 수 있고 `transition`·`reapply`에도 같이 쓴다. `FerrumRuntimeRenderer`는 선택 capability
+  `preloadSpatialModels`와 `prepareFlatLighting`을 가진다.
 
 `createRenderer(canvas, { preferred: "webgpu", spatial })`의 선택 공간 spec은 context 결정 전에
 지원 요구사항을 검사한다. `createFerrumRuntime({ dataScene })`는 초기 문서의 요구사항도 전달한다.
@@ -289,9 +303,40 @@ Rust update와 `onFrame`/overlay/profiler 흐름은 계속되고 renderer 통계
 메서드가 없으면 기존처럼 준비된 renderer로 취급한다. 복구 후에는 최신 provider 값을 다시 평가하며,
 반복 primitive 설정의 캐시는 setter가 성공한 뒤에만 갱신한다. provider나 setter의 일반 오류를 숨기지는 않는다.
 
+## 실행 중 Data Scene 개체 갱신
+
+씬 문서를 다시 적용하지 않고 적용된 개체 하나를 바꾸는 저빈도 명령이다. 다른 개체의 handle과 상태는 그대로다.
+상태는 Rust가 가지며 TypeScript는 따로 들고 있지 않는다. 매 프레임 많은 개체를 움직이는 용도가 아니다.
+
+| API | 하는 일 |
+| --- | --- |
+| `engine.updateDataSceneSprites(updates)` | handle마다 위치(`x`/`y`), 보이기(`visible`), `rotationRadians`, 크기(`width`/`height`), 기준점(`originX`/`originY`), `tint`(렌더 색 [r, g, b]), `opacity`를 바꾼다. |
+| `engine.dataSceneSpriteState(handle)` | 진단용으로 보이기·회전·크기·기준점·색·불투명도를 읽는다. |
+| `engine.setDataSceneCollisionTiles(column, row, width, height, tiles)` | Data Scene 격자(`physics.collisionTilemap`)의 사각형 영역을 바꾼다. 충돌과 그림이 같이 바뀐다. |
+| `runtime.dataScene.updateSprites(updates)` | 위 스프라이트 갱신을 인스턴스 id(`instance`)나 handle(`entity`)로 보낸다. `tint`에 sRGB `#RGB`·`#RRGGBB`를 쓰면 씬의 색 관리를 따른다. |
+| `runtime.dataScene.addInstances(instances, { fragment })` / `removeInstances(ids)` | 그림만 있는 인스턴스를 실행 중인 씬에 더하거나 뺀다. |
+| `runtime.dataScene.authoringDocument()` | 마지막으로 적용·편집한 작성 문서의 사본. JSON 진행 저장의 `authoringDocument`로 쓴다. |
+| `updateDataSceneSpriteAnimations`의 `speed`, `direction` | 개체마다 재생 배율(0..64)과 방향을 바꾼다. [애니메이션 재생 빠르기와 방향](../data-scene-presentation.md#재생-빠르기와-실행-중-방향) |
+
+- 스프라이트 갱신은 batch 전체가 원자적이다. 형식 오류는 diagnostic을 던지고, 없는·오래된·중복 handle이나 몸체가 있는
+  개체의 위치는 false로 거절하며 아무것도 바꾸지 않는다. 몸체가 있으면 `setPhysicsBodyPosition`으로 옮긴다.
+  짝(`x`/`y`, `width`/`height`, `originX`/`originY`)은 같이 넘긴다. 한 번에 16384개까지 받는다.
+- 숨긴 스프라이트는 개체·몸체·애니메이션이 그대로 돌고 그리기와 지면 그림자만 멈춘다.
+- 위치를 옮기면 Data Scene 길 찾기 장애물도 다시 맞춘다.
+- `tiles`는 사각형 전체를 채우는 id 하나나 `width * height`개의 행 우선 id다. id는 0(빈 칸)이거나 문서의
+  `definitions`에 있어야 한다. 격자 밖 칸, 없는 id, native 지형 검사 실패는 false이며 기존 격자를 그대로 둔다.
+- 더하기·빼기는 몸체와 충돌체가 없고 문서의 다른 곳(동작 레시피, 조명, 규칙 등)이 이름으로 가리키지 않는 인스턴스만
+  받는다. 빼는 인스턴스는 조각이 직접 나열한 것이어야 한다. 공간 문서, `instanceHandleRegistry`를 쓰는 씬은 거절한다.
+  텍스처는 더하기 전에 불러 둔다. 조건에 맞지 않으면 아무것도 바꾸지 않고 오류를 던진다.
+- `reapply`는 문서대로 다시 만든다. 스프라이트 갱신은 사라지고, 더하기·빼기로 바뀐 문서는 다음 reapply의 기준이 된다.
+- 저장: native checkpoint와 native 게임 파일은 World 전체를 저장하므로 위 갱신이 모두 들어간다. JSON
+  `DataSceneProgressSnapshot`은 문서가 정한 진행만 담아, 스프라이트 갱신·격자 칸·재생 배율과 방향을 담지 않는다.
+  더하기·빼기 뒤 JSON 진행은 `authoringDocument()`를 문서로 쓴다. gameplay replay는 JSON 진행을 비교하므로
+  이 갱신 때문에 어긋나지 않는다. 같은 입력에 같은 명령을 보내는 것은 게임 코드의 몫이다.
+
 ## 에셋 묶음 로딩과 취소
 
-`AssetLoadOptions`는 core/root에서 제공한다. `FerrumEngine.loadAssets`, `AssetLoader.loadAssets`,
+`AssetLoadOptions`는 core에서 제공한다. `FerrumEngine.loadAssets`, `AssetLoader.loadAssets`,
 `BrowserPlatformHost.loadAssets`의 세 번째 인자로 전달한다.
 
 초기 Data Scene에서 이름으로 텍스처를 참조하면 `createFerrumRuntime({ assets, assetLoadOptions, onAssetProgress, signal, dataScene })`로
@@ -374,6 +419,8 @@ water?.stop();
   listener 입력은 AudioContext 생성 전에 검증하므로 잘못된 입력으로 장치 연결을 시작하지 않는다.
 - `createPanner`가 없는 브라우저는 같은 voice 수명/버스의 일반 SFX로 재생하며 `voice.spatialized`가 false다.
   PannerNode가 있는 환경의 실제 할당 오류는 숨기지 않고 오류로 보고한다. user gesture에서 `audio.unlock()`을 호출한다.
+  브라우저가 오디오를 시작하지 않으면(자동 재생 설정, 출력 장치 없음) `resume()`이 끝나지 않으므로 `unlock()`은 최대 2초 뒤
+  `false`를 반환한다. 게임 시작을 `unlock()` 결과에 묶지 말고, 다음 사용자 입력에서 다시 호출할 수 있다.
 
 ### native 개체·카메라에 연결
 
@@ -434,7 +481,14 @@ ambience.destroy();
 `InputManager`는 기존 `snapshot()` 외에 `keyBindings`, `actionProfile`,
 `actionSnapshot()`, `setEnabled()`, `clear()`, `setVirtualInput()`을 제공한다.
 `InputActionSnapshot`, `InputKeyBindings`, `VirtualInputState`, `resolveInputActionProfile`은
-core/root에서 import한다. `0.1.0-beta.4`부터 제공하며 [입력 계약과 기존 게임 이행](../input-actions.md)을 참고한다.
+core에서 import한다. `0.1.0-beta.4`부터 제공하며 [입력 계약과 기존 게임 이행](../input-actions.md)을 참고한다.
+두 snapshot 사이에 눌렀다 뗀 키는 다음 `snapshot()`·`actionSnapshot()`에서 한 번 눌린 것으로 나온다.
+snapshot이 이미 눌린 채로 본 키는 뗀 뒤 다시 알리지 않는다. `clear()`는 아직 알리지 않은 키도 버린다.
+`input.configure(settings)`는 바인딩·프로필·게임패드 설정을 실행 중에 바꾸고(`InputManagerConfiguration`),
+`virtualControls.configureJoystick({ deadzone, maxDistance })`는 화면 조이스틱을 바꾼다.
+action은 `{ gamepadButton: n }`으로 게임패드 버튼에, 축은 `gamepadAxis: n`으로 아날로그 스틱 값에 묶는다.
+자세한 규칙은 [게임패드 버튼과 아날로그 축](../input-actions.md#게임패드-버튼과-아날로그-축)과
+[실행 중 입력 설정 바꾸기](../input-actions.md#실행-중-입력-설정-바꾸기)를 따른다.
 
 ## GPU 실행 시간과 Wasm 메모리
 
@@ -572,7 +626,7 @@ await runtime.engine.loadAssets({
 ```
 
 `ColorManagementMode`, `TextureColorSpace`, `TextureLoadOptions`, `srgbToLinear`,
-`linearToSrgb`는 core/root entrypoint에서 제공한다. 변환 함수는 0..1의 유한한
+`linearToSrgb`는 core entrypoint에서 제공한다. 변환 함수는 0..1의 유한한
 RGB 채널을 받으며 alpha에는 적용하지 않는다. `createRenderer`와 `WebGL2Renderer`, `/labs`의 `WebGPURenderer`
 직접 생성에도 같은 option을 사용할 수 있다. runtime에 renderer를 직접 주입했다면
 색 공간은 그 renderer를 생성한 쪽에서 설정한다.
@@ -743,6 +797,8 @@ TypeScript callback을 만들지 않는다.
 `reapply(...)`는 validation 성공 뒤 Rust Data Scene reset boundary를 통과하며 빈 instance 문서도 실제
 전환으로 처리한다. 기존 low-level 호환용 `reapply(..., { activateDataScene: false })`만 caller-prepared
 Data Scene에 reset 없이 적용되며 `transition(...)`은 activation opt-out을 허용하지 않는다.
+reset boundary를 지나면 `configurePhysicsImpactFeedback`의 프로필, `configurePhysicsContactImpacts` 설정,
+`configureFixedTimestep`의 `maxStepsPerUpdate`가 기본값으로 돌아간다. 이 값을 쓰는 게임은 적용할 때마다 다시 설정한다.
 
 | API | 계약 |
 | --- | --- |
@@ -897,6 +953,7 @@ World 이동을 유지한다.
 `UnifiedPhysicsOptions`의 `space`는 `planar-xy` 또는 `spatial`이다. `gravity` XYZ와 `lengthUnit`을 명시한다.
 Planar는 Z 이동 및 X/Y 회전을 허용하지 않는다. Spatial은 Y-up이며 상태 좌표는 화면 투영과 별개다.
 `stepSeconds` 기본값은 1/60, solver 반복 수는 각각 1, `continuous`는 `true`다.
+동적 몸체의 선속도는 초속 400 × `lengthUnit` 월드 단위에서 잘린다(`lengthUnit` 16이면 6400). 이 상한은 설정으로 바꿀 수 없다.
 통합 물리 world에서 `continuous`는 Rapier CCD를 켠다. 빠른 동적 물체는 고정
 콜라이더를 대상으로 검사한다. 동적 물체의 `ccd: true`는 운동학적 물체와 `ccd`를 켜지 않은 동적 물체도 검사한다.
 CCD 대상의 매우 빠른 물체는 통과를 막는 과정에서 부딪힌 직후 잠시 겹칠 수 있다. Rapier의 접촉
@@ -1746,7 +1803,8 @@ bind/select 검증 실패는 이전 snapshot 참조, mutable 쓰기 권한, enti
 snapshot/replay hash에 포함되며 restore는 변수 복원 뒤 lifecycle을 복원한 다음 custom callback을 호출한다.
 따라서 `paused`와 `levelComplete` 저장은 fresh runtime에서도 같은 상태로 복원된다. version `1`은
 validation에서 거절하므로 저장 데이터가 필요한 consumer는 새 버전으로 재캡처 또는 명시적 migration이
-필요하다. Built-in Shooter state ABI는 lifecycle code 계약 변경과 함께 version `18`이다. Built-in snapshot은
+필요하다. Built-in Shooter state ABI는 version `19`이며 같은 버전만 읽는다. 버전 사이의 규칙은
+[저장과 문서 형식의 버전](format-versions.md)을 따른다. Built-in snapshot은
 기존 `title|playing|gameOver`만 허용하고 Data Scene 전용 `paused|levelComplete` code는 복원에서 거절한다.
 `includeDataSceneState: true` capture는 active Data Scene에서만 허용되며 restore authoring option의
 `activateDataScene: false`는 mutation 전에 거절한다.
@@ -1947,7 +2005,7 @@ native JSON 진행 저장은 아직 지원하지 않는다.
   `resolveDataSceneGameplaySpec`, `resolveDataSceneNavigationSpec`.
 
 `engine.configureDataSceneCollisionTilemap(options | false): boolean`은 활성 Data Scene의 collision-only 타일 grid와
-HD-2D 정의를 bulk 교체한다. `/core`와 root는 `DataSceneCollisionTilemapOptions`,
+HD-2D 정의를 bulk 교체한다. `/core`는 `DataSceneCollisionTilemapOptions`,
 `DataSceneCollisionTileDefinition`을 export한다. columns/rows 각각 1..256, tile ID·정의 최대256개,
 0=빈 칸, 정확한 row-major tiles 길이와 f32 bounds를 검증한다. false는 clear이며 scene activation은 하지 않는다.
 Native 지형·현재 연결된 capacity를 사전 검사하며 실패는 기존 grid를 보존한다. 그래픽 타일을 생성하지 않는다.
@@ -1975,7 +2033,7 @@ source의 비활성·sensor fixture는 이동 검색에서 제외하며, 활성 
 ### 자동 planar 캐릭터 이동 설정
 
 `engine.configureDataSceneKinematicController(handle, options | false): boolean`은 캐릭터별 자동 이동 설정을 교체한다.
-`/core`와 root는 `PhysicsKinematicControllerOptions`를 export한다. 선택 필드와 기본값은 다음과 같다.
+`/core`는 `PhysicsKinematicControllerOptions`를 export한다. 선택 필드와 기본값은 다음과 같다.
 
 | 필드 | 기본값 | 범위·의미 |
 | --- | --- | --- |
@@ -2016,7 +2074,7 @@ Spec은 rigid/arcade의 고정·가변 시간을 지원하며, Scene JSON은 명
 통합 planar world는 legacy 공간 `combatNavigation` 조합을 설정 시 거절한다. 활성 legacy 공간 navigation을 둔 채
 native world로 전환하는 것도 거절하므로 먼저 navigation을 해제해야 한다. XY 주인공 목적지 grid 이동은 계속 지원한다.
 
-목적지 이동은 별도 명령으로 실행한다. `/core` 및 호환 root는 `DataSceneMoveOptions`,
+목적지 이동은 별도 명령으로 실행한다. `/core`는 `DataSceneMoveOptions`,
 `DataSceneMoveStatus` 타입을 export한다.
 
 - `engine.moveDataSceneActorTo({ x, y, speed, arrivalRadius?, solidMaskBits?, cancelOnInput? }): boolean`:
@@ -2042,7 +2100,7 @@ reset/전체 reapply는 idle이다. 경로·이동 상태·위치는 JSON 진행
 
 - `engine.configureDataSceneMovementAnimation(spec | false): boolean`: 주인공의 기존 clip을
   idle/walk × up/down/left/right에 연결한다. 각 pose는 `{ clip, flipX?, flipY? }`이고
-  `initialDirection`은 기본 down이다. `/core`와 root는 `DataSceneMovementAnimationSpec`,
+  `initialDirection`은 기본 down이다. `/core`는 `DataSceneMovementAnimationSpec`,
   `DataSceneMovementAnimationPose`, `DataSceneMovementDirection` 타입을 export한다.
   경로 이동/도착/막힘과 실제 수동 이동에 맞춰 Rust가 전환하며 동일 clip의 시간은 유지한다.
   잘못된 JS 설정은 throw, 없는 주인공/playback/clip은 false이며 기존 설정을 보존한다.
@@ -2376,6 +2434,7 @@ cooldown이 접점·substep 중복을 제거한다. 최대 32 profiles, cooldown
 동시 pair 1024개, frame당 32회로 제한한다. 수동 물리 step도 다음
 engine update까지 같은 frame 예산을 공유한다.
 `physicsImpactFeedbackStats()`에서 발생·누락·활성 cooldown 수를 확인한다.
+`soundId`는 프로필을 설정하기 전에 `AudioManager`에 불러 둔다. 불러오지 않은 id의 소리 이벤트는 재생할 때 예외가 난다.
 
 판정과 입자 발생은 Rust, 소리 재생은 기존 AssetHost/AudioManager 경로다.
 particle preset은 설정 전에 등록하고 sound는 플랫폼에 로드해야 한다.
@@ -2484,7 +2543,7 @@ float4/5/6은 emission RGB, float7은 specular, float8은 roughness, word9는 �
 `lightMask`·`shadowMask`를 지정한다. 기본값은255이며0도 유효하다.
 직접광 수신과 그림자 감쇠를 별도로 고른다. [의미·버전·비용](../data-scene-spatial.md#spatial-독립-수신-mask-개발-소스)을 따른다.
 
-`SpatialReceiverMaskBufferView`는 `/core` 및 기존 root aggregate에서 import한다.
+`SpatialReceiverMaskBufferView`는 `/core`에서 import한다.
 `SpatialRenderBufferView.receiverMasks`의 v1/stride2 view이며 세 Uint32Array
 `terrain`·`billboards`·`models`는 각각 전체 surface·출력 quad·ModelDraw 순서의 pair다.
 기본 stream은 비어 있고, deferred frame은 세 배열을 소유 복사한다. 기존 material/model ABI는 유지한다.
@@ -2496,7 +2555,7 @@ float4/5/6은 emission RGB, float7은 specular, float8은 roughness, word9는 �
 
 ### 태양광 빛줄기
 
-`SpatialLightShaftSpec`는 선택형 `environment.lightShafts` 설정이다. root/core/authoring에서 타입을 제공한다.
+`SpatialLightShaftSpec`는 선택형 `environment.lightShafts` 설정이다. core/authoring에서 타입을 제공한다.
 separated 합성 및 그림자를 가진 태양광을 요구하며, 강도·색상·밀도·거리·전방 산란·품질을 설정한다.
 source는 environment v14/632·patch15/state17이고 이전 저장 버전은 계속 읽는다.
 [설정·비용·근사 한계](../data-scene-spatial.md#선택형-태양광-빛줄기)를 따른다.

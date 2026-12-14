@@ -150,10 +150,6 @@ export interface EngineLifecycleHooks {
 }
 
 export interface CreateEngineOptions {
-  /** @deprecated 호환 API 사용자만 켜세요. 매 프레임 command object 배열을 생성합니다. */
-  includeDeprecatedRenderCommands?: boolean;
-  /** @deprecated Worker clock는 현재 MVP 범위 밖이며 이 옵션은 무시됩니다. */
-  useWorkerClock?: boolean;
   /** FrameState에 decoded audio event object 배열을 포함할지 여부입니다. 기본값은 true입니다. */
   includeAudioEvents?: boolean;
   /** Rust collision lifecycle tracking과 FrameState decoded collision event 배열을 켤지 여부입니다. 기본값은 false입니다. */
@@ -245,6 +241,13 @@ export interface FerrumSceneApi {
   updateDataSceneSpriteAnimations(updates: readonly DataSceneSpriteAnimationUpdate[]): boolean;
   /** Diagnostic read; avoid per-entity queries in the frame loop. */
   dataSceneSpriteAnimationState(entity: GameplayEntityHandle): DataSceneSpriteAnimationState | undefined;
+  /**
+   * Cold atomic batch that moves, hides, turns, resizes, re-pivots or recolors applied Data Scene sprites by handle,
+   * without reapplying the scene. Invalid input throws; a stale handle or a body-owned position returns false.
+   */
+  updateDataSceneSprites(updates: readonly import("../dataSceneSpriteUpdates.js").DataSceneSpriteUpdate[]): boolean;
+  /** Diagnostic read; avoid per-entity queries in the frame loop. */
+  dataSceneSpriteState(entity: GameplayEntityHandle): import("../dataSceneSpriteUpdates.js").DataSceneSpriteState | undefined;
   useBreakoutGame(): void;
   usePlatformerGame(): void;
   setViewportSize(width: number, height: number): void;
@@ -297,6 +300,11 @@ export interface FerrumSceneApi {
   configureDataSceneGameplay(options: DataSceneGameplayOptions): boolean;
   configureDataSceneNavigation(spec: DataSceneNavigationSpec, entityHandles?: Readonly<Record<string, GameplayEntityHandle>>): boolean;
   configureDataSceneCollisionTilemap(options: DataSceneCollisionTilemapOptions | false): boolean;
+  /**
+   * Cold edit of a rectangle of the Data Scene grid without reapplying the scene. `tiles` is one id for the whole
+   * rectangle or `width * height` row-major ids, each 0 or declared. Invalid input throws; other rejections return false.
+   */
+  setDataSceneCollisionTiles(column: number, row: number, width: number, height: number, tiles: number | ArrayLike<number>): boolean;
   setDataSceneNavigationCost(column: number, row: number, cost: number): boolean;
   clearDataSceneNavigation(): boolean;
   /** Request a Rust-owned route for the primary actor; rejection preserves any active route. */

@@ -1,0 +1,13 @@
+{
+  "format": "ferrum2d.consumer.audio-manifest",
+  "version": 1,
+  "sounds": {
+    "door": "assets/sfx/door.wav",
+    "hurt": "assets/sfx/hurt.wav",
+    "lever": "assets/sfx/lever.wav",
+    "light": "assets/sfx/light.wav",
+    "pickup": "assets/sfx/pickup.wav",
+    "save": "assets/sfx/save.wav",
+    "talk": "assets/sfx/talk.wav"
+  }
+}

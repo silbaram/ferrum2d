@@ -29,8 +29,8 @@ C = B × I
 ```
 
 - 색 텍스처의 sRGB decode는 한 번만 한다. `linear` 자산은 재해석하지 않고 data/normal/mask에는 색 변환을 하지 않는다.
-- lit의 색 자산은 `loadTexture(..., {alphaMode:"straight"})`로 준비한다. 현재 WebGL2 legacy sRGB의 premultiplied 업로드 자산을
-  그대로 straight RGB로 해석하지 않는다. renderer의 `prepareFlatLighting`을 authoring의 `flatLightingPreparer`로 전달하며, apply/restore는 활성화 전에 자산과 capability를 검사한다.
+- lit의 색 자산은 `loadTexture`로 올린 straight alpha 이미지를 쓴다. 알 수 없는 alpha 형식의 색 texture는
+  straight RGB로 해석하지 않는다. renderer의 `prepareFlatLighting`을 authoring의 `flatLightingPreparer`로 전달하며, apply/restore는 활성화 전에 자산과 capability를 검사한다.
 - tint·광원·ambient의 조도 계수는 lit profile의 선형 값이다. 기존 legacy overlay 값을 무조건 이 식에 옮기지 않는다.
 - 점광원 color alpha는 기존처럼 해당 광원의 세기에 포함한다. 그림자 mask의 alpha와 receiver alpha를 혼동하지 않는다.
 - 노멀 미지정 수신면의 기준은 화면 앞쪽 `+Z`다. 광원 높이·방향과 내적하고 0 아래를 자른다.
@@ -83,10 +83,8 @@ pnpm smoke:flat-lighting-contract
 - 후단 HUD의 색 보존, OFF의 byte 단위 framebuffer 복귀, 비활성 추가 pass/target 없음과 warm 자원 plateau·destroy 회수.
 - 동일 legacy 조합의 고정 receiver RGB 오차 3 이하. GL linear는 독립적인 decode/blend/encode 수치와 비교.
 
-반투명 alpha128 샘플은 현행 backend별 호환 계약을 별도로 검사한다. WebGL2 legacy sRGB는 업로드된 RGB가
-premultiplied이며 WebGPU와 WebGL2 linear는 straight다([공개 설명](../../engine/public-api/labs.md)).
-따라서 같은 샘플의 기존 출력 차이를 오류로 바꾸거나 공통 parity의 성공으로 세지 않는다. 기준 clear `[16,24,32]`에
-blue/alpha128을 겹치면 legacy GL RGB는 약 `[8,12,80]`, GPU RGB는 `[8,12,144]`다.
+반투명 alpha128 샘플은 모든 backend에서 straight 업로드로 검사한다. 기준 clear `[16,24,32]`에
+blue/alpha128을 겹치면 RGB는 약 `[8,12,144]`다.
 기준선은 이 샘플의 base/ambient/sun RGBA를 backend별 수식으로 검사한다. GL legacy의 alpha는 각각 약
 191/159/223이고, GPU·GL linear는 불투명 배경 위에서 255다. HUD 픽셀도 RGB와 alpha를 함께 검사한다.
 불투명·cutout/빈 배경의 나머지 6개 수신점은 원래 RGB 값으로 비교한다. 반투명 픽셀은 건너뛰지 않고

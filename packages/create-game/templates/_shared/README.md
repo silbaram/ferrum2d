@@ -68,6 +68,11 @@ component는 generic Data Scene runtime 계약을 사용해야 한다. health/li
 collision-despawn처럼 scene-owned entity 수명을 깨뜨릴 수 있는 recipe command는 preflight diagnostic으로
 거부된다.
 
+게임을 Data Scene 장면으로 바꾸면 harness 설정 두 개를 쓴다. `scripts/ferrum-harness.mjs`의 설정에
+`missingSceneBehavior: "ignore"`를 주면 벽·마커처럼 행동이 없는 instance를 허용한다(생략하면 built-in 장면처럼 모든
+instance에 행동을 요구한다). runtime replay의 `captureDeterministicRuntimeSnapshots`에 `setupFiles({ engine, files, recipe })`를
+주면 장면을 적용할 때 쓴 texture resolver 같은 callback을 Native 파일 세션에 등록한다(`files.bindTextureResolver(...)`).
+
 설치형 Ferrum2D Studio에서 이 프로젝트를 열면 built-in entity instance는 components가 없는 위치 마커로 표시된다.
 위치를 옮겨 저장할 수 있지만 Studio 미리보기에서는 실행되지 않는다.
 

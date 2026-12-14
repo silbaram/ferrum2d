@@ -376,7 +376,8 @@ export function resolveDataSceneComponentsSpec(
 
   // Visual first: a wrong visual is reported as that, not as the next missing field.
   const visual = resolveInlineVisualComponents(components, path);
-  const collider = resolveColliderComponent(requiredProperty(components, "collider", path), `${path}.collider`);
+  // A collider on a body blocks unless it says otherwise; one without a body is a trigger area by default.
+  const collider = resolveColliderComponent(requiredProperty(components, "collider", path), `${path}.collider`, components.body === undefined);
   const body = components.body === undefined ? undefined : resolveBody(components.body, `${path}.body`);
   if (body?.type !== undefined && collider.type === "none") {
     throw sceneCompositionDiagnosticError(`${path}.body`, "requires a collider; omit body for a visual-only object");
@@ -722,7 +723,7 @@ function resolveSpriteAnimation(value: unknown, path: string): ResolvedDataScene
   };
 }
 
-function resolveColliderComponent(value: unknown, path: string): ResolvedDataSceneColliderComponent {
+function resolveColliderComponent(value: unknown, path: string, defaultTrigger: boolean): ResolvedDataSceneColliderComponent {
   if (value === "none") {
     return { type: "none" };
   }
@@ -731,7 +732,7 @@ function resolveColliderComponent(value: unknown, path: string): ResolvedDataSce
   if (type === "none") {
     return { type: "none" };
   }
-  const base = resolveColliderBase(collider, path);
+  const base = resolveColliderBase(collider, path, defaultTrigger);
   switch (type) {
     case "aabb":
       return {
@@ -779,12 +780,12 @@ function resolveColliderComponent(value: unknown, path: string): ResolvedDataSce
   }
 }
 
-function resolveColliderBase(value: Readonly<Record<string, unknown>>, path: string): ResolvedDataSceneColliderBase {
+function resolveColliderBase(value: Readonly<Record<string, unknown>>, path: string, defaultTrigger: boolean): ResolvedDataSceneColliderBase {
   return {
     offsetX: finiteNumber(value.offsetX ?? 0, `${path}.offsetX`),
     offsetY: finiteNumber(value.offsetY ?? 0, `${path}.offsetY`),
     enabled: booleanValue(value.enabled ?? true, `${path}.enabled`),
-    isTrigger: booleanValue(value.isTrigger ?? true, `${path}.isTrigger`),
+    isTrigger: booleanValue(value.isTrigger ?? defaultTrigger, `${path}.isTrigger`),
   };
 }
 

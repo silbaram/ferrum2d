@@ -143,7 +143,7 @@ Rust/Wasm ↔ TypeScript 경계에서 다음 규칙을 반드시 지킨다.
 - `cargo fmt --manifest-path crates/ferrum-core/Cargo.toml --all -- --check`
 - `cargo clippy --manifest-path crates/ferrum-core/Cargo.toml --all-targets -- -D warnings`
 - `cargo test --manifest-path crates/ferrum-core/Cargo.toml`
-- 저장소 루트에는 `Cargo.toml`이 없으므로 `cargo` 명령에는 manifest 경로를 준다. Studio desktop을 바꿨으면 CI `validate-studio-desktop` job의 명령(`apps/studio-desktop/src-tauri/Cargo.toml`)을 실행한다. Linux에서는 그 job이 설치하는 WebKitGTK 패키지가 필요하다.
+- 저장소 루트에는 `Cargo.toml`이 없으므로 `cargo` 명령에는 manifest 경로를 준다. Studio desktop을 바꿨으면 CI `validate-studio-desktop` job의 명령(`apps/studio-desktop/src-tauri/Cargo.toml`)을 실행한다. Linux에서는 그 job이 설치하는 WebKitGTK 패키지가 필요하다. Windows target Clippy는 `rustup target add x86_64-pc-windows-msvc`만 있으면 된다.
 - `pnpm format` (사용 가능한 경우)
 - `pnpm lint` (사용 가능한 경우)
 - `pnpm test` (사용 가능한 경우)

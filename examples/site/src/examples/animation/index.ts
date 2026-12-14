@@ -6,9 +6,9 @@ import { animationControls as text } from "./messages";
 import scene from "./scene.json";
 
 // Sprite animation in a village square (scripts/assets/build-example-animation.mjs). The windmill, the lanterns, the
-// cat, and the kid each have three clips over the same eight frames: forward (0), reverse (1), and ping-pong (2).
-// Direction switches clips at runtime; pause, frame stepping, and the kid's turn use the same update call; speed
-// rewrites the clips' fps or frame times in the scene document. The chest plays a one-shot clip each way.
+// cat, and the kid each have one eight-frame clip. Direction and speed change per entity at runtime with the same
+// update call as pause, frame stepping, and the kid's turn, so the scene is never applied again and every entity
+// keeps its handle. The chest plays a one-shot clip each way.
 
 const SUBJECTS = ["blades", "lanterns", "cat", "kid"] as const;
 type Subject = typeof SUBJECTS[number];
@@ -31,40 +31,23 @@ const LABELS: Record<Subject | "chest", { x: number; y: number }> = {
 };
 const KID = { from: 200, to: 520, speed: 26 };
 const STEP_FRAMES = new Set([2, 6]);
-type State = { clip: number; speed: number; paused: boolean };
-const DEFAULT_STATES: Record<Subject, State> = {
-  blades: { clip: 0, speed: 1, paused: false }, lanterns: { clip: 2, speed: 1, paused: false },
-  cat: { clip: 0, speed: 1, paused: false }, kid: { clip: 0, speed: 1, paused: false },
-};
-type Clip = { fps?: number; frameDurationsMs?: number[] };
+type Direction = typeof DIRECTIONS[number];
+type State = { direction: Direction; speed: number; paused: boolean };
+type Clip = { fps?: number; frameDurationsMs?: number[]; direction?: Direction };
 type Prefabs = Record<string, { props: { components: { visual: { animationSet: { initialClip: number; clips: Clip[] } } } } }>;
 const prefabName = (subject: Subject) => subject === "lanterns" ? "lantern" : subject;
-
-const freshStates = () => Object.fromEntries(SUBJECTS.map(subject => [subject, { ...DEFAULT_STATES[subject] }])) as Record<Subject, State>;
-
-/** The scene with each subject's starting clip and its speed applied to fps or frame times. */
-function documentFor(states: Record<Subject, State>): SceneAuthoringDocumentSpec {
-  const document = structuredClone(scene);
-  const prefabs = document.sceneComposition.prefabs as unknown as Prefabs;
-  for (const subject of SUBJECTS) {
-    const set = prefabs[prefabName(subject)]!.props.components.visual.animationSet;
-    const { clip, speed } = states[subject];
-    set.initialClip = clip;
-    for (const entry of set.clips) {
-      if (entry.fps !== undefined) entry.fps = Math.round(entry.fps * speed * 100) / 100;
-      if (entry.frameDurationsMs) entry.frameDurationsMs = entry.frameDurationsMs.map(ms => Math.max(1, Math.round(ms / speed)));
-    }
-  }
-  return document as unknown as SceneAuthoringDocumentSpec;
-}
-/** A subject's first clip as authored, before any speed change. */
+/** A subject's clip as the scene file authors it: speed 1 and its own direction. */
 const baseClip = (subject: Subject) => (scene.sceneComposition.prefabs as unknown as Prefabs)[prefabName(subject)]!.props.components.visual.animationSet.clips[0]!;
+
+const freshStates = () => Object.fromEntries(SUBJECTS.map(subject =>
+  [subject, { direction: baseClip(subject).direction ?? "forward", speed: 1, paused: false }])) as Record<Subject, State>;
+const sceneDocument = scene as unknown as SceneAuthoringDocumentSpec;
 
 export default async function start(host: ExampleHost): Promise<ExampleSession> {
   const { canvas, overlay, controls, signal } = host;
   const owner = createOwner(signal);
   try {
-    let states = freshStates(), selected: Subject = "blades", steps = 0, last = -Infinity, time = 0, previous = 0, queued = 0;
+    let states = freshStates(), selected: Subject = "blades", steps = 0, last = -Infinity, time = 0, previous = 0;
     let kidX = 260, kidDirection = 1, chest: "closed" | "opening" | "open" | "closing" = "closed";
     let handles: Record<string, PhysicsEntityHandle> = {};
     const kidHandle = new Uint32Array(2);
@@ -72,7 +55,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true, autostart: false,
       assets: { textures: Object.fromEntries(["square", "blades", "lantern", "cat", "kid", "chest"].map(name => [name, url(name)])) },
-      dataScene: documentFor(states),
+      dataScene: sceneDocument,
       onFrame: ({ frame, rendererStats, fps }) => {
         time = frame.timeSeconds;
         walk(Math.min(0.1, time - previous));
@@ -98,7 +81,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
           drawCalls: rendererStats.drawCalls, textures: resources?.textureCount, textureBytes: resources?.textureBytes,
           extra: [
             { label: text.selected, value: text[selected] },
-            { label: text.clip, value: text[DIRECTIONS[state.clip] ?? "forward"] },
+            { label: text.direction, value: text[states[selected].direction] },
             { label: text.frame, value: `${state.frame + 1} / ${FRAMES}` },
             { label: text.state, value: state.paused ? text.paused : text.playing },
             { label: text.steps, value: steps },
@@ -118,13 +101,13 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     };
     const entitiesOf = (subject: Subject) => INSTANCES[subject].map((id, i) => ({ id, entity: handles[id]!, offset: subject === "lanterns" ? LANTERN_OFFSETS[i]! : 0 }));
     const frameOf = (subject: Subject) => engine.dataSceneSpriteAnimationState(handles[INSTANCES[subject][0]!]!)?.frame ?? 0;
-    /** Fresh handles after the scene is applied; the lanterns start apart, the chest waits closed, the kid faces its way. */
-    const settle = (frames?: Record<string, number>) => {
-      handles = Object.fromEntries(Object.entries(dataScene.result.entityHandles).map(([id, handle]) => [id, handle!]));
-      kidHandle.set([handles.kid!.entityId, handles.kid!.entityGeneration]);
+    handles = Object.fromEntries(Object.entries(dataScene.result.entityHandles).map(([id, handle]) => [id, handle!]));
+    kidHandle.set([handles.kid!.entityId, handles.kid!.entityGeneration]);
+    /** Every subject at its state: the lanterns start apart, the chest waits closed, the kid faces its way. */
+    const settle = () => {
       update([
-        ...SUBJECTS.flatMap(subject => entitiesOf(subject).map(({ id, entity, offset }) => ({
-          entity, clip: states[subject].clip, frame: frames?.[id] ?? offset, paused: states[subject].paused,
+        ...SUBJECTS.flatMap(subject => entitiesOf(subject).map(({ entity, offset }) => ({
+          entity, frame: offset, paused: states[subject].paused, speed: states[subject].speed, direction: states[subject].direction,
           ...(subject === "kid" ? { flipX: kidDirection < 0 } : {}),
         }))),
         { entity: handles.chest!, clip: 0, frame: 0, paused: true },
@@ -171,7 +154,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     };
     const showLabels = () => {
       for (const subject of SUBJECTS) {
-        setUiText(labels[subject].labelText, text.caption(text[subject], text[DIRECTIONS[states[subject].clip]!], timing(subject), subject === "lanterns" ? text.starts : undefined));
+        setUiText(labels[subject].labelText, text.caption(text[subject], text[states[subject].direction], timing(subject), subject === "lanterns" ? text.starts : undefined));
         labels[subject].label.dataset.selected = String(subject === selected);
       }
       setUiText(labels.chest.labelText, text.caption(text.chest, text.once, { ko: "Enter", en: "Enter" }));
@@ -215,17 +198,17 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const select = (subject: Subject) => {
       selected = subject;
       selectControl.set(subject);
-      direction.set(DIRECTIONS[states[subject].clip]!);
+      direction.set(states[subject].direction);
       speed.set(states[subject].speed);
       pause.set(states[subject].paused);
       frameControl.set(frameOf(subject) + 1);
       showStrip(); showFrame(frameOf(subject)); showLabels();
       last = -Infinity;
     };
-    const setDirection = (clip: number) => {
-      states[selected] = { ...states[selected], clip };
-      // restart: false keeps the elapsed time, so the switch does not jump back to the first frame.
-      update(entitiesOf(selected).map(({ entity }) => ({ entity, clip, restart: false, paused: states[selected].paused })));
+    const setDirection = (value: Direction) => {
+      states[selected] = { ...states[selected], direction: value };
+      // Direction changes for these entities only and keeps the frame on screen; other users of the clip keep theirs.
+      update(entitiesOf(selected).map(({ entity }) => ({ entity, direction: value })));
       showLabels(); last = -Infinity;
     };
     const setPaused = (paused: boolean) => {
@@ -243,21 +226,11 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     };
     const setSpeed = (value: number) => {
       states[selected] = { ...states[selected], speed: value };
-      if (queued) return;
-      queued = requestAnimationFrame(() => {
-        queued = 0;
-        if (signal.aborted) return;
-        // Speed lives in the clips, so the scene is applied again; each frame and pause is put back afterwards.
-        const frames = Object.fromEntries(SUBJECTS.flatMap(subject => entitiesOf(subject).map(({ id, entity }) => [id, engine.dataSceneSpriteAnimationState(entity)?.frame ?? 0])));
-        const document = documentFor(states);
-        dataScene.reapply(document);
-        settle(frames);
-        host.showScene(document, INSTANCES[selected][0]);
-        showStrip(); showLabels();
-        last = -Infinity;
-      });
+      // A playback rate per entity: the clip's own fps or frame times stay as authored, and frame and pause carry on.
+      update(entitiesOf(selected).map(({ entity }) => ({ entity, speed: value })));
+      showStrip(); showLabels();
+      last = -Infinity;
     };
-    owner.own(() => cancelAnimationFrame(queued));
     const toggleChest = () => {
       if (chest === "closed") { chest = "opening"; update([{ entity: handles.chest!, clip: 0, restart: true, paused: false }]); }
       else if (chest === "open") { chest = "closing"; update([{ entity: handles.chest!, clip: 1, restart: true, paused: false }]); }
@@ -265,8 +238,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     const selectControl = controls.choice({ label: text.select, value: selected,
       options: SUBJECTS.map(value => ({ value, text: text[value] })), onChange: value => select(value as Subject) });
-    const direction = controls.choice({ label: text.direction, value: DIRECTIONS[states[selected].clip]!,
-      options: DIRECTIONS.map(value => ({ value, text: text[value] })), onChange: value => setDirection(DIRECTIONS.indexOf(value as typeof DIRECTIONS[number])) });
+    const direction = controls.choice({ label: text.direction, value: states[selected].direction,
+      options: DIRECTIONS.map(value => ({ value, text: text[value] })), onChange: value => setDirection(value as Direction) });
     const speed = controls.slider({ label: text.speed, min: 0.25, max: 3, step: 0.25, unit: "×", value: 1, onInput: setSpeed });
     const pause = controls.toggle({ label: text.pause, value: false, onChange: setPaused });
     const frameControl = controls.slider({ label: text.frame, min: 1, max: FRAMES, step: 1, value: 1, onInput: value => goToFrame(value - 1) });
@@ -293,17 +266,15 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     }, { signal });
 
     select("blades");
-    host.showScene(documentFor(states), "blades");
+    host.showScene(sceneDocument, "blades");
     runtime.start();
     return {
       reset() {
         states = freshStates(); steps = 0; kidX = 260; kidDirection = 1;
-        const document = documentFor(states);
-        dataScene.reapply(document);
         settle();
         resetDisplay();
         select("blades");
-        host.showScene(document, "blades");
+        host.showScene(sceneDocument, "blades");
       },
       destroy: owner.destroy,
     };

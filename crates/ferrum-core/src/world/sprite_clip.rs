@@ -12,6 +12,10 @@ pub(crate) struct SpriteClip {
     pub looping: bool,
     pub emit_events: bool,
     timeline: Option<ClipTimeline>,
+    /// 0 forward, 1 reverse, 2 pingpong; kept with the authored durations so a copy can change direction.
+    direction: u32,
+    #[serde(with = "crate::checkpoint_codec::vector")]
+    durations_ms: Vec<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -31,7 +35,23 @@ impl SpriteClip {
             looping,
             emit_events: false,
             timeline: None,
+            direction: 0,
+            durations_ms: Vec::new(),
         }
+    }
+
+    pub(crate) fn direction(&self) -> u32 {
+        self.direction
+    }
+
+    /// The same clip played in another direction, for one entity's runtime override.
+    pub(crate) fn with_direction(&self, direction: u32) -> Option<Self> {
+        let durations = (!self.durations_ms.is_empty()).then_some(self.durations_ms.as_slice());
+        Self::uniform(self.id, self.frames.clone(), self.fps, self.looping).extended(
+            direction,
+            durations,
+            self.emit_events,
+        )
     }
 
     pub(crate) fn extended(
@@ -51,6 +71,8 @@ impl SpriteClip {
             return None;
         }
         self.emit_events = emit_events;
+        self.direction = direction;
+        self.durations_ms = durations_ms.map(<[f32]>::to_vec).unwrap_or_default();
         if direction == 0 && durations_ms.is_none() && !emit_events {
             return Some(self);
         }
@@ -192,11 +214,12 @@ pub(crate) enum SavedClipIssue {
 }
 impl SpriteClip {
     /// O(1) lengths, inspected before the caller precharges any variable walk.
-    pub(crate) fn saved_payload_lengths(&self) -> [usize; 3] {
+    pub(crate) fn saved_payload_lengths(&self) -> [usize; 4] {
         [
             self.frames.len(),
             self.timeline.as_ref().map_or(0, |t| t.order.len()),
             self.timeline.as_ref().map_or(0, |t| t.ends.len()),
+            self.durations_ms.len(),
         ]
     }
     pub(crate) fn admit_saved_payload(&self) -> Result<(), SavedClipIssue> {
@@ -206,6 +229,15 @@ impl SpriteClip {
             || !self.fps.is_finite()
             || (self.fps != 0.0 && !(0.001..=1000.).contains(&self.fps))
             || (self.fps == 0.0 && self.timeline.is_none())
+            || self.direction > 2
+            || (self.direction != 0 && self.timeline.is_none())
+            || (!self.durations_ms.is_empty()
+                && (self.timeline.is_none()
+                    || self.durations_ms.len() != self.frames.len()
+                    || self
+                        .durations_ms
+                        .iter()
+                        .any(|ms| !ms.is_finite() || !(1.0..=1_000_000.0).contains(ms))))
         {
             return Err(SavedClipIssue::Header);
         }
@@ -241,7 +273,14 @@ impl SpriteClip {
                     .iter()
                     .enumerate()
                     .all(|(step, &i)| i == if step < n { step } else { 2 * n - 2 - step });
-            if !forward && !reverse && !ping {
+            // The order is the one the saved direction produces, so a later
+            // per-entity direction change rebuilds from consistent fields.
+            let directed = match self.direction {
+                0 => forward,
+                1 => reverse,
+                _ => ping,
+            };
+            if !directed {
                 return Err(SavedClipIssue::Timeline);
             }
             let mut previous: f64 = 0.;
@@ -269,8 +308,14 @@ impl SpriteClip {
     /// Vec capacities are wire fields in the private memory codec. No allocation
     /// or timeline reconstruction occurs here; the caller precharges this cost.
     pub(crate) fn file_alias_compare_cost(&self) -> Option<(u64, usize)> {
-        let mut work = 16u64.checked_add((self.frames.len() as u64).checked_mul(4)?)?;
-        let mut bytes = 27usize.checked_add(self.frames.len().checked_mul(16)?)?;
+        let mut work = 16u64
+            .checked_add((self.frames.len() as u64).checked_mul(4)?)?
+            .checked_add(self.durations_ms.len() as u64)?;
+        // Header plus direction (u32) and the durations vector (capacity + length + f32 values).
+        let mut bytes = 27usize
+            .checked_add(self.frames.len().checked_mul(16)?)?
+            .checked_add(20)?
+            .checked_add(self.durations_ms.len().checked_mul(4)?)?;
         if let Some(t) = &self.timeline {
             let count = t.order.len().checked_add(t.ends.len())?;
             work = work.checked_add(count as u64)?;
@@ -285,6 +330,14 @@ impl SpriteClip {
             || self.emit_events != other.emit_events
             || self.frames.len() != other.frames.len()
             || self.frames.capacity() != other.frames.capacity()
+            || self.direction != other.direction
+            || self.durations_ms.len() != other.durations_ms.len()
+            || self.durations_ms.capacity() != other.durations_ms.capacity()
+            || !self
+                .durations_ms
+                .iter()
+                .zip(&other.durations_ms)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
         {
             return false;
         }

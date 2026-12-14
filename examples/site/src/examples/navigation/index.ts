@@ -18,7 +18,6 @@ const MUD_COST = 6;
 const POOL = 12;
 const items = scene.sceneComposition.fragments.main.instances;
 const START = items.find(item => item.id === "scout")!;
-const OFF = { x: -64, y: -64 };
 const center = (cell: number): Point => ({
   x: GRID.originX + (cell % GRID.columns + 0.5) * GRID.cellWidth,
   y: GRID.originY + (Math.floor(cell / GRID.columns) + 0.5) * GRID.cellHeight,
@@ -172,21 +171,21 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       host.showScene(documentFor(), "scout");
     }
     /** Plants a hedge or mud on a cell, or takes it away again. The sprites come from a pool of twelve each, set aside off
-     * the map; each has a kinematic body with a trigger collider only so it can be moved, and blocks nothing itself. */
+     * the map. They have no body or collider: the navigation cost does the blocking, and the sprite is only moved and
+     * shown or hidden, by instance id, without reapplying the scene. */
     function plant(cell: number, kind: "hedge" | "mud"): void {
       const ground = TILES[cell]!;
       if (ground === TILE.water || ground === TILE.hedge || cell === scoutCell() || cell === goal) return;
       const existing = planted.get(cell);
       if (existing) {
-        engine.setPhysicsBodyPosition(handle(`${existing.kind}-${existing.slot}`), OFF.x, OFF.y);
+        dataScene!.updateSprites([{ instance: `${existing.kind}-${existing.slot}`, visible: false }]);
         planted.delete(cell);
       }
       if (existing?.kind !== kind && !(kind === "mud" && ground === TILE.mud)) {
         const used = new Set([...planted.values()].filter(entry => entry.kind === kind).map(entry => entry.slot));
         const slot = Array.from({ length: POOL }, (_, i) => i + 1).find(i => !used.has(i));
         if (slot !== undefined) {
-          const at = center(cell);
-          engine.setPhysicsBodyPosition(handle(`${kind}-${slot}`), at.x, at.y);
+          dataScene!.updateSprites([{ instance: `${kind}-${slot}`, ...center(cell), visible: true }]);
           planted.set(cell, { kind, slot });
         }
       }
@@ -202,8 +201,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (tool === "target") {
         if (costs[cell] === 0) return;
         goal = cell;
-        const at = flagAt(cell);
-        engine.setPhysicsBodyPosition(handle("flag"), at.x, at.y);
+        dataScene.updateSprites([{ instance: "flag", ...flagAt(cell) }]);
         route();
         last = -Infinity;
         host.showScene(documentFor(), "scout");

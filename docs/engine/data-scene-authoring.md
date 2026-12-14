@@ -336,11 +336,11 @@ Behavior Recipe의 `setVariable`/`incrementVariable`은 gameplay event에 반응
 | --- | --- | --- |
 | `visual` | `visual` 또는 `sprite` 중 하나 | `primitive` 또는 `sprite` object visual descriptor. 신규 authoring 도구는 이 필드를 우선 사용한다. |
 | `sprite` | `visual` 또는 `sprite` 중 하나 | legacy sprite shorthand. `visual`이 없을 때 `visual.kind: "sprite"`로 정규화된다. |
-| `collider` | 예 | `"none"` 또는 `aabb`/`circle`/`capsule`/`orientedBox`/`convexPolygon` descriptor |
+| `collider` | 예 | `"none"` 또는 `aabb`/`circle`/`capsule`/`orientedBox`/`convexPolygon` descriptor. `isTrigger`를 생략하면 `body`가 있을 때 `false`(막는 충돌체), 없을 때 `true`(겹침만 알리는 영역)다. |
 | `layer` | 예 | `player`, `enemy`, `bullet`, `wall`, `pickup` 또는 layer code `0..4` |
 | `template` | 아니오 | catalog template reference. 있으면 `visual`/`sprite`/`collider`/`layer`와 함께 쓰지 않는다. |
 
-`components.visual.kind: "primitive"`는 placement tool과 agent가 이미지 asset 없이 배치할 수 있는 editor/runtime debug visual이다. v1 shape는 `rect`, `circle`, `point`이며 `width`/`height`, `radius`, `color`를 가진다. Runtime target은 primitive 의미를 resolved visual에 보존하면서 현재 WebGL2 render path에는 `DATA_SCENE_PRIMITIVE_TEXTURES.rect|circle|point` fallback sprite로 컴파일한다. 공식 host는 이 texture id들을 로드해야 한다.
+`components.visual.kind: "primitive"`는 placement tool과 agent가 이미지 asset 없이 배치할 수 있는 editor/runtime debug visual이다. v1 shape는 `rect`, `circle`, `point`이며 `width`/`height`, `radius`, `color`를 가진다. Runtime target은 primitive 의미를 resolved visual에 보존하면서 현재 WebGL2 render path에는 `DATA_SCENE_PRIMITIVE_TEXTURES.rect|circle|point` fallback sprite로 컴파일한다. `createFerrumRuntime`은 초기 문서가 primitive를 쓰면 이 텍스처를 스스로 만들어 둔다. 런타임 없이 엔진을 쓰거나 나중에 primitive 문서로 바꾸는 host는 `loadDataScenePrimitiveTextures(assetHost)`를 먼저 부른다.
 
 `components.visual.kind: "sprite"`는 `texture` 또는 `asset` texture reference, `width`/`height`, optional `frame`, `animation`, `originX`/`originY`, `layer`, `sortOrder`, `tint`/`color`를 가진다. `components.sprite`는 기존 문서 호환용 shorthand이고 `visual`과 동시에 쓰면 resolver가 diagnostic error를 낸다.
 
@@ -1654,7 +1654,8 @@ activation/spawn 전에 거절된다. 기존 네 인자 native 설정 ABI는 유
 - 피해, area damage, knockback, despawn, particle, sound, emit effect collision reaction을 실행한다.
   `collisionParticle.presetId`는 `engine.setParticlePreset`으로 등록한다. 시뮬레이션은 Rust가 소유하며
   동적 탄환·파티클은 공간 깊이와 발사/충돌 지점 높이를 공유한다. 탄환은 발사자의 atlas/frame을
-  작은 기본 quad로 사용한다. 선택적 전용 외형은 아래 `projectilePrefabs` 계약을 사용한다.
+  작은 기본 quad로 사용한다. 기본 탄환은 4×4 크기에 색 (1, 1, 0.2)를 곱한 노란 점이며, 내장 슈터 장면의 탄환도 같은 색을 곱한다.
+  그림의 원래 색이나 다른 색으로 그리려면 아래 `projectilePrefabs`로 전용 외형과 `color`(생략하면 흰색)를 정한다.
 - 한 장면의 authored entity는 모델 marker 포함 2048개, movement actor는 512개 이하로 검증한다.
   동적 projectile은 최대 512개이며 기존 authored entity와 전체 capacity를 공유한다.
 - pause/complete는 AI·발사·수명·파티클을 멈춘다. reset/scene 교체는 동적 개체와 진단을 정리한다.
@@ -2253,7 +2254,7 @@ renderer.setLighting({profile:"lit", ambientIrradiance:[0.15,0.15,0.15],
 - `applyDataSceneAuthoringDocument(engine, document, {flatLightingPreparer:renderer})`로 사전 자산 검증을 전달한다.
   lit snapshot restore에도 `dataSceneAuthoringApplyOptions.flatLightingPreparer`를 전달한다. 함수/renderer는 JSON에 저장하지 않는다.
   선택한 fragment·인스턴스 override의 자산을 검사하며, 한 번에 65,536개를 넘는 수광 binding은 자산 조회·씬 활성화 전에 거절한다.
-- color texture는 알려진 straight alpha여야 한다. 기본 legacy GL premultiplied 자산은 명시적으로 다시 로드한다.
+- color texture는 알려진 straight alpha여야 한다. `loadTexture`로 올린 이미지는 기본으로 straight alpha다.
   normal/data texture에는 색 변환을 적용하지 않는다. 기존 업로드 기본값과 overlay 외관은 유지한다.
 - Ferrum2D Studio는 preview 이미지를 straight alpha로 로드하며, lit 문서의 초기 적용·교체·Playing 전에
   같은 renderer 자산 검사를 수행한다. 노멀·specular·roughness map은 작성된 참조를 따라 `colorSpace:"none"`으로

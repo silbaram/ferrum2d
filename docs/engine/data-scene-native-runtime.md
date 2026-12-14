@@ -41,7 +41,7 @@ collider-only 장식/trigger 계약을 유지한다. 지원하지 않는 body �
 `heightSpan`은 optional이며 HD-2D mover를 사용할 때 명시한다. 높이의 `height`는 이 authoring
 경로에서 양수다. 별도 body를 생성하거나 sprite transform을 JS에서 매 frame 복사하지 않는다.
 평면 native 물리에서 `moveHd2dKinematicBodyWithTilemap`으로 이동할 actor에는 단일 solid AABB가 필요하다.
-Data Scene에서 `isTrigger`를 생략하면 `true`이므로, 이동할 actor의 collider에는 `isTrigger: false`를 명시한다.
+Data Scene에서 `isTrigger`를 생략하면 `body`가 있는 collider는 `false`, `body`가 없는 collider는 `true`다. 이동할 actor는 `body`를 두므로 막는 충돌체가 된다. 예시처럼 `isTrigger: false`를 적어도 된다.
 
 현재 flat 경로의 `heightSpan.elevation`은 물리 높이 필터와 depth sort metadata에 반영되지만
 sprite의 화면 높이를 자동으로 올리지는 않는다. `groundYScale`은 지면 XY의 압축 투영이며
@@ -111,10 +111,12 @@ Data Scene은 아래 우선순위로 그린다. 나중에 그린 객체가 앞�
 2. `visual.depthSort: "hd2d"`인 sprite의 floor → elevation → 발 위치.
 3. `visual.sortOrder` (기본 0), 동일하면 entity id.
 
+`depthSort: "hd2d"`는 이름과 달리 HD-2D 전용이 아니며, 평면 2D 씬에서 발 위치로 정렬할 때도 이 값을 쓴다.
 `depthSort`의 기본값은 `"layer"`다. 해당 sprite의 depth 값은 0으로 정규화되며, 별개 body에
 heightSpan을 붙여도 바뀌지 않는다. Y-sort할 actor/나무는 같은 layer와 `"hd2d"`를 함께 지정한다.
 배경은 layer -10, 월드는 0, 전경은 10처럼 나눈다. 같은 layer에서 두 모드를 섞으면 일반 sprite는
-floor/elevation/footY가 0인 항목으로 비교된다. 서로 다른 그룹은 layer로 명시적으로 분리한다.
+floor/elevation/footY가 0인 항목으로 비교된다. 그래서 y가 양수인 발 위치 정렬 sprite보다 늘 먼저 그려지고,
+`sortOrder`를 키워도 뒤로 가지 않는다. 서로 다른 그룹은 layer로 명시적으로 분리한다.
 
 HD-2D metadata가 없는 sprite의 floor/elevation은 0이다. 발 위치는
 `entity.y + sprite.height × (1 - originY)`이며, 기울어진 그림과 무관한 지면상의 정렬 기준이다.

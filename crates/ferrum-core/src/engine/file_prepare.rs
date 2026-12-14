@@ -28,7 +28,13 @@ pub(super) enum Error {
 }
 impl Error {
     fn code(self) -> u32 {
+        use framing::Error::{IncompatibleProfile, UnsupportedVersion};
         match self {
+            // Another Engine/SDK build or file version wrote this file: readable only there.
+            Self::Admission(candidate::Error::Framing(
+                IncompatibleProfile | UnsupportedVersion,
+            ))
+            | Self::Framing(IncompatibleProfile | UnsupportedVersion) => 17,
             Self::InvalidLimits => 1,
             Self::InputCapacity => 2,
             Self::Admission(_) => 3,
@@ -63,6 +69,7 @@ impl Error {
             13 => "native-file.prepare:13",
             14 => "native-file.prepare:14",
             15 => "native-file.prepare:15",
+            17 => "native-file.prepare:17",
             _ => "native-file.prepare:16",
         })
     }

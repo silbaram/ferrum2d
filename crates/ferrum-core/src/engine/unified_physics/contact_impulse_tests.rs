@@ -209,6 +209,31 @@ fn contact_impulses_fixed_frame_retains_first_tick_impacts_and_no_duplicate_effe
 }
 
 #[test]
+fn contact_impulses_variable_frame_retains_first_tick_impacts() {
+    let mut e = engine(Space::PlanarXy, 4096);
+    impact_pair(&mut e);
+    e.configure_physics_contact_impacts(true, 1.0);
+    let step = e.fixed_timestep.config().step_seconds;
+    assert!(e.configure_unified_physics_clock(false, step, 0.25, 8));
+    // Variable intervals are at most 0.1 s, so a 0.25 s frame takes three ticks.
+    e.update(0.25);
+    assert_eq!(e.last_fixed_update.steps, 3);
+    let frame_impacts = e.query_physics_contact_impacts();
+    assert!(frame_impacts > 0);
+
+    // The same pair stepped one tick per frame reports its impacts only on the first frame.
+    let mut single = engine(Space::PlanarXy, 4096);
+    impact_pair(&mut single);
+    single.configure_physics_contact_impacts(true, 1.0);
+    tick(&mut single);
+    let first_tick = single.query_physics_contact_impacts();
+    assert!(first_tick > 0);
+    tick(&mut single);
+    assert_eq!(single.query_physics_contact_impacts(), 0);
+    assert!(frame_impacts >= first_tick);
+}
+
+#[test]
 fn contact_impulses_manual_step_and_queries_preserve_generation_and_invalid_step_does_not_reemit() {
     let mut e = engine(Space::PlanarXy, 4096);
     let (_, b) = impact_pair(&mut e);

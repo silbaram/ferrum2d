@@ -7,6 +7,7 @@ export {
   createPhysicsBodyStateBufferSnapshot,
 } from "../createEngine";
 export { createFerrumRuntime } from "../createFerrumRuntime";
+export { loadDataScenePrimitiveTextures } from "../dataScenePrimitiveTextures";
 export type { BuiltInShooterProgress, BuiltInShooterPlayerActions, GameplayPosition, FerrumGameplayObservationApi } from "../gameplayObservation.js";
 export { TERRAIN_IMPACT_LAYOUT } from "../terrainImpacts.js";
 export type { TerrainImpactBufferView } from "../terrainImpacts.js";
@@ -67,6 +68,7 @@ export type {
   FerrumRuntimeCutsceneTextMode,
   FerrumRuntimeDataScene,
   FerrumRuntimeDataSceneOptions,
+  FerrumRuntimeDataSceneSpriteUpdate,
   FerrumRuntimeDialogue,
   FerrumRuntimeDialogueOptions,
   FerrumRuntimeEnvironment,
@@ -210,3 +212,4 @@ export type {
   ViewportSnapshot,
   ViewportProvider,
 } from "../createEngine";
+export type { DataSceneSpriteUpdate, DataSceneSpriteState } from "../dataSceneSpriteUpdates";

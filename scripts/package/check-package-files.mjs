@@ -33,8 +33,8 @@ const requiredWasmArtifacts = [
   "pkg/ferrum_core_bg.wasm.d.ts",
   "pkg/package.json",
 ];
+// 1.0 has no root import: consumers choose a subpath. dist/index.js stays an internal aggregate for repo smokes.
 const publicEntrypoints = [
-  [".", "index"],
   ["./core", "core"],
   ["./authoring", "authoring"],
   ["./starter-scenes", "starter-scenes"],
@@ -94,8 +94,9 @@ if (expectPublishable) {
 }
 assert(packageJson.type === "module", "package type must be module");
 assert(packageJson.license === "MIT OR Apache-2.0", "package license must stay MIT OR Apache-2.0");
-assert(packageJson.main === "./dist/index.js", "main must point to ./dist/index.js");
-assert(packageJson.types === "./dist/index.d.ts", "types must point to ./dist/index.d.ts");
+assert(packageJson.main === undefined, "main must stay unset: the package has no root import");
+assert(packageJson.types === undefined, "types must stay unset: the package has no root import");
+assert(packageJson.exports?.["."] === undefined, "exports must not include '.': consumers import a subpath");
 for (const [exportPath, distName] of publicEntrypoints) {
   assertPackageExport(exportPath, distName);
 }
@@ -233,7 +234,6 @@ async function checkDistModuleSpecifiers() {
 
 async function checkSubpathDeclarationTypeSurfaces() {
   for (const [exportPath, distName] of publicEntrypoints) {
-    if (exportPath === ".") continue;
     const source = await readFile(path.join(packageRoot, "dist", `${distName}.d.ts`), "utf8");
     assert(
       !source.includes("export type *"),

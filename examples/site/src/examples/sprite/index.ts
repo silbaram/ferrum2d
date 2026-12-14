@@ -1,5 +1,5 @@
 import { createFerrumRuntime } from "@ferrum2d/ferrum-web/core";
-import { DATA_SCENE_PRIMITIVE_TEXTURES, type SceneAuthoringDocumentSpec } from "@ferrum2d/ferrum-web/authoring";
+import type { SceneAuthoringDocumentSpec, SceneCompositionFragmentInstanceSpec } from "@ferrum2d/ferrum-web/authoring";
 import { createOwner, type ExampleHost, type ExampleSession } from "../../example";
 import { el, setUiText } from "../../locale";
 import { spriteControls as text } from "./messages";
@@ -7,8 +7,8 @@ import scene from "./scene.json";
 
 // Sprite drawing: stickers cut from one sheet, each with its own position, rotation, scale, pivot, tint and
 // opacity, and a memo drawn as a 9-slice that stretches to any size. The memo's pins and shadow are primitive
-// shapes, drawn without a picture. sheet.png (4 × 2 cells of 32 px), note.png and desk.png come from
-// scripts/assets/build-example-sprite.mjs.
+// shapes, drawn without a picture; the runtime provides their white shape textures. sheet.png (4 × 2 cells of
+// 32 px), note.png and desk.png come from scripts/assets/build-example-sprite.mjs.
 
 const WORLD = { width: 640, height: 384 };
 /** A sticker's size in the world at scale 1: one 32 px cell drawn at 2×. */
@@ -74,6 +74,8 @@ const FIRST = Object.fromEntries((scene.sceneComposition.fragments.main.instance
 const memoVisual = (scene.sceneComposition.fragments.main.instances as unknown as Part[]).find(part => part.id === "memo")!.props.components.visual;
 const FIRST_MEMO: Memo = { width: memoVisual.width!, height: memoVisual.height!, nineSlice: true };
 const NINE_SLICE = memoVisual.nineSlice;
+const partAt = (id: string) => (scene.sceneComposition.fragments.main.instances as unknown as Part[]).find(part => part.id === id)!;
+const PINS = { right: partAt("pin-right").y, shine: partAt("pin-right-shine").y };
 
 /** The scene with these stickers and this memo: drawing properties are scene data, the engine draws them. */
 function documentFor(stickers: Record<StickerId, Sticker>, selected: StickerId, ghost: boolean, memo: Memo): SceneDocument {
@@ -88,32 +90,53 @@ function documentFor(stickers: Record<StickerId, Sticker>, selected: StickerId, 
   Object.assign(parts["memo-shadow"]!.props.components.visual, { width: memo.width, height: memo.height });
   Object.assign(parts["pin-right"]!, { x: MEMO.x + memo.width - 16 });
   Object.assign(parts["pin-right-shine"]!, { x: MEMO.x + memo.width - 18 });
-  const write = (instance: Instance, sticker: Sticker, tint: string) => {
-    instance.x = sticker.x;
-    instance.y = sticker.y;
-    instance.rotationRadians = Number((sticker.rotation * Math.PI / 180).toFixed(4));
-    instance.scale = sticker.scale;
-    const visual = instance.props.components.visual;
-    visual.frame = frameOf(sticker.cell);
-    visual.originX = ORIGINS[sticker.origin].x;
-    visual.originY = ORIGINS[sticker.origin].y;
-    visual.tint = tint;
-  };
   for (const instance of instances) {
     const sticker = stickers[instance.id as StickerId];
-    if (sticker) write(instance, sticker, sticker.color + Math.round(sticker.opacity / 100 * 255).toString(16).padStart(2, "0"));
+    if (sticker) write(instance, sticker, sticker.color + alphaHex(sticker.opacity));
   }
-  if (ghost) {
-    // A faded copy of the selected sticker where it started, under every sticker.
-    const start = structuredClone(instances.find(instance => instance.id === selected)!);
-    start.id = "start";
-    start.props.components.visual.layer = 3;
-    write(start, { ...FIRST[selected], cell: stickers[selected].cell }, "#ffffff40");
-    instances.splice(instances.findIndex(instance => instance.id === STICKERS[0]), 0, start);
-  }
+  if (ghost) instances.splice(instances.findIndex(instance => instance.id === STICKERS[0]), 0, ghostOf(stickers, selected));
   return document;
 }
 const spec = (document: SceneDocument) => document as unknown as SceneAuthoringDocumentSpec;
+const alphaHex = (opacity: number) => Math.round(opacity / 100 * 255).toString(16).padStart(2, "0");
+const radians = (degrees: number) => Number((degrees * Math.PI / 180).toFixed(4));
+function write(instance: Instance, sticker: Sticker, tint: string): void {
+  instance.x = sticker.x;
+  instance.y = sticker.y;
+  instance.rotationRadians = radians(sticker.rotation);
+  instance.scale = sticker.scale;
+  const visual = instance.props.components.visual;
+  visual.frame = frameOf(sticker.cell);
+  visual.originX = ORIGINS[sticker.origin].x;
+  visual.originY = ORIGINS[sticker.origin].y;
+  visual.tint = tint;
+}
+/** A faded copy of the selected sticker where it started, under every sticker. */
+function ghostOf(stickers: Record<StickerId, Sticker>, selected: StickerId): Instance {
+  const start = structuredClone((scene.sceneComposition.fragments.main.instances as unknown as Instance[]).find(instance => instance.id === selected)!);
+  start.id = "start";
+  start.props.components.visual.layer = 3;
+  write(start, { ...FIRST[selected], cell: stickers[selected].cell }, "#ffffff40");
+  return start;
+}
+/** The live edit for one sticker: the same values documentFor writes, without applying the scene again. */
+function stickerUpdate(id: StickerId, sticker: Sticker) {
+  const origin = ORIGINS[sticker.origin];
+  return {
+    instance: id, x: sticker.x, y: sticker.y, rotationRadians: radians(sticker.rotation),
+    width: SIZE * sticker.scale, height: SIZE * sticker.scale, originX: origin.x, originY: origin.y,
+    tint: sticker.color, opacity: parseInt(alphaHex(sticker.opacity), 16) / 255,
+  };
+}
+/** The memo, its shadow and its right pins follow the memo's size; its top-left corner stays put. */
+function memoUpdates(memo: Memo) {
+  return [
+    { instance: "memo", width: memo.width, height: memo.height },
+    { instance: "memo-shadow", x: MEMO.x + memo.width / 2 + 4, y: MEMO.y + memo.height / 2 + 4, width: memo.width, height: memo.height },
+    { instance: "pin-right", x: MEMO.x + memo.width - 16, y: PINS.right },
+    { instance: "pin-right-shine", x: MEMO.x + memo.width - 18, y: PINS.shine },
+  ];
+}
 
 /** The sheet's pixels, so a tap picks a sticker only where its picture is drawn. */
 async function loadPixels(src: string): Promise<ImageData> {
@@ -135,11 +158,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     let stickers = structuredClone(FIRST), memo = { ...FIRST_MEMO }, selected: StickerId = "robot", ghost = true, spin = false, last = 0;
     const runtime = await createFerrumRuntime({
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true,
-      assets: { textures: {
-        desk: url("desk"), sheet: url("sheet"), note: url("note"),
-        // Primitive visuals draw with these names; the host loads a white shape for each.
-        ...Object.fromEntries(Object.entries(DATA_SCENE_PRIMITIVE_TEXTURES).map(([shape, name]) => [name, url(`primitive-${shape}`)])),
-      } },
+      // Primitive shapes need no picture: the runtime loads their shape textures when the scene uses them.
+      assets: { textures: { desk: url("desk"), sheet: url("sheet"), note: url("note") } },
       dataScene: spec(documentFor(stickers, selected, ghost, memo)), autostart: false,
       onFrame: ({ frame, rendererStats, fps }) => {
         const now = performance.now();
@@ -207,28 +227,47 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     resize.observe(canvas);
     owner.own(() => resize.disconnect());
 
-    // Setting changes edit the scene document and apply it again, at most once a frame.
-    let queued = 0, shownAt = 0;
-    const apply = () => {
-      if (queued) return;
-      queued = requestAnimationFrame(() => {
-        queued = 0;
-        if (signal.aborted) return;
-        const document = documentFor(stickers, selected, ghost, memo);
-        dataScene.reapply(spec(document));
-        place();
-        // While spinning, the scene file tab follows a few times a second instead of every frame.
-        const now = performance.now();
-        if (!spin || now - shownAt > 250) { host.showScene(document, selected); shownAt = now; }
-      });
+    // Setting changes reach the running scene at most once a frame. Position, rotation, scale, pivot, tint and
+    // opacity are live sprite edits, and the start ghost is added or removed as an instance; every entity keeps
+    // its handle. A new sheet cell or turning the 9-slice on or off changes what the sprite draws, which the scene
+    // document holds, so those apply the edited document again.
+    let queued = 0, shownAt = 0, rebuild = false, ghostChanged = false, memoChanged = false;
+    const changed = new Set<StickerId>();
+    const flush = () => {
+      queued = 0;
+      if (signal.aborted) return;
+      const document = documentFor(stickers, selected, ghost, memo);
+      if (!rebuild && ghostChanged) {
+        if (dataScene.result.entityHandles.start) dataScene.removeInstances(["start"]);
+        if (ghost) dataScene.addInstances([ghostOf(stickers, selected) as unknown as SceneCompositionFragmentInstanceSpec]);
+      }
+      const updates = [...[...changed].map(id => stickerUpdate(id, stickers[id])), ...(memoChanged ? memoUpdates(memo) : [])];
+      // A refused edit (it never should be here) falls back to applying the document.
+      if (rebuild || updates.length > 0 && !dataScene.updateSprites(updates)) dataScene.reapply(spec(document));
+      rebuild = ghostChanged = memoChanged = false;
+      changed.clear();
+      place();
+      // While spinning, the scene file tab follows a few times a second instead of every frame.
+      const now = performance.now();
+      if (!spin || now - shownAt > 250) { host.showScene(document, selected); shownAt = now; }
+    };
+    const apply = (change: { sticker?: StickerId; rebuild?: boolean; ghost?: boolean; memo?: boolean } = {}) => {
+      if (change.sticker) changed.add(change.sticker);
+      rebuild ||= change.rebuild === true;
+      ghostChanged ||= change.ghost === true;
+      memoChanged ||= change.memo === true;
+      if (!queued) queued = requestAnimationFrame(flush);
     };
     owner.own(() => cancelAnimationFrame(queued));
-    const set = (patch: Partial<Sticker>) => { Object.assign(stickers[selected], patch); apply(); };
+    const set = (patch: Partial<Sticker>) => {
+      Object.assign(stickers[selected], patch);
+      apply(patch.cell === undefined ? { sticker: selected } : { rebuild: true });
+    };
 
     const showDisplay = () => {
       ghost = true; marks.hidden = false;
       host.display([
-        { label: text.ghost, value: true, onChange: value => { ghost = value; apply(); } },
+        { label: text.ghost, value: true, onChange: value => { ghost = value; apply({ ghost: true }); } },
         { label: text.marks, value: true, onChange: value => { marks.hidden = !value; } },
       ]);
     };
@@ -242,7 +281,10 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       options: COLORS.map(item => ({ ...item, color: item.value })) });
     const opacity = controls.slider({ label: text.opacity, min: 0, max: 100, step: 1, unit: "%", value: FIRST[selected].opacity, onInput: value => set({ opacity: value }) });
     const spinSwitch = controls.toggle({ label: text.spin, value: false, onChange: value => { spin = value; spinTime = 0; apply(); } });
-    const setMemo = (patch: Partial<Memo>) => { memo = { ...memo, ...patch }; apply(); };
+    const setMemo = (patch: Partial<Memo>) => {
+      memo = { ...memo, ...patch };
+      apply(patch.nineSlice === undefined ? { memo: true } : { rebuild: true });
+    };
     const memoWidth = controls.slider({ label: text.memoWidth, min: 64, max: 240, step: 8, unit: "px", value: FIRST_MEMO.width, onInput: value => setMemo({ width: value }) });
     const memoHeight = controls.slider({ label: text.memoHeight, min: 40, max: 112, step: 8, unit: "px", value: FIRST_MEMO.height, onInput: value => setMemo({ height: value }) });
     const nineSlice = controls.toggle({ label: text.nineSlice, value: FIRST_MEMO.nineSlice, onChange: value => setMemo({ nineSlice: value }) });
@@ -254,7 +296,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const sticker = stickers[id];
       cell.set(sticker.cell + 1); rotation.set(Math.round(sticker.rotation)); scale.set(sticker.scale);
       origin.set(sticker.origin); color.set(sticker.color); opacity.set(sticker.opacity);
-      apply();
+      apply({ ghost: true });
     };
 
     // Spin turns the selected sticker a quarter turn a second around its pivot.
@@ -341,6 +383,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         spin = false; spinSwitch.set(false);
         showDisplay();
         select("robot");
+        apply({ rebuild: true });
       },
       destroy: owner.destroy,
     };

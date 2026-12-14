@@ -38,9 +38,9 @@ const stableVersionPattern = /^\d+\.\d+\.\d+$/;
 const baseVersion = stableVersionPattern.test(runtimePackageJson.version)
   ? runtimePackageJson.version
   : baseVersionFromBeta(runtimePackageJson.version);
-const latestDocumentedBeta = changelog.match(/^## (\d+\.\d+\.\d+-beta\.\d+) - /m)?.[1];
-const candidateVersion = args.version ?? args.tag?.replace(/^ferrum-web-v/, "") ?? latestDocumentedBeta;
-assert(candidateVersion, "provide --version when the changelog has no beta release");
+const latestDocumentedRelease = changelog.match(/^## (\d+\.\d+\.\d+(?:-beta\.\d+)?) - /m)?.[1];
+const candidateVersion = args.version ?? args.tag?.replace(/^ferrum-web-v/, "") ?? latestDocumentedRelease;
+assert(candidateVersion, "provide --version when the changelog has no release section");
 const candidateTag = args.tag ?? `ferrum-web-v${candidateVersion}`;
 
 const errors = [
@@ -125,13 +125,14 @@ function checkPackageMetadata() {
 
 function checkCandidateMetadata() {
   const errors = [];
-  if (!betaVersionPattern.test(candidateVersion)) {
-    errors.push(`candidate version must match x.y.z-beta.N, got ${candidateVersion}.`);
+  // GitHub releases are a beta x.y.z-beta.N or, from 1.0.0, a stable x.y.z. npm stays beta-only (publishConfig.tag).
+  if (!betaVersionPattern.test(candidateVersion) && !stableVersionPattern.test(candidateVersion)) {
+    errors.push(`candidate version must match x.y.z or x.y.z-beta.N, got ${candidateVersion}.`);
   }
   if (candidateTag !== `ferrum-web-v${candidateVersion}`) {
     errors.push(`candidate tag must be ferrum-web-v${candidateVersion}, got ${candidateTag}.`);
   }
-  if (!candidateVersion.startsWith(`${baseVersion}-beta.`)) {
+  if (baseVersionFromBeta(candidateVersion) !== baseVersion) {
     errors.push(`candidate version ${candidateVersion} must use current base version ${baseVersion}.`);
   }
   return errors;

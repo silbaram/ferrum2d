@@ -217,7 +217,7 @@ async function filesWithExtension(root, extension) {
   return result.sort();
 }
 async function installerFiles(root, extension, version) {
-  // Match a version field, not beta.10 or a suffix of 10.1.0-beta.1.
-  const field = new RegExp(`(?:^|[_-])${version.replaceAll(".", "\\.")}(?=[_.-])`);
+  // Match a version field, not beta.10, a suffix of 10.1.0-beta.1, or (for a stable 1.0.0) a 1.0.0-beta.1 leftover.
+  const field = new RegExp(`(?:^|[_-])${version.replaceAll(".", "\\.")}(?=[_.]|-(?!beta\\.))`);
   return (await filesWithExtension(root, extension)).filter(file => field.test(path.basename(file)));
 }

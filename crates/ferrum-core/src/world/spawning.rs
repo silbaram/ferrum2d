@@ -261,6 +261,7 @@ impl World {
             sort_order: 0.0,
             depth_sort: false,
             project_ground: false,
+            visible: true,
         });
         self.sprite_animations[i] = request.template.animation;
         self.sprite_playbacks[i] = None;

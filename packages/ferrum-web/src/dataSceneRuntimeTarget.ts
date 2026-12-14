@@ -39,7 +39,7 @@ import {
 import { applySceneBehaviorRecipes, bindSceneBehaviorRecipes } from "./gameplayAuthoring.js";
 import { preflightDataSceneGameplay } from "./dataSceneGameplayAuthoring.js";
 import { resolvedSceneAuthoringComponentTemplates } from "./dataSceneComponentTemplates.js";
-import { resolveSceneAuthoringDocument } from "./sceneAuthoringDocument.js";
+import { resolveSceneAuthoringDocument, type SceneAuthoringDocumentSpec } from "./sceneAuthoringDocument.js";
 import {
   captureDataSceneVariableRuntimeSnapshot,
   compileDataSceneVariableRuntimeIds,
@@ -1096,4 +1096,127 @@ import { finalCombatActions } from "./dataSceneCombatActions.js";
 
 function scaledNineSlice(spec: SpriteNineSliceSpec | undefined, scale: number, path: string): SpriteNineSliceSpec | undefined {
   return spec === undefined ? undefined : resolveSpriteNineSlice({...spec, borderScale:(spec.borderScale ?? 1)*scale}, path);
+}
+
+export interface DataSceneInstanceEdit {
+  /** Instances to place in `fragment` (default: the initial fragment). */
+  add?: readonly import("./sceneComposition.js").SceneCompositionFragmentInstanceSpec[];
+  fragment?: string;
+  /** Ids of instances the document lists directly. */
+  remove?: readonly string[];
+}
+
+/**
+ * @internal Adds or removes visual-only instances in the active scene without reapplying it, so every other entity
+ * keeps its handle and state. The edited document becomes the save/reconnect baseline. Instances with a body or
+ * collider, instances other document sections name, and spatial documents are rejected before any change.
+ */
+export function editDataSceneVisualInstances(
+  engine: FerrumEngine,
+  currentDocument: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument,
+  previous: ApplyDataSceneAuthoringDocumentResult,
+  edit: DataSceneInstanceEdit,
+  options: ApplyDataSceneAuthoringDocumentOptions,
+): { document: SceneAuthoringDocumentSpec | ResolvedSceneAuthoringDocument; result: ApplyDataSceneAuthoringDocumentResult } {
+  const path = `${options.path ?? "dataScene"}.instances`;
+  const added = edit.add ?? [], removed = edit.remove ?? [];
+  if (!Array.isArray(added) || !Array.isArray(removed)) throw sceneCompositionDiagnosticError(path, "add and remove must be arrays");
+  if (options.instanceHandleRegistry !== undefined)
+    throw sceneCompositionDiagnosticError(path, "cannot be edited while an instanceHandleRegistry tracks the scene; reapply instead");
+  const next = structuredClone(currentDocument) as { sceneComposition: { initialFragment?: string; fragments?: Record<string, { instances?: { id: string }[] }> } };
+  const fragments = next.sceneComposition.fragments ??= {};
+  for (const id of removed) {
+    if (typeof id !== "string" || previous.entityHandles[id] === undefined)
+      throw sceneCompositionDiagnosticError(`${path}.${String(id)}`, "is not an instance of the applied scene");
+    const owner = Object.values(fragments).find(fragment => fragment.instances?.some(instance => instance.id === id));
+    if (!owner) throw sceneCompositionDiagnosticError(`${path}.${id}`, "can be removed only when a fragment lists it directly");
+    owner.instances = owner.instances!.filter(instance => instance.id !== id);
+  }
+  if (added.length > 0) {
+    const name = edit.fragment ?? next.sceneComposition.initialFragment ?? Object.keys(fragments)[0];
+    if (name === undefined || fragments[name] === undefined) throw sceneCompositionDiagnosticError(`${path}.fragment`, "names no fragment of the document");
+    fragments[name]!.instances = [...(fragments[name]!.instances ?? []), ...structuredClone(added as { id: string }[])];
+  }
+  const { resolveOptions, bindingOptions } = dataSceneAuthoringResolutionOptions({ ...options, path: options.path ?? "dataScene" });
+  const resolved = resolveSceneAuthoringDocument(next, resolveOptions);
+  if (resolved.spatial !== undefined) throw sceneCompositionDiagnosticError(path, "cannot be edited in a spatial document; reapply instead");
+  const plan = bindSceneBehaviorRecipes(resolved.sceneComposition, resolved.behaviorRecipes, { ...bindingOptions, path: resolveOptions.path });
+  const componentTemplates = resolvedSceneAuthoringComponentTemplates(resolved);
+  const allowTemplate = resolveOptions.allowComponentTemplates ?? componentTemplates !== undefined;
+  const previousResolved = previous.document;
+  const previousPlan = previous.plan;
+  const referenced = documentReferences(next);
+  const visualOnly = (instance: ResolvedSceneCompositionInstance, document: ResolvedSceneAuthoringDocument, commands: readonly object[]) => {
+    const location = `${path}.${instance.id}`;
+    const components = dataSceneRuntimeInlineComponents(resolveDataSceneInstanceComponents(instance, { allowTemplate, path: location }),
+      resolvedSceneAuthoringComponentTemplates(document), location);
+    if (components.body !== undefined || components.collider.type !== "none")
+      throw sceneCompositionDiagnosticError(location, "has a body or collider; only visual instances can be added or removed at runtime");
+    if (referenced.has(instance.id) || commands.some(command => Object.values(command).includes(instance.id)))
+      throw sceneCompositionDiagnosticError(location, "is named by another part of the document; reapply instead");
+    return components;
+  };
+  for (const id of removed) {
+    const instance = previousPlan.instances.find(candidate => candidate.id === id);
+    if (!instance) throw sceneCompositionDiagnosticError(`${path}.${id}`, "is not an instance of the applied scene");
+    visualOnly(instance, previousResolved, previousPlan.commands);
+  }
+  const addedInstances = added.map((spec, index) => {
+    const id = (spec as { id?: unknown } | undefined)?.id;
+    if (typeof id !== "string" || previous.entityHandles[id] !== undefined && !removed.includes(id))
+      throw sceneCompositionDiagnosticError(`${path}.add.${index}.id`, "must be a new instance id");
+    const instance = plan.instances.find(candidate => candidate.id === id);
+    if (!instance) throw sceneCompositionDiagnosticError(`${path}.add.${index}`, "is not part of the applied fragments");
+    return instance;
+  });
+  const resolvedComponents = new Map(addedInstances.map(instance => [instance.id, visualOnly(instance, resolved, plan.commands)]));
+  const target = createRuntimeTarget(engine, {
+    path: resolveOptions.path, activateDataScene: false, colorManagement: options.colorManagement, textureId: options.textureId, componentTemplates,
+  }, false, undefined, resolvedComponents);
+  const spawned: Record<string, GameplayEntityHandle> = {};
+  try {
+    for (const instance of addedInstances) spawned[instance.id] = target.spawnSceneInstance(instance);
+  } catch (error) {
+    for (const handle of Object.values(spawned)) engine.despawnPhysicsEntity(handle);
+    throw error;
+  }
+  for (const id of removed) engine.despawnPhysicsEntity(previous.entityHandles[id]!);
+  const entityHandles: Record<string, GameplayEntityHandle> = Object.fromEntries(
+    Object.entries(previous.entityHandles).filter(([id]) => !removed.includes(id)));
+  Object.assign(entityHandles, spawned);
+  const removedHandles = new Set(removed.map(id => previous.entityHandles[id]));
+  const result: ApplyDataSceneAuthoringDocumentResult = {
+    ...previous,
+    document: resolved,
+    plan,
+    entityHandles,
+    spawnResults: [...previous.spawnResults.filter(handle => !removedHandles.has(handle)), ...Object.values(spawned)],
+  };
+  const continuityMetadata = {
+    animations: Object.fromEntries(plan.instances.flatMap(instance => {
+      const components = resolvedComponents.get(instance.id);
+      const animation = (components ?? dataSceneRuntimeInlineComponents(
+        resolveDataSceneInstanceComponents(instance, { allowTemplate, path: `${path}.${instance.id}` }), componentTemplates, `${path}.${instance.id}`,
+      )).sprite.animationSet;
+      return animation === undefined ? [] : [[instance.id, animation]];
+    })),
+  };
+  rememberDataSceneProgressContext(engine, next, entityHandles, options, continuityMetadata);
+  if (options.activateDataScene !== false) rememberNativeFileApplySource(engine, next, fileMaterializedComponentTemplates(resolved), options.textureId);
+  return { document: next as SceneAuthoringDocumentSpec, result };
+}
+
+/**
+ * Every string and object key outside the scene composition (recipes are keyed by instance id), so an instance a
+ * recipe, light or rule names is not edited away. A false match only refuses the edit; it never edits wrongly.
+ */
+function documentReferences(document: object): Set<string> {
+  const values = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (typeof value === "string") values.add(value);
+    else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === "object") for (const [key, item] of Object.entries(value)) { values.add(key); visit(item); }
+  };
+  for (const [key, value] of Object.entries(document)) if (key !== "sceneComposition") visit(value);
+  return values;
 }

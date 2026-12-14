@@ -34,11 +34,11 @@
 
 | 경로 | 용도와 지원 수준 |
 | --- | --- |
-| `@ferrum2d/ferrum-web/core` | 런타임, 입력, 에셋·오디오, 물리, 카메라, 저장. stable: 1.0 계약 후보이며 현재 배포는 beta다. |
-| `@ferrum2d/ferrum-web/authoring` | Data Scene, 오브젝트 구성, 행동·FSM, 콘텐츠·연출. preview: 공개 기능이지만 1.0 전에 변경될 수 있다. |
-| `@ferrum2d/ferrum-web/starter-scenes` | Shooter 설정과 내장 게임/에셋 import helper. preview이며 범용 장르 구현과 구분한다. |
-| `@ferrum2d/ferrum-web/labs` | 선택적 WebGPU, material/VFX, atlas/terrain helper. preview이며 기능별 환경 제약을 확인한다. |
-| `@ferrum2d/ferrum-web/quality` | 프로파일러, 진단, replay, 스크린샷. preview이며 검증 보조 도구다. |
+| `@ferrum2d/ferrum-web/core` | 런타임, 입력, 에셋·오디오, 물리, 카메라, 저장. stable: 1.0 계약이다. |
+| `@ferrum2d/ferrum-web/authoring` | Data Scene, 오브젝트 구성, 행동·FSM, 콘텐츠·연출, atlas packing. stable: 1.0 계약이다. |
+| `@ferrum2d/ferrum-web/starter-scenes` | Shooter 설정과 내장 게임/에셋 import helper. stable이며 범용 장르 구현과 구분한다. |
+| `@ferrum2d/ferrum-web/labs` | 선택적 WebGPU, material/VFX, terrain helper. preview: 1.x 안에서도 바뀔 수 있어 생성된 게임의 기본 경로에는 쓰지 않는다. |
+| `@ferrum2d/ferrum-web/quality` | 프로파일러, 진단, replay, 스크린샷. stable 검증 보조 도구다. |
 
 표의 `/core` 등은 위 package subpath를 줄인 표현이다. root `@ferrum2d/ferrum-web`은 기존 코드
 호환용 aggregate다. 신규 코드는 목적별 subpath를 사용한다. 표의 `engine.*`, `runtime.*`,
@@ -53,7 +53,7 @@
 | 게임을 시작·종료하기 | `/core` `createFerrumRuntime`, `createEngine` | 일반 브라우저 게임은 canvas·입력·오디오·renderer를 묶는 runtime부터 검토. 직접 loop가 필요할 때 저수준 engine 사용. 전용 캔버스는 `releaseCanvasContext: true`로 종료 때 GPU 컨텍스트를 해제 | [Core][core] |
 | 시작 에셋 로딩·진행률·취소 | `createFerrumRuntime({ assets, onAssetProgress, signal })`, `runtime.assets`, `runtime.rendererBackend` | 씬 적용 전에 텍스처를 읽는다. 취소하거나 실패하면 `AbortError`·첫 오류로 거절하고 런타임이 만든 자원을 정리한다. 실제 렌더러는 `rendererBackend`로 확인 | [런타임 옵션][startup], [Core][core] |
 | 시작 시점·렌더러 선택 | `createFerrumRuntime({ autostart: false, rendererPreference: "webgpu" })`, `runtime.start()` | 입력과 씬을 연결한 뒤 시작한다. 기본 렌더러는 WebGL2다 | [런타임 옵션][startup], [Core][core] |
-| 탐험 등 고유한 게임 씬 만들기 | `/authoring` `resolveSceneAuthoringDocument`, `applyDataSceneAuthoringDocument`; `createFerrumRuntime({ dataScene })` | ObjectDefinition/prefab과 instance, components, behavior를 구성. Shooter 설정을 범용 씬으로 가정하지 않음 | [Data Scene][scene] |
+| 탐험 등 고유한 게임 씬 만들기 | `/authoring` `resolveSceneAuthoringDocument`, `applyDataSceneAuthoringDocument`; `createFerrumRuntime({ dataScene })` | ObjectDefinition/prefab과 instance, components, behavior를 구성. instance의 `props.components`는 프리팹 값을 통째로 바꾸므로 일부만 다르면 `props.componentOverrides`로 덮음. 행동 없는 벽·마커는 행동을 적지 않아도 됨. Shooter 설정을 범용 씬으로 가정하지 않음 | [Data Scene][scene] |
 | 방/레벨 전환·일시정지 | `runtime.dataScene.transition`, `reapply`, `pause`, `resume`, `complete` | `dataScene` 옵션으로 시작한 runtime인지 확인. 전환/reapply reset 뒤 새 handle로 카메라·행동 연결 | [Core][core] |
 | 이미지·색·크기·피벗·가림 순서 | `/authoring` `resolveDataSceneComponentsSpec`, `components.visual` | `texture`, `width/height`, `originX/Y`, `tint`, `layer`, `depthSort`. 배경과 월드 band를 구분 | [Native actor][native] |
 | 캐릭터 이미지와 충돌체를 같이 이동 | `components.visual`, `collider`, `body`; `/core` 물리 API | sprite와 body를 같은 entity에 조립. body 종류·충돌 layer·heightSpan 설정. TS에서 별도 좌표를 매 프레임 복제하지 않음 | [Native actor][native], [Physics][physics] |
@@ -97,8 +97,8 @@
 | 효과음·배경음·음량 | `/core` `AudioAssetLoader`, `AudioManager`, `SoundRegistry` | sound manifest/ID, audio bus 설정. 브라우저 오디오는 사용자 조작 후 재생 가능 여부 확인 | [사용자 설명서][user] |
 | 소리의 방향과 거리 | `AudioManager.playSpatial`, `createSpatialAudioScene` | 청취자와 음원의 위치를 연결하고 재생 전 사용자 입력을 받는다 | [Core][core] |
 | 다국어·대화 선택·퀘스트·컷신 | `/authoring` `LocalizationBundle`, `DialogueSession`, `resolveDialogueGraph`, `resolveQuestDocument`, `resolveCutsceneSequenceSpec` | 콘텐츠 데이터와 presentation 구성. Shooter의 `content`는 `/starter-scenes` `createShooterContentRuntimeOptions`로 연결 | [Authoring][authoring], [사용자 설명서][user] |
-| 씬 변수·세이브/로드 | Scene Authoring `variables`; `/core` `captureGameStateSnapshot`, `restoreGameStateSnapshot`, `saveGameStateSnapshotToStorage` | snapshot 지원 상태와 앱 소유 UI/외부 상태 구분. arbitrary JS object나 네트워크 저장이 자동 포함되지 않음 | [Authoring][authoring], [Core][core] |
-| 물리·시간·자원을 파일로 복원 | `createNativeGameFileSession`의 `capture`, `prepare`, `commit` | 같은 Rust·SDK 빌드에서만 복원한다. 준비가 성공한 뒤 현재 엔진을 교체한다 | [Native 게임 파일][files] |
+| 씬 변수·세이브/로드 | Scene Authoring `variables`; `/core` `captureGameStateSnapshot`, `restoreGameStateSnapshot`, `saveGameStateSnapshotToStorage` | snapshot 지원 상태와 앱 소유 UI/외부 상태 구분. arbitrary JS object나 네트워크 저장이 자동 포함되지 않음. 엔진을 올린 뒤에도 읽히는 세이브는 이 JSON 형식이며, Data Scene 진행은 `physics`를 생략한 문서를 호환 물리 Engine에서 실행할 때만 담는다 | [Authoring][authoring], [Core][core] |
+| 물리·시간·자원을 파일로 복원 | `createNativeGameFileSession`의 `capture`, `prepare`, `commit` | 같은 Rust·SDK 빌드에서만 복원한다. 다른 빌드가 쓴 파일은 `prepare`가 `VERSION` code로 거절하므로 "이전 버전의 세이브"로 안내한다(1.0부터, 이전에는 `DATA`). 준비가 성공한 뒤 현재 엔진을 교체한다 | [Native 게임 파일][files] |
 | 빌드와 무관하게 게임 상태 비교 | `createNativeGameFileSession`의 `captureForComparison` | 빌드 식별값을 뺀 비교용 바이트다. 저장 파일이 아니며 `prepare`가 거부한다. native 상태 형식이 바뀌는 릴리스에서는 해시도 바뀐다 | [Native 게임 파일][files] |
 | 넓은 맵의 구역별 로딩 | `/authoring` `LevelChunkStreamer`, `createRuntimeLevelStreaming` | opt-in manifest/chunk와 load/unload 수명 정책 구성. 무제한 오픈월드 성능을 보장하지 않음 | [Authoring][authoring], [사용자 설명서][user] |
 | 픽셀 지형 일부 지우기 | `/labs` `createPixelMaskTerrain`, `createPixelMaskTerrainRuntime` | alpha patch와 collider 갱신 보조 기능. 대규모 파괴 지형은 별도 범위/성능 검증 필요 | [Labs][labs] |

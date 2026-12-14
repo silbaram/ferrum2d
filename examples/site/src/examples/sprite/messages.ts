@@ -35,13 +35,15 @@ export const spriteCopy = {
         + "frame은 시트에서 쓸 칸을 0~1 비율로 적습니다(u는 가로, v는 세로). 시트가 4 × 2칸이라 칸 하나는 u 0.25, v 0.5입니다. "
         + "nineSlice는 frame 안을 left·right·top·bottom 픽셀로 9조각으로 나눠, 네 귀퉁이는 그대로 두고 가장자리는 한 방향으로, 가운데는 두 방향으로 늘립니다. borderScale은 귀퉁이를 몇 배로 그릴지입니다(그림을 2배로 그려 2). "
         + "그래서 9-slice 하나가 그리기 명령 9개를 쓰고, 메모와 시트 귀퉁이의 테이프가 그렇습니다. nineSlice에는 flipX·flipY도 있습니다. "
-        + "kind: \"primitive\"는 shape(rect·circle·point)와 color, 크기만 적는 도형입니다. 다만 엔진은 DATA_SCENE_PRIMITIVE_TEXTURES의 이름으로 등록된 텍스처에 색을 곱해 그리므로, 이 예제는 흰 도형 그림 셋을 그 이름으로 불러 둡니다. 도형은 기준점과 visual.layer가 없고 인스턴스의 layer에 그려집니다. "
+        + "kind: \"primitive\"는 shape(rect·circle·point)와 color, 크기만 적는 도형입니다. 엔진은 DATA_SCENE_PRIMITIVE_TEXTURES의 이름으로 등록된 흰 도형 텍스처에 색을 곱해 그리고, 첫 씬에 도형이 있으면 런타임이 그 텍스처를 스스로 불러 둡니다. 도형은 기준점과 visual.layer가 없고 인스턴스의 layer에 그려집니다. "
+        + "위치·회전·크기·기준점·색·불투명도와 메모 크기는 runtime.dataScene.updateSprites로 실행 중인 스프라이트만 바꾸고, 처음 자리 표시는 addInstances·removeInstances로 넣고 뺍니다. 그래서 다른 개체의 handle은 그대로입니다. 시트 칸과 나인슬라이스는 스프라이트가 그리는 내용이라, 이 둘을 바꿀 때만 씬 문서를 다시 적용합니다. "
         + "드로우 콜은 그리는 차례에서 텍스처가 바뀔 때마다 하나씩 늘어납니다. 책상, 시트와 메모 그림자, 테이프와 메모, 압정(원)과 빛(점), 스티커 순서라 8번입니다.",
       en: "The dashed box is the rectangle the sprite is drawn in, and the orange cross is its pivot. Position gives the pivot's coordinates, and rotation and scale are applied around it. "
         + "The frame picks a cell of the sheet in 0–1 fractions (u across, v down). The sheet has 4 × 2 cells, so one cell spans u 0.25 and v 0.5. "
         + "nineSlice splits the frame into nine pieces by its left, right, top, and bottom pixels: the four corners stay as drawn, the edges stretch one way, and the middle both ways. borderScale is how large the corners are drawn (2, since the art is drawn at 2×). "
         + "So one 9-slice takes nine draw commands, like the memo and the tape on the sheet's corners. nineSlice also has flipX and flipY. "
-        + "kind: \"primitive\" is a shape given by shape (rect, circle, or point), a color, and a size. The engine draws it with the texture registered under DATA_SCENE_PRIMITIVE_TEXTURES' name for that shape, tinted by the color, so this example loads three white shape pictures under those names. A shape uses the instance's layer, and has no pivot or visual layer. "
+        + "kind: \"primitive\" is a shape given by shape (rect, circle, or point), a color, and a size. The engine draws it with the white shape texture registered under DATA_SCENE_PRIMITIVE_TEXTURES' name for that shape, tinted by the color, and the runtime loads those textures itself when the first scene has shapes. A shape uses the instance's layer, and has no pivot or visual layer. "
+        + "Position, rotation, scale, pivot, tint, opacity, and the memo's size change only the running sprites through runtime.dataScene.updateSprites, and the start marker goes in and out with addInstances and removeInstances, so every other entity keeps its handle. The sheet cell and the 9-slice are what the sprite draws, so only those two apply the scene document again. "
         + "Each change of texture in the drawing order adds a draw call: the desk, the sheet and the memo shadow, the tape and the memo, the pins (circle) and their shine (point), then the stickers, for 8.",
     },
   },
@@ -67,12 +69,20 @@ export const spriteCopy = {
       en: "Splits the frame into nine pieces and stretches only the edges and the middle, keeping the corners.",
     } },
     { name: "components.visual { kind: \"primitive\", shape, color, width, height, radius }", text: {
-      ko: "그림 없이 사각형·원·점을 그립니다. DATA_SCENE_PRIMITIVE_TEXTURES의 이름으로 도형 텍스처를 불러 두어야 합니다.",
-      en: "Draws a rectangle, circle, or point without a picture. Load a shape texture under each DATA_SCENE_PRIMITIVE_TEXTURES name first.",
+      ko: "그림 없이 사각형·원·점을 그립니다. 첫 씬에 도형이 있으면 런타임이 DATA_SCENE_PRIMITIVE_TEXTURES의 도형 텍스처를 불러 둡니다.",
+      en: "Draws a rectangle, circle, or point without a picture. When the first scene has shapes, the runtime loads the DATA_SCENE_PRIMITIVE_TEXTURES shape textures itself.",
+    } },
+    { name: "runtime.dataScene.updateSprites([{ instance, x, y, rotationRadians, width, height, originX, originY, tint, opacity }])", text: {
+      ko: "씬을 다시 적용하지 않고 실행 중인 스프라이트를 옮기고, 돌리고, 크기·기준점·색·불투명도를 바꿉니다. 다시 적용하면 문서의 값으로 돌아갑니다.",
+      en: "Moves, turns, resizes, re-pivots, and recolors running sprites without applying the scene again. Applying the scene again returns them to the document.",
+    } },
+    { name: "runtime.dataScene.addInstances · removeInstances", text: {
+      ko: "몸체·충돌체가 없는 인스턴스를 실행 중인 씬에 넣고 뺍니다. 다른 개체의 handle은 그대로입니다.",
+      en: "Adds or removes instances without a body or collider in the running scene. Other entities keep their handles.",
     } },
     { name: "runtime.dataScene.reapply", text: {
-      ko: "바꾼 씬 문서를 다시 적용합니다. 텍스처는 다시 읽지 않습니다.",
-      en: "Applies the edited scene document again. Textures are not loaded again.",
+      ko: "바꾼 씬 문서를 다시 적용합니다. 시트 칸과 나인슬라이스를 바꿀 때 씁니다. 텍스처는 다시 읽지 않습니다.",
+      en: "Applies the edited scene document again, used here for the sheet cell and the 9-slice. Textures are not loaded again.",
     } },
   ],
 };

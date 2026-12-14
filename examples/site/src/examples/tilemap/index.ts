@@ -13,7 +13,8 @@ import scene from "./scene.json";
 
 // Tile map: a 20 × 12 grid of 32 px cells in the scene document (physics.collisionTilemap). You paint brush
 // numbers; tile rules turn each brush cell into the tile that fits its neighbors (path and water edges, wall tops),
-// and an animated tile layer swaps the water frames. The engine draws the cells as one tile layer under the sprites.
+// and an animated tile layer swaps the water frames. The engine draws the cells as one tile layer under the sprites;
+// changed cells reach it through engine.setDataSceneCollisionTiles, without applying the scene again.
 // Art and tile numbers come from scripts/assets/build-example-tilemap.mjs.
 
 const BRUSH = { grass: 1, path: 2, water: 3, wall: 4, flowers: 5, erase: 0 } as const;
@@ -94,12 +95,13 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       const tiles = auto ? applyTileRules({ ...grid, data: source }, RULES) : [...source];
       return waves ? bakeAnimatedTileLayer({ ...grid, data: tiles }, WAVES, { timeSeconds: wave / WATER_FPS }) : tiles;
     };
-    const documentFor = (): SceneDocument => {
+    /** The scene file with these tiles, as the scene file tab shows it. */
+    const documentWith = (tiles: number[]): SceneDocument => {
       const document = structuredClone(scene) as unknown as SceneDocument;
-      shown = drawn();
-      document.physics.collisionTilemap.tiles = shown;
+      document.physics.collisionTilemap.tiles = tiles;
       return document;
     };
+    shown = drawn();
     const counts = () => ({
       painted: source.filter(tile => tile !== BRUSH.erase).length,
       blocking: shown.filter(tile => BLOCKING.has(tile)).length,
@@ -109,9 +111,9 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       canvas, rendererPreference: host.renderer, signal, releaseCanvasContext: true,
       webgl2: { clearColor }, webgpu: { clearColor },
       assets: { textures: { tiles: url("tiles.png"), objects: url("objects.png") } },
-      dataScene: spec(documentFor()), autostart: false,
+      dataScene: spec(documentWith(shown)), autostart: false,
       onFrame: ({ frame, rendererStats, fps }) => {
-        // The water moves at WATER_FPS: a new frame applies the map again.
+        // The water moves at WATER_FPS: a new frame sends the water cells that changed.
         const next = Math.floor(frame.timeSeconds * WATER_FPS) % 3;
         if (waves && next !== wave) { wave = next; apply(false); }
         const now = performance.now();
@@ -201,17 +203,34 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     resize.observe(canvas);
     owner.own(() => resize.disconnect());
 
-    // Painting edits the brush map, then the map is drawn and applied again, at most once a frame.
+    // Painting edits the brush map, then the map is drawn and the rectangle around the cells that changed goes
+    // to the engine, at most once a frame. Collision and drawing change together, and every entity keeps its handle.
     let queued = 0, showQueued = false;
+    const send = (next: number[]) => {
+      let left = GRID.columns, top = GRID.rows, right = -1, bottom = -1;
+      next.forEach((tile, index) => {
+        if (tile === shown[index]) return;
+        const column = index % GRID.columns, row = Math.floor(index / GRID.columns);
+        left = Math.min(left, column); right = Math.max(right, column);
+        top = Math.min(top, row); bottom = Math.max(bottom, row);
+      });
+      if (right < 0) return;
+      const tiles: number[] = [];
+      for (let row = top; row <= bottom; row++) tiles.push(...next.slice(row * GRID.columns + left, row * GRID.columns + right + 1));
+      // Every number the rules or waves draw is declared in definitions, so a refusal (it never should be here)
+      // falls back to applying the whole map.
+      if (!runtime.engine.setDataSceneCollisionTiles(left, top, right - left + 1, bottom - top + 1, tiles)) dataScene.reapply(spec(documentWith(next)));
+    };
     const apply = (showIt = true) => {
       showQueued ||= showIt;
       if (queued) return;
       queued = requestAnimationFrame(() => {
         queued = 0;
         if (signal.aborted) return;
-        const document = documentFor();
-        dataScene.reapply(spec(document));
-        if (showQueued) host.showScene(document);
+        const next = drawn();
+        send(next);
+        shown = next;
+        if (showQueued) host.showScene(documentWith(shown));
         showQueued = false;
         drawBlocked();
         place();
@@ -292,7 +311,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     drawBlocked();
     place();
-    host.showScene(documentFor());
+    host.showScene(documentWith(shown));
     runtime.start();
 
     return {

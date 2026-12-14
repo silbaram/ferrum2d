@@ -114,8 +114,13 @@ impl World {
         if !self.is_alive_index(index) {
             return None;
         }
+        let sprite = self
+            .sprites
+            .get(index)
+            .copied()
+            .flatten()
+            .filter(|sprite| sprite.visible)?;
         let transform = self.render_transform_at_index(index)?;
-        let sprite = self.sprites.get(index).copied().flatten()?;
         Some((transform, sprite))
     }
 

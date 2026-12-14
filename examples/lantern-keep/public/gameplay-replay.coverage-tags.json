@@ -1,0 +1,18 @@
+{
+  "format": "ferrum2d.consumer.gameplay-replay.coverage-tags",
+  "version": 1,
+  "coverageTagDefinitions": {
+    "lantern-keep-rooms": "Replay checks the first room's placements, behavior recipes and prefab library.",
+    "lantern-keep-runtime-apis": "Replay checks which public runtime APIs the game code uses and the public assets it ships."
+  },
+  "coverageTagGroups": {
+    "lantern-keep": {
+      "description": "Lantern Keep authoring surface contracts.",
+      "tags": [
+        "lantern-keep-rooms",
+        "lantern-keep-runtime-apis"
+      ]
+    }
+  },
+  "deprecatedCoverageTags": {}
+}

@@ -1,0 +1,213 @@
+{
+  "format": "ferrum2d.consumer.runtime-gameplay-replay.fixture",
+  "version": 1,
+  "scenario": "project-runtime",
+  "description": "Project-specific deterministic runtime gameplay replay fixture.",
+  "coverageTagDefinitionsPath": "public/gameplay-runtime-replay.coverage-tags.json",
+  "coverageTags": [
+    "project-runtime"
+  ],
+  "replay": {
+    "format": "ferrum2d.gameplay-replay.run",
+    "version": 1,
+    "snapshots": [
+      {
+        "frame": 0,
+        "snapshot": {
+          "format": "ferrum2d.game-state.snapshot",
+          "version": 2,
+          "frame": 0,
+          "source": "ferrum-runtime",
+          "scene": {
+            "score": 0,
+            "gameState": 1,
+            "entityCount": 16,
+            "spriteCount": 0,
+            "cameraX": 800,
+            "cameraY": 480
+          },
+          "custom": {
+            "game": "lantern-keep",
+            "talks": 0,
+            "runtime": {
+              "mode": "headless-engine",
+              "seed": "lantern-keep-gatehouse",
+              "fixedDelta": 0.016666666666666666,
+              "inputSequence": [
+                {
+                  "frame": 1,
+                  "action": "press",
+                  "control": "Space"
+                },
+                {
+                  "frame": 2,
+                  "action": "release",
+                  "control": "Space"
+                }
+              ],
+              "viewport": {
+                "width": 640,
+                "height": 384
+              }
+            },
+            "nativeRuntime": {
+              "format": "ferrum2d.native-game-file.comparison-sha256",
+              "byteLength": 77566,
+              "sha256": "de9bcdbf41eafdd94744c969ad051385f5127b9736e8757d32fb16f4ec9f408b"
+            }
+          },
+          "snapshotHash": "058407e8"
+        },
+        "replayHash": "058407e8"
+      },
+      {
+        "frame": 1,
+        "snapshot": {
+          "format": "ferrum2d.game-state.snapshot",
+          "version": 2,
+          "frame": 1,
+          "source": "ferrum-runtime",
+          "scene": {
+            "score": 0,
+            "gameState": 1,
+            "entityCount": 16,
+            "spriteCount": 0,
+            "cameraX": 800,
+            "cameraY": 480
+          },
+          "custom": {
+            "game": "lantern-keep",
+            "talks": 1,
+            "runtime": {
+              "mode": "headless-engine",
+              "seed": "lantern-keep-gatehouse",
+              "fixedDelta": 0.016666666666666666,
+              "inputSequence": [
+                {
+                  "frame": 1,
+                  "action": "press",
+                  "control": "Space"
+                },
+                {
+                  "frame": 2,
+                  "action": "release",
+                  "control": "Space"
+                }
+              ],
+              "viewport": {
+                "width": 640,
+                "height": 384
+              }
+            },
+            "nativeRuntime": {
+              "format": "ferrum2d.native-game-file.comparison-sha256",
+              "byteLength": 78515,
+              "sha256": "d49a9ed0424106fe82ac093f0b0703e56a0997b8155aae57bbe4a3dcffb23872"
+            }
+          },
+          "snapshotHash": "908ded32"
+        },
+        "replayHash": "908ded32"
+      },
+      {
+        "frame": 2,
+        "snapshot": {
+          "format": "ferrum2d.game-state.snapshot",
+          "version": 2,
+          "frame": 2,
+          "source": "ferrum-runtime",
+          "scene": {
+            "score": 0,
+            "gameState": 1,
+            "entityCount": 16,
+            "spriteCount": 0,
+            "cameraX": 800,
+            "cameraY": 480
+          },
+          "custom": {
+            "game": "lantern-keep",
+            "talks": 1,
+            "runtime": {
+              "mode": "headless-engine",
+              "seed": "lantern-keep-gatehouse",
+              "fixedDelta": 0.016666666666666666,
+              "inputSequence": [
+                {
+                  "frame": 1,
+                  "action": "press",
+                  "control": "Space"
+                },
+                {
+                  "frame": 2,
+                  "action": "release",
+                  "control": "Space"
+                }
+              ],
+              "viewport": {
+                "width": 640,
+                "height": 384
+              }
+            },
+            "nativeRuntime": {
+              "format": "ferrum2d.native-game-file.comparison-sha256",
+              "byteLength": 78389,
+              "sha256": "c36f6363f996eec168137c6c56cbb6ba25567ef72ada0b3861b77a566100b263"
+            }
+          },
+          "snapshotHash": "00ba8099"
+        },
+        "replayHash": "00ba8099"
+      },
+      {
+        "frame": 30,
+        "snapshot": {
+          "format": "ferrum2d.game-state.snapshot",
+          "version": 2,
+          "frame": 30,
+          "source": "ferrum-runtime",
+          "scene": {
+            "score": 0,
+            "gameState": 1,
+            "entityCount": 16,
+            "spriteCount": 0,
+            "cameraX": 800,
+            "cameraY": 480
+          },
+          "custom": {
+            "game": "lantern-keep",
+            "talks": 1,
+            "runtime": {
+              "mode": "headless-engine",
+              "seed": "lantern-keep-gatehouse",
+              "fixedDelta": 0.016666666666666666,
+              "inputSequence": [
+                {
+                  "frame": 1,
+                  "action": "press",
+                  "control": "Space"
+                },
+                {
+                  "frame": 2,
+                  "action": "release",
+                  "control": "Space"
+                }
+              ],
+              "viewport": {
+                "width": 640,
+                "height": 384
+              }
+            },
+            "nativeRuntime": {
+              "format": "ferrum2d.native-game-file.comparison-sha256",
+              "byteLength": 78388,
+              "sha256": "a43ca857954757d7e1ec26b7539fd500a948a0cefe8aa20d2f7e4c8b0c3d8b4e"
+            }
+          },
+          "snapshotHash": "270cdad3"
+        },
+        "replayHash": "270cdad3"
+      }
+    ],
+    "replayHash": "43b1a549"
+  }
+}

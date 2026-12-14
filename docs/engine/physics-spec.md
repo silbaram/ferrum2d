@@ -307,10 +307,12 @@ Native apply에는 scene-authoring version1·finalize·runtime checkpoint capabi
 
 ```ts
 import {
-  applyPhysicsSceneProfile,
   createPhysicsWorldFromSpec,
   resolvePhysicsSpec,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/core";
+import {
+  applyPhysicsSceneProfile,
+} from "@ferrum2d/ferrum-web/authoring";
 
 const raw = await fetch("/physics.json").then((response) => response.json());
 const resolved = resolvePhysicsSpec(raw, { path: "physics" });
@@ -361,9 +363,11 @@ Apply 정책:
 ```ts
 import {
   initializeFerrumWasm,
+} from "@ferrum2d/ferrum-web/core";
+import {
   createPixelMaskTerrain,
   createPixelMaskTerrainRuntime,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/labs";
 
 await initializeFerrumWasm();
 const terrain = createPixelMaskTerrain({ width: 128, height: 64, fill: "solid" });
@@ -433,7 +437,7 @@ import {
   restorePhysicsWorldSnapshot,
   verifyPhysicsReplayInputStreamRollback,
   verifyPhysicsReplayRollback,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/quality";
 
 const snapshot = capturePhysicsWorldSnapshot(runtime.engine, world, { frame: 120 });
 const restoredWorld = restorePhysicsWorldSnapshot(runtime.engine, snapshot, {
@@ -663,8 +667,9 @@ Debug-off native 실행과 구분하며 모든 이전 Wasm의 world 설정 전 �
 
 ## 통합 3D 물리의 씬 작성 경로
 
-Scene Authoring의 새 root `physics`는 `space/gravity XYZ/lengthUnit`을 지정하고,
-객체 `props.components.body`의 `kind/collider`를 같은 native 백엔드에 연결한다.
+Scene Authoring의 새 root `physics`는 `space/gravity XYZ/lengthUnit`을 지정한다. 동적 몸체의 선속도는 초속 400 × `lengthUnit`에서 잘리므로
+`lengthUnit` 16이면 6400을 넘는 발사 속도는 6400으로 달린다.
+객체 `props.components.body`의 `kind/collider`는 같은 native 백엔드에 연결된다.
 `body.character`는 native capsule controller를, `physics.joints`는 instance ID로 참조하는
 native 관절을 구성한다. 기존 Physics Spec의 body/joint 이름 체계와 구분한다.
 Planar Scene JSON은 기존 `type` body·collider-only 객체와 새 shape body를 서로 다른 객체에 함께 작성할 수 있다.
@@ -672,3 +677,34 @@ Planar Scene JSON은 기존 `type` body·collider-only 객체와 새 shape body�
 같은 body 안의 두 encoding 혼합은 거절하며, 기존 `mode/bodies/joints` Physics Spec 문서를 Scene JSON으로
 자동 변환하지 않는다. 기본 backend는 이미 planar native다([Rigid와 arcade의 기본 backend](#rigid와-arcade의-기본-backend)).
 [작성 형식과 실행·이전 제한](data-scene-authoring.md#단일-3d-물리-월드-작성)을 참고한다.
+
+## 통합 물리에서 알아 둘 동작
+
+1.0에서 바꾸지 않고 문서로 정한 동작이다. 예제가 쓰는 우회 방법을 함께 적는다.
+
+- **충돌 쌍 수치**: `frame.physics.collisionSolidPairs`·`collisionTriggerPairs`는 한 출력 프레임 안의 물리 틱마다
+  센 값을 더한 수다. 지금 겹친 쌍의 수가 아니다. 틱이 둘이면 같은 쌍이 두 번 세어진다.
+- **몸체 상태의 기준점**: `queryUnifiedPhysicsBodyStates`의 position은 질량중심이 아니라 몸체 원점이다.
+  질량이 한쪽에 몰린 몸체도 원점 위치를 돌려준다.
+- **접촉 충격 누적**: `queryPhysicsContactImpacts`는 지난 업데이트 이후 실행한 모든 물리 틱의 충격을 모은다.
+  고정 간격과 가변 간격 모두 같다.
+- **씬 적용 직후의 첫 접촉**: 씬을 적용한 뒤 첫 틱은 이미 닿아 있던 접촉을 새 접촉으로 찾는다. 깨어 있는 몸체는
+  그 틱에 자리를 잡으며 작은 접촉 충격(예제에서 50~400)을 낸다. 충격 문턱을 그보다 높게 두거나, 첫 틱 전에
+  `setUnifiedPhysicsSleeping(true)`로 재운다. 재운 몸체는 깨지도 충격을 내지도 않는다.
+- **관절 파손 판정**: `breakForce`·`breakTorque`는 틱마다 읽은 순간 반력과 비교한다. 씬 적용 직후 몇 틱과 무거운
+  물체가 부딪힌 틱의 반력은 쉬는 힘의 몇 배다. 줄 관절은 첫 틱에 약 4배, `linearSpring` 관절은 적용 뒤 약 0.6초 동안
+  약 2배, 단단한 회전 관절에 상자가 떨어지는 틱은 3~5배였다. 끊어지는 힘은 이 급등보다 높게 두고, 충격에 버텨야
+  하는 연결에는 `linearSpring`을 준다.
+- **관절 사슬의 반복 횟수**: Data Scene 기본 solver 반복은 각각 1회다. 마디가 많은 사슬은 떨리고 반력이 정지 값의
+  10~20배로 부푼다. 8마디 사슬 예제는 `velocityIterations: 8`, `positionIterations: 4`를 쓴다.
+- **속도 모터의 목표 추종**: 힘 기반 회전 모터는 damping이 몸체 관성에 비해 작으면 힘이 남아도 목표 속도에
+  못 미친다. 차량 예제는 40 km/h 목표에 damping 200000을 준다. 목표에 못 미치면 damping부터 키운다.
+- **평면 지형**: planar-xy 지형은 볼록 조각 compound(최대 64개)로 나눠 작성한다. 평면용 chain·polyline 모양은 없다.
+  긴 길은 몸체 여럿으로 나눈다.
+- **평면 물리의 Z 두께**: planar-xy 월드도 3D로 푼다. 판의 Z 반두께가 한 틱 침투 깊이보다 얕으면 빠른 공이 판을
+  지나갈 수 있다. 평면 벽·바닥의 Z 반두께는 몸체 크기보다 넉넉하게(예제는 40) 둔다.
+- **충돌체 디버그 선**: 런타임은 시작할 때 디버그 선을 읽을지 정한다. `createFerrumRuntime`에 `physicsDebugLines`를
+  주지 않으면 나중에 `setPhysicsDebugLinesEnabled({ colliders: true })`를 불러도 그리지 않는다. 나중에 켜려면
+  `physicsDebugLines: {}`로 시작한다.
+- **동적 몸체 속도 상한**: 선속도는 초속 400 × `lengthUnit`에서 잘린다([씬 작성 경로](#통합-3d-물리의-씬-작성-경로)).
+

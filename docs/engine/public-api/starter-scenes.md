@@ -1,7 +1,7 @@
 # Starter Scenes Public API
 
 `@ferrum2d/ferrum-web/starter-scenes`는 official example과 create-game template이 공유하는
-preview entrypoint다. Shooter, Breakout, Platformer 같은 starter scene을 그대로 사용하거나
+stable entrypoint다(1.0 계약). Shooter, Breakout, Platformer 같은 starter scene을 그대로 사용하거나
 Game Spec 기반으로 조정할 때 사용한다.
 
 ```ts

@@ -1299,3 +1299,59 @@ test("native file reconnect keeps the picked-up key, camera and live door until 
     throws(() => candidate!.reconnectDataScene(), /current complete authoring metadata/);
   } finally { await files.dispose(); source.destroy(); initial.destroy(); }
 });
+
+test("createFerrumRuntime loads primitive textures and registers spatial models before the first scene", async () => {
+  const engineCalls: string[] = [];
+  const flow: MutableDataSceneFlow = { state: "playing" };
+  const adapter = new RuntimeDataSceneAdapter(flow);
+  const order: string[] = [];
+  const loaded = new Set<string>();
+  const assetHost: AssetHost = {
+    ...fakeAssetHost([]),
+    loadAssets: async (manifest) => {
+      order.push(`load:${Object.keys(manifest.textures ?? {}).join(",")}`);
+      for (const [name, url] of Object.entries(manifest.textures ?? {})) {
+        ok(typeof url === "string" && url.startsWith("data:image/png;base64,"), `${name} loads from a built-in image`);
+        loaded.add(name);
+      }
+      return { textures: {}, sounds: {}, json: {}, progress: { loaded: 1, total: 1, ratio: 1 } } as unknown as LoadedAssets;
+    },
+    textureId: (name) => {
+      if (name.startsWith("__ferrum2d.primitive.") && !loaded.has(name)) throw new Error("Texture is not registered.");
+      return 77;
+    },
+  };
+  const base = fakeEngine(engineCalls, flow);
+  const engine = Object.assign(base, {
+    registerDataSceneSpatialModel: (id: string) => { order.push(`register:${id}`); return true; },
+  }) as FerrumEngine;
+  const renderer = Object.assign(fakeRuntimeRenderer(), {
+    preloadSpatialModels: async (assets: readonly unknown[]) => { order.push(`preload:${assets.length}`); return assets.length; },
+  });
+  const document = runtimeDataSceneDocument("marker", 8, 8);
+  (document.sceneComposition.prefabs.marker!.props.components as Record<string, unknown>) = {
+    visual: { kind: "primitive", shape: "circle", radius: 6, color: "#ffffff" }, collider: "none", layer: "enemy",
+  };
+  const runtime = await createFerrumRuntime({
+    canvas: {} as HTMLCanvasElement,
+    engineInstance: attachMemoryDataSceneVariableRuntime(attachDataSceneRuntimeEngineAdapter(engine, adapter)),
+    renderer, input: {} as InputManager, assetHost, ui: false,
+    spatialModels: { cart: {} as never, crate: {} as never },
+    dataScene: { document, path: "runtimeDataScene" },
+  });
+  try {
+    deepEqual(order, [
+      "load:__ferrum2d.primitive.rect,__ferrum2d.primitive.circle,__ferrum2d.primitive.point",
+      "register:cart", "register:crate", "preload:2",
+    ]);
+    equal(adapter.requests.length, 1, "the scene applied after the startup resources");
+  } finally {
+    runtime.destroy();
+  }
+  await rejects(createFerrumRuntime({
+    canvas: {} as HTMLCanvasElement,
+    engineInstance: Object.assign(fakeEngine([], { state: "playing" }), { registerDataSceneSpatialModel: () => false }) as FerrumEngine,
+    renderer: fakeRuntimeRenderer(), input: {} as InputManager, assetHost: fakeAssetHost([]), ui: false,
+    spatialModels: { broken: {} as never },
+  }), /runtime\.spatialModels\.broken was rejected/);
+});

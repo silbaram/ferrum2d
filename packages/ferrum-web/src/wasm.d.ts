@@ -317,7 +317,9 @@ declare module "../pkg/ferrum_core.js" {
     spawn_data_scene_entity(x:number,y:number,rotation_radians:number,render_layer:number,texture_id:number,sprite_width:number,sprite_height:number,frame_u0:number,frame_v0:number,frame_u1:number,frame_v1:number,animation_frame_count:number,animation_fps:number,layer:number,collider_type:number,collider_offset_x:number,collider_offset_y:number,collider_enabled:boolean,collider_is_trigger:boolean,collider_half_width:number,collider_half_height:number,collider_radius:number,collider_start_x:number,collider_start_y:number,collider_end_x:number,collider_end_y:number,collider_rotation_radians:number,collider_vertices:Float32Array): boolean;
     configure_data_scene_sprite_clips(id: number, generation: number, descriptors: Float32Array, frames: Float32Array, initial: number): boolean;
     configure_data_scene_sprite_clips_v2(id: number, generation: number, descriptors: Float32Array, frames: Float32Array, durationsMs: Float32Array, initialClip: number): boolean;
-    update_data_scene_sprite_animations(updates: Uint32Array): boolean;
+    update_data_scene_sprite_playback(updates: Uint32Array, speeds: Float32Array): boolean;
+    update_data_scene_sprites(handles: Uint32Array, values: Float32Array): boolean;
+    data_scene_sprite_state(entity_id: number, generation: number): Float32Array;
     data_scene_sprite_animation_state(id: number, generation: number): Float64Array;
     configure_data_scene_projection(scale: number): boolean;
     configure_data_scene_sprite_projection(id: number, generation: number, ground: boolean): boolean;
@@ -527,6 +529,7 @@ declare module "../pkg/ferrum_core.js" {
     configure_data_scene_collision_tilemap(metadata: Uint32Array, values: Float32Array, cells: Uint32Array): boolean;
     data_scene_collision_tilemap_version(): number;
     configure_data_scene_collision_tilemap_v2(metadata: Uint32Array, values: Float32Array, cells: Uint32Array, visualMetadata: Uint32Array, visualValues: Float32Array): boolean;
+    set_data_scene_collision_tiles(column: number, row: number, width: number, height: number, tiles: Uint32Array): boolean;
     configure_data_scene_kinematic_controller(entity_id:number,entity_generation:number,reset:boolean,solid_mask:number,max_iterations:number,max_step_height:number,max_drop_height:number,allow_ledge_drop:boolean): boolean;
     step_rigid_bodies(delta_seconds:number): void;
     step_rigid_bodies_with_config(delta_seconds:number,gravity_x:number,gravity_y:number,velocity_iterations:number,position_iterations:number,position_correction_percent:number,position_correction_slop:number,restitution_velocity_threshold:number,contact_baumgarte_bias_factor:number,max_contact_baumgarte_bias_velocity:number,contact_split_impulse:boolean,continuous:boolean): void;

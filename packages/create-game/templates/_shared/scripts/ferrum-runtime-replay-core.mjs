@@ -148,6 +148,7 @@ export async function captureDeterministicRuntimeSnapshots({
   hashGameStateSnapshot,
   viewport,
   setupEngine,
+  setupFiles,
   captureOptions,
   customState,
 }) {
@@ -176,6 +177,8 @@ export async function captureDeterministicRuntimeSnapshots({
       throw new Error("Template runtime replay requires the default Native backend.");
     }
     files = await createNativeGameFileSession(engine);
+    // A scene applied with its own callbacks (such as a textureId resolver) registers them here.
+    await setupFiles?.({ engine, files, recipe });
     const snapshots = [];
     const captureFrameSet = new Set(recipe.deterministicRun.captureFrames);
     const capture = async (frame) => {

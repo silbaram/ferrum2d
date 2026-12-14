@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { spatialEnvironmentFeature } from "./spatialEnvironmentFeatures.js";
 import {
   resolveDataSceneSpatialSpec,
@@ -189,7 +190,7 @@ export function applySceneSpatialPatch(
     !Array.isArray(patch.operations)
   )
     throw new Error(
-      "spatial patch requires format ferrum2d.scene-spatial.patch version 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 or 16 operations",
+      `spatial patch requires format ferrum2d.scene-spatial.patch version 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 or 16 operations${newerFormatVersionHint(patch?.version, 16)}`,
     );
   if (
     Object.keys(patch).some(

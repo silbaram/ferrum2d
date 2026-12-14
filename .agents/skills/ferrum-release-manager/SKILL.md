@@ -1,6 +1,6 @@
 ---
 name: ferrum-release-manager
-description: Use when preparing, reviewing, or executing Ferrum2D beta releases, including GitHub Release install bundles (SDK tarballs, Studio installers, manifests, checksums), changelog/version/tag alignment, release notes, release approval gates, post-release install verification, and the optional npm publish path with deprecation or recovery. Trigger for release, beta, GitHub Release, release assets, distribution bundle, Studio installer, changelog release section, Git tag, npm publish, dist-tag, or release rollback.
+description: Use when preparing, reviewing, or executing Ferrum2D beta and stable releases, including GitHub Release install bundles (SDK tarballs, Studio installers, manifests, checksums), changelog/version/tag alignment, release notes, release approval gates, post-release install verification, and the optional npm publish path with deprecation or recovery. Trigger for release, beta, GitHub Release, release assets, distribution bundle, Studio installer, changelog release section, Git tag, npm publish, dist-tag, or release rollback.
 ---
 
 # Ferrum Release Manager
@@ -21,7 +21,7 @@ Use this skill for Ferrum2D release work. The default distribution path is a Git
 
 ## Release Scope
 
-- Version format: `x.y.z-beta.N`. Git tag format: `ferrum-web-vx.y.z-beta.N`. Stable `latest` releases are out of scope until a separate policy exists.
+- Version format: a beta `x.y.z-beta.N` or, from 1.0.0, a stable `x.y.z` (no `rc` or other suffixes). Git tag format: `ferrum-web-v<version>`. Betas are GitHub pre-releases; a stable version is a normal GitHub release. The npm path stays beta-only; publishing to npm `latest` is out of scope until a separate policy exists. Policy: `docs/development/operations/github-release.md#버전-형식`.
 - SDK bundle: four install tarballs (`ferrum-web`, `studio-kit`, `create-game`, `agents`) plus `release-manifest.json`, `SHA256SUMS`, and `INSTALL.md`.
 - Studio bundle: per-OS installers built from `apps/studio-desktop` that embed the same SDK tarball and Wasm, plus Studio manifests, checksums, and optional signed updater files.
 - Source packages stay `private: true`. Bundle preparation sets the beta version only in temporary staging copies; it does not change tracked package versions, the lockfile, Git tags, or the npm registry.
@@ -31,8 +31,8 @@ Use this skill for Ferrum2D release work. The default distribution path is a Git
 
 1. Read `docs/development/operations/github-release.md` and `docs/development/operations/release-notes-template.md`.
 2. Inspect `git status --short` and identify unrelated work. Public candidates are prepared from a clean, committed source.
-3. Confirm the target beta version and tag. It must be a version that has not been published.
-4. Move the relevant `CHANGELOG.md` entries from `Unreleased` to `## x.y.z-beta.N - YYYY-MM-DD`.
+3. Confirm the target version (beta or stable) and tag. It must be a version that has not been published.
+4. Move the relevant `CHANGELOG.md` entries from `Unreleased` to `## <version> - YYYY-MM-DD`.
 5. Update the consumer feature guide, agents README and `docs/engine/ai-feature-guide.md` to the candidate baseline and pin their release references to its tag. The candidate check rejects stale instructions.
 6. Run `node scripts/package/check-release-candidate.mjs --version <candidate> --tag ferrum-web-v<candidate>` and `pnpm release:local-check`. `pnpm release:candidate-check` takes the same flags without `--`; the script rejects a literal `--`.
 7. Prepare and verify the local bundle:

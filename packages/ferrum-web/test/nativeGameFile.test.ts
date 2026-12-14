@@ -47,8 +47,11 @@ test("comparison capture zeroes every build identity, keeps the game data and ne
     equal(occurrences(comparison, sdkBuild), 0);
     deepEqual(await session.captureForComparison(), comparison);
     deepEqual(await session.capture(), saved);
-    await rejected(session.prepare(comparison), "DATA", "prepare");
+    // Its build values are another build's, so it is refused as VERSION, apart from damaged data.
+    await rejected(session.prepare(comparison), "VERSION", "prepare");
     equal(session.current(), initial);
+    const damaged = saved.slice(); damaged[damaged.length - 1] ^= 0xff;
+    await rejected(session.prepare(damaged), "DATA", "prepare");
   } finally { await session.dispose(); initial.destroy(); }
 });
 

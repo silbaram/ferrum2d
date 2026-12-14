@@ -31,8 +31,7 @@ export const attachmentsCopy = {
   api: [
     { name: "spatial.attachments", text: { ko: "자식의 위치·높이·회전을 부모 기준으로 정하고, 연결을 이어 나무를 만듭니다.", en: "Sets the child's position, elevation, and turn relative to its parent; links chain into a tree." } },
     { name: "loadSpatialGlb", text: { ko: "수레와 상자 GLB 모델을 읽습니다.", en: "Loads the cart and crate GLB models." } },
-    { name: "engine.registerDataSceneSpatialModel", text: { ko: "씬의 models가 가리킬 모델을 엔진에 등록합니다.", en: "Registers the models that the scene's models entries name." } },
-    { name: "renderer.preloadSpatialModels", text: { ko: "WebGPU가 그리기 전에 모델을 GPU에 올립니다.", en: "Uploads the models to the GPU before WebGPU draws them." } },
+    { name: "createFerrumRuntime({ spatialModels })", text: { ko: "씬의 models가 가리킬 모델을 엔진에 등록하고, WebGPU에서는 GPU에 올린 뒤 첫 씬을 적용합니다.", en: "Registers the models that the scene's models entries name, uploads them for WebGPU, then applies the first scene." } },
     { name: "runtime.dataScene.reapply", text: { ko: "수레 위치와 짐 연결을 바꾼 씬을 다시 적용합니다.", en: "Reapplies the scene with the new cart position and cargo link." } },
     { name: "engine.setPhysicsBodyRotation", text: { ko: "수레의 바디를 돌리고, 떼어 낸 상자의 방향을 유지합니다.", en: "Turns the cart's body and keeps a detached crate's turn." } },
     { name: "engine.getPhysicsEntity", text: { ko: "짐의 월드 위치와 높이를 읽습니다.", en: "Reads the cargo's world position and elevation." } },

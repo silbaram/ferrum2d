@@ -19,19 +19,19 @@ export const animationCopy = {
       { ko: "상자를 누르거나 Enter를 누르면 한 번만 재생하는 클립으로 열리고 닫힙니다. 끝나면 이벤트 기록에 남습니다.", en: "Tap the chest or press Enter to open or close it with a clip that plays once. Each finish shows in the event log." },
     ],
     reading: {
-      ko: "클립마다 fps나 frameDurationsMs(프레임별 밀리초) 중 하나를 씁니다. 방향은 클립 정의라서, 풍차·등불·고양이·아이는 같은 프레임으로 앞으로(0)·거꾸로(1)·왕복(2) 클립을 두고 "
-        + "updateDataSceneSpriteAnimations의 clip과 restart: false로 지금 시간을 유지한 채 바꿉니다. 같은 호출의 frame·paused·flipX로 프레임 넘기기, 멈춤, 돌아서기를 합니다. "
-        + "빠르기는 클립의 fps나 프레임 시간을 바꾼 씬 문서를 다시 적용하고, 그 전의 프레임과 멈춤을 되돌려 놓습니다. "
+      ko: "클립마다 fps나 frameDurationsMs(프레임별 밀리초) 중 하나를 씁니다. 풍차·등불·고양이·아이는 클립이 하나씩이고, 씬 파일의 direction이 처음 방향입니다. "
+        + "updateDataSceneSpriteAnimations의 direction은 그 개체만 방향을 바꾸고 지금 보이는 프레임을 유지하며, speed는 클립 정의는 그대로 두고 그 개체의 재생 배율(0~64)만 바꿉니다. "
+        + "같은 호출의 frame·paused·flipX로 프레임 넘기기, 멈춤, 돌아서기를 합니다. 씬을 다시 적용하지 않으므로 개체의 handle과 프레임이 그대로입니다. "
         + "아이와 상자의 클립은 emitEvents로 프레임 진입과 재생 완료를 frame.gameplayEvents에 보내며, 발걸음은 발이 닿는 3번째·7번째 프레임에 들어간 횟수입니다.",
-      en: "Each clip uses either fps or frameDurationsMs (milliseconds per frame). Direction belongs to the clip, so the windmill, lanterns, cat, and kid each have forward (0), reverse (1), and ping-pong (2) clips over the same frames, "
-        + "and updateDataSceneSpriteAnimations switches clip with restart: false to keep the current time. The same call's frame, paused, and flipX step frames, pause, and turn around. "
-        + "Speed reapplies the scene document with new fps or frame times, then puts back each frame and pause. "
+      en: "Each clip uses either fps or frameDurationsMs (milliseconds per frame). The windmill, lanterns, cat, and kid have one clip each, and the scene file's direction is where they start. "
+        + "updateDataSceneSpriteAnimations' direction changes the direction for that entity only and keeps the frame on screen, and speed sets that entity's playback rate (0–64) while the clip stays as authored. "
+        + "The same call's frame, paused, and flipX step frames, pause, and turn around. The scene is never applied again, so every entity keeps its handle and frame. "
         + "The kid's and the chest's clips set emitEvents to send frame entries and completion to frame.gameplayEvents; Steps counts entries into frames 3 and 7, where a foot lands.",
     },
   },
   api: [
     { name: "components.visual.animationSet", text: { ko: "시트의 프레임 좌표, fps 또는 frameDurationsMs, loop, direction, emitEvents를 클립마다 적습니다.", en: "Gives each clip its frame coordinates, fps or frameDurationsMs, loop, direction, and emitEvents." } },
-    { name: "engine.updateDataSceneSpriteAnimations([{ entity, clip, restart, frame, paused, flipX }])", text: { ko: "클립을 바꾸고, 프레임을 정하고, 멈추고, 좌우를 뒤집습니다.", en: "Switches clips, sets frames, pauses, and flips." } },
+    { name: "engine.updateDataSceneSpriteAnimations([{ entity, clip, restart, frame, paused, flipX, speed, direction }])", text: { ko: "클립을 바꾸고, 프레임을 정하고, 멈추고, 좌우를 뒤집고, 개체마다 재생 빠르기와 방향을 바꿉니다.", en: "Switches clips, sets frames, pauses, flips, and changes each entity's playback speed and direction." } },
     { name: "engine.dataSceneSpriteAnimationState", text: { ko: "지금 클립, 프레임, 멈춤과 완료 여부를 읽습니다.", en: "Reads the current clip, frame, pause, and completion." } },
     { name: "frame.gameplayEvents", text: { ko: "spriteAnimationFrame(프레임 진입)과 spriteAnimationCompleted(재생 완료)를 받습니다.", en: "Receives spriteAnimationFrame (frame entries) and spriteAnimationCompleted (completion)." } },
   ],
@@ -51,7 +51,6 @@ export const animationControls = {
   strip: { ko: "필름띠", en: "Frame Strip" },
   labels: { ko: "이름표", en: "Labels" },
   selected: { ko: "고른 것", en: "Selected" },
-  clip: { ko: "클립", en: "Clip" },
   state: { ko: "상태", en: "State" },
   playing: { ko: "재생 중", en: "Playing" }, paused: { ko: "멈춤", en: "Paused" },
   steps: { ko: "발걸음", en: "Steps" },

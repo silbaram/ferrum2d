@@ -2,7 +2,6 @@ export const ASSET_PIPELINE_VALIDATION_PUBLIC_ENTRYPOINTS = Object.freeze([
   "@ferrum2d/ferrum-web/core",
   "@ferrum2d/ferrum-web/authoring",
   "@ferrum2d/ferrum-web/starter-scenes",
-  "@ferrum2d/ferrum-web/labs",
 ]);
 
 export function missingExpectedPublicEntryPoints(publicEntryPoints, expected = ASSET_PIPELINE_VALIDATION_PUBLIC_ENTRYPOINTS) {

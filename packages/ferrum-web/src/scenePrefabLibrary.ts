@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { sceneCompositionDiagnosticError } from "./diagnostics.js";
 import type { SceneCompositionPrefabSpec, SceneCompositionSpec } from "./sceneComposition.js";
 
@@ -198,7 +199,7 @@ function validatedLibrary(value: unknown, libraryPath: string): ScenePrefabLibra
   if (value.format !== SCENE_PREFAB_LIBRARY_FORMAT)
     throw sceneCompositionDiagnosticError(`${libraryPath}#/format`, `must be ${SCENE_PREFAB_LIBRARY_FORMAT}`);
   if (value.version !== SCENE_PREFAB_LIBRARY_VERSION)
-    throw sceneCompositionDiagnosticError(`${libraryPath}#/version`, `must be ${SCENE_PREFAB_LIBRARY_VERSION}`);
+    throw sceneCompositionDiagnosticError(`${libraryPath}#/version`, `must be ${SCENE_PREFAB_LIBRARY_VERSION}${newerFormatVersionHint(value.version, SCENE_PREFAB_LIBRARY_VERSION)}`);
   const prefabs = recordOf(value.prefabs, `${libraryPath}#/prefabs`);
   // Nothing else may ride along: a save rewrites the file from its prefabs alone.
   const unknown = Object.keys(value).find((key) => key !== "format" && key !== "version" && key !== "prefabs");

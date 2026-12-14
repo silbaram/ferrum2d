@@ -5,7 +5,7 @@ export type ColorManagementMode = "legacy" | "linear-srgb";
 export type TextureColorSpace = "srgb" | "linear" | "none";
 
 export interface TextureLoadOptions {
-  /** Explicit straight-alpha decode/upload. Omit to retain backend legacy behavior. */
+  /** Every backend already decodes and uploads straight alpha; this value only states it explicitly. */
   alphaMode?: "straight";
   /** Color images default to sRGB. Use none for masks/data or linear for linear RGB bytes. */
   colorSpace?: TextureColorSpace;

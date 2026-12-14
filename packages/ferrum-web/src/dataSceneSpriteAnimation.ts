@@ -33,6 +33,13 @@ export interface DataSceneSpriteAnimationUpdate {
   flipX?: boolean;
   flipY?: boolean;
   paused?: boolean;
+  /** Playback rate for this entity, 0..64; 1 plays the clip's own timing and 0 holds the frame without pausing. */
+  speed?: number;
+  /**
+   * Direction of the clip that is active after this update, for this entity only. The frame on screen stays unless
+   * the update also seeks or restarts. Another entity using the same clip keeps the authored direction.
+   */
+  direction?: DataSceneSpriteAnimationDirection;
 }
 export interface DataSceneSpriteAnimationState {
   clip: number;
@@ -42,6 +49,10 @@ export interface DataSceneSpriteAnimationState {
   finished: boolean;
   flipX: boolean;
   flipY: boolean;
+  /** This entity's playback rate. */
+  speed: number;
+  /** Direction of the active clip for this entity. */
+  direction: DataSceneSpriteAnimationDirection;
 }
 
 export function resolveDataSceneSpriteAnimationSet(value: unknown, path = "animationSet"): DataSceneSpriteAnimationSetSpec {
@@ -135,7 +146,8 @@ export function prepareDataSceneSpriteAnimation(engine: Engine, input: DataScene
 
 export function updateDataSceneSpriteAnimations(engine: Engine, updates: readonly DataSceneSpriteAnimationUpdate[]): boolean {
   if (!Array.isArray(updates)) fail("animationUpdates", "must be an array");
-  const values = new Uint32Array(updates.length * 8);
+  const values = new Uint32Array(updates.length * 9);
+  const speeds = new Float32Array(updates.length).fill(1);
   for (let index = 0; index < updates.length; index++) {
     const update = updates[index];
     const path = `animationUpdates[${index}]`;
@@ -150,18 +162,30 @@ export function updateDataSceneSpriteAnimations(engine: Engine, updates: readonl
     if (update.flipX !== undefined) mask |= 4;
     if (update.flipY !== undefined) mask |= 8;
     if (update.paused !== undefined) mask |= 16;
+    if (update.speed !== undefined) {
+      if (typeof update.speed !== "number" || !(update.speed >= 0 && update.speed <= 64)) fail(`${path}.speed`, "must be a number in [0, 64]");
+      speeds[index] = update.speed;
+      mask |= 64;
+    }
+    const direction = update.direction === undefined ? 0 : ["forward", "reverse", "pingpong"].indexOf(update.direction);
+    if (direction < 0) fail(`${path}.direction`, "must be forward, reverse or pingpong");
+    if (update.direction !== undefined) mask |= 128;
     values.set([handle.entityId, handle.entityGeneration, mask,
       integer(update.clip === undefined ? 0 : update.clip, 65535, `${path}.clip`), integer(update.frame === undefined ? 0 : update.frame, 255, `${path}.frame`),
       +optionalBoolean(update.flipX, false, "flipX"), +optionalBoolean(update.flipY, false, "flipY"),
-      +optionalBoolean(update.paused, false, "paused")], index * 8);
+      +optionalBoolean(update.paused, false, "paused"), direction], index * 9);
   }
-  return engine.update_data_scene_sprite_animations(values);
+  return engine.update_data_scene_sprite_playback(values, speeds);
 }
 
 export function dataSceneSpriteAnimationState(engine: Engine, entity: GameplayEntityHandle): DataSceneSpriteAnimationState | undefined {
   const handle = physicsEntityHandle(entity);
   const state = engine.data_scene_sprite_animation_state(handle.entityId, handle.entityGeneration);
-  return state.length === 0 ? undefined : { clip: state[0], frame: state[1], elapsedSeconds: state[2], paused: state[3] !== 0, finished: state[4] !== 0, flipX: state[5] !== 0, flipY: state[6] !== 0 };
+  return state.length === 0 ? undefined : {
+    clip: state[0], frame: state[1], elapsedSeconds: state[2], paused: state[3] !== 0, finished: state[4] !== 0,
+    flipX: state[5] !== 0, flipY: state[6] !== 0, speed: state[7] ?? 1,
+    direction: (["forward", "reverse", "pingpong"] as const)[state[8] ?? 0] ?? "forward",
+  };
 }
 
 function fail(path: string, message: string): never { throw sceneCompositionDiagnosticError(path, message); }

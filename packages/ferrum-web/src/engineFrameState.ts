@@ -15,7 +15,6 @@ import {
 } from "./gameplayEventDecoder.js";
 import { EMPTY_EFFECT_EVENTS } from "./effectEventDecoder.js";
 import { resolveGameStateCode } from "./gameState.js";
-import { decodeRenderCommands } from "./renderCommandDecoder.js";
 import type {
   CollisionEventBufferView,
   EffectEventBufferView,
@@ -23,7 +22,6 @@ import type {
   GameplayEventBufferView,
   PhysicsDebugLineBufferView,
   RenderCommandBufferView,
-  RenderCommandView,
   WasmBridge,
 } from "./wasmBridge.js";
 
@@ -45,7 +43,6 @@ export interface FrameStateBuildInput {
   options: CreateEngineOptions;
 }
 
-const EMPTY_RENDER_COMMANDS: RenderCommandView[] = [];
 const TELEMETRY_TIME_SECONDS = 0;
 const TELEMETRY_SCORE = 1;
 const TELEMETRY_ENTITY_COUNT = 2;
@@ -170,9 +167,6 @@ export function buildFrameState(input: FrameStateBuildInput): FrameState {
       ? bridge.decodePhysicsDebugLines(physicsDebugLineBuffer)
       : EMPTY_PHYSICS_DEBUG_LINES,
     renderCommandBuffer,
-    renderCommands: options.includeDeprecatedRenderCommands
-      ? decodeRenderCommands(renderCommandBuffer)
-      : EMPTY_RENDER_COMMANDS,
   };
 }
 

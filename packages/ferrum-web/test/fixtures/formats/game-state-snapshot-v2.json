@@ -1,0 +1,177 @@
+{
+  "format": "ferrum2d.game-state.snapshot",
+  "version": 2,
+  "frame": 15,
+  "source": "ferrum-runtime",
+  "scene": {
+    "score": 0,
+    "gameState": 1,
+    "entityCount": 4,
+    "spriteCount": 0,
+    "cameraX": 800,
+    "cameraY": 480
+  },
+  "dataScene": {
+    "format": "ferrum2d.data-scene-state",
+    "version": 5,
+    "progress": {
+      "instances": [
+        {
+          "id": "coin-a",
+          "removed": false,
+          "interactionConsumed": false,
+          "colliderEnabled": true
+        },
+        {
+          "id": "coin-b",
+          "removed": false,
+          "interactionConsumed": false,
+          "colliderEnabled": true
+        },
+        {
+          "id": "hero",
+          "removed": false,
+          "interactionConsumed": false,
+          "colliderEnabled": true
+        },
+        {
+          "id": "sign",
+          "removed": false,
+          "interactionConsumed": false
+        }
+      ],
+      "navigation": null
+    },
+    "scene": {
+      "score": 0,
+      "gameState": 1,
+      "entityCount": 4,
+      "spriteCount": 0,
+      "cameraX": 800,
+      "cameraY": 480
+    },
+    "authoringDocument": {
+      "format": "ferrum2d.consumer.scene-authoring",
+      "version": 1,
+      "variables": [
+        {
+          "name": "coins",
+          "type": "integer",
+          "scope": "global",
+          "default": 0
+        },
+        {
+          "name": "doorOpen",
+          "type": "bool",
+          "scope": "scene",
+          "default": false
+        }
+      ],
+      "sceneComposition": {
+        "initialFragment": "main",
+        "prefabs": {
+          "hero": {
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": 1,
+                  "width": 16,
+                  "height": 24,
+                  "originX": 0.5,
+                  "originY": 1
+                },
+                "collider": {
+                  "type": "aabb",
+                  "halfWidth": 6,
+                  "halfHeight": 10
+                },
+                "layer": "player"
+              }
+            }
+          },
+          "coin": {
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": 4,
+                  "width": 8,
+                  "height": 8,
+                  "tint": "#ffd04a"
+                },
+                "collider": {
+                  "type": "circle",
+                  "radius": 4
+                },
+                "layer": "pickup"
+              }
+            }
+          },
+          "sign": {
+            "props": {
+              "components": {
+                "visual": {
+                  "kind": "sprite",
+                  "texture": 2,
+                  "width": 32,
+                  "height": 16,
+                  "tint": "#a0c8ff"
+                },
+                "collider": "none",
+                "layer": "wall"
+              }
+            }
+          }
+        },
+        "fragments": {
+          "main": {
+            "instances": [
+              {
+                "id": "hero",
+                "prefab": "hero",
+                "x": 40,
+                "y": 60
+              },
+              {
+                "id": "coin-a",
+                "prefab": "coin",
+                "x": 100,
+                "y": 60
+              },
+              {
+                "id": "coin-b",
+                "prefab": "coin",
+                "x": 124,
+                "y": 60
+              },
+              {
+                "id": "sign",
+                "prefab": "sign",
+                "x": 160,
+                "y": 40,
+                "rotationRadians": 0.25
+              }
+            ]
+          }
+        }
+      },
+      "behaviorRecipes": {
+        "entities": {}
+      }
+    },
+    "custom": {
+      "ferrum2d.variables": {
+        "doorOpen": true
+      }
+    }
+  },
+  "custom": {
+    "chapter": 2,
+    "checkpoint": "bridge",
+    "ferrum2d.variables": {
+      "coins": 3
+    }
+  },
+  "snapshotHash": "c76fdeb9"
+}

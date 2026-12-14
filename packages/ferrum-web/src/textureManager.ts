@@ -115,7 +115,7 @@ export class TextureManager {
           const transcoder = this.options.ktx2 || (this.ownedTranscoder ??= createKtx2Transcoder());
           const image = await transcoder.transcode(bytes, {
             format: format.format, srgb: colorSpace === "srgb",
-            allowAlpha: this.colorManagement === "linear-srgb" || options.alphaMode === "straight",
+            allowAlpha: true,
             maxDimension: Math.min(KTX2_MAX_DIMENSION, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE)), signal,
           });
           this.assertLoadActive(signal);
@@ -130,7 +130,7 @@ export class TextureManager {
       }
       if (texture === undefined) {
         this.assertLoadActive(signal);
-        const decoded = await this.loadImageBitmap(url, colorSpace, signal, options.alphaMode);
+        const decoded = await this.loadImageBitmap(url, colorSpace, signal);
         const image = decoded.image;
         try {
           this.assertLoadActive(signal);
@@ -200,7 +200,8 @@ export class TextureManager {
       this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.NEAREST);
       this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
       this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE);
-      this.gl.pixelStorei(this.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, this.colorManagement === "legacy" && colorSpace === "srgb" && options?.alphaMode !== "straight" ? 1 : 0);
+      // Sprites blend with SRC_ALPHA, so every texture keeps straight alpha; a premultiplied upload would multiply alpha twice.
+      this.gl.pixelStorei(this.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
       this.gl.texImage2D(
         this.gl.TEXTURE_2D,
         0,
@@ -212,8 +213,8 @@ export class TextureManager {
 
       this.adoptTexture(texture, sourceByteLength(source));
       const size=fileSourceDimensions(source),record=this.fileObjects.get(texture)!;
-      record.program={...size,colorSpace,alphaMode:this.colorManagement === "legacy" && colorSpace === "srgb" && options?.alphaMode !== "straight" ? "premultiplied" : "straight"};
-      if (!("videoWidth" in source || "naturalWidth" in source || "displayWidth" in source)) this.textureInfos.set(texture, { width: source.width, height: source.height, colorSpace, alphaMode: this.colorManagement === "legacy" && colorSpace === "srgb" && options?.alphaMode !== "straight" ? "premultiplied" : "straight" });
+      record.program={...size,colorSpace,alphaMode:"straight"};
+      if (!("videoWidth" in source || "naturalWidth" in source || "displayWidth" in source)) this.textureInfos.set(texture, { width: source.width, height: source.height, colorSpace, alphaMode: "straight" });
     } catch (error) {
       this.gl.deleteTexture(texture);
       throw error;
@@ -655,7 +656,7 @@ export class TextureManager {
     }
   }
 
-  private async loadImageBitmap(url: string, colorSpace: "srgb" | "linear" | "none", signal: AbortSignal, alphaMode?: "straight"): Promise<{ image: ImageBitmap; blob: Blob }> {
+  private async loadImageBitmap(url: string, colorSpace: "srgb" | "linear" | "none", signal: AbortSignal): Promise<{ image: ImageBitmap; blob: Blob }> {
     let response: Response;
     try {
       response = await fetch(url, { signal });
@@ -692,8 +693,7 @@ export class TextureManager {
       }, "FERRUM_TEXTURE_LOAD");
     }
     try {
-      const image = this.colorManagement === "legacy" && colorSpace === "srgb" && alphaMode !== "straight" ? await createImageBitmap(blob)
-        : await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: colorSpace === "srgb" ? "default" : "none" });
+      const image = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: colorSpace === "srgb" ? "default" : "none" });
       return { image, blob };
     } catch (error) {
       this.assertLoadActive(signal);

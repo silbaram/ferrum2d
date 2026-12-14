@@ -211,8 +211,8 @@ const CHEST_FRAMES = 6;
 
 // --- scene.json ----------------------------------------------------------------------------------------------------
 const strip = count => Array.from({length: count}, (_, i) => ({u0: i / count, v0: 0, u1: (i + 1) / count, v1: 1}));
-/** Clip ids 0, 1, 2 play the same frames forward, reversed, and back and forth. */
-const directions = (timing, extra = {}) => ['forward', 'reverse', 'pingpong'].map((direction, id) => ({id, frames: strip(FRAMES), ...timing, direction, ...extra}));
+/** One clip per subject; the example turns its direction per entity at runtime. */
+const clip = (direction, timing, extra = {}) => [{id: 0, frames: strip(FRAMES), ...timing, direction, ...extra}];
 const sprite = (texture, width, height, layer, animationSet, extra = {}) =>
   ({props: {components: {visual: {kind: 'sprite', texture, width, height, layer, animationSet}, collider: 'none', layer: 'wall', ...extra}}});
 const scene = {
@@ -222,14 +222,14 @@ const scene = {
   physics: {space: 'planar-xy', gravity: [0, 0, 0], lengthUnit: 32},
   sceneComposition: {initialFragment: 'main', prefabs: {
     square: {props: {components: {visual: {kind: 'sprite', texture: 'square', width: 640, height: 384, layer: 0}, collider: 'none', layer: 'wall'}}},
-    blades: sprite('blades', 128, 128, 1, {initialClip: 0, clips: directions({fps: 12})}),
-    lantern: sprite('lantern', 48, 56, 2, {initialClip: 2, clips: directions({fps: 8})}),
-    cat: sprite('cat', 48, 40, 2, {initialClip: 0, clips: directions({frameDurationsMs: CAT_DURATIONS})}),
+    blades: sprite('blades', 128, 128, 1, {initialClip: 0, clips: clip('forward', {fps: 12})}),
+    lantern: sprite('lantern', 48, 56, 2, {initialClip: 0, clips: clip('pingpong', {fps: 8})}),
+    cat: sprite('cat', 48, 40, 2, {initialClip: 0, clips: clip('forward', {frameDurationsMs: CAT_DURATIONS})}),
     chest: sprite('chest', 48, 40, 2, {initialClip: 0, clips: [
       {id: 0, frames: strip(CHEST_FRAMES), fps: 10, loop: false, emitEvents: true},
       {id: 1, frames: strip(CHEST_FRAMES), fps: 12, loop: false, direction: 'reverse', emitEvents: true},
     ]}),
-    kid: sprite('kid', 32, 48, 3, {initialClip: 0, clips: directions({fps: 10}, {emitEvents: true})},
+    kid: sprite('kid', 32, 48, 3, {initialClip: 0, clips: clip('forward', {fps: 10}, {emitEvents: true})},
       {body: {kind: 'kinematic-position', collider: {shape: {type: 'sphere', radius: 4}, sensor: true, mask: 0}}}),
   }, fragments: {main: {instances: [
     {id: 'square', prefab: 'square', x: 320, y: 192},

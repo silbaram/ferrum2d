@@ -3,10 +3,16 @@ import path from "node:path";
 import { githubRelease } from "../../packages/create-game/bin/github-release.mjs";
 import { fileRecord, readJson, verifyDistribution } from "./release-distribution.mjs";
 
+/** A beta is a GitHub pre-release; a stable x.y.z is a normal release, which GitHub can show as the latest. */
+export function isPrerelease(version) {
+  return /-beta\.\d+$/u.test(version);
+}
+
 function requireDraft(release, tag, commit) {
-  if (release?.draft !== true || release.prerelease !== true || release.tag_name !== tag ||
+  const prerelease = isPrerelease(tag);
+  if (release?.draft !== true || release.prerelease !== prerelease || release.tag_name !== tag ||
       release.target_commitish !== commit) {
-    throw new Error(`Expected a draft prerelease for ${tag} targeting commit ${commit}`);
+    throw new Error(`Expected a draft ${prerelease ? "prerelease" : "release"} for ${tag} targeting commit ${commit}`);
   }
 }
 
@@ -88,7 +94,7 @@ export function draftReleaseApi(client, repo, tag, commit) {
     },
     async createDraft({ version }) {
       const { data } = await repos.createRelease({ ...repo, tag_name: tag, target_commitish: commit,
-        draft: true, prerelease: true, name: `Ferrum2D ${version}`,
+        draft: true, prerelease: isPrerelease(version), name: `Ferrum2D ${version}`,
         body: "## Install\n\n게임 프로젝트의 SDK 설치 방법은 첨부된 `INSTALL.md`를 참고하세요. " +
           "Ferrum2D Studio는 Assets에서 운영체제에 맞는 Windows `.exe`, macOS `.dmg`, Linux `.deb`를 다운로드하세요." });
       return data;

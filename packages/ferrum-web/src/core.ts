@@ -1,6 +1,7 @@
 export type { SpatialLightProbeSpec } from "./spatialLightProbes.js";
 export type { BuiltInShooterProgress, BuiltInShooterPlayerActions, GameplayPosition, FerrumGameplayObservationApi } from "./gameplayObservation.js";
 export { TERRAIN_IMPACT_LAYOUT } from "./terrainImpacts.js";
+export { loadDataScenePrimitiveTextures } from "./dataScenePrimitiveTextures.js";
 export type { TerrainImpactBufferView } from "./terrainImpacts.js";
 export { createNativeGameFileSession } from "./public/engineExports.js";
 export { NativeGameFileError } from "./public/engineExports.js";
@@ -289,6 +290,7 @@ export type {
   InputDigitalControl,
   InputActionSnapshot,
   InputKeyBindings,
+  InputManagerConfiguration,
   InputManagerOptions,
   VirtualInputState,
   InputSnapshot,
@@ -421,6 +423,11 @@ export type {
   ResolvedPhysicsSpec,
   ResolvePhysicsSpecOptions,
   Transform2DInput,
+  ParticleColor,
+  ParticlePresetConfig,
+  ParticleRangeInput,
+  ParticleTextureRef,
+  ParticleUvRect,
 } from "./public/physicsAuthoringExports.js";
 export type {
   CaptureGameStateSnapshotOptions,
@@ -450,6 +457,7 @@ export type { CameraRigSpec, CameraRigSnapshot, CameraBounds } from "./cameraPos
 
 export { resolveDataSceneSpriteAnimationSet } from "./dataSceneSpriteAnimation.js";
 export type { DataSceneSpriteAnimationDirection, DataSceneSpriteClipSpec, DataSceneSpriteAnimationSetSpec, DataSceneSpriteAnimationUpdate, DataSceneSpriteAnimationState } from "./dataSceneSpriteAnimation.js";
+export type { DataSceneSpriteUpdate, DataSceneSpriteState } from "./dataSceneSpriteUpdates.js";
 
 export { resolveDirectionalLight2D, resolveDataSceneGroundShadow } from "./dataSceneSun.js";
 export type { DataSceneGroundShadowSpec, ResolvedDataSceneGroundShadow, DataSceneGroundShadowStats } from "./dataSceneSun.js";
@@ -552,3 +560,133 @@ export type { RuntimeCheckpoint, FerrumRuntimeCheckpointApi } from "./runtimeChe
 
 export type { DataScenePhysicsBodySpec, DataScenePhysicsSpec } from "./dataScenePhysics.js";
 export type { DataScenePhysicsJointSpec } from "./dataScenePhysicsJoints.js";
+
+// Names that were reachable only through the root aggregate before 1.0.
+export type {
+  FerrumRuntimeAnimationTimeline,
+  FerrumRuntimeAnimationTimelineOptions,
+  FerrumRuntimeAnimationTimelineSignalProvider,
+  FerrumRuntimeCutscene,
+  FerrumRuntimeCutsceneDialogueOptions,
+  FerrumRuntimeCutsceneDialogueValues,
+  FerrumRuntimeCutsceneOptions,
+  FerrumRuntimeCutsceneTextMode,
+  FerrumRuntimeDataScene,
+  FerrumRuntimeDataSceneOptions,
+  FerrumRuntimeDataSceneSpriteUpdate,
+  FerrumRuntimeDialogue,
+  FerrumRuntimeDialogueOptions,
+  FerrumRuntimeEnvironment,
+  FerrumRuntimeHud,
+  FerrumRuntimeHudComponentProvider,
+  FerrumRuntimeHudOptions,
+  FerrumRuntimeLocalization,
+  FerrumRuntimeLocalizationOptions,
+  FerrumRuntimeSubtitleProvider,
+  LightingSceneProvider,
+  PostProcessProvider,
+  SpriteMaterialProvider,
+  UiOverlayStateProvider,
+} from "./createFerrumRuntime.js";
+export type {
+  EffectEventDispatchTargetFactoryOptions,
+} from "./effectEventRuntime.js";
+export type {
+  InputActionActivation,
+  InputActionRuntimeBinding,
+  InputActionRuntimeControl,
+} from "./engineTypes/api.js";
+export type {
+  ShooterSoundIds,
+  ShooterTextureIds,
+} from "./engineTypes/frame.js";
+export type {
+  PhysicsBodyHeightSpan,
+  PhysicsColliderType,
+  PhysicsCollisionLayer,
+  PhysicsHd2dKinematicMoveOptions,
+  PhysicsHd2dKinematicMoveResult,
+  PhysicsRigidBodyCollider,
+  PhysicsRigidBodyMassProperties,
+  PhysicsRigidBodyMaterial,
+  PhysicsRigidBodyTuning,
+} from "./engineTypes/physicsBodies.js";
+export type {
+  PhysicsConvexPolygonVertexBuffer,
+} from "./engineTypes/physicsGeometry.js";
+export type {
+  PhysicsJointBaseOptions,
+  PhysicsJointSnapshot,
+} from "./engineTypes/physicsJoints.js";
+export type {
+  PhysicsAabbBodyQuery,
+  PhysicsAabbBodyShapeCastQuery,
+  PhysicsAabbTileObstacleContactQuery,
+  PhysicsAabbTileObstacleManifoldQuery,
+  PhysicsAabbTileObstacleShapeCastQuery,
+  PhysicsBodyContactQuery,
+  PhysicsBodyHeightSpanQuery,
+  PhysicsBodyManifoldQuery,
+  PhysicsCapsuleBodyQuery,
+  PhysicsCapsuleBodyShapeCastQuery,
+  PhysicsCircleBodyQuery,
+  PhysicsCircleBodyShapeCastQuery,
+  PhysicsConvexPolygonBodyQuery,
+  PhysicsConvexPolygonBodyShapeCastQuery,
+  PhysicsNearestBodyHit,
+  PhysicsNearestBodyQuery,
+  PhysicsNearestTileObstacleHit,
+  PhysicsNearestTileObstacleQuery,
+  PhysicsOrientedBoxBodyQuery,
+  PhysicsOrientedBoxBodyShapeCastQuery,
+  PhysicsPointBodyQuery,
+  PhysicsRaycastBodyQuery,
+  PhysicsRaycastTileObstacleQuery,
+  PhysicsSegmentCastBodyQuery,
+  PhysicsSegmentCastTileObstacleQuery,
+  PhysicsShapeCastMotionQuery,
+  PhysicsTileHeightSpan,
+  PhysicsTileHeightSpanQuery,
+  PhysicsTileShapeCastMotionQuery,
+  ShooterTileBridgePortalMetadata,
+  ShooterTileHd2dMetadata,
+  TilemapNavigationPath,
+  TilemapNavigationPathPoint,
+  TilemapNavigationPathQuery,
+  TilemapNavigationWaypoint,
+  TilemapNavigationWaypointQuery,
+  TilemapRectEditOptions,
+} from "./engineTypes/physicsQueries.js";
+export type {
+  PhysicsAuthoringLayer,
+  PhysicsLayerPatternEntry,
+} from "./physicsAuthoringTypes.js";
+export type {
+  PhysicsChainColliderSpec,
+  PhysicsConvexPolygonColliderSpec,
+  PhysicsDebugSpec,
+  PhysicsEdgeColliderSpec,
+  PhysicsFloorId,
+  PhysicsHd2dSpec,
+  PhysicsJointLimitSpec,
+  PhysicsJointMotorSpec,
+  PhysicsOrientedBoxColliderSpec,
+  PhysicsSolverSpec,
+  ResolvedPhysicsBoxColliderSpec,
+  ResolvedPhysicsCapsuleColliderSpec,
+  ResolvedPhysicsChainColliderSpec,
+  ResolvedPhysicsCircleColliderSpec,
+  ResolvedPhysicsColliderBaseSpec,
+  ResolvedPhysicsDebugSpec,
+  ResolvedPhysicsEdgeColliderSpec,
+  ResolvedPhysicsHd2dSpec,
+  ResolvedPhysicsOrientedBoxColliderSpec,
+  ResolvedPhysicsSolverSpec,
+  ResolvedPhysicsVector2,
+} from "./physicsSpecTypes.js";
+export type {
+  PhysicsDebugLineCamera,
+} from "./renderer.js";
+export type {
+  SpriteDrawOptions,
+} from "./spriteBatch.js";

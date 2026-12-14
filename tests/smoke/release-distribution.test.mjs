@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, utimes, writeFile
 import os from "node:os";
 import path from "node:path";
 import { githubRelease } from "../../packages/create-game/bin/github-release.mjs";
-import { attachDraftRelease, draftReleaseApi } from "../../scripts/package/attach-draft-release.mjs";
+import { attachDraftRelease, draftReleaseApi, isPrerelease } from "../../scripts/package/attach-draft-release.mjs";
 import { parseDistributionArgs, prepareDistribution } from "../../scripts/package/prepare-distribution.mjs";
 import { PREVIOUS_STUDIO_DEB_PACKAGES, prepareStudioRelease, STUDIO_DEB_PACKAGE, studioDebControl } from "../../scripts/package/prepare-studio-release.mjs";
 import { assembleDistribution, fileRecord, nativeChecks, readJson, releaseIdentity, studioManifestName, validateEngineBundle, verifyDistribution } from "../../scripts/package/release-distribution.mjs";
@@ -438,6 +438,25 @@ test("draft API creates a prerelease at the build commit and checks its visibili
   draft.draft = false;
   await assert.rejects(api.uploadAsset(draft.id, record, file), /draft prerelease/);
   assert.equal(uploads.length, 1);
+});
+
+test("a stable release is drafted as a normal release, not a pre-release", async () => {
+  const repo = { owner: "example", repo: "ferrum2d" }, stableTag = "ferrum-web-v1.0.0";
+  const draft = { id: 516, draft: true, prerelease: false, tag_name: stableTag, target_commitish: commit, assets: [] };
+  const requests = [];
+  const repos = {
+    async createRelease(request) { requests.push(request); return { data: draft }; },
+    async getRelease() { return { data: draft }; },
+    async uploadReleaseAsset() { return { data: {} }; },
+  };
+  const api = draftReleaseApi({ rest: { repos } }, repo, stableTag, commit);
+  assert.equal(await api.createDraft({ version: "1.0.0" }), draft);
+  assert.equal(requests[0].prerelease, false);
+  assert.equal(isPrerelease("1.0.0"), false);
+  assert.equal(isPrerelease("1.0.0-beta.1"), true);
+  // A stable tag must not reuse a draft that was made as a pre-release.
+  draft.prerelease = true;
+  await assert.rejects(api.uploadAsset(draft.id, { file: "x", bytes: 1, sha256: "0".repeat(64) }, "x"), /draft release/);
 });
 
 test("mismatched commit/version, duplicate platform and corrupted input fail before reserving output", async t => {

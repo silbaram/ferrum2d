@@ -1,0 +1,11 @@
+{
+  "format": "ferrum2d.consumer.prefab-library",
+  "version": 1,
+  "prefabs": {
+    "lamp": { "props": { "components": {
+      "visual": { "kind": "sprite", "texture": 3, "width": 12, "height": 28 },
+      "collider": "none",
+      "layer": "wall"
+    } } }
+  }
+}

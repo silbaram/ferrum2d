@@ -63,7 +63,7 @@ async function fileJson(file, required = true) {
 }
 function packageVersion(spec) {
   if (typeof spec !== "string") return undefined;
-  const match = /\/ferrum2d-ferrum-web-(\d+\.\d+\.\d+-beta\.\d+)\.tgz$/u.exec(spec);
+  const match = /\/ferrum2d-ferrum-web-(\d+\.\d+\.\d+(?:-beta\.\d+)?)\.tgz$/u.exec(spec);
   if (match) return match[1];
   try { compareReleaseVersions(spec, spec); return spec; } catch { return undefined; }
 }
@@ -128,7 +128,7 @@ export function updateManifest(manifest, release) {
     for (let index = 0; index < NAMES.length; index++) if (next[section]?.[NAMES[index]] !== undefined) next[section][NAMES[index]] = urls[index];
   }
   if (typeof next.scripts?.["ferrum:agents"] === "string") {
-    const pattern = /^npx --yes(?: --allow-remote=root)? --package=https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/ferrum-web-v\d+\.\d+\.\d+-beta\.\d+\/ferrum2d-agents-\d+\.\d+\.\d+-beta\.\d+\.tgz ferrum2d-agents init --tools codex,claude,gemini$/u;
+    const pattern = /^npx --yes(?: --allow-remote=root)? --package=https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/ferrum-web-v\d+\.\d+\.\d+(?:-beta\.\d+)?\/ferrum2d-agents-\d+\.\d+\.\d+(?:-beta\.\d+)?\.tgz ferrum2d-agents init --tools codex,claude,gemini$/u;
     if (!pattern.test(next.scripts["ferrum:agents"])) throw Error("Custom ferrum:agents command requires a manual update");
     next.scripts["ferrum:agents"] = `npx --yes --allow-remote=root --package=${release.agents} ferrum2d-agents init --tools codex,claude,gemini`;
   }
@@ -154,10 +154,20 @@ async function windowsManager(manager, root) {
   throw Error("Cannot locate the package manager executable. Install Node.js/npm or pnpm on PATH");
 }
 
+/**
+ * The environment for the package manager. A parent `pnpm run` (or an `npm run` with the setting) exports
+ * `npm_config_allow_scripts`, and npm 12 refuses an allow-scripts policy from the environment in a project
+ * install (EALLOWSCRIPTS). Scripts never run here, so that one inherited setting is dropped; registry, proxy
+ * and other settings pass through.
+ */
+export function installEnvironment(inherited) {
+  return Object.fromEntries(Object.entries(inherited).filter(([key]) => key.toLowerCase() !== "npm_config_allow_scripts"));
+}
+
 /** No command shell and no project/package lifecycle hooks. */
 export async function installProject(state, { frozen = false, timeoutMs = 300_000 } = {}) {
   const args = state.manager === "pnpm" ? ["install", "--ignore-scripts", "--ignore-pnpmfile", frozen ? "--frozen-lockfile" : "--no-frozen-lockfile"] : [frozen ? "ci" : "install", "--ignore-scripts", "--no-audit", "--no-fund"];
-  const env = { ...process.env, npm_config_ignore_scripts: "true", npm_config_allow_remote: "root" };
+  const env = { ...installEnvironment(process.env), npm_config_ignore_scripts: "true", npm_config_allow_remote: "root" };
   const invocation = process.platform === "win32" ? await windowsManager(state.manager, state.root) : { command: state.manager, prefix: [] };
   return new Promise((resolve, reject) => {
     const child = spawn(invocation.command, [...invocation.prefix, ...args], { cwd: state.root, env, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
@@ -251,7 +261,7 @@ export async function main(args) {
     else if (key === "--project") project = args.shift();
     else if (key === "--to") options.to = githubRelease(args.shift()).version;
     else if (key === "--expected-version") { options.expectedVersion = args.shift(); compareReleaseVersions(options.expectedVersion, options.expectedVersion); }
-    else if (key === "--help") { console.log("ferrum-update-game [--project <directory>] [--to x.y.z-beta.N] [--apply]\nCheck public GitHub engine releases; --apply backs up metadata and installs verified packages without lifecycle scripts."); return; }
+    else if (key === "--help") { console.log("ferrum-update-game [--project <directory>] [--to x.y.z|x.y.z-beta.N] [--apply]\nCheck public GitHub engine releases; --apply backs up metadata and installs verified packages without lifecycle scripts."); return; }
     else throw Error("Unknown option: " + key);
   }
   const state = options.apply ? await applyProjectUpdate(project, options) : await checkProject(project, options);

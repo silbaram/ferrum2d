@@ -10,7 +10,7 @@ function normalize(error: unknown, phase: NativeGameFilePhase): NativeGameFileEr
   const code:unknown=error instanceof NativeGameFileError?error.code:descriptor&&"value"in descriptor?descriptor.value:undefined;
   const messageDescriptor=error!==null&&typeof error==="object"?Object.getOwnPropertyDescriptor(error,"message"):undefined;
   const message=messageDescriptor&&"value"in messageDescriptor&&typeof messageDescriptor.value==="string"?messageDescriptor.value:"";
-  const known:readonly string[]=["LIMITS","LIMIT","DATA","STALE","BUSY","CAPABILITY","ALLOCATION","GPU","IO","NATIVE"];
+  const known:readonly string[]=["LIMITS","LIMIT","DATA","VERSION","STALE","BUSY","CAPABILITY","ALLOCATION","GPU","IO","NATIVE"];
   let mapped:NativeGameFileErrorCode=typeof code==="string"&&known.includes(code)?code as NativeGameFileErrorCode:code==="OWNER"?"CAPABILITY":code==="TOKEN"?"STALE":"DATA";
   const nameDescriptor=error!==null&&typeof error==="object"?Object.getOwnPropertyDescriptor(error,"name"):undefined;
   if(nameDescriptor&&"value"in nameDescriptor&&nameDescriptor.value==="NativeFileHostBindingError")mapped=code==="STALE"||code==="TOKEN"?"STALE":code==="LIMIT"?"LIMIT":"CAPABILITY";
@@ -21,7 +21,7 @@ function normalize(error: unknown, phase: NativeGameFilePhase): NativeGameFileEr
   if(typeof WebAssembly!=="undefined"&&error instanceof WebAssembly.RuntimeError)mapped="NATIVE";
   if(typeof error==="string"){
     const native=/^native-file\.prepare:(\d+)$/.exec(error);
-    if(native){const n=Number(native[1]);mapped=n===1?"LIMITS":[2,4,5,6,16].includes(n)?"LIMIT":n===7?"ALLOCATION":[9,10,11].includes(n)?"STALE":n===12?"BUSY":"DATA";}
+    if(native){const n=Number(native[1]);mapped=n===1?"LIMITS":[2,4,5,6,16].includes(n)?"LIMIT":n===7?"ALLOCATION":[9,10,11].includes(n)?"STALE":n===12?"BUSY":n===17?"VERSION":"DATA";}
   }
   return new NativeGameFileError(mapped,phase,error);
 }

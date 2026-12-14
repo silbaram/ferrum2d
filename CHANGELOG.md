@@ -8,6 +8,10 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
 
 ### Added
 
+- 적용된 Data Scene 개체를 씬을 다시 적용하지 않고 바꾼다. `engine.updateDataSceneSprites`(위치·보이기·회전·크기·기준점·색·불투명도), `engine.setDataSceneCollisionTiles`(격자 칸), `updateDataSceneSpriteAnimations`의 `speed`·`direction`, `runtime.dataScene.updateSprites`·`addInstances`·`removeInstances`·`authoringDocument()`를 더했다. 다른 개체의 handle은 그대로이며 native 저장에 들어간다.
+- `createFerrumRuntime`이 초기 씬 전에 시작 자원을 준비한다. `spatialModels` 옵션으로 공간 모델을 등록하고 GPU에 올리며, primitive 도형 텍스처를 스스로 만들고(`loadDataScenePrimitiveTextures`), 렌더러를 `flatLightingPreparer` 기본값으로 넘겨 lit 문서로 바로 시작한다.
+- 저장과 문서 형식의 버전 정책을 정했다([문서](docs/engine/public-api/format-versions.md)). 1.x는 1.0의 씬 문서·프리팹 라이브러리·patch·JSON 게임 상태를 계속 읽고, 더 새로운 버전은 `comes from a newer Ferrum2D` 안내와 함께 거절한다. Native 게임 파일은 같은 빌드 전용이며 다른 빌드의 파일은 새 오류 code `VERSION`으로 거절한다(이전에는 `DATA`).
+- `InputManager.configure`와 `VirtualControls.configureJoystick`으로 키 바인딩·액션 프로필·게임패드 데드존·화면 조이스틱을 실행 중에 바꾼다. action은 `{ gamepadButton }`으로 게임패드 버튼에, 축은 `gamepadAxis`로 아날로그 스틱 값에 묶는다.
 - Native 게임 파일을 연 뒤 `runtime.reconnectDataScene()`으로 저장된 변수와 물체를 다시 연결해 이어서 플레이할 수 있다.
 - Scene placement viewer와 patch가 ObjectDefinition(prefab)을 고치고 이름을 바꾸고 지운다. `updateObjectDefinition`,
   `renameObjectDefinition`, `removeObjectDefinition`과 instance를 definition 값으로 되돌리는 `resetInstanceComponents`를 더했다.
@@ -69,9 +73,29 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   `childUseCount`가 생겼고, variant와 instance의 잘못된 `componentOverrides`를 그 위치로 알린다.
 - AI agent용 안내(`@ferrum2d/agents` 템플릿)가 한 항목만 바꿀 때 `updateComponentOverrides`를 쓰게 하고, 변형·자식·공유 파일 patch와
   version 6, 자식 id 규칙을 담았다.
+- create-game 템플릿의 harness 설정에 `missingSceneBehavior`를, runtime replay의 `captureDeterministicRuntimeSnapshots`에
+  `setupFiles`를 더했다. Data Scene 게임은 행동 없는 벽·마커를 허용하고, 장면을 적용할 때 쓴 texture resolver 같은 callback을
+  Native 파일 세션에 등록할 수 있다. 둘 다 생략하면 지금과 같다.
+- 1.0.0부터의 정식 버전(`x.y.z`, tag `ferrum-web-vx.y.z`)을 릴리스 버전으로 받는다. `create-game --github-release`, 프로젝트
+  엔진 업데이트(`ferrum-update-game`), Studio의 버전 확인·앱 업데이트가 정식 버전을 같은 base의 beta보다 새 버전으로 고른다.
+  이 도구가 들어간 release보다 이전 beta는 정식 버전을 건너뛰므로, 그 사용자는 먼저 새 beta로 업데이트한다.
+  npm 경로는 계속 beta만 다룬다.
+- create-game으로 만든 Data Scene 게임 예제 [Lantern Keep](examples/lantern-keep/README.md)을 더했다(방 세 개, 대화, 저장·불러오기,
+  브라우저 플레이테스트).
 
 ### Changed
 
+- 1.0 공개 API 경계: `core`, `authoring`, `quality`, `starter-scenes`가 stable(1.0 계약)이고 `labs`는 1.x 약속 밖의 preview다.
+  create-game·agents 템플릿은 stable subpath만 import한다. atlas packing(`packTextureAtlas` 등)을 `authoring`에서도 제공하고,
+  템플릿의 `ferrum:assets`는 이것을 쓴다. `ParticlePresetConfig`와 particle 설정 타입을 `core`에서 export하고,
+  `FerrumRuntimeRenderer`에 선택 method `preloadSpatialModels`·`prepareFlatLighting`을 더했다.
+  `generateTextureAtlasLayout`과 atlas 입력 타입, `AssetLoader.invalidateJsonCache`의 폐기 표시를 풀었다.
+- **깨는 변경**: Data Scene에서 `isTrigger`를 적지 않은 collider는 `body`가 있으면 막는 충돌체이고, 없으면 지금처럼
+  감지 영역이다. 지금까지는 body가 있어도 감지 영역이어서 물체가 서로 지나갔다. 감지 영역으로 쓰던 body의 collider에는
+  `isTrigger: true`를 적는다.
+- **깨는 변경**: WebGL2가 기본 색 관리(legacy)에서도 이미지를 straight alpha로 올린다. 반투명 픽셀의 색에 알파가 두 번 곱해져
+  어둡게 보이던 그림이 원래 색으로 나온다. `alphaMode: "straight"`는 이제 기본값을 그대로 적는 옵션이다. 기본 이미지가
+  straight alpha이므로 수광 sprite·조명 쿠키가 따로 다시 불러오지 않고 쓸 수 있고, 알파가 있는 KTX2도 legacy에서 쓴다.
 - `mergeScenePlacementPatch`가 모르는 operation kind를 건너뛰지 않고 거부한다.
 - Placement components 편집이 `visual`·`collider`·`layer` 중 일부만 받으면 빠진 필드를 한 번에 알리고 거부한다. 빠진 visual은
   `components.sprite`가 아니라 `components.visual`로 알리고, 잘못된 visual을 다음 빠진 필드보다 먼저 알린다.
@@ -92,8 +116,29 @@ Ferrum2D의 공식 공개 릴리즈 변경 기록이다. 정식 공개 전 내�
   **따름**, **일부 항목만 고침**, **따로 고침** 세 가지로 나뉜다. `updateComponents`로 전체 components를 주면 그 instance의 `componentOverrides`는 지운다.
 - Placement patch와 viewer가 `/`가 들어간 새 instance id를 추가·이름 바꾸기에서 거절한다. `/`는 프리팹 자식 id의 구분자다.
 
+### Removed
+
+- **깨는 변경**: `@ferrum2d/ferrum-web` root aggregate import를 지웠다. package exports에 root가 없어 `import ... from "@ferrum2d/ferrum-web"`은
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`로 실패한다. `core`, `authoring`, `quality`, `starter-scenes`, `labs` subpath를 쓴다. root에서만 가져올 수
+  있던 이름 432개(예: `FerrumRuntimeDataScene`, Behavior Recipe spec 타입)는 이제 해당 subpath에서 export한다.
+- **깨는 변경**: `FrameState.renderCommands`와 `CreateEngineOptions.includeDeprecatedRenderCommands`를 지웠다. 명령 객체가 필요하면
+  `decodeRenderCommands(frame.renderCommandBuffer)`를 부른다. 늘 꺼져 있던 `useWorkerClock`, `createWorkerFrameClock`, `FrameClock`도 지웠다.
+
 ### Fixed
 
+- `AudioManager.unlock()`이 브라우저가 오디오를 시작하지 않을 때(자동 재생 설정, 출력 장치 없음) 끝나지 않던 문제를 고친다.
+  이제 최대 2초 기다린 뒤 `false`를 반환한다. Firefox에서 Lantern Keep이 "새로 시작" 뒤 멈추던 원인이다.
+- Firefox에서 Native game file 저장이 `CAPABILITY`(external font owner binding/capture)로 실패하던 문제를 고친다.
+  Firefox의 `document.fonts.values()` 반복자는 `next()`만 있고 펼칠 수 없어, 글꼴 목록을 읽다 예외가 났다.
+- 프로젝트 엔진 업데이트(`ferrum-update-game --apply`, Studio의 프로젝트 갱신)가 npm 12에서 `EALLOWSCRIPTS`로 실패하던
+  문제를 고친다. `pnpm run` 같은 상위 실행이 넘긴 `npm_config_allow_scripts`를 npm이 project 설치에서 거부했다.
+  업데이트는 설치 script를 실행하지 않으므로 그 설정 하나만 넘기지 않는다.
+- create-game 템플릿: Studio 화면의 형 오류 2건을 고쳤다. 장면 목록이 길면 배치 화면이 함께 늘어나 장면이 보이지 않는 곳에
+  그려지던 문제를 고쳤다(화면 높이에 맞추고 스크롤해도 보이게 둔다). `ferrum:validate`가 실패의 위치(path)를 함께 출력한다.
+- Windows에서 Studio desktop의 Clippy(`-D warnings`)가 실패하던 `unused_mut`를 고쳤다. PR CI가 Windows target으로도 Clippy를 돌린다.
+- 게임패드 매핑에서 빈 버튼 목록(`actionButtons: []`, `menuButtons: []`, `pointerButtons: []`)이 기본 버튼으로 돌아가지 않고 그 역할의 버튼을 끈다.
+- 두 프레임 사이에 눌렀다 뗀 키가 사라지지 않는다. `InputManager`의 다음 snapshot이 그 키를 한 번 눌린 것으로 알려,
+  짧게 두드린 점프·발사 입력이 엔진에 닿는다.
 - 키보드로 ARIA 구분선이나 슬라이더를 조절할 때 같은 키가 게임 캐릭터도 움직이던 문제를 고쳤다.
 - Windows의 Ferrum2D Studio가 프로젝트 이미지를 불러온다. 프로젝트 에셋 주소를 WebView2가 읽는 `http://ferrum-asset.localhost/` 형식으로 만든다.
 - Windows에서 Studio를 실행하거나 프로젝트 엔진 업데이트를 확인·적용할 때 터미널 창이 열리지 않는다.

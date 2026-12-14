@@ -31,17 +31,13 @@ import { resolveShooterGameSpec } from "@ferrum2d/ferrum-web/starter-scenes";
 import { RuntimeProfiler } from "@ferrum2d/ferrum-web/quality";
 ```
 
-root aggregate import는 compatibility shim이다. 기존 코드 호환을 위해 유지하지만,
-새 코드에서는 subpath import를 사용한다.
+1.0부터 root aggregate import(`import ... from "@ferrum2d/ferrum-web"`)는 없다. package exports가 막으므로
+목적별 subpath만 쓴다. root에서만 가져올 수 있던 이름은 모두 해당 subpath에서 export한다.
+`pnpm validate:public-api-surface`가 저장소의 consumer 코드에서 root import와 문서에 없는 경로를 막는다.
 
-```ts
-import { createFerrumRuntime } from "@ferrum2d/ferrum-web";
-```
-
-공식 `examples/**`와 `packages/create-game/templates/**`는 새 consumer 코드의 기준이므로
-compatibility root aggregate import를 사용하지 않는다. 이 경로들은
-`docs/engine/public-api-surface.json`의 `rootAggregateImportRestrictedRoots`로 관리하며,
-`pnpm validate:public-api-surface`가 목적별 subpath 사용 여부를 검사한다.
+1.0 compatibility 약속은 `stable` subpath(`core`, `authoring`, `quality`, `starter-scenes`)에 적용한다.
+`labs`는 `preview`이며 1.x 안에서도 바뀔 수 있다. 생성된 게임이 그대로 쓰는 create-game·agents 템플릿은 manifest의
+`stableOnlyImportRoots`로 stable subpath만 import하게 검사한다. 예제는 preview 기능을 보여 줄 때 `labs`를 쓴다. 예전 deprecation 표시는 1.0에서 정리했다([이전 안내](public-api/migration-guide.md)).
 
 consumer는 다음 경로를 import하지 않는다.
 
@@ -60,36 +56,33 @@ consumer는 다음 경로를 import하지 않는다.
 
 | Tier | 의미 | 변경 정책 |
 | --- | --- | --- |
-| stable | 1.0 제품 계약 후보 | breaking change는 release note와 migration을 요구한다. |
-| preview | 제품 후보이지만 1.0 전 변경 가능 | public 문서, manifest, smoke를 함께 갱신한다. |
-| compatibility | 기존 코드 호환 shim | 신규 사용은 권장하지 않고 subpath로 이전한다. |
+| stable | 1.0 제품 계약 | 1.x 안에서는 더하는 변경만 한다. 제거나 의미 변경은 다음 major에서 하며 release note와 migration을 요구한다. |
+| preview | 1.x compatibility 약속 밖 | 1.x 안에서도 바뀔 수 있다. public 문서, manifest, smoke를 함께 갱신한다. |
+| compatibility | 1.0에는 없음 | 1.0 전의 root aggregate가 쓰던 tier다. manifest 검사는 이 값을 계속 허용한다. |
 
-deprecation은 removal보다 먼저 문서화한다. stable API를 제거하거나 semantic을 바꾸는
-경우 release note의 Breaking Changes에 migration을 적고, 가능한 경우 한 beta 기간
-이상 compatibility shim을 유지한다.
+deprecation은 removal보다 먼저 문서화한다. stable API를 제거하거나 semantic을 바꿀 때는 먼저 deprecation을
+적고 다음 major에서 지운다. release note의 Breaking Changes에 migration을 적는다.
 
-preview API는 1.0 전 breaking change가 가능하다. 그래도 `public-api-surface.json`,
-이 문서, package consumer smoke를 함께 갱신해야 한다. internal API는 consumer import
-대상이 아니므로 package export에 추가하지 않는다.
+preview API를 바꿀 때도 `public-api-surface.json`, 이 문서, package consumer smoke를 함께 갱신한다.
+internal API는 consumer import 대상이 아니므로 package export에 추가하지 않는다.
 
 ## Public Import Allowlist
 
 | Import path | Tier | Source | Reference |
 | --- | --- | --- | --- |
-| `@ferrum2d/ferrum-web` | compatibility | `packages/ferrum-web/src/index.ts` | 이 문서 |
 | `@ferrum2d/ferrum-web/core` | stable | `packages/ferrum-web/src/core.ts` | [Core Runtime](public-api/core.md) |
-| `@ferrum2d/ferrum-web/authoring` | preview | `packages/ferrum-web/src/authoring.ts` | [Authoring](public-api/authoring.md) |
-| `@ferrum2d/ferrum-web/starter-scenes` | preview | `packages/ferrum-web/src/starter-scenes.ts` | [Starter Scenes](public-api/starter-scenes.md) |
+| `@ferrum2d/ferrum-web/authoring` | stable | `packages/ferrum-web/src/authoring.ts` | [Authoring](public-api/authoring.md) |
+| `@ferrum2d/ferrum-web/starter-scenes` | stable | `packages/ferrum-web/src/starter-scenes.ts` | [Starter Scenes](public-api/starter-scenes.md) |
 | `@ferrum2d/ferrum-web/labs` | preview | `packages/ferrum-web/src/labs.ts` | [Labs](public-api/labs.md) |
-| `@ferrum2d/ferrum-web/quality` | preview | `packages/ferrum-web/src/quality.ts` | [Quality](public-api/quality.md) |
+| `@ferrum2d/ferrum-web/quality` | stable | `packages/ferrum-web/src/quality.ts` | [Quality](public-api/quality.md) |
 
-Spatial `fog.height`의 공개 설정 타입 `SpatialHeightFogSpec`은 root/core/authoring에서 제공합니다.
+Spatial `fog.height`의 공개 설정 타입 `SpatialHeightFogSpec`은 core/authoring에서 제공합니다.
 기본값·거리 구간·저장 호환성은 [높이 안개 계약](data-scene-spatial.md#선택형-높이-안개)을 따릅니다.
 
-Spatial `lightShafts`의 공개 설정 타입 `SpatialLightShaftSpec`도 root/core/authoring에서 제공합니다.
+Spatial `lightShafts`의 공개 설정 타입 `SpatialLightShaftSpec`도 core/authoring에서 제공합니다.
 필수 태양 그림자 설정·품질 상한·저장 호환성은 [빛줄기 계약](data-scene-spatial.md#선택형-태양광-빛줄기)을 따릅니다.
 
-Spatial `lighting.probes`의 공개 설정 타입 `SpatialLightProbeSpec`도 root/core/authoring에서 제공합니다.
+Spatial `lighting.probes`의 공개 설정 타입 `SpatialLightProbeSpec`도 core/authoring에서 제공합니다.
 [지역별 간접광 계약](data-scene-spatial.md#지역별-간접광-프로브)의 개수·보간·저장 호환성을 따릅니다.
 
 ## Reference Map
@@ -104,6 +97,7 @@ Spatial `lighting.probes`의 공개 설정 타입 `SpatialLightProbeSpec`도 roo
 | [Migration Guide](public-api/migration-guide.md) | root aggregate/internal path import를 목적별 public subpath로 이전하는 절차 |
 | [Runtime Extensibility](runtime-extensibility.md) | projectile/weapon/prefab/reaction/effect event의 제품 기준 설명 |
 | [Native 게임 파일](public-api/native-game-files.md) | Native·SDK 자원 저장, 새 Engine 준비·교체, platform adapter와 한도 |
+| [저장과 문서 형식의 버전](public-api/format-versions.md) | 씬 문서·세이브·patch 형식마다 1.x가 읽는 버전, 버전을 올리는 기준, 새 버전 거절 |
 | [Data Scene Authoring](data-scene-authoring.md) | generic data scene 최소 authoring envelope |
 | [Data Scene 표현 확장](data-scene-presentation.md) | 캐릭터별 atlas 클립, 지면 투영, 태양 방향광과 native 그림자 |
 | [Physics Spec](physics-spec.md) | physics authoring, solver, query, snapshot/replay 계약 |
@@ -144,7 +138,7 @@ raw Wasm setter와 generated wasm-bindgen files는 public API가 아니다. cons
 변경한다.
 
 개발 소스의 `FerrumUnifiedPhysicsApi`, `UnifiedPhysicsOptions`, `UnifiedPhysicsBodyStateBufferView`,
-`UNIFIED_PHYSICS_STATE_LAYOUT`는 `@ferrum2d/ferrum-web/core`에서 제공한다(root entrypoint는 통합 물리 타입을 export하지 않는다). 월드 설정과 native 상태/속도 batch를 연결하며,
+`UNIFIED_PHYSICS_STATE_LAYOUT`는 `@ferrum2d/ferrum-web/core`에서 제공한다. 월드 설정과 native 상태/속도 batch를 연결하며,
 `FerrumUnifiedPhysicsControlApi`, `UnifiedPhysicsBodySettings`, `UnifiedPhysicsMassProperties`는 실행 중
 물체 설정·질량과 collider 추가/교체/삭제를 제공한다. imported component 소유권과 native controller 제한을 유지한다.
 `FerrumUnifiedPhysicsJointApi`와 `UNIFIED_PHYSICS_JOINT_LAYOUT`은 13종 관절 생성/수정/삭제와
@@ -202,6 +196,9 @@ Public export를 추가, 삭제, rename하면 다음을 함께 확인한다.
 
 Wasm bridge, runtime frame buffer, public type contract가 바뀌면 `pnpm build`와 관련
 smoke도 같이 실행한다.
+
+저장 파일이나 작성 문서의 형식을 바꾸면 [저장과 문서 형식의 버전](public-api/format-versions.md)의 기준으로
+버전을 올릴지 정하고, 고정 fixture(`packages/ferrum-web/test/fixtures/formats/`)를 다시 만들지 않는다.
 
 ## 기본 사용 예시
 

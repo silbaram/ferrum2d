@@ -33,11 +33,11 @@ export const tilemapCopy = {
     reading: {
       ko: "씬 파일의 tiles는 붓 번호(1 풀, 2 흙길, 3 물, 4 돌벽, 5 꽃, 0 빈 칸)로 시작합니다. 예제는 applyTileRules로 칸마다 북·동·남·서 이웃을 보고 "
         + "길과 물을 16가지 모양(20+이어진 쪽, 40+이어진 쪽) 중 하나로, 벽을 윗면(11)이나 앞면(10)으로 바꿉니다. 지도 밖과 빈 칸은 이어진 것으로 봅니다. "
-        + "그다음 bakeAnimatedTileLayer가 물 타일을 그 순간의 물결 프레임(40·60·80번대)으로 바꾸고, 그 결과를 reapply로 엔진에 넘깁니다. 물결이 바뀔 때마다(초당 3번) 지도를 다시 적용합니다. "
+        + "그다음 bakeAnimatedTileLayer가 물 타일을 그 순간의 물결 프레임(40·60·80번대)으로 바꾸고, 바뀐 칸을 둘러싼 사각형만 engine.setDataSceneCollisionTiles로 엔진에 넘깁니다. 물결이 바뀔 때마다(초당 3번) 물 칸만 바뀌고, 씬은 다시 적용하지 않아 나무·가로등의 handle도 그대로입니다. "
         + "번호마다 정의(definitions)가 타일셋의 어느 부분을 쓸지(frame)와 지나갈 수 있는지(blocksMovement)를 정합니다. 타일셋은 타일마다 1px 테두리를 둔 34px 칸이고 frame은 안쪽 32px을 고르므로, 확대해도 옆 타일 색이 번지지 않습니다.",
       en: "The scene file's tiles start as brush numbers (1 grass, 2 path, 3 water, 4 stone wall, 5 flowers, 0 empty). The example runs applyTileRules, which looks at each cell's north, east, south, and west neighbors "
         + "and turns path and water into one of 16 shapes (20 plus the sides that continue, 40 plus the sides that continue) and walls into a top (11) or a face (10). Cells past the map's edge and empty cells count as continuing. "
-        + "bakeAnimatedTileLayer then swaps each water tile for the wave frame of the moment (the 40s, 60s, or 80s), and reapply hands the result to the engine. The map is applied again each time the waves change, three times a second. "
+        + "bakeAnimatedTileLayer then swaps each water tile for the wave frame of the moment (the 40s, 60s, or 80s), and only the rectangle around the cells that changed goes to the engine through engine.setDataSceneCollisionTiles. Each wave change (three times a second) sends just the water cells; the scene is not applied again, so the trees and lamps keep their handles. "
         + "Each number's definition chooses the part of the tileset to draw (frame) and whether characters can pass (blocksMovement). Each tile sits in a 34-pixel cell with a 1-pixel border and the frame picks the inner 32 pixels, so neighboring tile colors do not bleed in when scaled.",
     },
   },
@@ -58,9 +58,9 @@ export const tilemapCopy = {
       ko: "타일셋에서 쓸 부분(0..1 좌표)과 막는 칸인지입니다. 물과 벽은 막습니다.",
       en: "The part of the tileset to draw (0..1 coordinates) and whether the cell blocks. Water and walls block.",
     } },
-    { name: "runtime.dataScene.reapply", text: {
-      ko: "규칙과 물결을 거친 지도를 다시 적용합니다. 끌면서 칠해도 한 프레임에 한 번만 부릅니다.",
-      en: "Applies the map after the rules and the waves. While dragging, it runs at most once a frame.",
+    { name: "engine.setDataSceneCollisionTiles(column, row, width, height, tiles)", text: {
+      ko: "실행 중인 격자의 사각형 영역을 바꿉니다. 번호는 0이거나 definitions에 있어야 하고, 그림과 막힘이 함께 바뀝니다. 끌면서 칠해도 한 프레임에 한 번만 부릅니다.",
+      en: "Changes a rectangle of the running grid. Each number is 0 or declared in definitions, and the picture and blocking change together. While dragging, it runs at most once a frame.",
     } },
   ],
 };

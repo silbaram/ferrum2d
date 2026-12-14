@@ -15,10 +15,7 @@ import {exampleFolder, image, random} from './site-art-kit.mjs';
 // note.png is a 24 × 24 memo drawn for a 9-slice: a 4 px left border, 6 px right and bottom borders around a folded
 // bottom-right corner, and a 7 px header band on top. Only the plain paper in the middle and the band's middle
 // columns are alike, so the example can stretch the memo to any size and keep the corners as drawn.
-//
-// primitive-rect.png, primitive-circle.png and primitive-point.png are plain white shapes. A primitive visual
-// (kind "primitive") draws with the texture registered under DATA_SCENE_PRIMITIVE_TEXTURES[shape], tinted by its
-// color, and the host has to load those textures; the example loads these.
+
 const root = await exampleFolder('sprite');
 const rng = random(23);
 const OUT = '1d2a33';
@@ -231,17 +228,4 @@ const boxed = (img, x, y, w, h, fill) => { img.rect(x - 1, y - 1, w + 2, h + 2, 
     else n.point(x, y, x === 18 || y === 18 ? FLAP_EDGE : FLAP);
   }
   await n.save('note');
-}
-
-// --- White shapes for primitive visuals ----------------------------------------------------------------------
-{
-  const rect = image(root, 2, 2);
-  rect.rect(0, 0, 2, 2, 'ffffff');
-  await rect.save('primitive-rect');
-  const point = image(root, 2, 2);
-  point.rect(0, 0, 2, 2, 'ffffff');
-  await point.save('primitive-point');
-  const circle = image(root, 16, 16);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 64) circle.point(x, y, 'ffffff');
-  await circle.save('primitive-circle');
 }

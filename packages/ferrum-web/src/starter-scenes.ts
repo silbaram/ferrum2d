@@ -69,3 +69,35 @@ export type {
   TiledTilesetFrameContext,
 } from "./public/platformExports.js";
 export type { BuiltInShooterStateSnapshot } from "./public/workflowExports.js";
+
+// Names that were reachable only through the root aggregate before 1.0.
+export type {
+  ResolvedShooterAtlasAnimationState,
+  ResolvedShooterPhysicsMaterial,
+  ResolvedShooterPrefabAabbCollider,
+  ResolvedShooterPrefabCollider,
+  ResolvedShooterPrefabColliderBase,
+  ResolvedShooterPrefabColliderVertex,
+  ResolvedShooterProjectileArcSpec,
+  ResolvedShooterTileBridgePortalDefinition,
+  ResolvedShooterTileRampDefinition,
+  ResolvedShooterTileSlopeDefinition,
+  ResolvedShooterWave,
+  ShooterAtlasAnimationSpec,
+  ShooterAtlasAnimationStateSpec,
+  ShooterAudioEventPolicySpec,
+  ShooterAudioSpec,
+  ShooterCameraPreset,
+  ShooterContentSpec,
+  ShooterDialogueContentSpec,
+  ShooterEnemyBehaviorPreset,
+  ShooterEnemyOrbitSpec,
+  ShooterPhysicsMaterialSpec,
+  ShooterPrefabColliderSpec,
+  ShooterPrefabColliderType,
+  ShooterTileBridgePortalSpec,
+  ShooterTileLayerSpec,
+  ShooterTileRampAxis,
+  ShooterTileRampSpec,
+  ShooterTileSlopeSpec,
+} from "./gameSpecTypes.js";

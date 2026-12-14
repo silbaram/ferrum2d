@@ -2,11 +2,6 @@ import { equal, ok } from "node:assert/strict";
 import { test } from "node:test";
 import { IndexedDbAssetCache } from "../src/indexedDbAssetCache.js";
 import { WebGPURenderer } from "../src/webgpuRenderer.js";
-import { createWorkerFrameClock } from "../src/workerFrameClock.js";
-
-test("createWorkerFrameClock remains a deprecated no-op shim", () => {
-  equal(createWorkerFrameClock(), null);
-});
 
 test("IndexedDbAssetCache is a cache miss when browser IndexedDB is unavailable", async () => {
   const cache = new IndexedDbAssetCache();

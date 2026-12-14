@@ -70,7 +70,7 @@ export class VirtualControls {
 
   constructor(
     parent: HTMLElement = document.body,
-    private readonly options: VirtualControlsOptions = {},
+    private options: VirtualControlsOptions = {},
   ) {
     for (const button of options.buttons ?? DEFAULT_VIRTUAL_CONTROL_BUTTONS) {
       this.buttons.set(button.id, button);
@@ -118,6 +118,24 @@ export class VirtualControls {
       buttons: Object.fromEntries([...this.buttons.keys()].map((id) => [id, this.buttonPressed(id)])),
       virtualButtons: Object.fromEntries(virtualButtons),
     };
+  }
+
+  /** Changes the on-screen joystick's deadzone (0..1) or reach in CSS pixels on a live control. */
+  configureJoystick(settings: Pick<VirtualJoystickOptions, "deadzone" | "maxDistance">): void {
+    this.assertAlive();
+    if (this.options.joystick === false) throw new Error("virtual controls have no joystick to configure.");
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("joystick settings must be an object.");
+    const { deadzone, maxDistance } = settings;
+    if (deadzone !== undefined && (!Number.isFinite(deadzone) || deadzone < 0 || deadzone >= 1))
+      throw new Error("joystick.deadzone must be a finite number in [0, 1).");
+    if (maxDistance !== undefined && (!Number.isFinite(maxDistance) || maxDistance <= 0))
+      throw new Error("joystick.maxDistance must be a finite positive number.");
+    this.options = { ...this.options, joystick: {
+      ...this.options.joystick,
+      ...(deadzone === undefined ? {} : { deadzone }),
+      ...(maxDistance === undefined ? {} : { maxDistance }),
+    } };
+    this.notify();
   }
 
   virtualButtons(): Record<string, boolean> {

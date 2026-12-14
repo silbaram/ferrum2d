@@ -111,6 +111,32 @@ function withWindowAndNavigator(
   }
 }
 
+test("InputManager keeps a key tapped between snapshots for one snapshot", () => {
+  const fakeWindow = new FakeEventTarget();
+  const canvas = new FakeCanvas();
+  withWindowAndNavigator(fakeWindow, undefined, () => {
+    const input = new InputManager(canvas as unknown as HTMLCanvasElement);
+    equal(input.snapshot().space, false);
+    fakeWindow.dispatch("keydown", keyEvent("Space"));
+    fakeWindow.dispatch("keyup", keyEvent("Space"));
+    equal(input.snapshot().space, true);
+    equal(input.snapshot().space, false);
+
+    // A key a snapshot already saw being held is not reported again after its release.
+    fakeWindow.dispatch("keydown", keyEvent("KeyW"));
+    equal(input.snapshot().w, true);
+    fakeWindow.dispatch("keyup", keyEvent("KeyW"));
+    equal(input.snapshot().w, false);
+
+    // The tap also reaches the action edges, and clear() drops a pending tap.
+    fakeWindow.dispatch("keydown", keyEvent("Enter"));
+    fakeWindow.dispatch("keyup", keyEvent("Enter"));
+    input.clear();
+    equal(input.snapshot().enter, false);
+    input.destroy();
+  });
+});
+
 test("InputManager snapshot reflects keyboard and mouse state", () => {
   const fakeWindow = new FakeEventTarget();
   const canvas = new FakeCanvas();
@@ -303,6 +329,20 @@ test("InputManager supports JSON-friendly gamepad remapping", () => {
     equal(snapshot.space, true);
     equal(snapshot.enter, true);
     equal(snapshot.mouseLeft, true);
+    input.destroy();
+  });
+});
+
+test("an empty gamepad button list turns that role off instead of using the defaults", () => {
+  const buttons = Array.from({ length: 12 }, () => gamepadButton(true));
+  withWindowAndNavigator(new FakeEventTarget(), {
+    getGamepads: () => [gamepadSnapshot([0, 0], buttons)],
+  }, () => {
+    const input = new InputManager(new FakeCanvas() as unknown as HTMLCanvasElement, {
+      gamepadMapping: { actionButtons: [], menuButtons: [], pointerButtons: [] },
+    });
+    const snapshot = input.snapshot();
+    deepEqual([snapshot.space, snapshot.enter, snapshot.mouseLeft], [false, false, false]);
     input.destroy();
   });
 });
@@ -728,4 +768,101 @@ test("pointer region filtering preserves keyboard, gamepad and virtual primary c
     win.dispatch("pointerup",{pointerId:1});equal(input.snapshot().mouseLeft,false);
     input.destroy();virtual.destroy();
   });
+});
+
+test("configure rebinds keys live, keeps omitted controls and validates before any change", () => {
+  const fakeWindow = new FakeEventTarget();
+  const canvas = new FakeCanvas();
+  withWindowAndNavigator(fakeWindow, undefined, () => {
+    const input = new InputManager(canvas as unknown as HTMLCanvasElement, {
+      actionProfile: { actions: { dash: [{ code: "ShiftLeft" }], jump: [{ control: "space" }] } },
+    });
+    fakeWindow.dispatch("keydown", keyEvent("KeyW"));
+    equal(input.snapshot().w, true);
+
+    input.configure({ keyBindings: { space: ["KeyJ"] }, actionProfile: { actions: { dash: [{ code: "KeyK" }], jump: [{ control: "space" }] } } });
+    // Held input is cleared, so the old W press needs a fresh keydown.
+    equal(input.snapshot().w, false);
+    fakeWindow.dispatch("keydown", keyEvent("KeyW"));
+    equal(input.snapshot().w, true, "an omitted control keeps its current binding");
+    fakeWindow.dispatch("keydown", keyEvent("Space"));
+    equal(input.snapshot().space, false, "the replaced binding no longer reads Space");
+    const space = keyEvent("Space");
+    fakeWindow.dispatch("keydown", space);
+    equal(space.prevented, false, "an unbound key is left to the page");
+    fakeWindow.dispatch("keydown", keyEvent("KeyJ"));
+    fakeWindow.dispatch("keydown", keyEvent("KeyK"));
+    const actions = input.actionSnapshot();
+    equal(actions.actions.jump, true);
+    equal(actions.actions.dash, true);
+
+    throws(() => input.configure({ keyBindings: { w: ["KeyI"] }, gamepadDeadzone: 2 }), /gamepadDeadzone/);
+    fakeWindow.dispatch("keydown", keyEvent("KeyW"));
+    equal(input.snapshot().w, true, "a rejected call changes nothing");
+    throws(() => input.configure({ enabled: false } as never), /cannot change 'enabled'/);
+    input.destroy();
+    throws(() => input.configure({}), /destroyed/);
+  });
+});
+
+test("gamepad buttons bind to actions and a stick axis gives an analog value", () => {
+  const fakeWindow = new FakeEventTarget();
+  const canvas = new FakeCanvas();
+  const buttons = Array.from({ length: 16 }, () => gamepadButton(false));
+  let axes: number[] = [0.625, 0];
+  buttons[5] = gamepadButton(true);
+  withWindowAndNavigator(fakeWindow, { getGamepads: () => [gamepadSnapshot(axes, buttons)] }, () => {
+    const input = new InputManager(canvas as unknown as HTMLCanvasElement, {
+      gamepadDeadzone: 0.25,
+      actionProfile: {
+        actions: {
+          dash: [{ code: "ShiftLeft" }, { gamepadButton: 5 }],
+          left: [{ control: "a" }], right: [{ control: "d" }],
+        },
+        axes: { moveX: { negative: "left", positive: "right", gamepadAxis: 0 } },
+      },
+    });
+    let snapshot = input.actionSnapshot();
+    equal(snapshot.actions.dash, true);
+    deepEqual(snapshot.justPressedActions.includes("dash"), true);
+    // (0.625 - 0.25) / 0.75 = 0.5: the stick's tilt survives instead of snapping to 1.
+    equal(snapshot.axes.moveX, 0.5);
+    axes = [0.2, 0];
+    snapshot = input.actionSnapshot();
+    equal(snapshot.axes.moveX, 0, "inside the deadzone the axis reads zero");
+    // Inside the deadzone a held action still gives the full digital value.
+    fakeWindow.dispatch("keydown", keyEvent("KeyA"));
+    equal(input.actionSnapshot().axes.moveX, -1);
+    fakeWindow.dispatch("keyup", keyEvent("KeyA"));
+    input.configure({ gamepadDeadzone: 0.1 });
+    equal(input.actionSnapshot().axes.moveX, 0, "a held stick is ignored until the pad is neutral again");
+    axes = [0, 0];
+    buttons[5] = gamepadButton(false);
+    input.actionSnapshot();
+    axes = [0.2, 0];
+    snapshot = input.actionSnapshot();
+    equal(Math.round(snapshot.axes.moveX * 1000) / 1000, 0.111, "the new deadzone applies after a neutral poll");
+    throws(() => new InputManager(canvas as unknown as HTMLCanvasElement, {
+      actionProfile: { actions: { dash: [{ gamepadButton: 64 }] } },
+    }), /gamepadButton must be an integer in 0\.\.63/);
+    input.destroy();
+  });
+});
+
+test("virtual joystick deadzone and reach can change on a live control", () => {
+  const parent = {} as HTMLElement;
+  const controls = new VirtualControls(parent, { enabled: false, joystick: { deadzone: 0.5 } });
+  let notified = 0;
+  controls.subscribe(() => { notified++; });
+  controls.setJoystickVector(0.4, 0);
+  equal(controls.state().d, false);
+  controls.configureJoystick({ deadzone: 0.2, maxDistance: 60 });
+  equal(controls.state().d, true);
+  ok(notified >= 2);
+  throws(() => controls.configureJoystick({ deadzone: 1 }), /deadzone/);
+  throws(() => controls.configureJoystick({ maxDistance: 0 }), /maxDistance/);
+  controls.destroy();
+  const without = new VirtualControls(parent, { enabled: false, joystick: false });
+  throws(() => without.configureJoystick({ deadzone: 0.1 }), /no joystick/);
+  without.destroy();
 });

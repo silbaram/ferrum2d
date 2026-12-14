@@ -242,11 +242,12 @@ applyDataSceneAuthoringDocument(engine, { ...document, spatial: { ...spatial, mo
   선택 GPU 준비 경로는 아래 계약을 사용한다. 기존 모델 없는 v5/v6/v7 포맷·hash 계약은 유지한다.
 
 카메라가 회전해도 일정한 billboard 그림자가 필요하면 별도 instance의 volume 모델을 연결한다.
-표시 billboard는 `castShadow: false`, proxy 모델은 `shadowOnly: true`로 작성한다. 얇은 평면 한 장은
+표시 billboard는 `castShadow: false`, proxy 모델은 `shadowOnly: true`로 작성한다. 같은 자리의 숨은 부피가
+billboard에도 그림자를 드리우므로 billboard에 `receiveShadow: false`를 함께 준다. 얇은 평면 한 장은
 빛과 평행할 때 그림자가 사라지므로 간단한 상자·캡슐 등 부피가 있는 GLB가 적합하다.
 
 ```ts
-spatial.billboards.actor = { castShadow: false };
+spatial.billboards.actor = { castShadow: false, receiveShadow: false };
 spatial.models.actorShadow = {
   asset: "actor-shadow", contentId: actorShadowAsset.contentId,
   shadowOnly: true, castShadow: true,
@@ -2279,7 +2280,7 @@ Low 품질도 지정된 그림자 광원 2개를 유지하고 두 큐브를128 �
 `lighting.directional.shadows.pcss`를 지정하면 태양광에 거리별 반그림자를 적용한다.
 물체와 수신면이 가까우면 경계가 선명하고 떨어질수록 넓어진다. 생략하면 기존
 `lighting.shadowFilter`의 hard/PCF3를 사용한다. 점광원도 별도 PCSS override가 없으면 해당 공통 필터를 사용한다.
-공개 타입 `SpatialSunPcssSpec`은 root/core/authoring에서 제공한다.
+공개 타입 `SpatialSunPcssSpec`은 core/authoring에서 제공한다.
 
 ```ts
 engine.setDataSceneSpatialEnvironment({
@@ -2340,7 +2341,7 @@ v11의 model ABI는 기존80-byte v2이며 태양 face6·마지막 행렬 위치
 접촉 경화 필터를 적용한다. 물체와 수신면이 가까우면 선명하고 떨어지면 번짐이 넓어진다.
 최대 두 owner에 서로 다른 값을 쓸 수 있으며 태양 PCSS와도 함께 사용한다.
 생략한 owner는 기존 공통 `shadowFilter`의 hard/PCF3를 그대로 사용한다.
-공개 타입 `SpatialPointPcssSpec`은 root/core/authoring에서 제공한다.
+공개 타입 `SpatialPointPcssSpec`은 core/authoring에서 제공한다.
 
 ```ts
 engine.setDataSceneSpatialEnvironment({
@@ -2406,7 +2407,7 @@ state15를 생성하며 outer snapshot은 계속 v2다. cold capability `spatial
 
 `environment.fog.height`는 낮은 곳에 짙고 높은 곳에 옅은 안개를 만든다.
 `height`를 생략하면 기존 `start`~`end` 선형 거리 안개를 그대로 사용한다.
-공개 타입 `SpatialHeightFogSpec`은 root/core/authoring에서 제공한다.
+공개 타입 `SpatialHeightFogSpec`은 core/authoring에서 제공한다.
 
 ```ts
 engine.setDataSceneSpatialEnvironment({
@@ -2457,7 +2458,7 @@ cold capability `spatial_height_fog_abi_version() === 1`이 없는 core는 밀�
 
 `environment.lightShafts`는 화면의 시선을 따라 태양광이 보이는 구간의 산란을 적분하는 선택 효과다.
 `composition:"separated"`와 `lighting.directional.shadows`가 필요하다. 원근·직교 카메라,
-WebGL2·WebGPU에서 같은 계약을 사용한다. 공개 `SpatialLightShaftSpec`는 root/core/authoring에서 제공한다.
+WebGL2·WebGPU에서 같은 계약을 사용한다. 공개 `SpatialLightShaftSpec`는 core/authoring에서 제공한다.
 
 ```ts
 const environment = {
@@ -2533,7 +2534,7 @@ source는 **environment v14/632 floats**, **spatial patch15**, **Data Scene stat
 
 선택형 `environment.lighting.probes`는 최대 **8개**의 고정 구형 영역에 등방성 diffuse 간접광을
 지정한다. 움직이는 모델·빌보드와 지형 모두 표면의 월드 위치에서 보간한다.
-공개 타입 `SpatialLightProbeSpec`은 root/core/authoring에서 제공한다.
+공개 타입 `SpatialLightProbeSpec`은 core/authoring에서 제공한다.
 
 ```ts
 const environment = {

@@ -1,0 +1,7 @@
+# Installed by `npx ferrum2d-agents init` (see README). In this repository they would add consumer skills to
+# every session, so they stay local.
+.claude/
+.agents/
+CLAUDE.md
+# Playtest screenshots written when no folder is given.
+tests/playtest/out/

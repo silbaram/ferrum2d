@@ -154,7 +154,7 @@ async function validateProject(config) {
   });
   if (diagnostics.length > 0) {
     console.error("Ferrum2D validation failed:");
-    for (const entry of diagnostics) console.error(`- ${entry.context.detail}`);
+    for (const entry of diagnostics) console.error(`- ${entry.context.path}: ${entry.context.detail}`);
     process.exit(1);
   }
   console.log("Ferrum2D validation ok");
@@ -624,7 +624,8 @@ async function inspectSceneAuthoringDocument(config, read) {
       allowInstancesWithoutComponents: !componentDocument,
       // A project may supply its template catalog at runtime.
       allowComponentTemplates: true,
-      missingBehavior: "error",
+      // Built-in scenes run a behavior on every instance; a Data Scene leaves walls and markers without one.
+      missingBehavior: config.missingSceneBehavior ?? "error",
     });
     const engine = config.createSceneAuthoringMockEngine();
     const applied = applySceneBehaviorRecipes(engine, {
@@ -632,7 +633,7 @@ async function inspectSceneAuthoringDocument(config, read) {
     }, resolved.sceneComposition, resolved.behaviorRecipes, {
       path: "sceneAuthoring",
       ...(config.passSceneAuthoringIds === true ? { ids: resolved.ids } : {}),
-      missingBehavior: "error",
+      missingBehavior: config.missingSceneBehavior ?? "error",
     });
     return {
       ok: true,

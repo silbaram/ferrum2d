@@ -1,7 +1,7 @@
 # Labs Public API
 
 `@ferrum2d/ferrum-web/labs`는 preview 상태의 optional renderer, visual helper, asset helper
-surface다. 지원 환경이나 명시 opt-in이 필요한 기능은 이 entrypoint에 둔다.
+surface다. 1.x compatibility 약속 밖이므로 1.x 안에서도 바뀔 수 있다. atlas packing은 `authoring`에서도 같은 함수로 제공한다. 지원 환경이나 명시 opt-in이 필요한 기능은 이 entrypoint에 둔다.
 
 ```ts
 import {
@@ -21,6 +21,10 @@ import {
 | `spriteMaterialPasses(...)` | sprite material pass 목록을 만든다. |
 | `writeSpriteMaterialPassCommands(...)` | pass command를 buffer에 기록한다. |
 
+`colorMix`는 그림 색이 아니라 스프라이트 색(tint)을 섞고, 그 결과가 텍스처 색에 곱해진다. 흰색을 섞어도 그림이 하얗게
+되지 않으므로 `flash` 프리셋(흰색 65%)은 tint를 입힌 스프라이트만 밝힌다. `outline`의 `color`도 tint로 곱해져
+그림 색이 남는다. 그림 전체를 한 색으로 번쩍이려면 `paletteSwap`으로 색을 바꾼다. 이 동작은 1.0 안정 API 밖의 labs 계약이다.
+
 WebGPU와 material helper는 Rust render command ABI를 바꾸지 않는다. Rust core는 renderer API를
 직접 호출하지 않고, TypeScript renderer가 command buffer를 소비한다.
 `WebGPURenderer.supportsSpatialScene`은 true이며 지형·빌보드·정적 모델을 지원한다.
@@ -30,7 +34,7 @@ WebGPU와 material helper는 Rust render command ABI를 바꾸지 않는다. Rus
 ### 평면 2D 팔레트 스왑
 
 `SpriteMaterialPreset.paletteSwap`은 원본 이미지를 수정하지 않고 RGB 색을 교체한다.
-`SpritePaletteSwap` 타입은 root/labs에서 가져온다. 기존 `createFerrumRuntime({ spriteMaterial })`,
+`SpritePaletteSwap` 타입은 labs에서 가져온다. 기존 `createFerrumRuntime({ spriteMaterial })`,
 renderer의 `setSpriteMaterial(...)` 또는 renderer 생성 옵션의 `webgl2.spriteMaterial`/`webgpu.spriteMaterial`을 사용한다.
 
 ```ts
@@ -56,7 +60,7 @@ renderer.setSpriteMaterial({
 - 양쪽 renderer에서 동일하게 쓰려면 PNG를 `colorSpace: "none"`으로 로드한다.
   `AssetLoader`는 `textureOptions: { hero: { colorSpace: "none" } }`을 지원한다.
   WebGL2 `linear-srgb`의 sRGB 이미지는 linear sample을 RGB8 키로 변환하고 교체색을 linear로 돌려 조명에 전달한다.
-  WebGL2 legacy sRGB는 업로드 시 premultiply로 정보가 소실되어 진단 오류를 낸다.
+  WebGL2 legacy의 sRGB 이미지는 decode 결과가 RGB8 키와 정확히 맞는다고 보장하지 않아 진단 오류를 낸다.
   WebGPU는 straight-alpha 이미지이므로 sRGB 입력도 지원한다. `linear-srgb`에서는 양 backend가 표시용 RGB8 키를 비교하고 교체색을 선형으로 복귀시킨다.
 - 압축 KTX2·메타데이터 없는 texture·RenderTexture **입력**·HD-2D spatial packet은 지원하지 않고 오류를 낸다.
   KTX2 대상은 `ktx2Url` 없이 PNG를 로드한다. WebGL2 `renderToTexture` **출력**에는 팔레트를 적용할 수 있다.

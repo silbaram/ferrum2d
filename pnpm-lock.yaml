@@ -51,6 +51,22 @@ importers:
         specifier: ^5.4.19
         version: 5.4.21
 
+  examples/lantern-keep:
+    dependencies:
+      '@ferrum2d/ferrum-web':
+        specifier: workspace:*
+        version: link:../../packages/ferrum-web
+      '@ferrum2d/studio-kit':
+        specifier: workspace:*
+        version: link:../../packages/ferrum-studio-kit
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.19
+        version: 5.4.21
+
   examples/minimal-game:
     dependencies:
       '@ferrum2d/ferrum-web':

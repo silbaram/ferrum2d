@@ -1432,46 +1432,38 @@ async function assertGeneratedAgentsInstall(generatedGameRoot, templateName) {
 async function writePublicImportSmoke(targetRoot) {
   await mkdir(path.join(targetRoot, "scripts"), { recursive: true });
   await writeFile(path.join(targetRoot, "scripts/package-import-smoke.mjs"), `import {
-  AnimationTimelinePlayer,
   AudioManager,
   CameraRigController,
+  GAME_STATE_CODE,
+  GAME_STATE_SNAPSHOT_VERSION,
+  assetManifestFingerprint,
+  createAssetPreloadCachePolicy,
+  createFerrumRuntime,
+  initializeFerrumWasm,
+  hashGameStateSnapshot,
+} from "@ferrum2d/ferrum-web/core";
+import {
+  AnimationTimelinePlayer,
   CutsceneSequencePlayer,
   DialogueSession,
   LevelChunkStreamer,
   LocalizationBundle,
   QuestLog,
-  RuntimeProfiler,
   ScreenFadeTransition,
-  SCREENSHOT_CAPTURE_SUMMARY_FORMAT,
-  TEXTURE_ATLAS_PACK_FORMAT,
   GAMEPLAY_BEHAVIOR_BINDING_PROP,
-  GAME_STATE_CODE,
-  GAME_STATE_SNAPSHOT_VERSION,
-  PARTICLE_VFX_PRESETS,
-  SPRITE_MATERIAL_PRESETS,
-  assetManifestFingerprint,
   applyPhysicsSceneProfile,
   applyAccessibilityToCameraRigSpec,
   applyGameplayBehaviorCommands,
   applySceneBehaviorRecipes,
   behaviorRecipeCommandsForEntity,
   bindSceneBehaviorRecipes,
-  buildDebugGizmoLineBuffer,
   captureDialogueQuestState,
   compileWeaponProfiles,
   resolveCutsceneSequenceSpec,
   createHudOverlayState,
   dialogueNodeToUiOverlayState,
   instantiateSceneFragment,
-  createAssetPreloadCachePolicy,
-  createFerrumRuntime,
-  initializeFerrumWasm,
-  createShooterContentRuntimeOptions,
-  diagnosticReport,
   dryRunSceneBehaviorRecipes,
-  gameplayActionDiagnosticReports,
-  gameplaySpawnDiagnosticReports,
-  particleVfxPreset,
   projectile,
   resolveAnimationTimelineSpec,
   resolveAccessibilityOptions,
@@ -1480,32 +1472,49 @@ async function writePublicImportSmoke(targetRoot) {
   resolveFontLoadingPolicy,
   resolveLevelChunkManifest,
   resolveLevelStreamingPlan,
-  compareGameplayReplayRuns,
-  createGameplayReplayRun,
   resolveQuestDocument,
   resolvePostProcessPasses,
   resolveAccessibilityHudTheme,
   resolveHudTheme,
-  hashGameStateSnapshot,
   importAsepriteAtlas,
-  importLDtkGameSpec,
-  importTiledGameSpec,
+  resolveSceneCompositionSpec,
+  weapon,
+} from "@ferrum2d/ferrum-web/authoring";
+import {
+  RuntimeProfiler,
+  SCREENSHOT_CAPTURE_SUMMARY_FORMAT,
+  buildDebugGizmoLineBuffer,
+  diagnosticReport,
+  gameplayActionDiagnosticReports,
+  gameplaySpawnDiagnosticReports,
+  compareGameplayReplayRuns,
+  createGameplayReplayRun,
   summarizeScreenshotPixels,
   compareScreenshotSummaries,
-  resolveSceneCompositionSpec,
-  resolveSpriteMaterialPreset,
-  resolveShooterGameSpec,
-  resolveShooterContentRuntimeSelection,
   suggestionForActionFailureReason,
   suggestionForSpawnDiagnosticMetric,
-  weapon,
-  packTextureAtlas,
+} from "@ferrum2d/ferrum-web/quality";
+import {
+  createShooterContentRuntimeOptions,
+  importLDtkGameSpec,
+  importTiledGameSpec,
+  resolveShooterGameSpec,
+  resolveShooterContentRuntimeSelection,
   textureAtlasDocumentToShooterAtlas,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/starter-scenes";
+import {
+  TEXTURE_ATLAS_PACK_FORMAT,
+  PARTICLE_VFX_PRESETS,
+  SPRITE_MATERIAL_PRESETS,
+  particleVfxPreset,
+  resolveSpriteMaterialPreset,
+  packTextureAtlas,
+} from "@ferrum2d/ferrum-web/labs";
 
 // Headless hosts supply the installed package's bytes through the public API.
 const { readFile: readWasmBytes } = await import("node:fs/promises");
-await initializeFerrumWasm(await readWasmBytes(new URL("../pkg/ferrum_core_bg.wasm", import.meta.resolve("@ferrum2d/ferrum-web"))));
+// The package has no root entry since 1.0, so resolve the Wasm file next to the /core entry's folder.
+await initializeFerrumWasm(await readWasmBytes(new URL("../pkg/ferrum_core_bg.wasm", import.meta.resolve("@ferrum2d/ferrum-web/core"))));
 
 const coreEntrypoint = await import("@ferrum2d/ferrum-web/core");
 const authoringEntrypoint = await import("@ferrum2d/ferrum-web/authoring");
@@ -2058,6 +2067,18 @@ if (diagnosticReport(new Error("smoke")).code !== "FERRUM_UNKNOWN") {
   throw new Error("diagnosticReport must keep the public error contract.");
 }
 
+{
+  // 1.0 removed the root aggregate; only the purpose-specific subpaths resolve.
+  let rootBlocked = false;
+  try {
+    await import("@ferrum2d/ferrum-web");
+  } catch (error) {
+    rootBlocked = error?.code === "ERR_PACKAGE_PATH_NOT_EXPORTED";
+  }
+  if (!rootBlocked) {
+    throw new Error("Root aggregate import must be blocked by package exports");
+  }
+}
 for (const internalSubpath of [
   "dist/index.js",
   "pkg/ferrum_core.js",
@@ -2083,33 +2104,39 @@ async function writePublicTypesSmoke(targetRoot) {
   await writeFile(path.join(targetRoot, "scripts/package-type-smoke.ts"), `import {
   createAssetPreloadCachePolicy,
   createFerrumRuntime,
+  type ActionFrameDiagnostics,
+  type AssetPreloadCachePolicy,
+  type FerrumRuntime,
+  type SpawnFrameDiagnostics,
+} from "@ferrum2d/ferrum-web/core";
+import {
   applyGameplayBehaviorCommands,
   applySceneBehaviorRecipes,
   behaviorRecipeCommandsForEntity,
   compileWeaponProfiles,
   dryRunSceneBehaviorRecipes,
-  gameplayActionDiagnosticReports,
-  gameplaySpawnDiagnosticReports,
   projectile,
-  resolveShooterGameSpec,
-  suggestionForActionFailureReason,
-  suggestionForSpawnDiagnosticMetric,
   weapon,
-  type ActionFrameDiagnostics,
-  type AssetPreloadCachePolicy,
-  type FerrumRuntime,
-  type GameplayActionDiagnosticReport,
   type GameplayActionFailedEventAction,
   type GameplayEntityHandle,
-  type GameplaySpawnDiagnosticReport,
   type ProjectileDefinition,
   type SceneBehaviorApplyResult,
   type SceneBehaviorBindingDryRunResult,
   type SceneBehaviorRuntimeTarget,
-  type ShooterGameSpec,
-  type SpawnFrameDiagnostics,
   type WeaponDefinition,
-} from "@ferrum2d/ferrum-web";
+} from "@ferrum2d/ferrum-web/authoring";
+import {
+  gameplayActionDiagnosticReports,
+  gameplaySpawnDiagnosticReports,
+  suggestionForActionFailureReason,
+  suggestionForSpawnDiagnosticMetric,
+  type GameplayActionDiagnosticReport,
+  type GameplaySpawnDiagnosticReport,
+} from "@ferrum2d/ferrum-web/quality";
+import {
+  resolveShooterGameSpec,
+  type ShooterGameSpec,
+} from "@ferrum2d/ferrum-web/starter-scenes";
 import {
   createAssetPreloadCachePolicy as createCoreAssetPreloadCachePolicy,
   createFerrumRuntime as createCoreFerrumRuntime,

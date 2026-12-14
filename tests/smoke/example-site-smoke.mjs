@@ -463,7 +463,8 @@ try {
   assert.notDeepEqual(behindOak, frontOfOak, 'the walker moved behind the oak');
   // Replay builds the frame up again one draw command at a time, in the engine's order, then switches off.
   await layerSwitch('그리기 재생').click();
-  await statusShows(/오브젝트 4(?!\d).*그리기 명령 4(?!\d)/);
+  // Hidden sprites keep their entities, so the object count stays at 13.
+  await statusShows(/오브젝트 13(?!\d).*그리기 명령 4(?!\d)/);
   await layerTags(['ground:1', 'teal:4', 'flowersA:2', 'flowersB:3']);
   await page.waitForFunction(() => [...document.querySelectorAll('.field')].find(field => field.textContent.includes('그리기 재생'))
     ?.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'false' && /그리기 명령 13(?!\d)/.test(document.querySelector('.sb').textContent),
@@ -543,12 +544,12 @@ try {
   await page.locator('.ex-canvas').press('Enter');
   await sceneVisual('amber', {sortOrder: 1});
   await statusShows(/맨 위 엽서 청록 엽서/);
-  // The "표시" menu holds the tags and one switch per layer. A hidden layer drops its sprites and draw commands.
+  // The "표시" menu holds the tags and one switch per layer. A hidden layer hides its sprites and drops their draw commands.
   await page.getByRole('button', {name: '표시', exact: true}).click();
   assert.deepEqual(await page.getByRole('menuitemcheckbox').evaluateAll(items => items.map(item => `${item.textContent}:${item.getAttribute('aria-checked')}`)),
     ['그리기 순서:true', '레이어 0 바닥:true', '레이어 1 바닥 소품:true', '레이어 2 서 있는 것:true', '레이어 3 앞쪽:true']);
   await page.getByRole('menuitemcheckbox', {name: '레이어 2 서 있는 것'}).click();
-  await statusShows(/오브젝트 7(?!\d).*그리기 명령 7(?!\d)/);
+  await statusShows(/오브젝트 13(?!\d).*그리기 명령 7(?!\d)/);
   assert.doesNotMatch(await page.locator('.sb').textContent(), /캐릭터 순서/);
   await layerTags(['ground:1', 'teal:5 ^', 'amber:4', 'flowersA:2', 'flowersB:3', 'leaves:6', 'grass:7']);
   await page.getByRole('menuitemcheckbox', {name: '레이어 2 서 있는 것'}).click();
@@ -669,7 +670,7 @@ try {
   await page.waitForSelector('.dot[data-state=running]', {timeout: 30000});
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
   assert.deepEqual(await page.locator('.field-k').allTextContents(), ['고르기', '방향', '빠르기', '멈춤', '프레임']);
-  await statusShows(/오브젝트 8.*고른 것 풍차.*클립 앞으로.*프레임 [1-8] \/ 8.*상태 재생 중.*발걸음 \d+/);
+  await statusShows(/오브젝트 8.*고른 것 풍차.*방향 앞으로.*프레임 [1-8] \/ 8.*상태 재생 중.*발걸음 \d+/);
   assert.deepEqual(await page.locator('.anim-label').allTextContents(),
     ['풍차 · 앞으로 · 12fps', '등불 · 왕복 · 8fps · 시작 1·4·7', '고양이 · 앞으로 · 칸마다 시간', '아이 · 앞으로 · 10fps', '상자 · 한 번 · Enter']);
   assert.equal(await page.locator('.anim-label[data-selected=true]').textContent(), '풍차 · 앞으로 · 12fps');
@@ -682,7 +683,7 @@ try {
   // Tapping the cat selects it; its strip shows how long each frame stays.
   const cat = animationWorld(486, 228);
   await page.mouse.click(cat.x, cat.y);
-  await statusShows(/고른 것 고양이.*클립 앞으로/);
+  await statusShows(/고른 것 고양이.*방향 앞으로/);
   assert.equal(await page.getByRole('button', {name: '고양이', exact: true}).getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await page.locator('.anim-cell b').allTextContents(), ['1600', '70', '90', '70', '260', '180', '260', '180']);
   // Space pauses, the arrows step one frame, and the Frame slider jumps to a frame.
@@ -698,22 +699,22 @@ try {
   assert.equal(await page.locator('.anim-cell').nth(2).getAttribute('data-current'), 'true');
   await page.waitForTimeout(400);
   await statusShows(/프레임 3 \/ 8.*상태 멈춤/);
-  // Speed rewrites the cat's frame times in the scene and keeps the paused frame.
+  // Speed is the cat's playback rate: the strip shows halved frame times, the scene file keeps the clip as
+  // authored, and the paused frame stays.
   const animationSpeed = page.locator('.field', {hasText: '빠르기'}).locator('input[type=number]');
   await animationSpeed.fill('2'); await animationSpeed.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.anim-cell b')].map(b => b.textContent).join() === '800,35,45,35,130,90,130,90');
   await page.getByRole('tab', {name: '씬 파일'}).click();
-  await page.waitForFunction(() => {
-    const source = document.querySelector('.dock-scene pre')?.textContent;
-    return source && JSON.parse(source).sceneComposition.prefabs.cat.props.components.visual.animationSet.clips[0].frameDurationsMs.join() === '800,35,45,35,130,90,130,90';
-  });
-  assertSceneFit(await page.locator('.dock-scene pre').textContent());
+  const animationScene = await page.locator('.dock-scene pre').textContent();
+  assert.deepEqual(JSON.parse(animationScene).sceneComposition.prefabs.cat.props.components.visual.animationSet.clips[0].frameDurationsMs, [1600, 70, 90, 70, 260, 180, 260, 180]);
+  assertSceneFit(animationScene);
   await page.getByRole('tab', {name: '설명'}).click();
   await statusShows(/고른 것 고양이.*프레임 3 \/ 8.*상태 멈춤/);
   assert.equal(await page.locator('.anim-label[data-selected=true]').textContent(), '고양이 · 앞으로 · 칸마다 시간 ×2');
   // The kid in reverse keeps walking, and its footsteps keep counting.
   await page.getByRole('button', {name: '아이', exact: true}).click();
   await page.getByRole('button', {name: '거꾸로', exact: true}).click();
-  await statusShows(/고른 것 아이.*클립 거꾸로.*상태 재생 중/);
+  await statusShows(/고른 것 아이.*방향 거꾸로.*상태 재생 중/);
   assert.equal(await page.locator('.anim-label[data-selected=true]').textContent(), '아이 · 거꾸로 · 10fps');
   const kidSteps = Number((await page.locator('.sb').textContent()).match(/발걸음 (\d+)/)[1]);
   await page.waitForFunction(steps => Number(document.querySelector('.sb').textContent.match(/발걸음 (\d+)/)[1]) > steps + 1, kidSteps);
@@ -733,7 +734,7 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.anim-label:visible').count(), 0);
   await page.getByRole('button', {name: '처음 값으로'}).click();
-  await statusShows(/고른 것 풍차.*클립 앞으로.*상태 재생 중/);
+  await statusShows(/고른 것 풍차.*방향 앞으로.*상태 재생 중/);
   assert.equal(await page.locator('.anim-label:visible').count(), 5);
   assert.equal(await page.getByRole('switch', {name: '멈춤'}).getAttribute('aria-checked'), 'false');
   assert.equal(Number(await animationSpeed.inputValue()), 1);
@@ -1150,7 +1151,8 @@ try {
   assert.equal(await liveContexts(page), 1, 'leaving pixel post-processing releases its context');
   assert.deepEqual(await page.locator('.crumbs .crumb').allTextContents(), ['예제', '움직임과 화면', '입력']);
   assert.deepEqual(await page.getByRole('tab').allTextContents(), ['설명', '이벤트', '씬 파일', 'API', '소스', '엔진']);
-  assert.deepEqual(await page.locator('.field-k').allTextContents(), ['입력 받기', '화면 조작', '속도']);
+  assert.deepEqual(await page.locator('.field-k').allTextContents(),
+    ['입력 받기', '화면 조작', '속도', '이동 키', '대시 키', '게임패드 데드존', '조이스틱 데드존', '조이스틱 거리']);
   // The yard, 16 parked stamps, the parked flag and the robot.
   await statusShows(/오브젝트 19.*축 0, 0.*누른 액션 —.*도장 0.*대시 0.*신호 0/);
   const live = await page.locator('.ex-canvas').boundingBox();
@@ -1212,12 +1214,39 @@ try {
   await statusShows(/축 0, 0/);
   await page.locator('.input-virtual').getByRole('button', {name: 'B', exact: true}).click();
   await statusShows(/대시 2/);
+  // Keys rebind on the running input manager: dash moves from Shift to Q, and movement from WASD and the arrows
+  // to IJKL. Each change is logged.
+  await page.getByRole('group', {name: '대시 키'}).getByRole('button', {name: 'Q', exact: true}).click();
+  await page.getByRole('group', {name: '이동 키'}).getByRole('button', {name: 'IJKL', exact: true}).click();
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll('.event-log tbody tr')].map(row => row.textContent.replace(/^[\d.]+/, ''));
+    return lines.includes('키 다시 지정actionProfile') && lines.includes('키 다시 지정keyBindings');
+  });
+  await focusGame();
+  await page.keyboard.down('ShiftLeft'); await page.waitForTimeout(250); await page.keyboard.up('ShiftLeft');
+  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(250);
+  assert.match(await page.locator('.sb').textContent(), /축 0, 0.*대시 2(?!\d)/, 'Shift and the arrows are unbound');
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('KeyQ');
+  await statusShows(/대시 3(?!\d)/);
+  await page.keyboard.down('KeyL');
+  await statusShows(/축 1, 0.*누른 액션 moveRight/);
+  assert.deepEqual(await heldChips(), ['d']);
+  await page.keyboard.up('KeyL');
+  await statusShows(/축 0, 0/);
   await page.screenshot({path: resolve(run, 'input-1440.png')});
   await page.getByRole('button', {name: '처음 값으로'}).click();
   await statusShows(/도장 0.*대시 0.*신호 0/);
   assert.equal(await page.getByRole('switch', {name: '화면 조작'}).getAttribute('aria-checked'), 'false');
   assert.equal(await page.locator('[data-ferrum-virtual-joystick]').isHidden(), true);
   assert.equal(await page.locator('.input-flow').getAttribute('data-place'), 'bottom');
+  // Reset puts the first bindings back.
+  assert.equal(await page.getByRole('group', {name: '이동 키'}).getByRole('button', {name: 'WASD·방향키', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('group', {name: '대시 키'}).getByRole('button', {name: 'Shift', exact: true}).getAttribute('aria-pressed'), 'true');
+  await focusGame();
+  await page.keyboard.down('ArrowRight');
+  await statusShows(/축 1, 0/);
+  await page.keyboard.up('ArrowRight');
   await page.getByRole('tab', {name: '씬 파일'}).click();
   assertSceneFit(await page.locator('.dock-scene pre').textContent());
 
@@ -3903,6 +3932,11 @@ try {
   await catapultLogged(/^줄 끊어짐lantern-2 · \d+ · \+50$/);
   // Once the stone comes to rest the next one loads. A flatter throw into the middle floor brings the rest down.
   await statusShows(/점수 200.*투석기 장전됨.*남은 돌 3 \/ 4.*깨진 항아리 1 \/ 3.*끊어진 줄 2 \/ 2/);
+  // The stone loads while the tower is still settling, so a throw right away hits a pile that differs with the
+  // smoke's timing; it sometimes left the tower standing. Once all 13 remaining tower bodies sleep again, the pile is
+  // the same every run and so is the throw. Settling counts ticks (one a frame), about 12 s at 60 FPS, so a slow
+  // machine gets more time.
+  await page.waitForFunction(() => /잠든 몸체 13(?!\d)/.test(document.querySelector('.sb').textContent), undefined, {timeout: 60000});
   await catapultCanvas.focus();
   for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowLeft');
   for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowDown');

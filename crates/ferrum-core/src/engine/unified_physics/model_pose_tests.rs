@@ -231,6 +231,7 @@ fn native_spatial_quaternion_does_not_rotate_cylindrical_billboards() {
         sort_order: 0.,
         depth_sort: false,
         project_ground: false,
+        visible: true,
     });
     e.world.set_rotation(entity, Rotation2D { radians: 0.2 });
     assert!(e.configure_spatial_billboards(&[entity.id, entity.generation], &[1., 0.5, 0.]));

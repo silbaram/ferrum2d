@@ -48,6 +48,24 @@ engine.updateDataSceneSpriteAnimations([
   명시적인 `clip: null`·`frame: null`과 빈 항목이 있는 배열도 형식 오류이며 native batch를 호출하기 전에 거절한다.
 - `dataSceneSpriteAnimationState(handle)`는 진단용 snapshot이다. 없는/stale handle은 undefined이며 destroy 이후 API는 오류를 던진다.
 
+### 재생 빠르기와 실행 중 방향
+
+```ts
+engine.updateDataSceneSpriteAnimations([
+  { entity: actor, speed: 2 },                  // 이 개체만 두 배 빠르게
+  { entity: anotherActor, direction: "reverse" }, // 지금 clip을 이 개체만 거꾸로
+]);
+```
+
+- `speed`는 개체마다의 재생 배율로 0..64다. 1이 clip에 적은 시간이고 0은 멈춤(`paused`) 없이 지금 프레임에 머문다.
+  clip을 바꿔도 배율은 유지된다. 프레임별 ms와 이벤트는 배율을 곱한 시간으로 나온다.
+- `direction`은 이 업데이트 뒤 재생 중인 clip의 방향을 이 개체만 바꾼다(`"forward"`, `"reverse"`, `"pingpong"`).
+  같은 clip을 쓰는 다른 개체는 문서의 방향을 그대로 쓴다. seek나 restart를 같이 보내지 않으면 보이는 프레임을 유지한다.
+  바꾼 방향은 이 개체의 그 clip에 남는다. 다른 clip으로 바꾸면 그 clip이 이 개체에서 가진 방향(처음에는 문서 방향)을 쓴다.
+- 둘 다 native checkpoint와 게임 파일에 저장되고 JSON 진행에는 들어가지 않는다. reapply와 animation set 재설정은
+  문서 값으로 되돌린다.
+- `dataSceneSpriteAnimationState(handle)`의 `speed`와 `direction`으로 지금 값을 읽는다.
+
 기존 `animation: { frameCount, fps }`와 명시적인 animation frames는 그대로 쓸 수 있다.
 `animation`과 `animationSet`을 동시에 지정하면 모호한 재생을 피하기 위해 거부한다. 재설정은 clock/pause/flip을 초기화한다.
 scene reapply 시 새 handle로 다시 연결한다. AnimationTimeline은 앱의 연출 이벤트를 구성할 때
@@ -254,6 +272,10 @@ metadata가 없거나 유효하지 않으면 오류를 낸다. RenderTexture 경
 이 정보와 groundYScale은 렌더 명령을 만드는 시점에 함께 확정한다. 다음 frame용 태양·지면 설정을
 바꿔도 이미 만들어진 frame의 중심/투영 조합은 바뀌지 않는다.
 
+`frame.renderCommandBuffer`의 x·y는 스프라이트 왼쪽 위 모서리의 화면 좌표(카메라 기준)다. 월드 좌표를 받는
+`spawnParticleBurst` 같은 API에 넘기려면 `frame.cameraX`·`cameraY`와 뷰포트 크기로 월드 좌표로 바꾼다.
+카메라가 따라가는 장면에서 그대로 넘기면 효과가 화면 왼쪽 위로 밀린다.
+
 프레임을 나중에 다시 그릴 때는 frame callback 안에서 command와 projection을 모두 복사한다.
 객체 spread만 하면 typed array는 계속 Wasm memory를 참조한다. engine 파괴·메모리 재사용·증가
 이후에는 해당 view가 덮어써지거나 무효화될 수 있다.
@@ -361,8 +383,8 @@ alpha 0은 차폐를 해제한다. 기존의 장면 전체에 색을 덧칠하�
 
 따라서 검은 sprite나 빈 배경·투명 구멍도 후단 광원으로 밝아질 수 있다. 기본 `unlit` sprite 프리셋은
 이 전체 조명의 개별 수신 제외를 뜻하지 않는다. HUD를 제외하려면 조명 합성 뒤 `setLighting(false)`로
-별도 command를 제출하고, 두 제출이 끝난 뒤 `renderPostProcess()`로 최종 표시한다. 기존 legacy WebGL2 sRGB 이미지의 premultiplied 업로드와 WebGPU의 straight-alpha
-업로드 차이도 유지한다. 개발 소스는 별도 opt-in lit 수신 합성과 HDR·Surface 재질도 지원한다.
+별도 command를 제출하고, 두 제출이 끝난 뒤 `renderPostProcess()`로 최종 표시한다. WebGL2와 WebGPU는 모두 이미지를 straight alpha로
+올린다. 개발 소스는 별도 opt-in lit 수신 합성과 HDR·Surface 재질도 지원한다.
 opaque/cutout receiver·선형 albedo·지원 조합은 [Flat 합성 계약](../development/architecture/flat-lighting-composition.md)을 따른다.
 
 WebGL2/WebGPU는 renderer마다 물리 타깃 크기의 R8 마스크 **한 장**을 재사용한다.
@@ -417,7 +439,7 @@ renderer.setLighting({profile:"lit", ambientIrradiance:[0.15,0.15,0.15],
 - `applyDataSceneAuthoringDocument(engine, document, {flatLightingPreparer:renderer})`로 사전 자산 검증을 전달한다.
   lit snapshot restore에도 `dataSceneAuthoringApplyOptions.flatLightingPreparer`를 전달한다. 함수/renderer는 JSON에 저장하지 않는다.
   선택한 fragment·인스턴스 override의 자산을 검사하며, 한 번에 65,536개를 넘는 수광 binding은 자산 조회·씬 활성화 전에 거절한다.
-- color texture는 알려진 straight alpha여야 한다. 기본 legacy GL premultiplied 자산은 명시적으로 다시 로드한다.
+- color texture는 알려진 straight alpha여야 한다. `loadTexture`로 올린 이미지는 기본으로 straight alpha다.
   normal/data texture에는 색 변환을 적용하지 않는다. 기존 업로드 기본값과 overlay 외관은 유지한다.
 - 점광원 최대32개, 점광원/태양 intensity 최대64다. HDR을 생략하면 기존 SDR clamp를 유지하며, 아래 선택형 HDR은 float 월드와 노출·톤매핑을 추가한다.
 - sprite base alpha material만 지원한다. primitive 수광·Spatial·outline/palette/colorMix/additive 결합은 거절한다.
@@ -448,8 +470,8 @@ renderer.renderPostProcess();
   none도 마지막 SDR 출력에서 0..1로 제한한다. HDR canvas/display 출력이나 Display-P3 지원을 뜻하지 않는다.
 - color는 sRGB 입력을 한 번 decode하며 linear/none·normal·mask는 decode하지 않는다.
   월드의 숫자 tint와 광원 색은 선형 값이다. textured unlit 전경을 포함해 월드의 모든 색 texture는
-  알려진 straight alpha가 필요하다. `loadTexture(...,{alphaMode:"straight"})`로 준비한다.
-  기존 premultiplied 입력·알 수 없는 RenderTexture 색 texture는 활성화/그리기 전에 거절한다.
+  알려진 straight alpha가 필요하다. `loadTexture`로 올린 이미지는 기본으로 straight alpha다.
+  알 수 없는 RenderTexture 색 texture는 활성화/그리기 전에 거절한다.
 - unlit 월드 전경은 조도를 받지 않지만 HDR 합성과 출력 변환을 공유한다. HUD는 위 경계 뒤에 제출한다.
   HDR 월드는 premultiplied linear로 누적하고, 출력 시 alpha를 풀어 노출·톤매핑을 적용한 뒤
   표시 색공간에서 다시 premultiply한다. 수광 sprite의 opaque/cutout 제한은 유지한다.
@@ -562,7 +584,7 @@ renderer.setLighting({
 legacy overlay에서 `spot` 요청은 오류다. Source JSON과 기존 scene-authoring v1 저장·복원은
 방향·각도·명시적 penumbra0 및 비활성 설정을 보존한다. Native command/material ABI는 바뀌지 않는다.
 
-`PointLightSpot2D`·`ResolvedPointLightSpot2D`는 `/labs`와 기존 root aggregate에서 import한다.
+`PointLightSpot2D`·`ResolvedPointLightSpot2D`는 `/labs`에서 import한다.
 WebGL2는 점광원마다 vec4 uniform을 갱신한다. WebGPU는 private lit row를14→18 float
 (56→72B)로 확장하며 legacy row는14 float를 유지한다. buffer capacity는 기존처럼2의 거듭제곱으로 증가한다.
 원뿔 때문에 새 texture·target·추가 합성 pass를 만들지 않는다. OFF에는 기존 lit target 해제 규칙을 따른다.
@@ -604,7 +626,7 @@ Ferrum2D Studio는 OFF 문서까지 cookie를 data로 로드하고 열린 문서
 기존 cookie 없는 문서에는 새 capability가 필요 없다. 새 source 필드는 기존 scene-authoring v1 안의 선택형 확장이며
 구 renderer의 cookie 문서 조용한 누락을 허용하지 않는다.
 
-`PointLightCookie2D`·`ResolvedPointLightCookie2D`는 `/labs`와 기존 root aggregate에 공개한다.
+`PointLightCookie2D`·`ResolvedPointLightCookie2D`는 `/labs`에 공개한다.
 Native ABI와 WebGPU legacy14/lit18 row는 유지한다. WebGL2는 점광원별 unit6 texture·UV/회전 uniform을 사용하고
 texture/sampler binding을 복원한다. WebGPU는 lit pass variant마다 lazy8 KiB 동적 uniform 테이블을 만들며
 최대32개 광원의 서로 다른 UV/회전을256-byte 간격으로 미리 업로드한다. 같은 view의 bind group은 재사용하고
@@ -645,7 +667,7 @@ renderer.setLighting({
 한 광원의 차폐가 다른 광원을 지우지 않으며 light/shadow 수신 mask·spot/cookie·diffuse/GGX와 함께 사용한다.
 환경광·발광·HUD를 유지한다. 태양광·Spatial·native 지면 caster로 해석하거나 collider/layer에서 자동 추론하지 않는다.
 
-`PolygonOccluder2D`는 `/labs`와 기존 root aggregate에 공개한다. 원본 JSON·기존 lighting patch/Undo/Redo·진행 저장은
+`PolygonOccluder2D`는 `/labs`에 공개한다. 원본 JSON·기존 lighting patch/Undo/Redo·진행 저장은
 순서·좌표·OFF 설정을 보존한다. 적용/복원은 `FlatLightingPreparer.flatLightingPolygonVersion() === 1`을
 자산 조회와 native 씬 교체 전에 요구한다. 도형이 없는 문서에는 새 capability가 필요 없다.
 별도 도형 편집 UI나 dependency·Native ABI·light instance row는 추가하지 않는다.

@@ -304,12 +304,19 @@ fn native_comparison_capture_writes_no_build_identity_and_never_restores() {
     assert_eq!(persistence::encode(&source).unwrap(), before);
     let target = Engine::new();
     for sdk in [SDK, 0] {
+        let Err(rejected) =
+            NativeFilePrepare::prepare_owned(&target, comparison.clone(), sdk, Limits::default())
+        else {
+            panic!("a file from another build never prepares");
+        };
         assert!(matches!(
-            NativeFilePrepare::prepare_owned(&target, comparison.clone(), sdk, Limits::default()),
-            Err(Error::Admission(candidate::Error::Framing(
+            rejected,
+            Error::Admission(candidate::Error::Framing(
                 framing::Error::IncompatibleProfile
-            )))
+            ))
         ));
+        // The SDK reports this as VERSION, apart from damaged data.
+        assert_eq!(rejected.code(), 17);
     }
 }
 #[test]

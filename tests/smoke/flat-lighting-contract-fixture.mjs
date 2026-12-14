@@ -101,8 +101,8 @@ export async function probeFlatLightingContract(preferred, colorManagement = "le
     check(lit.rgba[3][0] > dim.rgba[3][0] + 20 && lit.rgba[4][0] > dim.rgba[4][0] + 20, "Legacy empty/cutout background receives the full-view light");
     within(base.rgba[4], base.rgba[3], "Transparent texel must initially reveal the unchanged background", 0);
     within(base.rgba[5], [0, 255, 0, 255], "Opaque texel color");
-    // Documented compatibility: legacy GL sRGB uploads are premultiplied, GPU is straight.
-    const sourceBlue = backend === "webgl2" && colorManagement === "legacy" ? 128 / 255 : 1;
+    // Every backend uploads straight alpha, so the partial texel keeps its full source blue.
+    const sourceBlue = 1;
     const partial = CLEAR.map((x, i) => (i === 2 ? sourceBlue : 0) * (128 / 255) + (x / 255) * (127 / 255));
     const display = x => Math.round((colorManagement === "linear-srgb" ? encode(x) : x) * 255);
     const baseAlpha = backend === "webgl2" && colorManagement === "legacy" ? (128 / 255) ** 2 + 127 / 255 : 1;
@@ -146,7 +146,7 @@ export async function probeFlatLightingContract(preferred, colorManagement = "le
     check(restored.stats.lightingDrawCalls === 0 && restored.stats.shadowDrawCalls === 0 && restored.resources.renderTargetCount === baselineTargets, "OFF retained lighting work or shadow targets");
     check(results.every(r => r.totalDrawCalls <= 8), "Fixed small fixture exceeded whole-frame draw budget");
     output = { backend, colorManagement, dpr: devicePixelRatio, implementedProfile: "legacy-overlay", receiverIds, results, observations,
-      legacyAlpha: { sample: 6, source: sourceBlue < 1 ? "premultiplied-srgb-upload" : "straight-upload", expectedBaseRgb: partial.map(x => Math.round((colorManagement === "linear-srgb" ? encode(x) : x) * 255)), actualBaseRgba: base.rgba[6] },
+      legacyAlpha: { sample: 6, source: "straight-upload", expectedBaseRgb: partial.map(x => Math.round((colorManagement === "linear-srgb" ? encode(x) : x) * 255)), actualBaseRgba: base.rgba[6] },
       explicitPostLightingHud: true, exactOffRestore: true, allocationPlateau: true, errors };
   } catch (error) { failure = { stage, message: String(error?.message ?? error), stack: String(error?.stack ?? error) }; }
   finally {

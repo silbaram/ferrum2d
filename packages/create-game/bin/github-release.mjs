@@ -2,8 +2,9 @@ export const DEFAULT_GITHUB_REPOSITORY = "silbaram/ferrum2d";
 
 export function githubRelease(versionOrTag, repository = DEFAULT_GITHUB_REPOSITORY) {
   const version = typeof versionOrTag === "string" ? versionOrTag.replace(/^ferrum-web-v/, "") : undefined;
-  if (typeof version !== "string" || version.trim() !== version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-beta\.(0|[1-9]\d*)$/.test(version)) {
-    throw new Error("GitHub release must be x.y.z-beta.N or ferrum-web-vx.y.z-beta.N (an exact beta version).");
+  // A release is a stable x.y.z (1.0.0 on) or a beta x.y.z-beta.N; both are exact and never move.
+  if (typeof version !== "string" || version.trim() !== version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.(0|[1-9]\d*))?$/.test(version)) {
+    throw new Error("GitHub release must be x.y.z, x.y.z-beta.N, or either with the ferrum-web-v tag prefix (an exact release version).");
   }
   if (typeof repository !== "string" || repository.trim() !== repository || !/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(repository) || repository.endsWith(".git")) {
     throw new Error("GitHub repository must be owner/repo, without a URL or .git suffix.");

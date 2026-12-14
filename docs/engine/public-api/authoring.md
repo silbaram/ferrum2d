@@ -1,6 +1,6 @@
 # Authoring Public API
 
-`@ferrum2d/ferrum-web/authoring`은 preview authoring entrypoint다. AI agent와
+`@ferrum2d/ferrum-web/authoring`은 stable authoring entrypoint다(1.0 계약). AI agent와
 template이 scene, behavior, projectile/weapon, FSM, physics authoring data를 검증하고
 낮은 빈도로 runtime command를 적용할 때 사용한다.
 
@@ -41,7 +41,7 @@ import {
 
 ## Aseprite Atlas Import
 
-기존 compatibility root의 `importAsepriteAtlas`, `importAsepriteAtlasFrames`를 authoring subpath에서도 제공한다.
+`importAsepriteAtlas`, `importAsepriteAtlasFrames`는 authoring subpath에서 제공한다.
 동일 함수의 재노출이며 기존 입력·정규화·오류 동작은 바꾸지 않는다.
 
 ```ts
@@ -230,6 +230,8 @@ Entity handle의 `entityId`/`entityGeneration`은 0..4,294,967,295의 정수여�
 1..4,294,967,295의 정수이며, 범위를 벗어나면 Wasm 호출 전에 진단 오류로 거부한다.
 이전의 범위 초과 숫자 변환에 의존하던 입력은 유효한 ID로 수정해야 한다.
 직접 command의 점수 보상도 0..4,294,967,295, 충돌 효과음 ID는 1..4,294,967,295로 제한한다.
+슈터 장면 `tileImpact` 이벤트의 법선은 탄이 타일로 들어간 방향이다. 모양 이동 조회의 바깥 법선과 반대다.
+이벤트는 명중 지점을 싣지 않고, 멈춘 탄은 이미 지워져 위치를 읽을 수 없다. 지점이 필요하면 직전 프레임의 탄 위치를 기록해 둔다.
 타일 충돌 이벤트의 `tileImpactCode`는 0(despawn) 또는 2(bounce)이며, 이름과 코드를 함께
 지정하면 서로 일치해야 한다. 알 수 없는 이벤트 이름·비교 연산자·진영/관계 이름도 거부한다.
 이름 기반 runtime ID와 record형 entity handle은 명시한 own property만 사용한다.
@@ -427,8 +429,8 @@ agent co-authoring 검증에서는 이 envelope의 `selectedInstanceId`를 기�
 기본 `pnpm validate:gameplay-authoring:report`는 committed placement handoff fixture를 읽어 이 연결을 검증하고,
 다른 scene에서는 `--placement-handoff <path>`로 같은 `SceneComposition`에서 export한 handoff를 넘긴다.
 
-대표 public type surface는 다음 범위다. 이 타입들은 `@ferrum2d/ferrum-web/authoring`과 root
-compatibility aggregate에서 명시 export되며, consumer는 내부 `src/*` 경로를 import하지 않는다.
+대표 public type surface는 다음 범위다. 이 타입들은 `@ferrum2d/ferrum-web/authoring`에서
+명시 export되며, consumer는 내부 `src/*` 경로를 import하지 않는다.
 
 | Type | 계약 |
 | --- | --- |

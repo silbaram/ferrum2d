@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 export const BUILT_IN_SHOOTER_STATE_FORMAT = "ferrum2d.builtin-shooter-state";
 export const BUILT_IN_SHOOTER_STATE_VERSION = 19;
 export const BUILT_IN_SHOOTER_STATE_HEADER_FLOATS = 8;
@@ -22,7 +23,7 @@ export function validateBuiltInShooterStateSnapshot(snapshot: BuiltInShooterStat
     throw new Error(`built-in shooter state format must be '${BUILT_IN_SHOOTER_STATE_FORMAT}'.`);
   }
   if (snapshot.version !== BUILT_IN_SHOOTER_STATE_VERSION) {
-    throw new Error(`built-in shooter state version must be ${BUILT_IN_SHOOTER_STATE_VERSION}.`);
+    throw new Error(`built-in shooter state version must be ${BUILT_IN_SHOOTER_STATE_VERSION}${newerFormatVersionHint(snapshot.version, BUILT_IN_SHOOTER_STATE_VERSION)}.`);
   }
   if (snapshot.headerU32s[0] !== snapshot.version) {
     throw new Error("built-in shooter state headerU32s.0 must match version.");

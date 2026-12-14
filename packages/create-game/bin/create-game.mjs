@@ -476,7 +476,7 @@ function printHelp() {
 Options:
   --template <name>          Template to use. Default: minimal
   --github-release <version-or-tag>
-                             Pin dependencies to an exact GitHub beta release.
+                             Pin dependencies to an exact GitHub release (x.y.z or x.y.z-beta.N).
                              Release-built generators select their own release automatically.
   --github-repository <owner/repo>
                              GitHub repository. Default: silbaram/ferrum2d

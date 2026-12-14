@@ -90,6 +90,7 @@ impl ProjectilePrefab {
             paused: false,
             flip_x: false,
             flip_y: false,
+            speed: 1.0,
         })
     }
 

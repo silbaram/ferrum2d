@@ -22,6 +22,7 @@ export const layersCopy = {
     { name: "components.visual.depthSort: \"hd2d\"", text: { ko: "같은 레이어 안에서 발 위치(originY로 정한 아래쪽 끝)가 위인 것부터 그립니다. 이름은 hd2d지만 평면 씬에서도 씁니다.", en: "Within a layer, draws whatever has its feet (the bottom edge set by originY) higher first. It is named hd2d, but flat scenes use it too." } },
     { name: "frame.renderCommandBuffer", text: { ko: "엔진이 보낸 명령 순서로 꼬리표 번호, 맨 위 엽서와 재생 순서를 정합니다.", en: "Numbers the tags and finds the top postcard and the replay order from the commands the engine emitted." } },
     { name: "engine.moveDataSceneActorTo", text: { ko: "캐릭터가 길찾기 격자를 따라 산책 지점이나 누른 곳으로 걸어갑니다.", en: "Walks the walker along the navigation grid to the next stroll point or to the tapped spot." } },
+    { name: "dataScene.updateSprites", text: { ko: "레이어 끄기와 그리기 재생은 스프라이트를 숨기고 다시 보입니다. 씬을 다시 적용하지 않아 캐릭터는 걷던 길을 이어 갑니다.", en: "Turning layers off and replaying the draws hide and show sprites without applying the scene again, so the walker keeps its way." } },
   ],
 };
 

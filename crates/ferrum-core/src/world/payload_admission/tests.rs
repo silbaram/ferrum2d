@@ -99,6 +99,7 @@ fn coverage() -> World {
         paused: false,
         flip_x: false,
         flip_y: true,
+        speed: 1.0,
     });
     w.ground_shadows[0] = Some(GroundShadowCaster::new(
         GroundShadowShape::Box,

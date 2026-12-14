@@ -1,3 +1,4 @@
+import { newerFormatVersionHint } from "./formatVersion.js";
 import { validateTileMapImportMetadata, sameTileMapImportIdentity } from "./scenePlacementTileMapMetadata.js";
 import { gameplayAuthoringDiagnosticError } from "./diagnostics.js";
 import { applySceneSpatialPatch } from "./sceneSpatialPatch.js";
@@ -1006,7 +1007,7 @@ function validateSceneAuthoringDocumentEnvelope(
   if (document.version !== SCENE_AUTHORING_DOCUMENT_VERSION) {
     throw gameplayAuthoringDiagnosticError(
       path,
-      `version must be ${SCENE_AUTHORING_DOCUMENT_VERSION}`,
+      `version must be ${SCENE_AUTHORING_DOCUMENT_VERSION}${newerFormatVersionHint(document.version, SCENE_AUTHORING_DOCUMENT_VERSION)}`,
     );
   }
 }
@@ -1029,7 +1030,7 @@ function validateScenePlacementPatchEnvelope(
     patch.version !== SCENE_PLACEMENT_PATCH_DEFINITION_EDIT_VERSION &&
     patch.version !== SCENE_PLACEMENT_PATCH_PREFAB_VERSION
   ) {
-    throw gameplayAuthoringDiagnosticError(path, "version must be 1, 2, 3, 4, 5 or 6");
+    throw gameplayAuthoringDiagnosticError(path, `version must be 1, 2, 3, 4, 5 or 6${newerFormatVersionHint(patch.version, SCENE_PLACEMENT_PATCH_PREFAB_VERSION)}`);
   }
   if (!Array.isArray(patch.operations))
     throw new Error("placement patch operations must be an array");

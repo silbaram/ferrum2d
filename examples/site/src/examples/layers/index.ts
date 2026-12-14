@@ -9,7 +9,9 @@ import scene from "./scene.json";
 // board and the flower beds), layer 2 holds standing things sorted by their feet (depthSort "hd2d"), and
 // layer 3 is the foreground. "해 보기" moves the walker between layers and turns sorting by feet off; a tap on
 // the board swaps the postcards by their sort order. The art is drawn by scripts/assets/build-example-layers.mjs; every sprite
-// has its own texture, so the draw commands name the sprite they draw.
+// has its own texture, so the draw commands name the sprite they draw. Turning a layer off and replaying the draws only
+// hide and show sprites (dataScene.updateSprites), so every entity keeps its handle and the walker its way; the layer,
+// sort order and sort-by-feet settings change the scene document and apply it again.
 
 type Point = { x: number; y: number };
 /** The "해 보기" settings, the walker's layer and whether standing things sort by their feet, and the amber
@@ -62,11 +64,10 @@ const TAG_ANCHORS: Record<Exclude<Sprite, "walker">, Point & { side: "right" | "
   grass: { x: 164, y: 342, side: "right" },
 };
 
-interface Build { values: Values; walker: Point; hidden: ReadonlySet<number>; only?: ReadonlySet<string> }
 const layerOf = (item: Instance, values: Values) => item.id === "walker" ? values.walkerLayer : item.props.components.visual.layer;
 
-/** The scene with the settings applied, the walker where it stands now, and only the sprites that show. */
-function documentFor({ values, walker, hidden, only }: Build): SceneAuthoringDocumentSpec {
+/** The scene with the settings applied and the walker where it stands now. */
+function documentFor(values: Values, walker: Point): SceneAuthoringDocumentSpec {
   const document = structuredClone(scene);
   const { instances } = document.sceneComposition.fragments.main;
   instances.find(item => item.id === "amber")!.props.components.visual.sortOrder = values.amberOrder;
@@ -77,12 +78,7 @@ function documentFor({ values, walker, hidden, only }: Build): SceneAuthoringDoc
   if (!values.feet) {
     for (const item of instances) if (FEET_SORTED.includes(item.id)) delete (item.props.components.visual as { depthSort?: string }).depthSort;
   }
-  const kept = instances.filter(item => !hidden.has(layerOf(item, values)) && (!only || only.has(item.id)));
-  document.sceneComposition.fragments.main.instances = kept;
-  // Without the walker there is no primary actor to name.
-  if (kept.includes(actor)) return document as unknown as SceneAuthoringDocumentSpec;
-  const { gameplay: _actor, ...rest } = document;
-  return rest as unknown as SceneAuthoringDocumentSpec;
+  return document as unknown as SceneAuthoringDocumentSpec;
 }
 
 /** Layer and sort order of a postcard, as the scene document gives them. */
@@ -143,7 +139,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         { label: text.tags, value: true, onChange: show => { tagLayer.hidden = !show; } },
         ...text.layers.map((label, layer) => ({
           label, value: true,
-          onChange: (show: boolean) => { if (show) hidden.delete(layer); else hidden.add(layer); stopReplay(false); apply(); },
+          onChange: (show: boolean) => { if (show) hidden.delete(layer); else hidden.add(layer); stopReplay(false); showSprites(); },
         })),
       ]);
     };
@@ -151,7 +147,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     const runtime = await createFerrumRuntime({
       canvas, signal, rendererPreference: host.renderer, releaseCanvasContext: true, autostart: false,
-      dataScene: documentFor({ values, walker: START, hidden }),
+      dataScene: documentFor(values, START),
       assets: { textures: Object.fromEntries(SPRITES.map(sprite => [sprite, url(sprite)])) },
       engine: { fixedTimestep: { enabled: true, stepSeconds: 1 / 60 } },
       onFrame: ({ frame, rendererStats, fps }) => {
@@ -191,7 +187,6 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
 
     /** Animates the walker again after each apply, because an apply makes new entities. */
     const setup = () => {
-      if (!dataScene.result.entityHandles.walker) return;
       if (!engine.configureDataSceneMovementAnimation(POSES)) throw new Error("The walker's animation was not accepted.");
     };
     setup();
@@ -202,7 +197,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     /** Keeps the walker going: the next stroll point after each arrival, or a rest after a tapped spot and then
      * the nearest stroll point. A cancelled walk (an apply, or the stroll switched off) resumes the same point. */
     function steer(): void {
-      if (replay || !dataScene!.result.entityHandles.walker) return;
+      if (replay || walkerHidden()) return;
       const status = engine.dataSceneMoveStatus();
       if (status === "moving") return;
       if (tapped) { tapped = false; restUntil = time + REST; routeIndex = nearestStop(); heading = undefined; return; }
@@ -268,16 +263,28 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     owner.own(() => resize.disconnect());
     place();
 
-    /** Applies the scene as it should show now: hidden layers left out, and during a replay only the sprites
-     * drawn so far. The walker keeps its place and, unless replaying, its way. */
+    const walkerHidden = () => hidden.has(applied.walkerLayer);
+    /** Shows the sprites that should show now and hides the rest: those on a layer turned off and, during a
+     * replay, those not drawn yet. Hidden sprites keep their entity and handle. A hidden walker waits where it
+     * stands; shown again, steer() resumes a stroll and a walk to a tapped spot goes on here. */
+    function showSprites(): void {
+      const drawn = replay && new Set<string>(replay.order.slice(0, replay.count));
+      dataScene!.updateSprites(SPRITES.map(sprite => ({
+        instance: sprite, visible: !hidden.has(layerOf(instance(sprite), applied)) && (!drawn || drawn.has(sprite)),
+      })));
+      shown = "";
+      if (replay) return;
+      if (walkerHidden()) engine.cancelDataSceneMove();
+      else if (tapped && engine.dataSceneMoveStatus() !== "moving") walkTo(tappedAt);
+    }
+    /** Applies the scene with the current settings (layer, sort order, sort by feet), the walker where it stands. */
     function rebuild(): void {
       if (startOver) { startOver = false; walkerAt = { ...START }; }
-      dataScene!.reapply(documentFor({ values, walker: walkerAt, hidden, only: replay && new Set(replay.order.slice(0, replay.count)) }));
+      dataScene!.reapply(documentFor(values, walkerAt));
       applied = { ...values };
-      shown = "";
       setup();
-      // The apply cancels the walk; steer() resumes a stroll, and a walk to a tapped spot goes on here.
-      if (tapped && !replay && dataScene!.result.entityHandles.walker) walkTo(tappedAt);
+      // The apply cancels the walk; showSprites() and steer() take it up again.
+      showSprites();
     }
     const apply = () => {
       if (queued) return;
@@ -285,7 +292,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
         queued = 0;
         if (signal.aborted) return;
         rebuild();
-        host.showScene(documentFor({ values, walker: START, hidden: new Set() }), focus);
+        host.showScene(documentFor(values, START), focus);
       });
     };
     owner.own(() => cancelAnimationFrame(queued));
@@ -295,23 +302,24 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (replay || !order.length) return;
       engine.cancelDataSceneMove();
       replay = { order: order.slice(), count: 1 };
-      rebuild();
+      showSprites();
       replayTimer = window.setTimeout(stepReplay, REPLAY_STEP_MS);
     }
     function stepReplay(): void {
       if (!replay || signal.aborted) return;
       if (replay.count >= replay.order.length) { stopReplay(true); return; }
       replay.count++;
-      rebuild();
+      showSprites();
       replayTimer = window.setTimeout(stepReplay, replay.count >= replay.order.length ? REPLAY_HOLD_MS : REPLAY_STEP_MS);
     }
-    /** Ends a replay; `reapply` is false when the caller applies the scene itself right after. */
-    function stopReplay(reapply: boolean): void {
+    /** Ends a replay; `show` is false when the caller shows the sprites (or applies the scene) itself right after,
+     * which also takes up the walk the replay stopped. */
+    function stopReplay(show: boolean): void {
       if (!replay) return;
       clearTimeout(replayTimer);
       replay = undefined;
       replaySwitch.set(false);
-      if (reapply) rebuild();
+      if (show) showSprites();
     }
     owner.own(() => clearTimeout(replayTimer));
 
@@ -333,7 +341,8 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
       if (!point) return;
       if (point.x >= BOARD.left && point.x <= BOARD.right && point.y >= BOARD.top && point.y <= BOARD.bottom) { swap(); return; }
       if (replay) stopReplay(true);
-      if (!dataScene.result.entityHandles.walker || !walkTo(point)) return;
+      // A hidden walker stays where it stands, as it would if it had left the scene.
+      if (walkerHidden() || !walkTo(point)) return;
       tapped = true; tappedAt = point; restUntil = 0;
     }, { signal });
     canvas.addEventListener("keydown", event => {
@@ -353,7 +362,7 @@ export default async function start(host: ExampleHost): Promise<ExampleSession> 
     const replaySwitch = host.controls.toggle({ label: text.replay, value: false,
       onChange: value => { if (value) startReplay(); else stopReplay(true); } });
     host.controls.hint(text.hint);
-    host.showScene(documentFor({ values, walker: START, hidden: new Set() }), focus);
+    host.showScene(documentFor(values, START), focus);
     runtime.start();
     return {
       reset() {

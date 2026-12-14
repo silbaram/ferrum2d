@@ -656,6 +656,8 @@ function browserSmokeUrl(port, options) {
   }
   if (mode === TOPDOWN_SAVE_LOAD_MODE) {
     params.set("effectSmoke", "true");
+    // This mode checks the legacy JSON shooter snapshot, which needs compatibility physics.
+    params.set("legacyPhysics", "true");
   }
   if (mode === TOPDOWN_HD2D_MODE) {
     params.set("effectSmoke", "true");

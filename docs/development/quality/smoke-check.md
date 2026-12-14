@@ -135,7 +135,7 @@ Rust·Wasm·SDK·TypeScript·패키지 검사와 짧은 브라우저 검사 여�
 | --- | --- |
 | `validate-rust` | Core Rust 형식·Clippy·전체 테스트, vendor 물리 회귀, Rust test harness guard, 물리·runtime budget·대량 객체 smoke |
 | `validate-wasi` | WASI 실행기 계약과 Rust-only WASI 전체 테스트 |
-| `validate-studio-desktop` | Studio desktop Rust 형식·Clippy·저장 계약 테스트·tile map 저장 빌드 |
+| `validate-studio-desktop` | Studio desktop Rust 형식·Clippy·저장 계약 테스트·tile map 저장 빌드. Windows 전용 코드는 desktop feature 없이 `x86_64-pc-windows-msvc` target으로 Clippy를 돌려 확인한다(rustup target 필요) |
 | `validate` | Wasm 빌드, SDK·TypeScript·Studio·예제·패키지 검사, 문서·agent 지침 링크, 짧은 브라우저 검사 |
 
 각 job은 `Swatinem/rust-cache@v2`(`cache-on-failure: true`)로 자기가 쓰는 Rust `target` 폴더를 캐시한다.
@@ -1050,7 +1050,7 @@ pnpm validate:consumer-smoke-report -- --report artifacts/consumer-smoke/consume
 
 Flat 기준선 `pnpm smoke:flat-lighting-contract`는 legacy 양 backend와 WebGL2 linear-sRGB를 DPR 1/2에서 검사한다.
 검정/회색/흰 표면·빈 배경·cutout, 광원 A 차폐 시 B/ambient 보존·중복 union·HUD alpha·OFF byte 복귀를 비교한다.
-legacy RGB 오차는 3 이내이며 GL premultiplied/GPU straight 차이는 각각의 독립 식으로 검증한다.
+legacy RGB 오차는 3 이내이며 반투명 샘플은 모든 backend에서 straight 업로드 식으로 검증한다.
 reference-only 수치 벡터와 실제 lit GPU 결과를 구분한다. 실패 주입도 부분 결과·해제·canvas 제거를 검사한다.
 수학·합성 계약은 [Flat 합성](../architecture/flat-lighting-composition.md),
 [Spatial 합성](../architecture/spatial-lighting-composition.md)에 둔다.

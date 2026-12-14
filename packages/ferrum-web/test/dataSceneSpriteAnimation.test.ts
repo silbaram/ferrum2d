@@ -107,16 +107,16 @@ test("v2 setup batches mixed timed and FPS clips and refuses unsupported Wasm", 
 test("seek accepts original frame index 255 and rejects indices beyond the clip limit", () => {
   let received: Uint32Array = new Uint32Array();
   // The packed batch is decoded by native code; this stub captures the boundary.
-  const engine = { update_data_scene_sprite_animations: (values: Uint32Array) => { received = values; return true; } } as unknown as Engine;
+  const engine = { update_data_scene_sprite_playback: (values: Uint32Array) => { received = values; return true; } } as unknown as Engine;
   equal(updateDataSceneSpriteAnimations(engine, [{ entity: { entityId: 4, entityGeneration: 2 }, frame: 255 }]), true);
-  deepEqual([...received], [4, 2, 2, 0, 255, 0, 0, 0]);
+  deepEqual([...received], [4, 2, 2, 0, 255, 0, 0, 0, 0]);
   for (const frame of [-1, 256, 0.5, Infinity]) throws(() => updateDataSceneSpriteAnimations(engine, [{ entity: { entityId: 4, entityGeneration: 2 }, frame }]), /frame/);
 });
 
 test("malformed animation batches never invoke native updates or coerce null into clip or frame zero", () => {
   let calls = 0;
   // A malformed later item must not send even the preceding valid item to native code.
-  const engine = { update_data_scene_sprite_animations: () => { calls++; return true; } } as unknown as Engine;
+  const engine = { update_data_scene_sprite_playback: () => { calls++; return true; } } as unknown as Engine;
   const entity = { entityId: 4, entityGeneration: 2 };
   const valid = { entity, clip: 3 };
   const sparse = Object.assign(new Array(2), { 0: valid });
@@ -157,4 +157,17 @@ test("bad clips, frames and f32-collapsed UV rectangles fail with authoring diag
     { clips: [{ ...clip, frames: [{ u0: 0.5, u1: 0.5 + Number.EPSILON }] }] },
     { clips: [{ ...clip, frames: [{ u0: 1, u1: 0 }] }] },
   ]) throws(() => resolveDataSceneSpriteAnimationSet(value));
+});
+
+test("playback speed and direction pack per entity and reject out-of-range values before native code", () => {
+  let received: [Uint32Array, Float32Array] | undefined;
+  const engine = { update_data_scene_sprite_playback: (values: Uint32Array, speeds: Float32Array) => { received = [values, speeds]; return true; } } as unknown as Engine;
+  const entity = { entityId: 4, entityGeneration: 2 };
+  equal(updateDataSceneSpriteAnimations(engine, [{ entity, speed: 0.5 }, { entity: { entityId: 5, entityGeneration: 1 }, direction: "pingpong" }]), true);
+  deepEqual([...received![0]], [4, 2, 64, 0, 0, 0, 0, 0, 0, 5, 1, 128, 0, 0, 0, 0, 0, 2]);
+  deepEqual([...received![1]], [0.5, 1]);
+  received = undefined;
+  for (const update of [{ speed: -1 }, { speed: 65 }, { speed: Number.NaN }, { direction: "sideways" }])
+    throws(() => updateDataSceneSpriteAnimations(engine, [{ entity, ...update } as never]), /speed|direction/);
+  equal(received, undefined);
 });

@@ -3,6 +3,7 @@
 기준일: 2026-12-13
 상태: 기능 확장은 설계 후보·미착수, 실물 GPU·장시간 항목은 후속 검증 대기다. 승인된 예제의 남은 범위는 [예제 사이트 후속 계획](example-site-rebuild-plan.md)에서 관리한다.
 기능 개발은 대상 장면과 완료 조건을, 환경 검증은 기기·실행 조건을 정한 뒤 시작한다.
+[1.0.0 준비](v1-plan.md)가 가져간 후보는 그 문서가 결정과 진행을 맡는다. 여기에는 재현 조건과 지금 동작을 남기고, 단계가 끝나면 함께 지운다.
 
 현재 지원 범위는 [공간 계약](../engine/data-scene-spatial.md), [물리 기능 맵](../development/architecture/physics-engine.md),
 [Core API](../engine/public-api/core.md)가 기준이다. 완료된 개발 단계는 이 문서에서 관리하지 않는다.
@@ -31,6 +32,25 @@ PNG extrusion의 현재 계약과 검증 명령은
 - 기본 fragment 정밀도 변경이 필요하다면 같은 장면의 `webgl2.gpuTiming` draw 비용·color/normal 정합·기존 아트 변화를 비교한다.
 - 기기·드라이버·PNG·옵션·픽셀 비교·GPU 시간 증거를 남긴다. 소프트웨어 offscreen smoke를 실물 GPU·native compositor·장시간 검증으로 대체하지 않는다.
 
+## 실제 게임에서 찾은 후보
+
+[1.0 계획의 V1-5](v1-plan.md#v1-5-기록-2026-12-14)에서 [Lantern Keep](../../examples/lantern-keep/README.md)을 만들며
+막힌 곳이다(2026-12-14). 템플릿 형 오류, validate 출력, Studio 배치 화면, 저장 중 조회 규칙 문서처럼 그 자리에서 고친 것은
+기록에만 있다.
+
+| 후보 | 지금 동작과 우회 | 착수 시 정할 것 |
+| --- | --- | --- |
+| Data Scene create-game 템플릿 | 템플릿 4종은 모두 내장 슈터나 한 화면 게임이라, Data Scene 게임은 minimal에서 shooter 부트스트랩·harness mock·runtime replay를 걷어 내고 다시 썼다. harness는 모든 instance에 행동을 요구했고(`missingSceneBehavior`로 풀었다) runtime replay는 게임과 무관하게 템플릿 슈터를 돌렸다. | Data Scene 템플릿을 더할지, minimal을 Data Scene으로 바꿀지. update-game의 관리 파일 목록과 함께 정한다 |
+| 생성 프로젝트의 형 검사 | 템플릿에 `tsconfig.json`도 형 검사 명령도 없어, Studio 화면 코드의 형 오류 2건이 그대로 배포됐다. 게임은 직접 `tsconfig.json`과 `lint`를 더했다. | 템플릿에 `tsconfig.json`과 검사 명령을 넣을지(update-game 관리 파일이 늘어난다), package check에서만 템플릿 형 검사를 돌릴지 |
+| 저장 중 조회가 바꾸는 출력 buffer | `getPhysicsEntity()` 같은 조회 결과 buffer가 Native checkpoint에 들어가, 저장·불러오기 준비 중의 조회가 `STALE`을 낸다(첫 조회가 21 bytes를 바꾼다). 문서에 규칙을 적었고 게임은 작업 중 조회를 막는다. | 조회 출력 buffer를 checkpoint와 경합 비교에서 뺄지. Native 파일은 같은 빌드 전용이라 형식 약속과 무관하다 |
+| 저장의 무대 준비 코드 | Native 파일 불러오기는 두 번째 canvas·renderer·입력·에셋 host를 만들어 넘겨야 해서 게임에 약 100줄의 stage 코드가 생겼다. | 런타임이 같은 구성의 무대를 만들어 주는 helper를 둘지 |
+| 런타임에서만 거절되는 행동 레시피 | `chase` 레시피는 범용 Data Scene 실행기가 없어 `gameplay.combat: true`가 필요하다. 작성 검사(`ferrum:validate`·authoring report)는 통과하고, 방을 적용할 때 거절된다. 게임은 추적을 게임 코드로 옮겼다. | 문서 검사에 레시피별 필요 기능을 알릴지, 범용 실행기를 둘지 |
+| 상호작용 키 | 입력 action의 `control`은 w·a·s·d·space·enter·mouseLeft뿐이다(`InputDigitalControl`). 게임은 입력 profile에서 E를 `space`에 함께 묶었다. 그래서 E와 Space를 따로 쓸 수 없다. | 임의의 키 이름을 받을지, 고정 목록을 늘릴지 |
+| 배포물에 들어가는 Studio와 검사 자료 | production build가 `studio.html`과 replay fixture·coverage JSON을 `dist/`에 넣는다(Vite 입력과 `public/`). | 배포 빌드에서 Studio와 검사 자료를 뺄지, 남겨 두고 deploy-report가 알릴지 |
+| 웹 Studio의 여러 그림 파일 | 생성 Studio는 `texture-atlas.input.json`의 아틀라스 한 장과 game.json 프레임만 그림 목록에 넣는다. 게임은 그림 파일 목록(`TEXTURE_FILES`)을 직접 넘겼다. 그림 크기는 "size unknown"으로 나온다. 자산 검사(`ferrum:asset-validate`)가 `texture-atlas.input.json`을 요구해 아틀라스를 쓰지 않는 게임도 빈 입력을 남기고, Studio는 없는 `atlas`를 목록에 넣는다. | 장면이 쓰는 그림 파일을 Studio가 프로젝트 자산에서 찾게 할지 |
+| 효과음 목록 | 템플릿의 `audio.manifest.json` 형식을 실행 중에 읽는 템플릿 코드가 없다. 게임은 목록을 직접 읽어 `AudioManager`에 넣는다. | 에셋 로더가 오디오 manifest를 읽게 할지 |
+| 한글 글꼴 없는 검사 환경 | GPU 없는 WSL의 headless Chromium에는 한글 글꼴이 없어 스크린샷의 한글이 네모로 나오고, 시작 중 WebGL context를 잃는 일이 12번 중 3번 있었다. | 플레이테스트 환경에 글꼴을 넣을지. context 손실은 실물 GPU에서 다시 본다(V1-6) |
+
 ## 엔진 확장 후보
 
 | 후보 | 현재 경계와 착수 조건 |
@@ -48,25 +68,20 @@ PNG extrusion의 현재 계약과 검증 명령은
 
 #### 주제별 묶음
 
-아래 분야별 표의 82건 가운데 한 번에 처리할 수 있는 것을 묶었다(2026-12-13). 묶음은 착수 단위의 제안이고 승인이 아니다.
+아래 분야별 표의 73건 가운데 한 번에 처리할 수 있는 것을 묶었다(2026-12-13). 묶음은 착수 단위의 제안이고 승인이 아니다.
 분야별 표에서 후보를 지우면 이 표의 이름과 건수도 함께 고친다.
 
-| 묶음 | 포함 후보 | 한 번에 하는 일 |
-| --- | --- | --- |
-| 문서 먼저 (21건) | 입력과 UI: HUD 기본 글꼴. 캐릭터와 게임 동작: 타일 명중 이벤트의 법선과 지점. 씬 작성과 에셋: reapply 뒤 런타임 설정. 카메라와 그리기: 평면 발 위치 정렬의 이름, 같은 레이어에서 정렬 방식 섞기, 기본 텍스처의 반투명 픽셀, 그림자 전용 부피와 같은 자리의 빌보드, 그리기 명령의 좌표. 조명과 효과: 불러오지 않은 소리 id. 물리와 관절: 충돌 쌍 수치의 의미, 동적 몸체 속도 상한, 몸체 상태 위치의 기준점, 통합 물리 접촉 충격 누적, 처음 닿아 있는 몸체의 첫 접촉, 충돌체 디버그 선 늦게 켜기, 탄성 관절의 적용 직후 반력, 강체 관절의 충돌 반력, 관절 사슬의 반복 횟수 기본값, 평면 지형의 선형 충돌체, 속도 모터의 목표 추종, 평면 물리의 얇은 Z 두께 | 지금 동작과 예제가 쓴 우회 방법을 공식 문서에 적는다. 동작을 바꾸는 쪽의 결정이 남는 후보는 그 부분만 표에 남긴다. 다른 묶음과 겹칠 수 있다. |
-| Data Scene 실행 중 갱신 (7건) | 씬 작성과 에셋: Data Scene 스프라이트 위치 바꾸기, Data Scene 조각 단위 더하기·빼기, Data Scene 스프라이트 숨기기, Data Scene 스프라이트의 변환과 색, Data Scene 타일 바꾸기. 카메라와 그리기: 애니메이션 재생 빠르기, 실행 중 재생 방향 | 적용된 씬의 개체 하나를 handle로 바꾸는 저빈도 공개 API의 범위를 정한다. 지금은 씬 문서 전체를 다시 적용하거나 몸체·클립으로 우회한다. |
-| 런타임 시작 준비 (3건) | 씬 작성과 에셋: 런타임 시작 시 공간 모델 등록, 기본 도형 텍스처. 조명과 효과: 런타임의 lit Data Scene 시작 | `createFerrumRuntime`이 초기 씬을 적용하기 전에 모델·기본 텍스처·조명 준비를 끝내게 한다. |
-| 관절 파손 판정 (3건) | 물리와 관절: 관절 반력의 첫 틱 급등, 탄성 관절의 적용 직후 반력, 강체 관절의 충돌 반력 | `breakForce`가 씬 적용 직후와 충돌 틱의 순간 반력에 끊어지지 않게 판정 기준을 정한다. |
-| 실행 중 입력 설정 (2건) | 입력과 UI: 실행 중 입력 설정 바꾸기, 게임패드의 물리 키 액션 | 런타임을 다시 만들지 않고 키·게임패드 바인딩과 데드존을 바꾼다. |
-| 슈터 장면 이벤트 (3건) | 캐릭터와 게임 동작: 내장 슈터의 격추·발사 이벤트, 기본 슈터의 살아 있는 탄 수 조회, 타일 명중 이벤트의 법선과 지점 | 예제가 렌더 명령을 읽어 추정하던 격추·발사·명중 정보를 프레임 이벤트나 저빈도 조회로 준다. |
-| 월드 텍스트 (3건) | 카메라와 그리기: 월드 텍스트의 단어 단위 줄 바꿈, 월드 텍스트 그림자·외곽선, 글마다 자간·줄 간격 | `setWorldText`의 글 단위 옵션과 너비 측정을 함께 정한다. |
+| 묶음 | 포함 후보 | 한 번에 하는 일 | 1.0 단계 |
+| --- | --- | --- | --- |
+| 문서 먼저 (21건) | 입력과 UI: HUD 기본 글꼴. 캐릭터와 게임 동작: 타일 명중 이벤트의 법선과 지점. 씬 작성과 에셋: reapply 뒤 런타임 설정. 카메라와 그리기: 평면 발 위치 정렬의 이름, 같은 레이어에서 정렬 방식 섞기, 기본 텍스처의 반투명 픽셀, 그림자 전용 부피와 같은 자리의 빌보드, 그리기 명령의 좌표. 조명과 효과: 불러오지 않은 소리 id. 물리와 관절: 충돌 쌍 수치의 의미, 동적 몸체 속도 상한, 몸체 상태 위치의 기준점, 통합 물리 접촉 충격 누적, 처음 닿아 있는 몸체의 첫 접촉, 충돌체 디버그 선 늦게 켜기, 탄성 관절의 적용 직후 반력, 강체 관절의 충돌 반력, 관절 사슬의 반복 횟수 기본값, 평면 지형의 선형 충돌체, 속도 모터의 목표 추종, 평면 물리의 얇은 Z 두께 | 지금 동작과 예제가 쓴 우회 방법을 공식 문서에 적는다. 동작을 바꾸는 쪽의 결정이 남는 후보는 그 부분만 표에 남긴다. 다른 묶음과 겹칠 수 있다. | V1-1 결정 완료([결정표](v1-plan.md#v1-1-결정-2026-12-13)) |
+| 관절 파손 판정 (3건) | 물리와 관절: 관절 반력의 첫 틱 급등, 탄성 관절의 적용 직후 반력, 강체 관절의 충돌 반력 | `breakForce`가 씬 적용 직후와 충돌 틱의 순간 반력에 끊어지지 않게 판정 기준을 정한다. | V1-1 결정 완료([결정표](v1-plan.md#v1-1-결정-2026-12-13)) |
+| 슈터 장면 이벤트 (3건) | 캐릭터와 게임 동작: 내장 슈터의 격추·발사 이벤트, 기본 슈터의 살아 있는 탄 수 조회, 타일 명중 이벤트의 법선과 지점 | 예제가 렌더 명령을 읽어 추정하던 격추·발사·명중 정보를 프레임 이벤트나 저빈도 조회로 준다. | 1.0 뒤 |
+| 월드 텍스트 (3건) | 카메라와 그리기: 월드 텍스트의 단어 단위 줄 바꿈, 월드 텍스트 그림자·외곽선, 글마다 자간·줄 간격 | `setWorldText`의 글 단위 옵션과 너비 측정을 함께 정한다. | 1.0 뒤 |
 
 #### 입력과 UI
 
 | 후보 | 지금 동작 | 검토할 것 |
 | --- | --- | --- |
-| 실행 중 입력 설정 바꾸기 | `InputManager`는 `keyBindings`·`actionProfile`·`virtualControls`·`gamepadMapping`·`gamepadDeadzone`을 만들 때 한 번 복사하고, 런타임도 시작할 때 입력을 잡는다. 키 다시 지정, 게임패드 데드존 조절, 화면 조이스틱 데드존·거리 바꾸기는 런타임을 새로 만들어야 한다(입력 예제). 엔진의 숫자 액션 바인딩(`setInputActionBinding`)은 문자열 액션과 이어지지 않는다. | `InputManager`에 바인딩·프로필·데드존 갱신 API를 둘지 |
-| 게임패드의 물리 키 액션 | 컨트롤은 w·a·s·d·space·enter·mouseLeft 일곱 개뿐이고 게임패드는 이 컨트롤만 누른다. `code` 바인딩은 키보드 전용이라, 입력 예제의 대시(Shift)는 게임패드로 쓸 수 없다. 축도 -1·0·1뿐이라 스틱의 기울기 크기가 사라진다. | 게임패드 버튼을 액션에 직접 묶는 바인딩, 아날로그 축 값 |
 | 프레임보다 짧은 키 입력 | `InputManager.snapshot()`과 `inputTransform`이 받는 입력은 프레임이 읽는 순간 눌려 있는 키만 담는다. 두 프레임 사이에 눌렀다 뗀 키는 엔진의 `"pressed"` 바인딩에 닿지 않는다(`actionSnapshot()`의 `justPressedActions`는 이 눌림을 기억한다). 사격 예제는 keydown을 직접 받아 보완한다. | 기본 스냅샷 경로에서도 프레임 사이 눌림을 한 프레임 동안 유지할지 |
 | 공간 캐릭터의 키 방향 | `spatial.actor`의 WASD는 지면 축을 따라 S를 +y로 옮긴다. 렌더 축이 `(x, elevation, -y)`라서 +x가 화면 오른쪽인 카메라에서는 S가 화면 위로 움직인다. 카메라를 돌려도 입력 방향은 그대로다. 공간과 이동 예제는 `inputTransform`으로 W와 S를 바꾼다. | 카메라 기준 이동 입력을 엔진 옵션으로 둘지 |
 | HUD 갱신의 live region | `UiOverlay.update`는 영역을 비우고 패널을 새로 만든다. `ariaLive` 패널도 갱신마다 새 live region이 되어 화면 읽기 프로그램이 바뀐 값을 읽지 않을 수 있다(HUD·다국어·접근성 예제). | 같은 패널은 DOM을 유지하고 글자만 바꿀지 |
@@ -94,18 +109,14 @@ PNG extrusion의 현재 계약과 검증 명령은
 
 | 후보 | 지금 동작 | 검토할 것 |
 | --- | --- | --- |
-| 그림 없는 충돌체 | Data Scene 물체는 `visual`(또는 `sprite`)이 꼭 있어야 해서, 배경에 그려 둔 벽에 충돌체만 놓을 수 없다. 충돌과 트리거 예제는 바깥 벽마다 배경 그림의 벽 부분을 `frame`으로 잘라 같은 자리에 다시 그린다. 레거시 충돌 레이어(`layer`)도 이름만 있고 서로 무시하게 하는 마스크를 씬에서 정할 수 없다. | 충돌체 전용 물체(`visual` 없이)와 레거시 레이어 마스크를 둘지 |
-| Data Scene 스프라이트 위치 바꾸기 | 몸체 없는 Data Scene 스프라이트를 런타임에 옮기는 공개 API가 없다. `setBuiltInSceneEntityPosition`은 built-in 씬의 player·paddle·ball만 받는다. 길 찾기 예제는 심는 산울타리·진흙·깃발에 트리거 충돌체만 있는 키네마틱 몸체를 주고 `setPhysicsBodyPosition`으로 옮긴다. | Data Scene 개체의 위치(와 표시 여부)를 낮은 빈도로 바꾸는 API를 둘지 |
-| Data Scene 조각 단위 더하기·빼기 | Data Scene은 아직 불러오지 않은 텍스처를 가리키는 스프라이트를 받지 않고(등록되지 않은 텍스처 오류), 적용된 씬에 인스턴스를 더하거나 빼는 공개 API도 없다. 레벨 스트리밍 예제는 조각이 들고 날 때마다 씬 전체를 다시 적용하고, 여행자 위치와 카메라를 새 문서와 `setCamera`로 이어 붙인다. | 프래그먼트를 기존 씬에 더하고 빼는 API, 또는 텍스처가 도착하면 그려지는 지연 텍스처 참조 |
+| 그림 없는 충돌체 | Data Scene 물체는 `visual`(또는 `sprite`)이 꼭 있어야 해서, 배경에 그려 둔 벽에 충돌체만 놓을 수 없다. 충돌과 트리거 예제는 바깥 벽마다 배경 그림의 벽 부분을 `frame`으로 잘라 같은 자리에 다시 그린다. Lantern Keep은 벽·문에 숨긴 primitive visual을 둔다. 레거시 충돌 레이어(`layer`)도 이름만 있고 서로 무시하게 하는 마스크를 씬에서 정할 수 없다. | 충돌체 전용 물체(`visual` 없이)와 레거시 레이어 마스크를 둘지 |
+| Data Scene 스프라이트의 그리기 순서 바꾸기 | `updateDataSceneSprites`에는 렌더 레이어·`sortOrder`·`depthSort`가 없다. 레이어 예제는 캐릭터 레이어 바꾸기, 발 위치 정렬 켜기, 엽서 순서 바꾸기에서 씬 문서를 다시 적용하고, 숨긴 스프라이트와 걷기를 다시 맞춘다. | 스프라이트 갱신에 그리기 순서 항목을 더할지(1.x에서 더하는 변경) |
+| Data Scene 스프라이트의 시트 칸과 9-slice 바꾸기 | `updateDataSceneSprites`는 프레임(UV)을 바꾸거나 9-slice를 켜고 끄지 못한다. 스프라이트 그리기 예제는 시트 칸을 바꿀 때와 9-slice를 켜고 끌 때 씬 문서를 다시 적용한다. | 프레임 항목과 9-slice 켜기·끄기를 스프라이트 갱신에 더할지 |
+| 몸체가 있는 인스턴스 더하기·빼기 | `runtime.dataScene.addInstances`·`removeInstances`는 몸체·충돌체가 없고 문서의 다른 곳이 이름으로 가리키지 않는 인스턴스만 받는다. 몸체·동작 레시피·상호작용이 있는 인스턴스는 씬을 다시 적용한다. 지금 예제에는 필요한 곳이 없다. | 실제 게임(V1-5)에서 필요가 확인되면 물리 월드와 동작 연결을 부분 갱신할지 |
 | 충돌체 기본값이 트리거 | Data Scene 충돌체는 `isTrigger`를 생략하면 트리거다. body를 붙이고 `isTrigger: false`를 잊으면 막지도 않고 HD-2D 이동도 거절된다([native 실행 안내](../engine/data-scene-native-runtime.md)). | body가 있는 충돌체의 기본값을 solid로 바꿀지(기존 문서 동작이 바뀌므로 제품 결정), 또는 body+트리거 조합에 진단을 낼지 |
 | 런타임 결과 타입 | `dataScene`을 넘겨도 `runtime.dataScene`은 선택 타입이고, 런타임이 만든 렌더러여도 `rendererBackend` 타입에 `"custom"`이 들어 있다. 예제마다 같은 확인 줄을 반복한다. | 옵션에 따라 반환 타입을 좁힐지(우선 낮음) |
 | Aseprite 가져오기의 trim·태그·slice | `importAsepriteAtlas`는 프레임 이름, UV, 표시 크기를 반환한다. trim 복원, frameTags·duration, slice 피벗 처리는 Studio에 있다. [외부 에셋 가져오기 확인](example-site-rebuild-plan.md#외부-에셋-가져오기-확인)에 재현을 기록했다. | Studio와 예제 사이트에서 함께 쓸 수 있는 공개 가져오기 형태 |
-| 런타임 시작 시 공간 모델 등록 | 시작 에셋 manifest에는 공간 모델이 없고, `createFerrumRuntime`은 초기 씬 적용 전에 모델 등록이나 WebGPU 미리 올리기(`preloadSpatialModels`)를 끼울 자리가 없다. 런타임 렌더러 타입(`FerrumRuntimeRenderer`)에도 `preloadSpatialModels`가 없어, 예제는 `/labs`의 `WebGPURenderer`로 확인한 뒤 부른다. 부모·자식 연결 예제는 카메라와 지형을 먼저 적용하고, 모델을 등록하고 미리 올린 뒤 전체 씬을 적용한다. | 초기 Data Scene 적용 전에 공간 모델을 등록하고 GPU에 올리는 시작 옵션 |
-| Data Scene 스프라이트 숨기기 | 실행 중 스프라이트 하나를 숨기거나 다시 보이는 공개 API가 없다. 레이어 예제의 레이어 끄기와 그리기 재생은 인스턴스를 뺀 문서를 다시 적용하므로 엔티티 handle이 새로 생기고, 캐릭터 위치를 문서에 옮겨 적은 뒤 걷기를 다시 요청한다. | handle 단위 보이기/숨기기를 둘지 |
-| Data Scene 스프라이트의 변환과 색 | 실행 중 스프라이트 하나의 회전·크기·기준점·색·불투명도를 바꾸는 공개 API가 없다. 스프라이트 그리기 예제는 설정을 바꿀 때마다, 돌리기 중에는 매 프레임 씬 문서 전체를 다시 적용한다. | handle 단위로 변환과 `tint`를 바꾸는 저빈도 API를 둘지 |
-| 기본 도형 텍스처 | `kind: "primitive"` 도형(rect·circle·point)은 `DATA_SCENE_PRIMITIVE_TEXTURES`의 이름으로 등록된 텍스처에 색을 곱해 그리는데, `createFerrumRuntime`이 그 텍스처를 넣어 주지 않아 host가 직접 불러야 한다. 빠지면 `Texture is not registered` 오류로 시작하지 못한다. 스프라이트 그리기 예제는 흰 도형 그림 셋을 그려 그 이름으로 부른다. | 런타임이 기본 도형 텍스처를 스스로 만들어 둘지 |
 | 충돌체 없는 운동 바디 | 통합 물리 바디는 충돌체가 꼭 있어야 한다. 많이 그리기 예제는 물고기를 속도로 움직이려고 마스크 0인 센서 구를 붙인다. | 위치·속도만 쓰는 바디에서 충돌체를 생략할 수 있게 할지 |
-| Data Scene 타일 바꾸기 | 실행 중 Data Scene 타일맵의 칸을 바꾸는 공개 API가 없다(`setShooterTilemapTile`은 슈터 게임용 이름이다). 타일맵 예제는 칠할 때와 물결 프레임이 바뀔 때(초당 3번) 씬 문서 전체를 다시 적용한다. | Data Scene 타일맵에 칸·영역 단위 갱신 API나 애니메이션 타일 정의를 둘지 |
 | 타일 규칙의 '다른 것' 조건 | `applyTileRules`의 이웃 조건에는 `"same"`은 있지만 '같지 않음'이 없다. 타일맵 예제는 붓 번호 목록에서 자기 번호를 뺀 배열을 만들어 쓴다. | 이웃 조건에 `"other"`(같지 않음)를 둘지 |
 | reapply 뒤 런타임 설정 | `dataScene.reapply`가 충격 효과 프로필, 접촉 충격 설정, 고정 틱의 `maxStepsPerUpdate`를 지운다. 예제는 apply마다 다시 설정한다. | 설정을 유지할지, 문서에 적을지 |
 
@@ -130,8 +141,6 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 글마다 자간·줄 간격 | 자간과 줄 간격은 글꼴 값(글리프 advance, `lineHeight`)이라 글마다 정할 수 없다. 글자 예제는 advance에 자간을 더하고 `lineHeight`를 바꾼 표로 `registerBitmapFont`를 같은 번호에 다시 불러, 그 글꼴의 글을 모두 함께 바꾼다. 글마다 다르게 하려면 글꼴 번호를 따로 등록해야 한다. | `setWorldText`에 자간·줄 간격 배율을 둘지 |
 | 기본 텍스처의 반투명 픽셀 | WebGL2의 기본 색 관리(legacy)는 sRGB 텍스처를 올릴 때 알파를 미리 곱하고, 스프라이트 혼합은 알파를 한 번 더 곱한다. 반투명 픽셀은 색에 알파를 두 번 곱한 만큼 어두워진다. 도트 후처리 예제의 등대 빛줄기가 회색 띠로 보여 `alphaMode: "straight"`로 불러온다. | 기본 업로드와 혼합의 알파 처리를 맞출지, 문서에 반투명 텍스처는 `alphaMode: "straight"`를 쓰라고 적을지 |
 | 팔레트 순환 | 팔레트 순환은 `setSpriteMaterial`의 `paletteSwap` 전체를 다시 넘겨야 한다. 도트 후처리 예제는 물마루 4색과 별을 돌리려고 0.25초마다 텍스처 7개, 최대 76색의 목록을 새로 만든다. | 색 몇 개만 바꾸는 갱신이나, 순환할 색과 간격을 선언하는 방법을 둘지 |
-| 애니메이션 재생 빠르기 | 엔티티마다 애니메이션 재생 빠르기를 바꾸는 API가 없다. 스프라이트 애니메이션 예제는 클립의 `fps`나 `frameDurationsMs`를 고친 씬 문서를 다시 적용하고, 그 전의 프레임·멈춤·뒤집기를 되돌려 놓는다. | `updateDataSceneSpriteAnimations`에 재생 배율을 둘지 |
-| 실행 중 재생 방향 | 재생 방향(`direction`)은 클립 정의라서 엔티티마다 실행 중에 바꿀 수 없다. 스프라이트 애니메이션 예제는 같은 프레임으로 앞으로·거꾸로·왕복 클립 셋을 두고 `clip`과 `restart: false`로 갈아탄다. | 업데이트에서 방향을 바꿀 수 있게 할지 |
 | 그리기 명령과 엔티티 | `frame.renderCommandBuffer`의 명령에는 텍스처 id는 있지만 엔티티가 없다. 레이어 예제는 스프라이트마다 다른 텍스처를 주어 명령이 어느 스프라이트인지 찾는다. 같은 텍스처를 쓰는 스프라이트는 구별하지 못한다. | 그리기 명령 순서와 엔티티를 잇는 저빈도 진단을 둘지 |
 | 그림자 전용 부피와 같은 자리의 빌보드 | 문서의 대리 그림자 방식(빌보드 `castShadow: false`, 모델 `shadowOnly: true`)대로 둘을 같은 자리에 두면, 숨은 부피가 빌보드에도 그림자를 드리운다. 가는 기둥에는 줄무늬가 생긴다. 조명과 그림자 예제는 등불 빌보드에 `receiveShadow: false`를 준다. | 그림자 전용 모델이 대신하는 빌보드를 그림자 수신에서 뺄지, 아니면 문서 예시에 `receiveShadow: false`를 적을지 |
 | 그리기 명령의 좌표 | `frame.renderCommandBuffer`의 x·y는 스프라이트 왼쪽 위 모서리의 화면 좌표(카메라 기준)다. `spawnParticleBurst`는 월드 좌표를 받으므로, 카메라가 따라가는 탑다운 슈터에서 이 값을 그대로 넘기자 총구 섬광과 폭발이 왼쪽 위로 밀렸다. 예제는 `frame.cameraX`·`cameraY`와 뷰포트 크기로 바꾼다. | 좌표계를 문서에 적을지, 월드 좌표를 함께 줄지 |
@@ -141,7 +150,6 @@ PNG extrusion의 현재 계약과 검증 명령은
 | 후보 | 지금 동작 | 검토할 것 |
 | --- | --- | --- |
 | 파티클 프리셋 타입 공개 | `engine.setParticlePreset`은 core에 있지만 그 인자 타입 `ParticlePresetConfig`는 어느 공개 진입점에서도 export되지 않는다. 파티클 예제는 labs의 `ParticleVfxPresetConfig["particle"]`로 대신 썼다. 입자는 항상 사방으로 흩어져 나오므로(방향·퍼짐 설정 없음) 분수·불꽃은 가속으로만 모양을 낸다. 입자는 정사각형으로만 그려지고 회전하지 않아, 후처리 예제의 빗줄기는 8 × 8 칸 가운데 한 줄을 그리고 화면 곳곳에서 짧게 태어나 강한 아래 가속으로 떨어진다. | core에서 프리셋 타입을 export할지, 방출 방향·퍼짐 각도와 입자 가로세로 비율(또는 속도 방향 정렬)을 프리셋에 더할지 |
-| 런타임의 lit Data Scene 시작 | `createFerrumRuntime({dataScene})`는 자기 renderer를 `flatLightingPreparer`로 넘기지 않아 `profile:"lit"` 문서로 바로 시작하면 거절된다. `FerrumRuntimeRenderer` 타입에도 `prepareFlatLighting`이 없다. 조명 예제는 조명·수광 재질을 뺀 문서로 시작한 뒤 `reapply(document, {flatLightingPreparer})`로 lit 문서를 다시 적용한다. 또 legacy overlay 조명은 노멀 맵 sprite의 빛이 앞 sprite 위로 겹쳐 보여, 겹친 장면은 lit이 필요했다. | 런타임이 자기 renderer를 preparer로 기본 전달할지, 런타임 renderer 타입에 preparer를 넣을지 |
 | 조명 사전 검증의 재계산 | 적용 경로는 해석한 문서를 조명 사전 검증에 넘기지만, 사전 검증은 바인딩과 컴포넌트를 다시 계산한다. 큰 `lit` 문서에서 적용마다 수 ms가 든다. | 적용 경로의 바인딩 결과 재사용(우선 낮음, 큰 문서를 자주 `reapply`할 때) |
 | 충격 효과 건너뜀 통계 | `physicsImpactFeedbackStats.dropped`는 프레임 예산과 넘침으로 버린 것만 센다. 문턱값·쿨다운으로 건너뛴 수가 없어서, 충돌 충격 예제는 엔진 규칙을 흉내 내 센다. | 문턱·쿨다운 건너뜀 수를 통계에 더할지 |
 | 불러오지 않은 소리 id | 충격 효과 프로필에 아직 불러오지 않은 soundId를 넣으면 AudioManager가 예외를 낸다. 예제는 불러온 뒤에 넣는다. | 무시나 경고로 바꿀지, 문서에 적을지 |
@@ -212,7 +220,7 @@ GPU 타이밍·장치 손실과 명시적 복구를 조작형 예제로 보여 �
 | 충격 효과의 공간 입자 | Spatial 장면의 입자는 기존 평면 좌표로 spatial 뒤에 그리며, 접촉 충격 효과의 입자도 높이를 반영하지 않는다. 높이를 반영하는 입자 표현과 API를 정하고 렌더·자원 회수 검사를 갖추면 완료 |
 | 투사체의 XYZ 조준 | Data Scene 발사 action은 수평 발사만 쓴다. 높이가 다른 표적을 위한 XYZ aim schema, native 검증, 저장 형식을 정하고 회귀를 갖추면 완료 |
 | 큰 조회 batch의 준비 비용 | Engine의 통합 물리 조회는 조회마다 World·지형 준비를 다시 실행한다. 변경 추적으로 큰 batch의 비용을 줄이고 결과가 같음을 회귀로 확인하면 완료 |
-| 버전 간 저장 이전 | 저장은 같은 빌드 전용이며 다른 버전은 거절한다. 배포 버전 사이의 이전이 필요해지면 형식별 이전 규칙과 손상·거절 검사를 먼저 정한다 |
+| 통합 물리 장면의 JSON 진행 저장 | 기본 런타임의 통합 물리 Engine은 JSON 진행 저장을 거절하고 Native 파일은 같은 빌드 전용이라, 게임을 업데이트하면 세이브가 이어지지 않는다([버전 정책](../engine/public-api/format-versions.md)). native 몸체·접촉 상태를 담는 Data Scene 상태의 새 버전과 복원 검사를 갖추고, 이전 버전 fixture가 계속 읽히면 완료 |
 | 저장·복원의 실제 메모리 상한 | 지금은 인코딩 상한과 decode 예산만 둔다. allocator·RSS 기준 상한이 필요한지 정하고 측정·거절 방법을 마련하면 완료 |
 | 군중 묶음 정지 규칙 | 이동 범위가 겹친 캐릭터 묶음 전체에 가장 이른 정지 시점을 적용해, 줄지어 걷는 무리는 맨 앞이 막히면 함께 멈춘다. 실제로 부딪힌 쌍만 멈추게 바꿀지 정하고, 바뀌는 캐릭터 결과·리플레이 해시와 무리 이동 회귀를 갖추면 완료 |
 | 비율 관절 건너뛴 보정 수 공개 | `skipped_corrections`는 세지만 테스트에서만 읽는다. 공개하려면 물리 통계 저장 형식에 필드를 더해야 한다. 필요해지면 저장 형식 변경과 함께 착수 |
@@ -234,20 +242,18 @@ GPU 타이밍·장치 손실과 명시적 복구를 조작형 예제로 보여 �
 
 ## 검사·배포 후속 후보
 
-[PR CI 정리와 Studio 배포 분리](https://github.com/silbaram/ferrum2d/pull/124)(PR #113~#124)를 마친 뒤 남은 항목이다.
+[PR CI 정리와 Studio 배포 분리](https://github.com/silbaram/ferrum2d/pull/124)(PR #113~#124)를 마친 뒤 남은 항목이다. 레거시 JSON 저장 검사, Aseprite HD-2D 이어하기 대기,
+Windows 전용 코드의 PR 검사는 [1.0 계획의 V1-6](v1-plan.md#v1-6-결정과-기록-2026-12-14)에서 정리했다.
 CI 정책과 로컬 브라우저 검사는 [Smoke Check](../development/quality/smoke-check.md), Studio 빌드 종류는
 [Studio 안내](https://github.com/silbaram/ferrum2d/blob/main/apps/studio/README.md#빌드-종류와-예제)가 기준이다.
 
 | 후보 | 착수 시 완료 조건 |
 | --- | --- |
 | 확장 브라우저 검사 5단계의 단위 테스트 전환 | `smoke:topdown`·`smoke:topdown-save-load`·`smoke:topdown-hd2d`(`examples/topdown-shooter`)와 `smoke:physics-sandbox`·`smoke:physics-demo-suite`(`examples/physics-sandbox`)의 로직은 예제 앱 화면 코드가 시나리오를 구동한다. 예제 앱을 나눌 때 입력→사격→효과, 저장→복원, 포털 경로, 장면 전환 로직을 SDK 시나리오 테스트로 옮기고 원래 smoke는 로컬에 남긴다 |
-| Shooter 레거시 JSON 저장 검사 | 기본 통합 물리에서 `pnpm smoke:topdown-save-load`는 `capture_shooter_snapshot()` 거절로 멈춘다(기준 커밋 `8b231042`). 레거시 JSON을 검사할 장면은 호환 물리로 실행해 발사 직후의 상태가 초기화·복원 뒤 일치하는지 확인한다. Native 파일 왕복은 로컬 Shooter의 `?nativeFiles=true`에서 확인했다. |
 | 소비자 smoke `--skip-browser` 실측 | `consumer-smoke`를 수동 입력이나 `ferrum-web-v*` 태그로 처음 실행할 때 소요 시간과 보고서를 기록한다. 실행 전 사용자 승인을 받는다 |
-| Aseprite HD-2D 이어하기 대기 초과 | 로컬 `aseprite-assets-smoke.mjs`가 HD-2D 새 페이지의 `/resume.html` 보고서를 30초 안에 받지 못한다(2026-11-29 재현, S2b 이전 빌드에서도 발생). 원인을 찾아 고치거나 smoke를 현재 동작에 맞춘다 |
 | 설치판 Studio의 새 장면 저장 | 제품 빌드는 빈 새 2D 장면으로 시작하며 파일이 없어 내보내기만 할 수 있다. 파일 → 프로젝트 열기로 폴더를 연 뒤에는 그 프로젝트의 장면을 저장한다. 새 장면에서 만든 것을 "다른 이름으로 저장"으로 새 파일에 쓸지, 프로젝트 폴더를 먼저 열게 할지 제품 결정 후 데스크톱 저장 권한과 함께 구현한다 |
 | Studio 화면 검사의 PR 편입 | PR CI는 Studio 브라우저 검사를 저장(`--mode=studio-save`)과 데스크톱 host 흉내(`--mode=studio-desktop-assets`) 두 가지로만 실행한다. 프리팹 편집·선택·핸들 조작을 다루는 `--mode=studio`는 로컬에서만 돌린다(GPU 없는 환경에서 8~12분). CI에서의 소요 시간을 재고 그대로 넣을지 나눌지 정한다 |
 | 로컬 검사 실행 폴더 누적 | 여러 smoke가 실행마다 `artifacts/` 아래에 `run-XXXXXX`·`consumer-XXXXXX`나 `data-scene-consumer-XXXXXX` 같은 임시 폴더를 만들고 지우지 않는다. 2026-11-29부터 2주 동안 203개, 2.3 GB가 쌓였다(2026-12-13 수동 정리). 성공한 실행의 폴더를 지울지, 위치마다 최신 하나만 남길지 정하고 실패한 실행의 증거는 남긴다 |
-| Windows 전용 데스크톱 코드의 PR 컴파일 | PR CI의 `validate-studio-desktop`은 Ubuntu에서만 빌드한다. `#[cfg(windows)]` 코드는 릴리스 자산 워크플로의 Windows 빌드에서 처음 컴파일된다. Windows runner의 `cargo check`를 PR에 둘지 실행 비용과 함께 정한다 |
 | CI Rust 1.100 전환 | CI는 `CI_RUST_TOOLCHAIN` 1.97.1로 고정돼 있다. 1.100의 Core Clippy(`--all-targets -D warnings`)가 `chunks_exact_to_as_chunks`, bool을 반환하는 if guard, 폐기된 `fetch_update`, `needless_range_loop`를 보고한다. 이를 정리하고 새 버전으로 형식·Clippy·Wasm 검사를 통과한 뒤 버전을 올린다 |
 | 소프트웨어 렌더링에서 기준 미달인 기본 smoke 2개 | 기본 `smoke:hd2d-combat`은 SwiftShader에서 프레임 수 기준(10프레임)에 못 미친다. 기본 캔버스의 `smoke:spatial-webgpu`는 SwiftShader가 WebGPU 캔버스 텍스처를 만들지 못해 멈춘다(`--offscreen-target`은 통과). 기준을 바꾸지 않고 실제 GPU에서 같은 화면 조합으로 다시 실행해 기록한다 |
 

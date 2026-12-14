@@ -98,8 +98,12 @@ textarea {
 }
 
 .placement-stage {
-  position: relative;
-  min-height: 540px;
+  /* The side column grows with the scene's lists; the stage keeps its own height and stays in view,
+     because the viewer centers the scene in the stage. */
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  height: clamp(540px, calc(100vh - 100px), 900px);
   overflow: hidden;
   border: 1px solid #2d3843;
   border-radius: 8px;
@@ -504,6 +508,8 @@ textarea {
   }
 
   .placement-stage {
-    min-height: 420px;
+    position: relative;
+    top: auto;
+    height: 420px;
   }
 }
