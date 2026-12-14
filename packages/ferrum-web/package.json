@@ -1,6 +1,6 @@
 {
   "name": "@ferrum2d/ferrum-web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Ferrum2D browser runtime and WebGL2 platform layer",
   "license": "MIT OR Apache-2.0",

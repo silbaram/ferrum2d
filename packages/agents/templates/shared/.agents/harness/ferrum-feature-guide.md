@@ -2,7 +2,7 @@
 
 게임 요구사항을 엔진 기능으로 연결할 때 먼저 읽는 consumer 안내서다. API 전체 명세는 아니며,
 필요한 기능을 고른 다음 설치된 공개 타입과 같은 버전의 상세 문서로 정확한 인자를 확인한다.
-아래 기능 설명의 기준은 **엔진 `0.1.0-beta.11`**다. 이 안내서가 있다는 사실만으로 설치된
+아래 기능 설명의 기준은 **엔진 `1.0.0-beta.1`**다. 이 안내서가 있다는 사실만으로 설치된
 엔진이 모든 기능을 지원한다고 판단하지 않는다. guide/agents와 runtime은 각각 확인한다.
 안내서는 **agents `0.1.0-beta.6`부터 제공**한다. beta.6은 AI 안내서/지침 배포이며 runtime API는 beta.5와 같다.
 
@@ -19,10 +19,10 @@
 4. **기능 선택:** 아래 표에서 요구사항을 찾아 엔진이 이미 제공하는 기능을 먼저 조합한다.
    필요한 입력값·에셋·지원 범위와 선택한 API를 짧게 기록한다. 모든 문서를 한꺼번에 읽을
    필요는 없으며 해당 기능의 reference를 확인한다.
-5. **버전별 상세 문서:** 아래 링크는 beta.11에 고정돼 있다. 다른 릴리즈라면 출처가 확인된
+5. **버전별 상세 문서:** 아래 링크는 1.0.0-beta.1에 고정돼 있다. 다른 릴리즈라면 출처가 확인된
    저장소와 tag의 동일 문서 경로를 사용한다. 공식 tag 형식은 `ferrum-web-v<version>`이다.
-   `main`이나 planning 문서를 설치 버전의 기능 증거로 삼지 않는다. 로컬 `0.1.0` 빌드는
-   특정 beta로 환산하지 말고 설치 타입과 빌드 출처 commit을 확인한다.
+   `main`이나 planning 문서를 설치 버전의 기능 증거로 삼지 않는다. 로컬 `1.0.0` 빌드는
+   특정 릴리스로 환산하지 말고 설치 타입과 빌드 출처 commit을 확인한다.
 6. **검증:** 프로젝트에 있는 검증 명령과 브라우저 조작으로 결과를 확인한다. 네트워크가 없으면
    로컬 타입·README·기존 예제를 근거로 삼고, 동작 의미를 확인하지 못한 부분은 미확인으로 남긴다.
    타입 검사는 실제 화면·성능·플레이 경험 검증을 대신하지 않는다.
@@ -40,8 +40,9 @@
 | `@ferrum2d/ferrum-web/labs` | 선택적 WebGPU, material/VFX, terrain helper. preview: 1.x 안에서도 바뀔 수 있어 생성된 게임의 기본 경로에는 쓰지 않는다. |
 | `@ferrum2d/ferrum-web/quality` | 프로파일러, 진단, replay, 스크린샷. stable 검증 보조 도구다. |
 
-표의 `/core` 등은 위 package subpath를 줄인 표현이다. root `@ferrum2d/ferrum-web`은 기존 코드
-호환용 aggregate다. 신규 코드는 목적별 subpath를 사용한다. 표의 `engine.*`, `runtime.*`,
+표의 `/core` 등은 위 package subpath를 줄인 표현이다. root `@ferrum2d/ferrum-web` import는
+1.0.0-beta.1부터 없다(`ERR_PACKAGE_PATH_NOT_EXPORTED`). 목적별 subpath만 사용하고, beta.11 이하 코드의
+root import는 [이전 안내][migration]의 "1.0에서 지운 API"를 따라 subpath로 옮긴다. 표의 `engine.*`, `runtime.*`,
 `view.*`, `input.*`, `renderer.*`는 객체의 메서드이며 독립된 named export가 아니다.
 
 ## 3. 요구사항으로 기능 찾기
@@ -54,6 +55,7 @@
 | 시작 에셋 로딩·진행률·취소 | `createFerrumRuntime({ assets, onAssetProgress, signal })`, `runtime.assets`, `runtime.rendererBackend` | 씬 적용 전에 텍스처를 읽는다. 취소하거나 실패하면 `AbortError`·첫 오류로 거절하고 런타임이 만든 자원을 정리한다. 실제 렌더러는 `rendererBackend`로 확인 | [런타임 옵션][startup], [Core][core] |
 | 시작 시점·렌더러 선택 | `createFerrumRuntime({ autostart: false, rendererPreference: "webgpu" })`, `runtime.start()` | 입력과 씬을 연결한 뒤 시작한다. 기본 렌더러는 WebGL2다 | [런타임 옵션][startup], [Core][core] |
 | 탐험 등 고유한 게임 씬 만들기 | `/authoring` `resolveSceneAuthoringDocument`, `applyDataSceneAuthoringDocument`; `createFerrumRuntime({ dataScene })` | ObjectDefinition/prefab과 instance, components, behavior를 구성. instance의 `props.components`는 프리팹 값을 통째로 바꾸므로 일부만 다르면 `props.componentOverrides`로 덮음. 행동 없는 벽·마커는 행동을 적지 않아도 됨. Shooter 설정을 범용 씬으로 가정하지 않음 | [Data Scene][scene] |
+| 적용된 개체를 다시 적용하지 않고 바꾸기 | `runtime.dataScene.updateSprites`, `addInstances`, `removeInstances`; `engine.updateDataSceneSprites`, `setDataSceneCollisionTiles` | 위치·보이기·회전·크기·기준점·색·불투명도와 격자 칸을 바꾸는 저빈도 명령이다. 매 프레임 많은 개체를 움직이는 용도가 아님. 몸체가 있는 개체의 위치는 물리 API로 옮기고, 더하고 빼는 인스턴스는 그림만 있는 것이다(1.0.0-beta.1) | [Core][core] |
 | 방/레벨 전환·일시정지 | `runtime.dataScene.transition`, `reapply`, `pause`, `resume`, `complete` | `dataScene` 옵션으로 시작한 runtime인지 확인. 전환/reapply reset 뒤 새 handle로 카메라·행동 연결 | [Core][core] |
 | 이미지·색·크기·피벗·가림 순서 | `/authoring` `resolveDataSceneComponentsSpec`, `components.visual` | `texture`, `width/height`, `originX/Y`, `tint`, `layer`, `depthSort`. 배경과 월드 band를 구분 | [Native actor][native] |
 | 캐릭터 이미지와 충돌체를 같이 이동 | `components.visual`, `collider`, `body`; `/core` 물리 API | sprite와 body를 같은 entity에 조립. body 종류·충돌 layer·heightSpan 설정. TS에서 별도 좌표를 매 프레임 복제하지 않음 | [Native actor][native], [Physics][physics] |
@@ -69,6 +71,7 @@
 | 하고 싶은 일 | 기능과 시작 API/설정 | 준비할 것·주의할 점 | 상세 문서 |
 | --- | --- | --- | --- |
 | E 조사·Shift 달리기·키 변경 | `/core` `InputManager`, `resolveInputActionProfile`; `input.actionSnapshot()` | `KeyboardEvent.code` 형식, held와 justPressed/released 구분. update당 한 번 읽어 공유 | [입력][input] |
+| 실행 중 키·게임패드 설정 바꾸기 | `input.configure`, `VirtualControls.configureJoystick`; action의 `{ gamepadButton }`, 축의 `gamepadAxis` | manager를 다시 만들지 않고 바인딩·프로필·데드존을 바꾼다. 빈 버튼 목록은 그 역할의 버튼을 끈다(1.0.0-beta.1) | [입력][input] |
 | 메뉴에서 게임 입력 차단·복구 | `input.setEnabled`, `clear` | gameplay/UI context는 앱이 전환하며 manager를 차단·복구. 입력 차단과 씬 pause는 별개이고 기존 이동 목표도 별도 취소 | [입력][input] |
 | 터치·게임패드 조작 | `/core` `VirtualControls`, `InputManager`의 gamepad/touch 설정 | 지원할 입력을 명시하고 실제 기기/viewport에서 확인. PC 키보드 검증으로 대체하지 않음 | [사용자 설명서][user] |
 | 월드 영역을 화면에 맞추기 | 평면 Data Scene `display.fit`, `createFerrumRuntime({ fit })`; `runtime.dataScene.view` | 사각형 중심에 카메라를 두고 캔버스에 맞는 배율을 쓴다. 전환·재적용 뒤에도 같은 view로 좌표를 변환. 공간 씬에는 쓰지 않음 | [Core][core], [Data Scene][scene] |
@@ -94,12 +97,13 @@
 | 타일 규칙·애니메이션 타일 | `/authoring` `applyTileRules`, `bakeAnimatedTileLayer`, `resolveAnimatedTileFrame` | 이웃 칸 규칙으로 타일을 고르고 애니메이션 타일 프레임을 정한다. beta.10 이하에는 root 경로에만 있다 | [Authoring][authoring] |
 | PNG/atlas·Tiled·LDtk·Aseprite 가져오기 | `/core` `AssetLoader`; `/labs` `packTextureAtlas`; `/starter-scenes` `importAsepriteAtlas`, `importTiledGameSpec`, `importLDtkGameSpec` | 원본 → 지원 manifest/spec 변환 → 검증 → 로딩. 각 도구의 모든 포맷 기능을 지원하는 것은 아님 | [Starter scenes][starters], [Labs][labs] |
 | 로딩 화면·압축 텍스처·캐시 | `/core` `preloadAssetManifest`, `LoadingOverlay`, `createKtx2Transcoder`; `/labs` `IndexedDbAssetCache` | URL·배포 base·압축 형식/renderer 지원·cache 무효화 정책 확인 | [Core][core], [Labs][labs] |
-| 효과음·배경음·음량 | `/core` `AudioAssetLoader`, `AudioManager`, `SoundRegistry` | sound manifest/ID, audio bus 설정. 브라우저 오디오는 사용자 조작 후 재생 가능 여부 확인 | [사용자 설명서][user] |
+| 효과음·배경음·음량 | `/core` `AudioAssetLoader`, `AudioManager`, `SoundRegistry` | sound manifest/ID, audio bus 설정. 사용자 조작에서 `audio.unlock()`을 부르고 결과로 재생 여부를 정한다. 오디오를 시작하지 못하는 브라우저에서는 최대 2초 뒤 false이므로 게임 시작을 그 결과에 묶지 않는다 | [사용자 설명서][user] |
 | 소리의 방향과 거리 | `AudioManager.playSpatial`, `createSpatialAudioScene` | 청취자와 음원의 위치를 연결하고 재생 전 사용자 입력을 받는다 | [Core][core] |
 | 다국어·대화 선택·퀘스트·컷신 | `/authoring` `LocalizationBundle`, `DialogueSession`, `resolveDialogueGraph`, `resolveQuestDocument`, `resolveCutsceneSequenceSpec` | 콘텐츠 데이터와 presentation 구성. Shooter의 `content`는 `/starter-scenes` `createShooterContentRuntimeOptions`로 연결 | [Authoring][authoring], [사용자 설명서][user] |
 | 씬 변수·세이브/로드 | Scene Authoring `variables`; `/core` `captureGameStateSnapshot`, `restoreGameStateSnapshot`, `saveGameStateSnapshotToStorage` | snapshot 지원 상태와 앱 소유 UI/외부 상태 구분. arbitrary JS object나 네트워크 저장이 자동 포함되지 않음. 엔진을 올린 뒤에도 읽히는 세이브는 이 JSON 형식이며, Data Scene 진행은 `physics`를 생략한 문서를 호환 물리 Engine에서 실행할 때만 담는다 | [Authoring][authoring], [Core][core] |
 | 물리·시간·자원을 파일로 복원 | `createNativeGameFileSession`의 `capture`, `prepare`, `commit` | 같은 Rust·SDK 빌드에서만 복원한다. 다른 빌드가 쓴 파일은 `prepare`가 `VERSION` code로 거절하므로 "이전 버전의 세이브"로 안내한다(1.0부터, 이전에는 `DATA`). 준비가 성공한 뒤 현재 엔진을 교체한다 | [Native 게임 파일][files] |
 | 빌드와 무관하게 게임 상태 비교 | `createNativeGameFileSession`의 `captureForComparison` | 빌드 식별값을 뺀 비교용 바이트다. 저장 파일이 아니며 `prepare`가 거부한다. native 상태 형식이 바뀌는 릴리스에서는 해시도 바뀐다 | [Native 게임 파일][files] |
+| 여러 장면이 같은 프리팹 쓰기 | 장면의 `sceneComposition.prefabLibraries`, 공유 파일 `ferrum2d.consumer.prefab-library` v1; `/authoring` `loadSceneAuthoringDocument`; 프리팹 `children` | 공유 프리팹의 자식은 같은 파일의 프리팹만 가리킨다. 놓인 자식은 `<instance id>/<child id>` instance다(1.0.0-beta.1) | [Data Scene][scene] |
 | 넓은 맵의 구역별 로딩 | `/authoring` `LevelChunkStreamer`, `createRuntimeLevelStreaming` | opt-in manifest/chunk와 load/unload 수명 정책 구성. 무제한 오픈월드 성능을 보장하지 않음 | [Authoring][authoring], [사용자 설명서][user] |
 | 픽셀 지형 일부 지우기 | `/labs` `createPixelMaskTerrain`, `createPixelMaskTerrainRuntime` | alpha patch와 collider 갱신 보조 기능. 대규모 파괴 지형은 별도 범위/성능 검증 필요 | [Labs][labs] |
 | GPU 시간과 Wasm 확보 용량 | `gpuTiming`, `renderer.gpuTimingStats`, `engine.memoryStats().wasmLinearMemoryBytes` | 타이머를 켜고 지원 여부와 유효한 표본을 확인한다. 확보 용량은 실제 사용량과 다르다 | [Core][core], [Quality][quality] |
@@ -126,6 +130,7 @@ JSON 진행 저장 범위와 문서 재적용 뒤 필요한 입력·애니메이
 | HD-2D 공간 씬과 정적 모델 | `0.1.0-beta.9` | 평면 투영과 공간 카메라 설정을 구분 |
 | 통합 Native 물리와 게임 파일 | `0.1.0-beta.10` | 설치 빌드에 맞는 저장본을 사용 |
 | 시작 에셋·취소, `display.fit`, 캐릭터 지지면·한도·속도, 비교용 캡처, 잠든 채 시작, `/authoring` 타일 helper | `0.1.0-beta.11` | 옵션·메서드가 없으면 업그레이드 범위를 설명. 타일 helper는 root 경로에서 가져오고, 재우기는 첫 틱 뒤에 요청 |
+| root import 삭제와 stable/preview subpath, body가 있는 collider의 기본 막힘, WebGL2 straight alpha, 적용된 개체 갱신·격자 칸 변경, 실행 중 입력 설정, Native 파일 `VERSION` code와 `reconnectDataScene`, 공유 프리팹 파일·자식·`componentOverrides` | `1.0.0-beta.1` | 이전 버전으로 만든 게임은 root import를 subpath로 옮기고, 감지 영역으로 쓰던 body의 collider에 `isTrigger: true`를 적는다. 메서드가 없으면 업그레이드 범위를 설명 |
 
 모든 API의 도입 버전 목록은 아니다. 나머지 기능도 설치된 타입과 같은 버전의 문서를 확인한다.
 업그레이드할 때 JS/Wasm을 같은 runtime 패키지로 교체하고, agents 설치기의 `--dry-run`으로 지침 변경을 확인한 뒤 사용자 수정과 비교·병합한다.
@@ -134,8 +139,8 @@ SDK를 올리기 전에 저장본과 프로젝트 메타데이터를 백업하�
 생성기 tarball을 지정해 먼저 변경 계획을 확인한다. 적용을 결정하면 같은 명령 끝에 `--apply`를 붙인다.
 
 ```sh
-ferrum_cli_url="https://github.com/silbaram/ferrum2d/releases/download/ferrum-web-v0.1.0-beta.11/ferrum2d-create-game-0.1.0-beta.11.tgz"
-npx --yes --allow-remote=root --package="$ferrum_cli_url" ferrum-update-game --project . --to 0.1.0-beta.11
+ferrum_cli_url="https://github.com/silbaram/ferrum2d/releases/download/ferrum-web-v1.0.0-beta.1/ferrum2d-create-game-1.0.0-beta.1.tgz"
+npx --yes --allow-remote=root --package="$ferrum_cli_url" ferrum-update-game --project . --to 1.0.0-beta.1
 ```
 
 ## 5. 짧은 설정 예시
@@ -227,20 +232,20 @@ const animationSet = resolveDataSceneSpriteAnimationSet({
 상세 개발 절차는 `.agents/harness/ferrum-game-development.md`, 화면 검수는
 `.agents/harness/ferrum-game-presentation.md`, replay는 `.agents/harness/ferrum-runtime-replay.md`를 따른다.
 
-[core]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/core.md
-[authoring]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/authoring.md
-[starters]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/starter-scenes.md
-[labs]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/labs.md
-[quality]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/quality.md
-[scene]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/data-scene-authoring.md
-[native]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/data-scene-native-runtime.md
-[presentation]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/data-scene-presentation.md
-[input]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/input-actions.md
-[physics]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/physics-spec.md
-[runtime]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/runtime-extensibility.md
-[user]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/user-guide.md
-[spatial]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/data-scene-spatial.md
-[coords]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/coordinate-system.md
-[files]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/native-game-files.md
-[startup]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/packages/ferrum-web/src/createFerrumRuntime.ts
-[migration]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v0.1.0-beta.11/docs/engine/public-api/migration-guide.md
+[core]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/core.md
+[authoring]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/authoring.md
+[starters]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/starter-scenes.md
+[labs]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/labs.md
+[quality]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/quality.md
+[scene]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/data-scene-authoring.md
+[native]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/data-scene-native-runtime.md
+[presentation]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/data-scene-presentation.md
+[input]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/input-actions.md
+[physics]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/physics-spec.md
+[runtime]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/runtime-extensibility.md
+[user]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/user-guide.md
+[spatial]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/data-scene-spatial.md
+[coords]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/coordinate-system.md
+[files]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/native-game-files.md
+[startup]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/packages/ferrum-web/src/createFerrumRuntime.ts
+[migration]: https://github.com/silbaram/ferrum2d/blob/ferrum-web-v1.0.0-beta.1/docs/engine/public-api/migration-guide.md

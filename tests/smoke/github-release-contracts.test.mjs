@@ -53,7 +53,9 @@ test("release preparation rejects mismatched base versions and preserves an exis
   await assert.rejects(prepareGithubRelease({ version: "99.0.0-beta.1", output: mismatched, skipBuild: true, skipPackageCheck: true }), /base version/);
   await assert.rejects(stat(mismatched), { code: "ENOENT" });
   const before = await readFile(path.join(bundled, "package.json"), "utf8");
-  await assert.rejects(prepareGithubRelease({ version: "0.1.0-beta.7", output: bundled, skipBuild: true, skipPackageCheck: true }), /already exists/);
+  // A candidate on the repository's current base version reaches the output check.
+  const base = JSON.parse(await readFile(path.join(repoRoot, "packages/ferrum-web/package.json"), "utf8")).version;
+  await assert.rejects(prepareGithubRelease({ version: `${base}-beta.7`, output: bundled, skipBuild: true, skipPackageCheck: true }), /already exists/);
   assert.equal(await readFile(path.join(bundled, "package.json"), "utf8"), before);
 });
 
